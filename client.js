@@ -6,77 +6,150 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useMemo, useRef, useState } = React;
 
     const PANEL_ID = 'lesson-workbench';
-    const STATUS_LABEL = { empty: '空', draft: '草稿', reviewed: '已审', exported: '已导出' };
-    const STATUS_ORDER = { empty: 'draft', draft: 'reviewed', reviewed: 'reviewed', exported: 'reviewed' };
+
+    const STATUS = {
+      empty: { label: '未开始', tone: 'idle' },
+      draft: { label: '草稿', tone: 'draft' },
+      reviewed: { label: '已审', tone: 'done' },
+      exported: { label: '已导出', tone: 'exported' },
+    };
+    const NEXT_STATUS = { empty: 'draft', draft: 'reviewed', reviewed: 'reviewed', exported: 'reviewed' };
+
+    const KIND_GLYPH = { plan: '课', taskbook: '务', lessonplan: '案', case: '例', guide: '导', assessment: '考' };
 
     const TEXT = {
-      title: '三尺讲台',
+      brand: '三尺讲台',
+      tagline: '按章节与课时推进备课，一份骨架长出全部材料',
       newCourse: '新建课程',
       refresh: '刷新',
-      noCourses: '还没有课程',
-      noCoursesHint: '选一个规范包建课，骨架会按它的层级长出来。',
-      pickCourse: '左边选一门课',
-      addNode: '添加',
-      emptyNode: '这个节点的产出还没写',
+      welcome: '还没有课程',
+      welcomeHint: '一门课从骨架开始：选一个规范包，章节、课时与四类产出都会按它的形状长出来。',
+      startFromPack: '从规范包建课',
+      startFromPackHint: '本科理论课 / 高职项目化 / 实训实践课',
+      pasteOutline: '粘贴大纲自动拆骨架',
+      pasteOutlineHint: '把教学大纲粘进来，自动拆成章节课时（下一版）',
+      openExisting: '打开已有课程',
+      openExistingHint: '从数据目录读取已有课程（下一版）',
+      courses: '课程',
+      skeleton: '骨架',
+      pickCourse: '从左侧选择一门课程',
+      pickNode: '在左侧选择章 / 节 / 课时，开始填写产出',
+      freeArtifacts: '课程级产出',
+      noArtifacts: '这个节点还没有产出',
+      noArtifactsHint: '下面挑一种开始写。',
+      selectArtifact: '选中一个产出，在右侧编辑',
       auto: '由骨架自动生成',
-      saved: '已保存',
-      saving: '保存中…',
-      conflict: '内容已在别处更新，已重新载入',
-      lessons: '课时',
       hours: '学时',
-      free: '课程级产出',
+      lessons: '课时',
+      progress: '备课进度',
       orphaned: '超出学时',
+      saving: '保存中…',
+      saved: '已保存',
+      unsaved: '未保存',
+      addRow: '+ 加一行',
+      removeRow: '删',
+      cancel: '取消',
+      create: '创建',
+      pack: '规范包',
+      required: '必填',
+      deleteNode: '删除此节点',
     };
 
     const css = `
-.lw-root { display:flex; flex-direction:column; height:100%; min-height:0; font:inherit; color:var(--dsw-alias-text-primary,#1f2328); background:var(--dsw-alias-bg-primary,transparent); }
-.lw-header { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.08)); }
-.lw-title { font-size:14px; font-weight:600; letter-spacing:.01em; }
-.lw-sub { font-size:11px; opacity:.55; }
-.lw-spacer { flex:1; }
-.lw-btn { border:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.12)); background:transparent; color:inherit; border-radius:6px; padding:3px 9px; font:inherit; font-size:11px; cursor:pointer; }
-.lw-btn:hover { background:var(--dsw-alias-bg-secondary,rgba(0,0,0,.04)); }
-.lw-btn:disabled { opacity:.4; cursor:default; }
-.lw-btn-primary { border-color:var(--dsw-alias-accent,#2f6feb); color:var(--dsw-alias-accent,#2f6feb); }
-.lw-body { flex:1; min-height:0; display:flex; }
-.lw-pane { min-height:0; overflow:auto; }
-.lw-left { width:280px; flex:0 0 280px; border-right:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.08)); }
-.lw-mid { flex:1 1 auto; min-width:0; border-right:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.08)); }
-.lw-right { flex:0 0 420px; width:420px; }
-.lw-section { padding:10px 14px 6px; font-size:11px; opacity:.5; }
-.lw-row { display:flex; align-items:center; gap:6px; padding:5px 14px; cursor:pointer; font-size:12px; }
-.lw-row:hover { background:var(--dsw-alias-bg-secondary,rgba(0,0,0,.04)); }
-.lw-row-active { background:var(--dsw-alias-bg-secondary,rgba(0,0,0,.06)); font-weight:600; }
-.lw-row-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-num { font-variant-numeric:tabular-nums; font-size:10px; opacity:.5; }
-.lw-dot { width:6px; height:6px; border-radius:50%; flex:0 0 auto; }
-.lw-dot-empty { border:1px solid currentColor; opacity:.35; }
-.lw-dot-draft { background:var(--dsw-alias-text-secondary,#6b7280); opacity:.6; }
-.lw-dot-reviewed { background:var(--dsw-alias-accent,#2f6feb); }
-.lw-dot-exported { border:1px solid var(--dsw-alias-accent,#2f6feb); }
-.lw-card { border:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.1)); border-radius:8px; padding:10px 12px; margin:0 14px 8px; cursor:pointer; }
-.lw-card-active { border-color:var(--dsw-alias-accent,#2f6feb); }
-.lw-card-head { display:flex; align-items:center; gap:7px; font-size:12px; }
-.lw-card-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-empty { padding:36px 24px; text-align:center; font-size:12px; opacity:.6; line-height:1.9; }
-.lw-field { padding:10px 16px; }
-.lw-label { font-size:11px; opacity:.6; margin-bottom:5px; }
-.lw-input, .lw-textarea { width:100%; box-sizing:border-box; font:inherit; font-size:12px; line-height:1.65; color:inherit; background:var(--dsw-alias-bg-secondary,rgba(0,0,0,.02)); border:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.1)); border-radius:6px; padding:7px 9px; }
-.lw-textarea { resize:vertical; min-height:72px; }
-.lw-input:focus, .lw-textarea:focus { outline:1px solid var(--dsw-alias-accent,#2f6feb); outline-offset:-1px; }
-.lw-table { width:100%; border-collapse:collapse; font-size:11px; }
-.lw-table th { text-align:left; font-weight:500; opacity:.55; padding:4px 5px; border-bottom:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.1)); }
-.lw-table td { padding:2px 4px; }
-.lw-table input { width:100%; box-sizing:border-box; font:inherit; font-size:11px; background:transparent; border:0; border-bottom:1px solid transparent; color:inherit; padding:3px 2px; }
-.lw-table input:focus { outline:none; border-bottom-color:var(--dsw-alias-accent,#2f6feb); }
-.lw-bar { height:3px; border-radius:2px; background:var(--dsw-alias-bg-secondary,rgba(0,0,0,.08)); overflow:hidden; width:130px; }
-.lw-bar > i { display:block; height:100%; background:var(--dsw-alias-accent,#2f6feb); }
-.lw-hint { font-size:11px; opacity:.5; }
-.lw-err { margin:12px 18px; padding:9px 11px; border-radius:6px; font-size:12px; background:rgba(220,38,38,.08); color:#b91c1c; white-space:pre-wrap; word-break:break-word; }
-.lw-modal-mask { position:fixed; inset:0; background:rgba(0,0,0,.28); display:flex; align-items:center; justify-content:center; z-index:60; }
-.lw-modal { width:440px; max-width:90vw; border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--dsw-alias-border-subtle,rgba(0,0,0,.1)); padding:18px; box-shadow:0 12px 32px rgba(0,0,0,.18); }
-.lw-modal h3 { margin:0 0 14px; font-size:13px; }
-.lw-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+.lw-root { --lw-accent: var(--dsw-alias-accent, #2f6feb); --lw-line: var(--dsw-alias-border-subtle, rgba(15,23,42,.09)); --lw-soft: var(--dsw-alias-bg-secondary, rgba(15,23,42,.035)); --lw-muted: var(--dsw-alias-text-secondary, #64748b); --lw-text: var(--dsw-alias-text-primary, #0f172a);
+  display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--dsw-alias-bg-primary, transparent); -webkit-font-smoothing:antialiased; }
+.lw-root * { box-sizing:border-box; }
+.lw-btn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--lw-line); background:transparent; color:inherit; border-radius:7px; padding:5px 11px; font:inherit; font-size:12px; line-height:1.4; cursor:pointer; transition:background .12s ease, border-color .12s ease, color .12s ease; }
+.lw-btn:hover { background:var(--lw-soft); }
+.lw-btn:disabled { opacity:.45; cursor:default; }
+.lw-btn:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
+.lw-btn-primary { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-btn-primary:hover { background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-btn-ghost { border-color:transparent; color:var(--lw-muted); }
+.lw-btn-ghost:hover { color:var(--lw-text); background:var(--lw-soft); }
+.lw-head { display:flex; align-items:center; gap:14px; padding:16px 24px 14px; }
+.lw-head-title { font-size:17px; font-weight:650; letter-spacing:.01em; line-height:1.2; }
+.lw-head-sub { margin-top:4px; font-size:12px; color:var(--lw-muted); }
+.lw-grow { flex:1; }
+.lw-progress { display:flex; align-items:center; gap:9px; }
+.lw-track { width:132px; height:4px; border-radius:3px; background:var(--lw-soft); overflow:hidden; }
+.lw-track > i { display:block; height:100%; border-radius:3px; background:var(--lw-accent); transition:width .3s ease; }
+.lw-progress-num { font-size:11px; color:var(--lw-muted); font-variant-numeric:tabular-nums; }
+.lw-rule { height:1px; background:var(--lw-line); margin:0 24px; }
+.lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:288px minmax(0,1fr) 440px; }
+.lw-col { min-height:0; overflow:auto; padding:16px 0; }
+.lw-col + .lw-col { border-left:1px solid var(--lw-line); }
+.lw-cap { display:flex; align-items:center; gap:8px; padding:0 18px 8px; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--lw-muted); }
+.lw-cap-count { font-weight:400; letter-spacing:0; text-transform:none; opacity:.7; }
+.lw-item { display:flex; align-items:center; gap:8px; margin:1px 10px; padding:6px 8px; border-radius:7px; cursor:pointer; font-size:12.5px; line-height:1.45; transition:background .1s ease; }
+.lw-item:hover { background:var(--lw-soft); }
+.lw-item-on { background:var(--lw-soft); font-weight:600; }
+.lw-item-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-item-meta { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.lw-dot { width:6px; height:6px; border-radius:50%; flex:none; }
+.lw-dot-idle { border:1.2px solid var(--lw-muted); opacity:.45; }
+.lw-dot-draft { background:var(--lw-muted); }
+.lw-dot-done { background:var(--lw-accent); }
+.lw-dot-exported { border:1.5px solid var(--lw-accent); }
+.lw-node { padding-left:var(--lw-indent, 8px); }
+.lw-node-orphan { opacity:.42; }
+.lw-empty-block { margin:22px 18px; padding:22px 16px; border:1px dashed var(--lw-line); border-radius:10px; text-align:center; font-size:12px; color:var(--lw-muted); line-height:1.7; }
+.lw-mid-head { padding:2px 22px 14px; }
+.lw-crumb { font-size:11px; color:var(--lw-muted); margin-bottom:6px; }
+.lw-mid-title { font-size:15px; font-weight:620; }
+.lw-chips { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.lw-chip { font-size:10.5px; padding:2px 8px; border-radius:999px; background:var(--lw-soft); color:var(--lw-muted); font-variant-numeric:tabular-nums; }
+.lw-card { display:flex; align-items:center; gap:11px; margin:0 18px 8px; padding:11px 13px; border:1px solid var(--lw-line); border-radius:9px; cursor:pointer; transition:border-color .12s ease, box-shadow .12s ease, transform .12s ease; }
+.lw-card:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); box-shadow:0 2px 10px rgba(15,23,42,.05); }
+.lw-card-on { border-color:var(--lw-accent); box-shadow:0 0 0 1px var(--lw-accent) inset; }
+.lw-glyph { width:28px; height:28px; flex:none; display:grid; place-items:center; border-radius:7px; background:var(--lw-soft); font-size:12px; color:var(--lw-muted); }
+.lw-card-on .lw-glyph { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); }
+.lw-card-body { flex:1; min-width:0; }
+.lw-card-title { font-size:12.5px; font-weight:560; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-card-meta { margin-top:3px; font-size:10.5px; color:var(--lw-muted); }
+.lw-pill { font-size:10px; padding:2px 7px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
+.lw-pill-idle { color:var(--lw-muted); border-color:var(--lw-line); }
+.lw-pill-draft { color:var(--lw-muted); background:var(--lw-soft); }
+.lw-pill-done { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, transparent); }
+.lw-pill-exported { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 45%, transparent); }
+.lw-actions { display:flex; flex-wrap:wrap; gap:7px; padding:6px 18px 18px; }
+.lw-editor-head { display:flex; align-items:center; gap:9px; padding:4px 22px 14px; }
+.lw-editor-title { font-size:13.5px; font-weight:620; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-field { padding:0 22px 16px; }
+.lw-label { font-size:11px; font-weight:600; letter-spacing:.02em; color:var(--lw-muted); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.lw-input, .lw-area { width:100%; font:inherit; font-size:12.5px; line-height:1.7; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:8px; padding:8px 10px; transition:border-color .12s ease, box-shadow .12s ease; }
+.lw-area { resize:vertical; min-height:78px; }
+.lw-input:focus, .lw-area:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
+.lw-table { width:100%; border-collapse:separate; border-spacing:0; font-size:11.5px; border:1px solid var(--lw-line); border-radius:8px; overflow:hidden; }
+.lw-table th { text-align:left; font-weight:600; font-size:10.5px; letter-spacing:.03em; color:var(--lw-muted); padding:7px 8px; background:var(--lw-soft); border-bottom:1px solid var(--lw-line); }
+.lw-table td { padding:0; border-bottom:1px solid var(--lw-line); }
+.lw-table tr:last-child td { border-bottom:0; }
+.lw-table input { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:0; padding:7px 8px; }
+.lw-table input:focus { outline:none; background:var(--lw-soft); }
+.lw-row-del { width:26px; text-align:center; color:var(--lw-muted); cursor:pointer; border:0; background:transparent; font-size:14px; line-height:1; }
+.lw-row-del:hover { color:#dc2626; }
+.lw-auto { font-size:11.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:8px; padding:9px 11px; }
+.lw-note { font-size:12px; line-height:1.8; color:var(--lw-muted); }
+.lw-err { margin:0 24px 12px; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, #dc2626 9%, transparent); color:#b91c1c; white-space:pre-wrap; word-break:break-word; }
+.lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
+.lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
+.lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
+.lw-welcome-sub { margin-top:8px; max-width:460px; font-size:12.5px; line-height:1.8; color:var(--lw-muted); }
+.lw-cards3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-top:30px; width:min(780px, 100%); }
+.lw-pick { text-align:left; padding:16px; border:1px solid var(--lw-line); border-radius:11px; cursor:pointer; background:transparent; font:inherit; color:inherit; transition:border-color .12s ease, box-shadow .12s ease, transform .12s ease; }
+.lw-pick:hover:not(:disabled) { border-color:color-mix(in srgb, var(--lw-accent) 50%, var(--lw-line)); box-shadow:0 4px 14px rgba(15,23,42,.06); transform:translateY(-1px); }
+.lw-pick:disabled { opacity:.5; cursor:default; }
+.lw-pick-on { border-color:var(--lw-accent); }
+.lw-pick-title { font-size:13px; font-weight:600; margin-bottom:5px; }
+.lw-pick-hint { font-size:11.5px; line-height:1.6; color:var(--lw-muted); }
+.lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:80; }
+.lw-modal { width:460px; max-width:92vw; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); padding:20px; box-shadow:0 18px 48px rgba(15,23,42,.22); }
+.lw-modal h3 { margin:0 0 4px; font-size:14px; }
+.lw-modal-sub { font-size:11.5px; color:var(--lw-muted); margin-bottom:16px; }
+.lw-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+.lw-packlist { display:grid; gap:8px; margin-bottom:6px; }
+.lw-pack { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--lw-line); border-radius:9px; cursor:pointer; }
+.lw-pack-on { border-color:var(--lw-accent); box-shadow:0 0 0 1px var(--lw-accent) inset; }
 `;
 
     function useStyles() {
@@ -85,30 +158,28 @@ window.__ModuleLoader__.load({
         el.setAttribute('data-lw', '1');
         el.textContent = css;
         document.head.appendChild(el);
-        return () => {
-          el.remove();
-        };
+        return () => el.remove();
       }, []);
     }
 
-    function flatten(nodes, depth = 0, out = []) {
+    const flatten = (nodes, depth = 0, out = []) => {
       for (const node of nodes || []) {
         out.push({ node, depth });
         flatten(node.children, depth + 1, out);
       }
       return out;
-    }
+    };
 
-    function findNode(nodes, id) {
+    const findNode = (nodes, id) => {
       for (const node of nodes || []) {
         if (node.id === id) return node;
         const hit = findNode(node.children, id);
         if (hit) return hit;
       }
       return null;
-    }
+    };
 
-    function pathTitles(nodes, id, trail = []) {
+    const pathTitles = (nodes, id, trail = []) => {
       for (const node of nodes || []) {
         const next = [...trail, node.title];
         if (node.id === id) return next.join(' / ');
@@ -116,63 +187,89 @@ window.__ModuleLoader__.load({
         if (hit) return hit;
       }
       return '';
-    }
+    };
 
-    function statusOf(course, nodeId) {
+    const statusOfNode = (course, nodeId) => {
       const list = (course?.artifacts ?? []).filter((artifact) => artifact.anchorNodeId === nodeId);
-      if (list.some((artifact) => artifact.status === 'exported')) return 'exported';
-      if (list.some((artifact) => artifact.status === 'reviewed')) return 'reviewed';
-      if (list.some((artifact) => artifact.status === 'draft')) return 'draft';
-      return 'empty';
+      if (list.some((a) => a.status === 'exported')) return 'exported';
+      if (list.some((a) => a.status === 'reviewed')) return 'done';
+      if (list.some((a) => a.status === 'draft')) return 'draft';
+      return 'idle';
+    };
+
+    const relativeTime = (iso) => {
+      if (!iso) return '';
+      const diff = Date.now() - new Date(iso).getTime();
+      if (!Number.isFinite(diff) || diff < 0) return '';
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return '刚刚';
+      if (mins < 60) return `${mins} 分钟前`;
+      const hours = Math.floor(mins / 60);
+      if (hours < 24) return `${hours} 小时前`;
+      return `${Math.floor(hours / 24)} 天前`;
+    };
+
+    function PodiumMark({ size = 26 }) {
+      return h(
+        'svg',
+        { viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': true },
+        h('path', {
+          d: 'M4 6h16l-1.2 5.2H5.2L4 6Z',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinejoin: 'round',
+        }),
+        h('path', { d: 'M12 11.2V18', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
+        h('path', { d: 'M8.2 19.4h7.6', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
+        h('path', { d: 'M8.8 9.1h6.4', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round', opacity: 0.5 }),
+      );
     }
 
-    function readValue(values, key) {
-      return values?.[key] ?? null;
-    }
-
-    /** The current Session id, read from the Session adapter the host exposes. */
-    function readSessionId(ctx) {
-      try {
-        return ctx?.uiSession?.adapter?.current?.getSnapshot?.()?.key ?? null;
-      } catch {
-        return null;
+    function buildTreeRows(nodes, out = [], depth = 0) {
+      for (const node of nodes || []) {
+        out.push({ node, depth });
+        buildTreeRows(node.children, out, depth + 1);
       }
+      return out;
     }
 
     function Workbench({ ctx }) {
       useStyles();
-      const [sessionId, setSessionId] = useState(() => readSessionId(ctx));
+      const [sessionId, setSessionId] = useState(null);
       const [packs, setPacks] = useState([]);
       const [courses, setCourses] = useState([]);
       const [course, setCourse] = useState(null);
       const [pack, setPack] = useState(null);
       const [progress, setProgress] = useState(null);
-      const [selectedNodeId, setSelectedNodeId] = useState(null);
-      const [selectedArtifactId, setSelectedArtifactId] = useState(null);
+      const [nodeId, setNodeId] = useState(null);
+      const [artifactId, setArtifactId] = useState(null);
       const [error, setError] = useState(null);
       const [busy, setBusy] = useState(false);
-      const [showCreate, setShowCreate] = useState(false);
+      const [creating, setCreating] = useState(false);
 
       useEffect(() => {
         const current = ctx?.uiSession?.adapter?.current;
+        const read = () => {
+          try {
+            setSessionId(ctx?.uiSession?.adapter?.current?.getSnapshot?.()?.key ?? null);
+          } catch {
+            setSessionId(null);
+          }
+        };
+        read();
         if (!current?.subscribe) return;
-        const sync = () => setSessionId(readSessionId(ctx));
-        sync();
-        return current.subscribe(sync);
+        return current.subscribe(read);
       }, [ctx]);
 
       const call = useCallback(
         async (action, payload) => {
           const commands = ctx?.remote?.commands;
-          if (!commands || typeof commands.execute !== 'function') {
-            return { ok: false, code: 'no-transport', message: '这个页面拿不到命令通道（ctx.remote.commands）。' };
+          if (!commands?.execute || !sessionId) {
+            return { ok: false, code: 'no-transport', message: '暂时拿不到与后台的连接（会话标识缺失）。' };
           }
-          if (!sessionId) {
-            return { ok: false, code: 'no-session', message: '拿不到当前会话标识，暂时无法读写课程数据。' };
-          }
-          const line = `/lesson ${action} ${JSON.stringify(payload ?? {})}`;
           try {
-            const execution = await commands.execute(sessionId, line, []);
+            const execution = await commands.execute(sessionId, `/lesson ${action} ${JSON.stringify(payload ?? {})}`, []);
             const result = execution?.result ?? execution;
             if (result && typeof result.text === 'string') {
               try {
@@ -182,17 +279,16 @@ window.__ModuleLoader__.load({
               }
             }
             if (result && typeof result === 'object' && 'ok' in result) return result;
-            return { ok: false, code: 'bad-result', message: `命令返回了无法识别的结果：${JSON.stringify(result)?.slice(0, 300)}` };
+            return { ok: false, code: 'bad-result', message: `后台返回了无法识别的结果：${String(JSON.stringify(result)).slice(0, 200)}` };
           } catch (failure) {
-            return { ok: false, code: 'transport-failed', message: `命令执行失败：${failure?.message ?? String(failure)}` };
+            return { ok: false, code: 'transport-failed', message: `调用后台失败：${failure?.message ?? String(failure)}` };
           }
         },
         [ctx, sessionId],
       );
 
-      const loadCourse = useCallback(
+      const openCourse = useCallback(
         async (courseId) => {
-          if (!courseId) return;
           const result = await call('get', { courseId });
           if (!result.ok) {
             setError(result.message ?? '读取课程失败');
@@ -200,9 +296,10 @@ window.__ModuleLoader__.load({
           }
           setCourse(result.data.course);
           setPack(result.data.pack);
-          setSelectedArtifactId(null);
+          setArtifactId(null);
+          setNodeId(null);
           const done = await call('progress', { courseId });
-          if (done.ok) setProgress(done.data);
+          setProgress(done.ok ? done.data : null);
         },
         [call],
       );
@@ -212,15 +309,15 @@ window.__ModuleLoader__.load({
         setError(null);
         const [packList, courseList] = await Promise.all([call('packs', {}), call('list', {})]);
         setPacks(packList.ok ? packList.data : []);
-        if (!courseList.ok) setError(courseList.message ?? '读取课程列表失败');
         const list = courseList.ok ? courseList.data : [];
         setCourses(list);
+        if (!courseList.ok) setError(courseList.message ?? '读取课程列表失败');
         setBusy(false);
-        if (list.length > 0) await loadCourse(list[0].id);
-      }, [call, loadCourse]);
+        if (list.length > 0) await openCourse(list[0].id);
+      }, [call, openCourse]);
 
       useEffect(() => {
-        void bootstrap();
+        if (sessionId) void bootstrap();
       }, [sessionId]);
 
       const mutate = useCallback(
@@ -231,337 +328,414 @@ window.__ModuleLoader__.load({
           setBusy(false);
           if (!result.ok) {
             if (result.code === 'revision-conflict') {
-              setError(TEXT.conflict);
-              await loadCourse(course.id);
+              setError('这份内容刚在别处被改动过，已重新载入最新版本。');
+              await openCourse(course.id);
             } else {
-              setError(result.message ?? '操作失败');
+              setError(result.message ?? '操作没有成功');
             }
             return null;
           }
-          await loadCourse(course.id);
+          await openCourse(course.id);
           return result.data;
         },
-        [call, course, loadCourse],
+        [call, course, openCourse],
       );
 
       const createCourse = useCallback(
         async (packId, fields) => {
-          setShowCreate(false);
+          setCreating(false);
           const result = await call('create', { packId, fields });
           if (!result.ok) {
-            setError(result.message ?? '建课失败');
+            setError(result.message ?? '新建课程失败');
             return;
           }
           const list = await call('list', {});
           if (list.ok) setCourses(list.data);
-          await loadCourse(result.data.id);
+          await openCourse(result.data.id);
         },
-        [call, loadCourse],
+        [call, openCourse],
       );
 
-      const flat = useMemo(() => flatten(course?.nodes ?? []), [course]);
-      const selectedNode = course ? findNode(course.nodes, selectedNodeId) : null;
-      const nodeArtifacts = (course?.artifacts ?? []).filter((artifact) => artifact.anchorNodeId === selectedNodeId);
-      const freeArtifacts = (course?.artifacts ?? []).filter((artifact) => artifact.anchorNodeId == null);
-      const selectedArtifact = (course?.artifacts ?? []).find((artifact) => artifact.id === selectedArtifactId) ?? null;
-      const selectedLevelIndex = selectedNode ? (pack?.levels ?? []).findIndex((level) => level.key === selectedNode.levelKey) : -1;
-      const nextLevel = pack ? pack.levels[selectedLevelIndex + 1] ?? pack.levels[0] : null;
+      const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
+      const node = course ? findNode(course.nodes, nodeId) : null;
+      const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
+      const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
+      const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
+      const levelIndex = node ? (pack?.levels ?? []).findIndex((l) => l.key === node.levelKey) : -1;
+      const nextLevel = pack ? (pack.levels[levelIndex + 1] ?? pack.levels[0]) : null;
 
       const addNode = () => {
         if (!pack) return;
-        const name = window.prompt(`新${nextLevel?.name ?? '节点'}名称？`);
+        const name = window.prompt(`新${nextLevel?.name ?? '节点'}的名称`);
         if (!name) return;
-        const hoursRaw = nextLevel?.hours ? window.prompt('学时数（可空）') : null;
-        const hours = hoursRaw ? Number(hoursRaw) : undefined;
+        const raw = nextLevel?.hours ? window.prompt('学时数（可留空）') : null;
+        const hours = raw ? Number(raw) : undefined;
         void mutate('node', {
           op: 'add',
-          parentId: selectedNode ? selectedNode.id : null,
+          parentId: node ? node.id : null,
           title: name,
           ...(Number.isFinite(hours) ? { hours } : {}),
         });
       };
+
+      const welcome = h(
+        'div',
+        { className: 'lw-welcome' },
+        h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 30 })),
+        h('div', { className: 'lw-welcome-title' }, TEXT.welcome),
+        h('div', { className: 'lw-welcome-sub' }, TEXT.welcomeHint),
+        h(
+          'div',
+          { className: 'lw-cards3' },
+          h(
+            'button',
+            { className: 'lw-pick lw-pick-on', onClick: () => setCreating(true) },
+            h('div', { className: 'lw-pick-title' }, TEXT.startFromPack),
+            h('div', { className: 'lw-pick-hint' }, TEXT.startFromPackHint),
+          ),
+          h(
+            'button',
+            { className: 'lw-pick', disabled: true },
+            h('div', { className: 'lw-pick-title' }, TEXT.pasteOutline),
+            h('div', { className: 'lw-pick-hint' }, TEXT.pasteOutlineHint),
+          ),
+          h(
+            'button',
+            { className: 'lw-pick', disabled: true },
+            h('div', { className: 'lw-pick-title' }, TEXT.openExisting),
+            h('div', { className: 'lw-pick-hint' }, TEXT.openExistingHint),
+          ),
+        ),
+      );
 
       return h(
         'div',
         { className: 'lw-root' },
         h(
           'div',
-          { className: 'lw-header' },
-          h('div', null, h('div', { className: 'lw-title' }, course?.fields?.name || TEXT.title), h('div', { className: 'lw-sub' }, course ? `${pack?.name ?? ''} · ${course.fields?.term ?? ''} · ${progress?.totalHours ?? 0} ${TEXT.hours}` : '按章节与课时推进备课')),
-          h('div', { className: 'lw-spacer' }),
-          progress
-            ? h(
-                'div',
-                { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-                h('div', { className: 'lw-bar' }, h('i', { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
-                h('div', { className: 'lw-sub' }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`),
-              )
-            : null,
-          h('button', { className: 'lw-btn', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
-          h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setShowCreate(true), disabled: packs.length === 0 }, TEXT.newCourse),
-        ),
-        error ? h('div', { className: 'lw-err' }, error) : null,
-        h(
-          'div',
-          { className: 'lw-body' },
+          { className: 'lw-head' },
           h(
             'div',
-            { className: 'lw-pane lw-left' },
-            h('div', { className: 'lw-section' }, '课程'),
-            courses.length === 0
-              ? h('div', { className: 'lw-empty' }, h('div', null, TEXT.noCourses), h('div', null, TEXT.noCoursesHint))
-              : courses.map((entry) =>
+            null,
+            h('div', { className: 'lw-head-title' }, course?.fields?.name || TEXT.brand),
+            h(
+              'div',
+              { className: 'lw-head-sub' },
+              course
+                ? [pack?.name, course.fields?.term, `${progress?.totalHours ?? 0} 学时`].filter(Boolean).join(' · ')
+                : TEXT.tagline,
+            ),
+          ),
+          h('div', { className: 'lw-grow' }),
+          progress && progress.lessons > 0
+            ? h(
+                'div',
+                { className: 'lw-progress' },
+                h('div', { className: 'lw-track' }, h('i', { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
+                h('div', { className: 'lw-progress-num' }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`),
+              )
+            : null,
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
+          h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packs.length === 0 }, TEXT.newCourse),
+        ),
+        h('div', { className: 'lw-rule' }),
+        error ? h('div', { className: 'lw-err' }, error) : null,
+        courses.length === 0
+          ? welcome
+          : h(
+              'div',
+              { className: 'lw-cols' },
+              h(
+                'div',
+                { className: 'lw-col' },
+                h('div', { className: 'lw-cap' }, TEXT.courses, h('span', { className: 'lw-cap-count' }, String(courses.length))),
+                courses.map((entry) =>
                   h(
                     'div',
                     {
                       key: entry.id,
-                      className: `lw-row ${course?.id === entry.id ? 'lw-row-active' : ''}`,
-                      onClick: () => void loadCourse(entry.id),
+                      className: `lw-item ${course?.id === entry.id ? 'lw-item-on' : ''}`,
+                      onClick: () => void openCourse(entry.id),
                     },
                     h('span', { className: 'lw-dot lw-dot-draft' }),
-                    h('span', { className: 'lw-row-title' }, entry.name || entry.id),
-                    h('span', { className: 'lw-num' }, entry.term ?? ''),
+                    h('span', { className: 'lw-item-title' }, entry.name || entry.id),
+                    h('span', { className: 'lw-item-meta' }, entry.term ?? ''),
                   ),
                 ),
-            course
-              ? [
-                  h('div', { key: 'tree-head', className: 'lw-section' }, (pack?.levels ?? []).map((level) => level.name).join(' / ') || '骨架'),
-                  ...flat.map(({ node, depth }) =>
-                    h(
+                course
+                  ? h(
                       'div',
-                      {
-                        key: node.id,
-                        className: `lw-row ${node.id === selectedNodeId ? 'lw-row-active' : ''}`,
-                        style: { paddingLeft: 14 + depth * 14 },
-                        onClick: () => {
-                          setSelectedNodeId(node.id);
-                          setSelectedArtifactId(null);
-                        },
-                      },
-                      h('span', { className: `lw-dot lw-dot-${statusOf(course, node.id)}` }),
-                      h('span', { className: 'lw-row-title', style: node.orphaned ? { opacity: 0.5 } : null }, node.title || '(未命名)'),
-                      node.hours ? h('span', { className: 'lw-num' }, `${node.hours}${TEXT.hours}`) : null,
-                      node.orphaned ? h('span', { className: 'lw-hint' }, TEXT.orphaned) : null,
-                    ),
-                  ),
-                  h(
-                    'div',
-                    { key: 'add-node', style: { padding: '10px 14px' } },
-                    h('button', { className: 'lw-btn', onClick: addNode }, `${TEXT.addNode}${nextLevel?.name ?? ''}`),
-                  ),
-                ]
-              : null,
-          ),
-          h(
-            'div',
-            { className: 'lw-pane lw-mid' },
-            !course
-              ? h('div', { className: 'lw-empty' }, TEXT.pickCourse)
-              : !selectedNode
-                ? h(
-                    'div',
-                    null,
-                    h('div', { className: 'lw-section' }, TEXT.free),
-                    freeArtifacts.length === 0
-                      ? h('div', { className: 'lw-empty' }, '课程级产出（如教学实施方案）会出现在这里。')
-                      : freeArtifacts.map((artifact) => artifactCard(artifact, setSelectedArtifactId, selectedArtifactId)),
-                    h(
-                      'div',
-                      { style: { display: 'flex', gap: 6, flexWrap: 'wrap', padding: '4px 14px 16px' } },
-                      (pack?.artifacts ?? [])
-                        .filter((definition) => definition.scope === 'course')
-                        .filter((definition) => !freeArtifacts.some((artifact) => artifact.kind === definition.key))
-                        .map((definition) =>
-                          h(
-                            'button',
-                            {
-                              key: definition.key,
-                              className: 'lw-btn',
-                              onClick: () => void mutate('artifact', { op: 'upsert', kind: definition.key, anchorNodeId: null }),
+                      { style: { marginTop: 14 } },
+                      h(
+                        'div',
+                        { className: 'lw-cap' },
+                        (pack?.levels ?? []).map((level) => level.name).join(' / ') || TEXT.skeleton,
+                      ),
+                      rows.map(({ node: row, depth }) =>
+                        h(
+                          'div',
+                          {
+                            key: row.id,
+                            className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''}`,
+                            style: { '--lw-indent': `${10 + depth * 14}px` },
+                            onClick: () => {
+                              setNodeId(row.id);
+                              setArtifactId(null);
                             },
-                            `+ ${definition.name}`,
+                          },
+                          h('span', { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
+                          h('span', { className: 'lw-item-title' }, row.title || '（未命名）'),
+                          row.hours ? h('span', { className: 'lw-item-meta' }, `${row.hours} 学时`) : null,
+                          row.orphaned ? h('span', { className: 'lw-item-meta' }, TEXT.orphaned) : null,
+                        ),
+                      ),
+                      h(
+                        'div',
+                        { style: { padding: '10px 18px 4px' } },
+                        h('button', { className: 'lw-btn', onClick: addNode }, `+ 添加${nextLevel?.name ?? '节点'}`),
+                      ),
+                    )
+                  : null,
+              ),
+              h(
+                'div',
+                { className: 'lw-col' },
+                !course
+                  ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
+                  : !node
+                    ? h(
+                        'div',
+                        null,
+                        h('div', { className: 'lw-mid-head' }, h('div', { className: 'lw-mid-title' }, TEXT.freeArtifacts)),
+                        freeArtifacts.length === 0
+                          ? h('div', { className: 'lw-empty-block' }, '课程级产出会出现在这里，比如整门课的教学实施方案。')
+                          : freeArtifacts.map((item) => artifactCard(item, setArtifactId, artifactId)),
+                        h(
+                          'div',
+                          { className: 'lw-actions' },
+                          (pack?.artifacts ?? [])
+                            .filter((definition) => definition.scope === 'course')
+                            .filter((definition) => !freeArtifacts.some((item) => item.kind === definition.key))
+                            .map((definition) =>
+                              h(
+                                'button',
+                                {
+                                  key: definition.key,
+                                  className: 'lw-btn',
+                                  onClick: () => void mutate('artifact', { op: 'upsert', kind: definition.key, anchorNodeId: null }),
+                                },
+                                `+ ${definition.name}`,
+                              ),
+                            ),
+                        ),
+                      )
+                    : h(
+                        'div',
+                        null,
+                        h(
+                          'div',
+                          { className: 'lw-mid-head' },
+                          h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id)),
+                          h('div', { className: 'lw-mid-title' }, node.title || '（未命名）'),
+                          h(
+                            'div',
+                            { className: 'lw-chips' },
+                            node.hours ? h('span', { className: 'lw-chip' }, `${node.hours} 学时`) : null,
+                            h('span', { className: 'lw-chip' }, `${nodeArtifacts.length} 份产出`),
                           ),
                         ),
-                    ),
-                  )
-                : h(
-                    'div',
-                    null,
-                    h('div', { className: 'lw-section' }, pathTitles(course.nodes, selectedNode.id)),
-                    nodeArtifacts.length === 0
-                      ? h('div', { className: 'lw-empty' }, TEXT.emptyNode)
-                      : nodeArtifacts.map((artifact) => artifactCard(artifact, setSelectedArtifactId, selectedArtifactId)),
-                    h(
-                      'div',
-                      { style: { display: 'flex', gap: 6, flexWrap: 'wrap', padding: '4px 14px 16px' } },
-                      (pack?.artifacts ?? [])
-                        .filter((definition) => definition.scope === selectedNode.levelKey)
-                        .filter((definition) => !nodeArtifacts.some((artifact) => artifact.kind === definition.key))
-                        .map((definition) =>
-                          h(
-                            'button',
-                            {
-                              key: definition.key,
-                              className: 'lw-btn',
-                              onClick: () => void mutate('artifact', { op: 'upsert', kind: definition.key, anchorNodeId: selectedNode.id }),
-                            },
-                            `+ ${definition.name}`,
-                          ),
+                        nodeArtifacts.length === 0
+                          ? h('div', { className: 'lw-empty-block' }, TEXT.noArtifacts, h('div', null, TEXT.noArtifactsHint))
+                          : nodeArtifacts.map((item) => artifactCard(item, setArtifactId, artifactId)),
+                        h(
+                          'div',
+                          { className: 'lw-actions' },
+                          (pack?.artifacts ?? [])
+                            .filter((definition) => definition.scope === node.levelKey)
+                            .filter((definition) => !nodeArtifacts.some((item) => item.kind === definition.key))
+                            .map((definition) =>
+                              h(
+                                'button',
+                                {
+                                  key: definition.key,
+                                  className: 'lw-btn',
+                                  onClick: () => void mutate('artifact', { op: 'upsert', kind: definition.key, anchorNodeId: node.id }),
+                                },
+                                `+ ${definition.name}`,
+                              ),
+                            ),
                         ),
-                    ),
-                  ),
-          ),
-          h(
-            'div',
-            { className: 'lw-pane lw-right' },
-            selectedArtifact && pack
-              ? h(ArtifactEditor, {
-                  key: selectedArtifact.id,
-                  artifact: selectedArtifact,
-                  definition: (pack.artifacts ?? []).find((entry) => entry.key === selectedArtifact.kind),
-                  course,
-                  mutate,
-                })
-              : h('div', { className: 'lw-empty' }, '选中一个产出后在这里编辑。'),
-          ),
-        ),
-        showCreate ? h(CreateCourseModal, { packs, onCancel: () => setShowCreate(false), onCreate: createCourse }) : null,
+                      ),
+              ),
+              h(
+                'div',
+                { className: 'lw-col' },
+                artifact && pack
+                  ? h(Editor, {
+                      key: artifact.id,
+                      artifact,
+                      definition: (pack.artifacts ?? []).find((entry) => entry.key === artifact.kind),
+                      mutate,
+                    })
+                  : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
+              ),
+            ),
+        creating ? h(CreateDialog, { packs, onCancel: () => setCreating(false), onCreate: createCourse }) : null,
       );
     }
 
-    function artifactCard(artifact, onSelect, selectedId) {
+    function artifactCard(item, onSelect, selectedId) {
+      const tone = STATUS[item.status] ?? STATUS.empty;
       return h(
         'div',
-        {
-          key: artifact.id,
-          className: `lw-card ${artifact.id === selectedId ? 'lw-card-active' : ''}`,
-          onClick: () => onSelect(artifact.id),
-        },
+        { key: item.id, className: `lw-card ${item.id === selectedId ? 'lw-card-on' : ''}`, onClick: () => onSelect(item.id) },
+        h('div', { className: 'lw-glyph' }, KIND_GLYPH[item.kind] ?? '·'),
         h(
           'div',
-          { className: 'lw-card-head' },
-          h('span', { className: `lw-dot lw-dot-${artifact.status}` }),
-          h('span', { className: 'lw-card-title' }, artifact.title || artifact.kind),
-          h('span', { className: 'lw-hint' }, STATUS_LABEL[artifact.status] ?? artifact.status),
+          { className: 'lw-card-body' },
+          h('div', { className: 'lw-card-title' }, item.title || item.kind),
+          h('div', { className: 'lw-card-meta' }, [relativeTime(item.updatedAt), `${Object.keys(item.values ?? {}).length} 项已填`].filter(Boolean).join(' · ')),
         ),
+        h('span', { className: `lw-pill lw-pill-${tone.tone}` }, tone.label),
       );
     }
 
-    function ArtifactEditor({ artifact, definition, course, mutate }) {
+    function Editor({ artifact, definition, mutate }) {
       const [draft, setDraft] = useState(() => artifact.values ?? {});
-      const [saveState, setSaveState] = useState('idle');
+      const [state, setState] = useState('idle');
       const timer = useRef(null);
       const pending = useRef({});
 
       useEffect(() => {
         setDraft(artifact.values ?? {});
         pending.current = {};
+        setState('idle');
       }, [artifact.id]);
 
       const flush = useCallback(async () => {
         const values = pending.current;
         pending.current = {};
         if (Object.keys(values).length === 0) return;
-        setSaveState('saving');
+        setState('saving');
         const result = await mutate('patch', { artifactId: artifact.id, values });
-        setSaveState(result ? 'saved' : 'failed');
+        setState(result ? 'saved' : 'failed');
       }, [artifact.id, mutate]);
 
       const edit = useCallback(
         (key, value) => {
           setDraft((current) => ({ ...current, [key]: value }));
           pending.current[key] = value;
-          setSaveState('pending');
+          setState('unsaved');
           if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(() => void flush(), 800);
+          timer.current = setTimeout(() => void flush(), 700);
         },
         [flush],
       );
 
-      useEffect(
-        () => () => {
-          if (timer.current) clearTimeout(timer.current);
-        },
-        [],
-      );
+      useEffect(() => () => timer.current && clearTimeout(timer.current), []);
 
+      const tone = STATE_TONE(state);
       return h(
         'div',
         null,
         h(
           'div',
-          { className: 'lw-header' },
-          h('span', { className: `lw-dot lw-dot-${artifact.status}` }),
-          h('div', { className: 'lw-title' }, `${definition?.name ?? artifact.kind} · ${artifact.title}`),
-          h('div', { className: 'lw-spacer' }),
-          h('div', { className: 'lw-hint' }, saveState === 'saving' ? TEXT.saving : saveState === 'saved' ? TEXT.saved : ''),
+          { className: 'lw-editor-head' },
+          h('span', { className: `lw-dot lw-dot-${(STATUS[artifact.status] ?? STATUS.empty).tone}` }),
+          h('div', { className: 'lw-editor-title' }, `${definition?.name ?? artifact.kind} · ${artifact.title}`),
+          h('span', { className: 'lw-progress-num' }, tone),
           h(
             'button',
             {
-              className: 'lw-btn',
+              className: 'lw-btn lw-btn-ghost',
+              title: '推进状态',
               onClick: () => {
-                const next = STATUS_ORDER[artifact.status];
-                if (next === artifact.status) return;
-                void mutate('status', { artifactId: artifact.id, status: next });
+                const next = NEXT_STATUS[artifact.status];
+                if (next && next !== artifact.status) void mutate('status', { artifactId: artifact.id, status: next });
               },
             },
-            STATUS_LABEL[artifact.status],
+            (STATUS[artifact.status] ?? STATUS.empty).label,
           ),
         ),
         (definition?.sections ?? []).map((section) => {
           if (section.type === 'text') {
             const key = `${section.key}.value`;
-            const value = readValue(draft, key);
+            const value = draft?.[key];
             return h(
               'div',
               { key: section.key, className: 'lw-field' },
               h('div', { className: 'lw-label' }, section.name),
               h('textarea', {
-                className: 'lw-textarea',
+                className: 'lw-area',
                 value: value?.value ?? '',
+                placeholder: `填写${section.name}…`,
                 onChange: (event) => edit(key, { kind: 'text', value: event.target.value }),
               }),
             );
           }
           if (section.type === 'table') {
             const key = `${section.key}.rows`;
-            const rows = readValue(draft, key)?.rows ?? [];
+            const rows = draft?.[key]?.rows ?? [];
             const columns = section.columns ?? [];
             const setRows = (next) => edit(key, { kind: 'table', rows: next });
             return h(
               'div',
               { key: section.key, className: 'lw-field' },
               h('div', { className: 'lw-label' }, section.name),
-              h(
-                'table',
-                { className: 'lw-table' },
-                h('thead', null, h('tr', null, columns.map((column) => h('th', { key: column.key }, column.name)))),
-                h(
-                  'tbody',
-                  null,
-                  rows.map((row, index) =>
+              rows.length === 0
+                ? h('div', { className: 'lw-note' }, '还没有内容。')
+                : h(
+                    'table',
+                    { className: 'lw-table' },
                     h(
-                      'tr',
-                      { key: index },
-                      columns.map((column) =>
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        columns.map((column) => h('th', { key: column.key }, column.name)),
+                        h('th', { style: { width: 30 } }),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      rows.map((row, index) =>
                         h(
-                          'td',
-                          { key: column.key },
-                          h('input', {
-                            value: row[column.key] ?? '',
-                            onChange: (event) =>
-                              setRows(
-                                rows.map((entry, position) =>
-                                  position === index ? { ...entry, [column.key]: event.target.value } : entry,
-                                ),
-                              ),
-                          }),
+                          'tr',
+                          { key: index },
+                          columns.map((column) =>
+                            h(
+                              'td',
+                              { key: column.key },
+                              h('input', {
+                                value: row[column.key] ?? '',
+                                onChange: (event) =>
+                                  setRows(
+                                    rows.map((entry, position) =>
+                                      position === index ? { ...entry, [column.key]: event.target.value } : entry,
+                                    ),
+                                  ),
+                              }),
+                            ),
+                          ),
+                          h(
+                            'td',
+                            null,
+                            h(
+                              'button',
+                              {
+                                className: 'lw-row-del',
+                                title: TEXT.removeRow,
+                                onClick: () => setRows(rows.filter((_, position) => position !== index)),
+                              },
+                              '×',
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
               h(
                 'button',
                 {
@@ -569,7 +743,7 @@ window.__ModuleLoader__.load({
                   style: { marginTop: 8 },
                   onClick: () => setRows([...rows, Object.fromEntries(columns.map((column) => [column.key, '']))]),
                 },
-                '+ 行',
+                TEXT.addRow,
               ),
             );
           }
@@ -577,43 +751,62 @@ window.__ModuleLoader__.load({
             'div',
             { key: section.key, className: 'lw-field' },
             h('div', { className: 'lw-label' }, section.name),
-            h('div', { className: 'lw-hint' }, TEXT.auto),
+            h('div', { className: 'lw-auto' }, TEXT.auto),
           );
         }),
       );
     }
 
-    function CreateCourseModal({ packs, onCancel, onCreate }) {
+    const STATE_TONE = (state) =>
+      state === 'saving' ? TEXT.saving : state === 'saved' ? TEXT.saved : state === 'unsaved' ? TEXT.unsaved : '';
+
+    function CreateDialog({ packs, onCancel, onCreate }) {
       const [packId, setPackId] = useState(packs[0]?.id ?? '');
-      const pack = packs.find((entry) => entry.id === packId);
       const [fields, setFields] = useState({});
+      const pack = packs.find((entry) => entry.id === packId);
       const setField = (key, value) => setFields((current) => ({ ...current, [key]: value }));
       return h(
         'div',
-        { className: 'lw-modal-mask', onClick: onCancel },
+        { className: 'lw-mask', onClick: onCancel },
         h(
           'div',
           { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
           h('h3', null, TEXT.newCourse),
+          h('div', { className: 'lw-modal-sub' }, '选一套规范，骨架决定章节叫什么、产出有哪些。'),
           h(
             'div',
-            { className: 'lw-field' },
-            h('div', { className: 'lw-label' }, '规范包'),
-            h(
-              'select',
-              { className: 'lw-input', value: packId, onChange: (event) => setPackId(event.target.value) },
-              packs.map((entry) => h('option', { key: entry.id, value: entry.id }, `${entry.name}（${entry.levels.join(' → ')}）`)),
+            { className: 'lw-packlist' },
+            packs.map((entry) =>
+              h(
+                'div',
+                {
+                  key: entry.id,
+                  className: `lw-pack ${entry.id === packId ? 'lw-pack-on' : ''}`,
+                  onClick: () => setPackId(entry.id),
+                },
+                h('span', { className: `lw-dot ${entry.id === packId ? 'lw-dot-done' : 'lw-dot-idle'}` }),
+                h(
+                  'div',
+                  { style: { flex: 1, minWidth: 0 } },
+                  h('div', { className: 'lw-pick-title', style: { marginBottom: 2 } }, entry.name),
+                  h('div', { className: 'lw-pick-hint' }, entry.levels.join(' → ')),
+                ),
+              ),
             ),
           ),
           (pack?.courseFields ?? []).map((field) =>
             h(
               'div',
-              { key: field.key, className: 'lw-field' },
-              h('div', { className: 'lw-label' }, `${field.name}${field.required ? ' *' : ''}`),
+              { key: field.key, className: 'lw-field', style: { padding: '10px 0 0' } },
+              h('div', { className: 'lw-label' }, `${field.name}${field.required ? '（必填）' : ''}`),
               field.type === 'select'
                 ? h(
                     'select',
-                    { className: 'lw-input', value: fields[field.key] ?? '', onChange: (event) => setField(field.key, event.target.value) },
+                    {
+                      className: 'lw-input',
+                      value: fields[field.key] ?? '',
+                      onChange: (event) => setField(field.key, event.target.value),
+                    },
                     h('option', { value: '' }, '—'),
                     (field.options ?? []).map((option) => h('option', { key: option, value: option }, option)),
                   )
@@ -627,28 +820,26 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'lw-modal-actions' },
-            h('button', { className: 'lw-btn', onClick: onCancel }, '取消'),
-            h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onCreate(packId, fields) }, '创建'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, TEXT.cancel),
+            h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onCreate(packId, fields) }, TEXT.create),
           ),
         ),
       );
     }
 
-    /** Sidebar entry glyph: a lectern with a book on it. */
     function PodiumIcon() {
       return h(
         'svg',
         { viewBox: '0 0 24 24', width: 18, height: 18, 'aria-hidden': true, style: { display: 'block' } },
         h('path', {
-          d: 'M4 5.5h16L19 11H5L4 5.5Z',
+          d: 'M4 6h16l-1.2 5.2H5.2L4 6Z',
           fill: 'none',
           stroke: 'currentColor',
           strokeWidth: 1.5,
           strokeLinejoin: 'round',
         }),
-        h('path', { d: 'M12 11v8', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
-        h('path', { d: 'M8 19.5h8', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
-        h('path', { d: 'M8.5 8.5h7', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', opacity: 0.55 }),
+        h('path', { d: 'M12 11.2V18', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
+        h('path', { d: 'M8.2 19.4h7.6', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }),
       );
     }
 
@@ -663,22 +854,17 @@ window.__ModuleLoader__.load({
             return () => {};
           }
         };
-
         const Render = () => h(Workbench, { ctx });
         ctx.effect(
-          () =>
-            guard('main panel', () =>
-              ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, Render)),
-            ),
+          () => guard('main panel', () => ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, Render))),
           'lesson-workbench: main panel',
         );
-
         ctx.effect(
           () =>
             guard('sidebar entry', () =>
               ctx.slots.inject('sidebar.panellist', () =>
                 ctx.slots.register(
-                  { name: 'sidebar.panellist', id: PANEL_ID, order: 20, label: () => TEXT.title },
+                  { name: 'sidebar.panellist', id: PANEL_ID, order: 20, label: () => TEXT.brand },
                   PodiumIcon,
                 ),
               ),
