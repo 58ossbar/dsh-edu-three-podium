@@ -114,6 +114,15 @@ window.__ModuleLoader__.load({
 .lw-book-h3 .lw-btn { opacity:0; }
 .lw-book-sec:hover .lw-book-h3 .lw-btn { opacity:1; }
 .lw-book textarea { min-height:120px; }
+.lw-media { margin-top:8px; display:flex; flex-direction:column; gap:8px; }
+.lw-media-item { border:1px solid var(--lw-line); border-radius:9px; padding:9px 11px; }
+.lw-media-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.lw-media-kind { font-size:10px; color:var(--lw-muted); background:var(--lw-soft); border-radius:999px; padding:1px 7px; flex:none; }
+.lw-media-name { flex:1; min-width:0; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-media-img { max-width:100%; border-radius:7px; display:block; }
+.lw-media-video { max-width:100%; border-radius:7px; display:block; }
+.lw-media-audio { width:100%; }
+.lw-media-miss { font-size:11px; color:var(--lw-muted); word-break:break-all; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -448,6 +457,69 @@ window.__ModuleLoader__.load({
         [call, course, openCourse],
       );
 
+      // Media bytes come through the read-only workspace file remote; the panel
+      // turns them into blob URLs so pictures and clips render inline.
+      const loadMedia = useCallback(
+        async (filePath) => {
+          let files = null;
+          try {
+            files = ctx?.remote?.workspaceFiles ?? null;
+          } catch {
+            files = null;
+          }
+          if (!files?.readBytes || !sessionId || !filePath) return null;
+          try {
+            const response = await files.readBytes(sessionId, filePath, {});
+            const payload = response?.value ?? response;
+            const raw = payload?.data ?? payload?.bytes ?? payload?.content;
+            if (!raw) return null;
+            let bytes = null;
+            if (raw instanceof Uint8Array) bytes = raw;
+            else if (raw instanceof ArrayBuffer) bytes = new Uint8Array(raw);
+            else if (Array.isArray(raw)) bytes = new Uint8Array(raw);
+            else if (raw?.type === 'Buffer' && Array.isArray(raw.data)) bytes = new Uint8Array(raw.data);
+            else if (typeof raw === 'string') {
+              const binary = atob(raw);
+              bytes = new Uint8Array(binary.length);
+              for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+            }
+            if (!bytes) return null;
+            return URL.createObjectURL(new Blob([bytes], { type: payload?.mediaType ?? mimeOf(filePath) }));
+          } catch {
+            return null;
+          }
+        },
+        [ctx, sessionId],
+      );
+
+      const addMedia = useCallback(
+        (target) => {
+          setDialog({
+            title: '插入媒体',
+            hint: '填本机文件的完整路径；图片会直接显示，音频和视频带播放器。',
+            fields: [
+              { key: 'path', label: '文件路径', placeholder: 'G:\\教学课件库\\…\\图.png' },
+              { key: 'caption', label: '说明（可选）' },
+            ],
+            confirm: '插入',
+            onSubmit: (values) => {
+              const path = (values.path ?? '').trim();
+              if (!path) return;
+              const media = [...(target.media ?? []), { kind: mediaKind(path), path, caption: (values.caption ?? '').trim() }];
+              void mutate('node', { op: 'update', nodeId: target.id, patch: { media } });
+            },
+          });
+        },
+        [mutate],
+      );
+
+      const removeMedia = useCallback(
+        (target, index) => {
+          const media = (target.media ?? []).filter((_, position) => position !== index);
+          void mutate('node', { op: 'update', nodeId: target.id, patch: { media } });
+        },
+        [mutate],
+      );
       const createCourse = useCallback(
         async (packId, fields) => {
           setCreating(false);
@@ -942,6 +1014,9 @@ window.__ModuleLoader__.load({
                 ? h(BookView, {
                     course,
                     pack,
+                    loadMedia,
+                    onAddMedia: addMedia,
+                    onRemoveMedia: removeMedia,
                     onSave: (nodeId, content) => void mutate('node', { op: 'update', nodeId, patch: { content } }),
                     onOpenNode: (id) => {
                       setBookMode(false);
@@ -1083,7 +1158,7 @@ window.__ModuleLoader__.load({
      * each project and task carries its own body text. This is the prose the
      * lesson plans and task books are written from.
      */
-    function BookView({ course, pack, onSave, onOpenNode }) {
+    function BookView({ course, pack, onSave, onOpenNode, loadMedia, onAddMedia, onRemoveMedia }) {
       const [draft, setDraft] = useState(() => {
         const map = {};
         const walk = (list) =>
@@ -1177,6 +1252,13 @@ window.__ModuleLoader__.load({
                     placeholder: '这一节的正文：知识点、示例、练习…',
                     onChange: (event) => edit(task, event.target.value),
                   }),
+                  h(MediaSection, {
+                    node: task,
+                    media: task.media ?? [],
+                    loadMedia,
+                    onAdd: onAddMedia,
+                    onRemove: onRemoveMedia,
+                  }),
                 ),
               ),
           ),
@@ -1235,6 +1317,96 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
+      );
+    }
+
+    const MEDIA_EXT = {
+      image: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'],
+      video: ['mp4', 'webm', 'mov', 'mkv', 'avi'],
+      audio: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'],
+    };
+
+    const mediaKind = (filePath) => {
+      const ext = String(filePath).slice(String(filePath).lastIndexOf('.') + 1).toLowerCase();
+      for (const [kind, list] of Object.entries(MEDIA_EXT)) {
+        if (list.includes(ext)) return kind;
+      }
+      return 'file';
+    };
+
+    const MEDIA_TYPE = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      webp: 'image/webp',
+      svg: 'image/svg+xml',
+      bmp: 'image/bmp',
+      mp4: 'video/mp4',
+      webm: 'video/webm',
+      mov: 'video/quicktime',
+      mkv: 'video/x-matroska',
+      mp3: 'audio/mpeg',
+      wav: 'audio/wav',
+      m4a: 'audio/mp4',
+      aac: 'audio/aac',
+      ogg: 'audio/ogg',
+      flac: 'audio/flac',
+    };
+
+    const mimeOf = (filePath) => {
+      const ext = String(filePath).slice(String(filePath).lastIndexOf('.') + 1).toLowerCase();
+      return MEDIA_TYPE[ext] ?? 'application/octet-stream';
+    };
+
+    /** Media list under a section: pictures inline, audio and video with controls. */
+    function MediaSection({ node, media, loadMedia, onAdd, onRemove }) {
+      const [urls, setUrls] = useState({});
+      const [failed, setFailed] = useState({});
+
+      useEffect(() => {
+        let alive = true;
+        for (const item of media) {
+          if (urls[item.path]) continue;
+          loadMedia(item.path).then((url) => {
+            if (!alive) return;
+            if (url) setUrls((current) => (current[item.path] ? current : { ...current, [item.path]: url }));
+            else setFailed((current) => ({ ...current, [item.path]: true }));
+          });
+        }
+        return () => {
+          alive = false;
+        };
+      }, [media, loadMedia]);
+
+      return h(
+        'div',
+        { className: 'lw-media' },
+        media.map((item, index) =>
+          h(
+            'div',
+            { key: `${item.path}-${index}`, className: 'lw-media-item' },
+            h(
+              'div',
+              { className: 'lw-media-head' },
+              h('span', { className: 'lw-media-kind' }, { image: '图', video: '视频', audio: '音频', file: '文件' }[item.kind ?? mediaKind(item.path)] ?? '文件'),
+              h('span', { className: 'lw-media-name', title: item.path }, item.caption || item.path.split(/[\\/]/).pop()),
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.(node, index) }, '移除'),
+            ),
+            urls[item.path]
+              ? mediaKind(item.path) === 'image'
+                ? h('img', { className: 'lw-media-img', src: urls[item.path], alt: item.caption ?? '' })
+                : mediaKind(item.path) === 'video'
+                  ? h('video', { className: 'lw-media-video', src: urls[item.path], controls: true })
+                  : mediaKind(item.path) === 'audio'
+                    ? h('audio', { className: 'lw-media-audio', src: urls[item.path], controls: true })
+                    : h('div', { className: 'lw-media-miss' }, item.path)
+              : failed[item.path]
+                ? h('div', { className: 'lw-media-miss' }, `无法读取：${item.path}`)
+                : h('div', { className: 'lw-media-miss' }, '读取中…'),
+          ),
+        ),
+        h('button', { className: 'lw-btn lw-btn-ghost', style: { marginTop: 6 }, onClick: () => onAdd?.(node) }, '+ 插入图片 / 视频 / 音频'),
       );
     }
 
@@ -1555,7 +1727,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'uiSession', 'remote', 'remote.commands'],
+      inject: ['slots', 'uiSession', 'remote', 'remote.commands', 'remote.workspaceFiles'],
       apply(ctx) {
         const guard = (label, run) => {
           try {
