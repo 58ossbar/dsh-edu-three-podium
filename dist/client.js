@@ -29857,6 +29857,7 @@ Please report this to https://github.com/markedjs/marked.`;
               onUploadFile: uploadFile,
               onImportFile: convertImport,
               onExport: openExport,
+              onAddChild: (target) => openAddNode(target),
               onOpenHomework: () => {
                 setNodeId(null);
                 setArtifactId(null);
@@ -30479,10 +30480,12 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onAddChild }) {
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
+      const nodeLevelIndex = (pack?.levels ?? []).findIndex((level) => level.key === node.levelKey);
+      const childLevel = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
       const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
@@ -30521,9 +30524,14 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { style: { display: "flex", gap: 6, marginTop: 10 } },
-            h3("button", { className: "lw-btn", onClick: onRename }, "重命名"),
-            h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRemove }, "删除")
+            { style: { display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" } },
+            childLevel ? h3(
+              "button",
+              { className: "lw-btn lw-btn-primary", onClick: () => onAddChild?.(node) },
+              `+ 添加${childLevel.name}`
+            ) : null,
+            h3("button", { className: "lw-btn", onClick: () => onRename?.() }, "重命名"),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.() }, "删除")
           )
         ),
         barDefinitions.length > 0 ? h3(

@@ -1596,6 +1596,7 @@ export function factory(require) {
                       onUploadFile: uploadFile,
                       onImportFile: convertImport,
                       onExport: openExport,
+                      onAddChild: (target) => openAddNode(target),
                       onOpenHomework: () => {
                         setNodeId(null);
                         setArtifactId(null);
@@ -2288,10 +2289,12 @@ export function factory(require) {
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
     /** One skeleton node: material bar on top, then either the body or a material form. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onAddChild }) {
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
+      const nodeLevelIndex = (pack?.levels ?? []).findIndex((level) => level.key === node.levelKey);
+      const childLevel = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
       const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? '节点';
@@ -2335,9 +2338,16 @@ export function factory(require) {
           ),
           h(
             'div',
-            { style: { display: 'flex', gap: 6, marginTop: 10 } },
-            h('button', { className: 'lw-btn', onClick: onRename }, '重命名'),
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onRemove }, '删除'),
+            { style: { display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' } },
+            childLevel
+              ? h(
+                  'button',
+                  { className: 'lw-btn lw-btn-primary', onClick: () => onAddChild?.(node) },
+                  `+ 添加${childLevel.name}`,
+                )
+              : null,
+            h('button', { className: 'lw-btn', onClick: () => onRename?.() }, '重命名'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除'),
           ),
         ),
         barDefinitions.length > 0
