@@ -148,7 +148,7 @@ window.__ModuleLoader__.load({
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
-.lw-modal-wide { width:600px; }
+.lw-modal-wide { width:720px; }
 .lw-form { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-top:16px; }
 .lw-form-item { display:flex; flex-direction:column; gap:6px; min-width:0; }
 .lw-form-item-wide { grid-column:1 / -1; }
@@ -233,7 +233,17 @@ window.__ModuleLoader__.load({
 .lw-pick-title { font-size:13px; font-weight:600; margin-bottom:5px; }
 .lw-pick-hint { font-size:11.5px; line-height:1.6; color:var(--lw-muted); }
 .lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:80; }
-.lw-modal { width:460px; max-width:92vw; max-height:86vh; overflow:auto; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); padding:20px; box-shadow:0 18px 48px rgba(15,23,42,.22); }
+.lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
+.lw-modal-head { display:flex; align-items:flex-start; gap:14px; padding:20px 24px 16px; border-bottom:1px solid var(--lw-line); }
+.lw-modal-head h3 { margin:0; font-size:15px; font-weight:650; }
+.lw-modal-close { border:0; background:transparent; color:var(--lw-muted); font-size:20px; line-height:1; cursor:pointer; padding:2px 6px; border-radius:6px; }
+.lw-modal-close:hover { background:var(--lw-soft); color:var(--lw-text); }
+.lw-modal-body { flex:1; min-height:0; overflow:auto; padding:18px 24px 20px; }
+.lw-modal-foot { display:flex; align-items:center; gap:10px; padding:14px 24px; border-top:1px solid var(--lw-line); }
+.lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
+.lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
+.lw-btn-solid:hover { background:color-mix(in srgb, var(--lw-accent) 88%, #000); border-color:color-mix(in srgb, var(--lw-accent) 88%, #000); }
+.lw-btn-solid:disabled { opacity:.45; }
 .lw-modal h3 { margin:0 0 4px; font-size:14px; }
 .lw-modal-sub { font-size:11.5px; color:var(--lw-muted); margin-bottom:16px; }
 .lw-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
@@ -1450,8 +1460,18 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
-          h('h3', null, dialog.title),
-          dialog.hint ? h('div', { className: 'lw-modal-sub' }, dialog.hint) : null,
+          h(
+            'div',
+            { className: 'lw-modal-head' },
+            h(
+              'div',
+              { style: { flex: 1, minWidth: 0 } },
+              h('h3', null, dialog.title),
+              dialog.hint ? h('div', { className: 'lw-modal-sub' }, dialog.hint) : null,
+            ),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+          ),
+          h('div', { className: 'lw-modal-body' },
           (dialog.fields ?? []).map((field) =>
             h(
               'div',
@@ -1482,15 +1502,17 @@ window.__ModuleLoader__.load({
                   }),
             ),
           ),
+          ),
           h(
             'div',
-            { className: 'lw-modal-actions' },
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, '取消'),
+            { className: 'lw-modal-foot' },
+            h('div', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
             h(
               'button',
               {
-                className: 'lw-btn lw-btn-primary',
-                style: dialog.danger ? { borderColor: '#dc2626', color: '#dc2626' } : undefined,
+                className: 'lw-btn lw-btn-solid lw-btn-lg',
+                style: dialog.danger ? { background: '#dc2626', borderColor: '#dc2626' } : undefined,
                 onClick: submit,
               },
               dialog.confirm ?? '确定',
@@ -2129,11 +2151,23 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'lw-modal lw-modal-wide', onClick: (event) => event.stopPropagation() },
-          h('h3', null, TEXT.newCourse),
-          h('div', { className: 'lw-modal-sub' }, '选一套规范，骨架决定章节叫什么、产出有哪些。'),
           h(
             'div',
-            { className: 'lw-packlist' },
+            { className: 'lw-modal-head' },
+            h(
+              'div',
+              { style: { flex: 1, minWidth: 0 } },
+              h('h3', null, TEXT.newCourse),
+              h('div', { className: 'lw-modal-sub' }, '选一套规范，骨架决定章节叫什么、产出有哪些。'),
+            ),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onCancel }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            h(
+              'div',
+              { className: 'lw-packlist' },
             packs.map((entry) =>
               h(
                 'div',
@@ -2256,15 +2290,18 @@ window.__ModuleLoader__.load({
               h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，每门课颜色不同；建好之后可以换成自己的图。'),
             ),
           ),
+          ),
           h(
             'div',
-            { className: 'lw-modal-actions' },
-            dialogError ? h('div', { className: 'lw-err', style: { margin: '0 auto 0 0', padding: '4px 8px' } }, dialogError) : null,
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, TEXT.cancel),
+            { className: 'lw-modal-foot' },
+            dialogError
+              ? h('div', { className: 'lw-err', style: { margin: 0, padding: '4px 10px' } }, dialogError)
+              : h('div', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onCancel }, TEXT.cancel),
             h(
               'button',
               {
-                className: 'lw-btn lw-btn-primary',
+                className: 'lw-btn lw-btn-solid lw-btn-lg',
                 disabled: missing.length > 0 || invalidCustom || saving,
                 onClick: async () => {
                   setDialogError(null);
