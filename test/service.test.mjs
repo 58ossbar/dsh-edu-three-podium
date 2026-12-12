@@ -74,7 +74,49 @@ test('docImport refuses unsupported formats and empty payloads', async () => {
   assert.equal(empty.code, 'invalid-input');
 });
 
-test('listPacks exposes the three builtin packs', async () => {  const { service } = await freshService();
+test('a course-level artifact keeps a null anchor and leaves node artifacts alone', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const chapter = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    levelKey: 'chapter',
+    title: '第1章 概述',
+    baseRevision: course.revision,
+  });
+  const withSection = await service.addNode({
+    courseId: course.id,
+    parentId: chapter.data.nodes[0].id,
+    levelKey: 'section',
+    title: '1.1 引入',
+    baseRevision: chapter.data.revision,
+  });
+  const nodeId = withSection.data.nodes[0].children[0].id;
+  const withNodeDoc = await service.upsertArtifact({
+    courseId: course.id,
+    kind: 'case',
+    anchorNodeId: nodeId,
+    baseRevision: withSection.data.revision,
+  });
+  const result = await service.upsertArtifact({
+    courseId: course.id,
+    kind: 'plan',
+    anchorNodeId: null,
+    baseRevision: withNodeDoc.data.revision,
+  });
+
+  assert.equal(result.ok, true);
+  const artifacts = result.data.artifacts;
+  const courseLevel = artifacts.filter((item) => item.anchorNodeId == null);
+  assert.equal(courseLevel.length, 1);
+  assert.equal(courseLevel[0].kind, 'plan');
+  const nodeLevel = artifacts.filter((item) => item.anchorNodeId != null);
+  assert.equal(nodeLevel.length, 1);
+  assert.equal(nodeLevel[0].kind, 'case');
+});
+
+test('listPacks exposes the three builtin packs', async () => {
+  const { service } = await freshService();
   const { data: packs } = await service.listPacks();
   assert.deepEqual(packs.map((pack) => pack.id), ['practical-training', 'undergrad-lecture', 'vocational-task-driven']);
 });
