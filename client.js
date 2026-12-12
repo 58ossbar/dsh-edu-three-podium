@@ -148,6 +148,13 @@ window.__ModuleLoader__.load({
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
+.lw-modal-wide { width:620px; }
+.lw-form { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-top:16px; }
+.lw-form-item { min-width:0; }
+.lw-req { color:#dc2626; margin-left:3px; }
+.lw-cover-preview { display:flex; align-items:center; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid var(--lw-line); }
+.lw-cover-sm { width:132px; aspect-ratio:16 / 9; border-radius:9px; font-size:20px; flex:none; }
+.lw-cover-sm .lw-cover-badge { left:10px; font-size:9.5px; padding:2px 7px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -1865,6 +1872,7 @@ window.__ModuleLoader__.load({
       const [fields, setFields] = useState({});
       const pack = packs.find((entry) => entry.id === packId);
       const setField = (key, value) => setFields((current) => ({ ...current, [key]: value }));
+
       if (packs.length === 0) {
         return h(
           'div',
@@ -1882,12 +1890,56 @@ window.__ModuleLoader__.load({
           ),
         );
       }
+
+      // 开课学期是国内教务的固定口径，做成下拉而不是自由文本。
+      const terms = (() => {
+        const now = new Date();
+        const start = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+        const list = [];
+        for (let offset = 0; offset < 4; offset += 1) {
+          const year = start - offset;
+          list.push(`${year}-${year + 1}第一学期`, `${year}-${year + 1}第二学期`);
+        }
+        return list;
+      })();
+
+      const name = fields.name ?? '';
+      const hue = hueOf(name || '课');
+      const initial = (name || '课').trim().slice(0, 1);
+      const missing = (pack?.courseFields ?? []).filter(
+        (field) => field.required && String(fields[field.key] ?? '').trim().length === 0,
+      );
+
+      const control = (field) => {
+        if (field.key === 'term') {
+          return h(
+            'select',
+            { className: 'lw-input', value: fields.term ?? terms[0], onChange: (event) => setField('term', event.target.value) },
+            terms.map((term) => h('option', { key: term, value: term }, term)),
+          );
+        }
+        if (field.type === 'select') {
+          return h(
+            'select',
+            { className: 'lw-input', value: fields[field.key] ?? '', onChange: (event) => setField(field.key, event.target.value) },
+            h('option', { value: '' }, '—'),
+            (field.options ?? []).map((option) => h('option', { key: option, value: option }, option)),
+          );
+        }
+        return h('input', {
+          className: 'lw-input',
+          value: fields[field.key] ?? '',
+          placeholder: field.key === 'name' ? '例如 C语言程序设计' : field.key === 'code' ? '教务口径，如 32754' : '',
+          onChange: (event) => setField(field.key, event.target.value),
+        });
+      };
+
       return h(
         'div',
         { className: 'lw-mask', onClick: onCancel },
         h(
           'div',
-          { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
+          { className: 'lw-modal lw-modal-wide', onClick: (event) => event.stopPropagation() },
           h('h3', null, TEXT.newCourse),
           h('div', { className: 'lw-modal-sub' }, '选一套规范，骨架决定章节叫什么、产出有哪些。'),
           h(
@@ -1911,34 +1963,57 @@ window.__ModuleLoader__.load({
               ),
             ),
           ),
-          (pack?.courseFields ?? []).map((field) =>
+          h(
+            'div',
+            { className: 'lw-form' },
+            (pack?.courseFields ?? []).map((field) =>
+              h(
+                'div',
+                { key: field.key, className: 'lw-form-item' },
+                h(
+                  'div',
+                  { className: 'lw-label' },
+                  field.name,
+                  field.required ? h('span', { className: 'lw-req' }, '*') : null,
+                ),
+                control(field),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'lw-cover-preview' },
             h(
               'div',
-              { key: field.key, className: 'lw-field', style: { padding: '10px 0 0' } },
-              h('div', { className: 'lw-label' }, `${field.name}${field.required ? '（必填）' : ''}`),
-              field.type === 'select'
-                ? h(
-                    'select',
-                    {
-                      className: 'lw-input',
-                      value: fields[field.key] ?? '',
-                      onChange: (event) => setField(field.key, event.target.value),
-                    },
-                    h('option', { value: '' }, '—'),
-                    (field.options ?? []).map((option) => h('option', { key: option, value: option }, option)),
-                  )
-                : h('input', {
-                    className: 'lw-input',
-                    value: fields[field.key] ?? '',
-                    onChange: (event) => setField(field.key, event.target.value),
-                  }),
+              {
+                className: 'lw-cover lw-cover-sm',
+                style: {
+                  background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`,
+                },
+              },
+              h('span', null, initial),
+              h('span', { className: 'lw-cover-badge' }, '教'),
+            ),
+            h(
+              'div',
+              null,
+              h('div', { className: 'lw-pick-title' }, '课程封面'),
+              h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，每门课颜色不同；建好之后可以换成自己的图。'),
             ),
           ),
           h(
             'div',
             { className: 'lw-modal-actions' },
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, TEXT.cancel),
-            h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onCreate(packId, fields) }, TEXT.create),
+            h(
+              'button',
+              {
+                className: 'lw-btn lw-btn-primary',
+                disabled: missing.length > 0,
+                onClick: () => onCreate(packId, { ...fields, term: fields.term ?? terms[0] }),
+              },
+              missing.length > 0 ? `还需填写：${missing.map((field) => field.name).join('、')}` : TEXT.create,
+            ),
           ),
         ),
       );
