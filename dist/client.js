@@ -23222,7 +23222,7 @@ ${prefix}
         const editor2 = new Editor({
           element: host,
           extensions: [src_default],
-          content: initial,
+          content: initial && initial.trim().length > 0 ? initial : "<p></p>",
           editorProps: { attributes: { class: "lw-rich-body" } },
           onUpdate: () => {
             setState("unsaved");
@@ -23856,6 +23856,37 @@ ${prefix}
         },
         [mutate]
       );
+      const uploadMedia = useCallback(
+        (target) => {
+          const input = document.createElement("input");
+          input.type = "file";
+          input.accept = "image/*,video/*,audio/*";
+          input.onchange = async () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            setBusy(true);
+            try {
+              const base64 = await fileToBase64(file);
+              const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+              if (!result.ok) {
+                setError(result.message ?? "上传失败");
+                return;
+              }
+              const media = [
+                ...target.media ?? [],
+                { kind: mediaKind(file.name), path: result.data.path, caption: "" }
+              ];
+              await mutate("node", { op: "update", nodeId: target.id, patch: { media } });
+            } catch (failure) {
+              setError(`上传失败：${failure?.message ?? failure}`);
+            } finally {
+              setBusy(false);
+            }
+          };
+          input.click();
+        },
+        [call, course, mutate]
+      );
       const removeMedia = useCallback(
         (target, index) => {
           const media = (target.media ?? []).filter((_, position) => position !== index);
@@ -24419,7 +24450,8 @@ ${prefix}
               onRemove: removeNode,
               loadMedia,
               onAddMedia: addMedia,
-              onRemoveMedia: removeMedia
+              onRemoveMedia: removeMedia,
+              onUploadMedia: uploadMedia
             }) : h2("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
           bookMode && course ? h2(BookView, {
@@ -24779,6 +24811,15 @@ ${prefix}
       }
       return "file";
     };
+    const fileToBase64 = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result ?? "");
+        resolve(result.slice(result.indexOf(",") + 1));
+      };
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
     const MEDIA_TYPE = {
       png: "image/png",
       jpg: "image/jpeg",
@@ -24802,7 +24843,7 @@ ${prefix}
       const ext = String(filePath).slice(String(filePath).lastIndexOf(".") + 1).toLowerCase();
       return MEDIA_TYPE[ext] ?? "application/octet-stream";
     };
-    function MediaSection({ node, media, loadMedia, onAdd, onRemove }) {
+    function MediaSection({ node, media, loadMedia, onAdd, onRemove, onUpload }) {
       const [urls, setUrls] = useState({});
       const [failed, setFailed] = useState({});
       useEffect(() => {
@@ -24836,7 +24877,20 @@ ${prefix}
             urls[item.path] ? mediaKind(item.path) === "image" ? h2("img", { className: "lw-media-img", src: urls[item.path], alt: item.caption ?? "" }) : mediaKind(item.path) === "video" ? h2("video", { className: "lw-media-video", src: urls[item.path], controls: true }) : mediaKind(item.path) === "audio" ? h2("audio", { className: "lw-media-audio", src: urls[item.path], controls: true }) : h2("div", { className: "lw-media-miss" }, item.path) : failed[item.path] ? h2("div", { className: "lw-media-miss" }, `无法读取：${item.path}`) : h2("div", { className: "lw-media-miss" }, "读取中…")
           )
         ),
-        h2("button", { className: "lw-btn lw-btn-ghost", style: { marginTop: 6 }, onClick: () => onAdd?.(node) }, "+ 插入图片 / 视频 / 音频")
+        h2(
+          "div",
+          { style: { display: "flex", gap: 6, marginTop: 6 } },
+          h2(
+            "button",
+            {
+              className: "lw-btn lw-btn-primary",
+              onClick: () => onUpload?.(node),
+              title: "选择一个图片 / 视频 / 音频文件，直接存进课程数据目录"
+            },
+            "+ 上传图片 / 视频 / 音频"
+          ),
+          h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => onAdd?.(node) }, "用路径引用")
+        )
       );
     }
     const hueOf = (text) => {
@@ -25100,7 +25154,7 @@ ${prefix}
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia }) {
       const [tab, setTab] = useState("text");
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
@@ -25163,7 +25217,8 @@ ${prefix}
                 media: node.media ?? [],
                 loadMedia,
                 onAdd: onAddMedia,
-                onRemove: onRemoveMedia
+                onRemove: onRemoveMedia,
+                onUpload: onUploadMedia
               })
             )
           ) : openArtifact ? h2(

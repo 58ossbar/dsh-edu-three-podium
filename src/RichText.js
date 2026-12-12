@@ -66,7 +66,7 @@ export function createRichText(React) {
       const editor = new Editor({
         element: host,
         extensions: [StarterKit],
-        content: initial,
+        content: initial && initial.trim().length > 0 ? initial : '<p></p>',
         editorProps: { attributes: { class: 'lw-rich-body' } },
         onUpdate: () => {
           setState('unsaved');
