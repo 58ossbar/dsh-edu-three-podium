@@ -249,17 +249,29 @@ window.__ModuleLoader__.load({
       const [creating, setCreating] = useState(false);
 
       useEffect(() => {
-        const current = ctx?.uiSession?.adapter?.current;
+        // The scope adapter's current binding source carries either a
+        // `getSnapshot()` or a plain `value`, depending on the Harness build.
+        // Both are read; anything unrecognised leaves the panel on its
+        // guidance state instead of throwing.
+        const pick = (snapshot) => {
+          const id = snapshot?.key ?? snapshot?.id ?? snapshot?.sessionId;
+          return typeof id === 'string' && id.length > 0 ? id : null;
+        };
         const read = () => {
-          try {
-            setSessionId(ctx?.uiSession?.adapter?.current?.getSnapshot?.()?.key ?? null);
-          } catch {
+          const source = ctx?.uiSession?.adapter?.current;
+          if (!source) {
             setSessionId(null);
+            return;
           }
+          setSessionId(pick(typeof source.getSnapshot === 'function' ? source.getSnapshot() : source.value));
         };
         read();
-        if (!current?.subscribe) return;
-        return current.subscribe(read);
+        const timer = setTimeout(read, 700);
+        const unsubscribe = ctx?.uiSession?.adapter?.current?.subscribe?.(read);
+        return () => {
+          clearTimeout(timer);
+          if (typeof unsubscribe === 'function') unsubscribe();
+        };
       }, [ctx]);
 
       const call = useCallback(
@@ -384,6 +396,9 @@ window.__ModuleLoader__.load({
         h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 30 })),
         h('div', { className: 'lw-welcome-title' }, TEXT.welcome),
         h('div', { className: 'lw-welcome-sub' }, TEXT.welcomeHint),
+        sessionId
+          ? null
+          : h('div', { className: 'lw-pick-hint', style: { marginTop: 12 } }, '（正在连接当前会话…）'),
         h(
           'div',
           { className: 'lw-cards3' },
