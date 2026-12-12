@@ -901,8 +901,11 @@ window.__ModuleLoader__.load({
      */
     function Portal({ course, pack, progress, completion, rows, onOpenNode, onQuickCreate }) {
       const projects = course.nodes ?? [];
-      const taskCount = rows.filter(({ node }) => (pack?.levels ?? []).length > 1 && node.levelKey === pack.levels[1].key).length;
-      const lessonCount = rows.filter(({ node }) => node.levelKey === (pack?.levels ?? [])[pack.levels.length - 1]?.key).length;
+      const levels = pack?.levels ?? [];
+      const taskLevelKey = levels.length > 1 ? levels[1].key : null;
+      const lessonLevelKey = levels.length > 0 ? levels[levels.length - 1].key : null;
+      const taskCount = taskLevelKey ? rows.filter(({ node }) => node.levelKey === taskLevelKey).length : 0;
+      const lessonCount = lessonLevelKey ? rows.filter(({ node }) => node.levelKey === lessonLevelKey).length : 0;
 
       const firstUnfinished = rows.find(({ node }) => {
         const c = completion?.[node.id];
