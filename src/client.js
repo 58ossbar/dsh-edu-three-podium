@@ -293,6 +293,9 @@ export function factory(require) {
 .lw-doccard { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; background:var(--dsw-alias-bg-primary,#fff); }
 .lw-doccard-top { display:flex; align-items:center; gap:8px; }
 .lw-doccard-title { font-size:13px; font-weight:600; }
+.lw-doccard-rename { border:0; background:transparent; color:var(--lw-muted); font-size:11px; padding:1px 4px; border-radius:4px; cursor:pointer; opacity:0; transition:opacity .12s ease; }
+.lw-doccard:hover .lw-doccard-rename { opacity:.8; }
+.lw-doccard-rename:hover { color:var(--lw-accent); background:var(--lw-soft); }
 .lw-doccard-body { display:flex; align-items:baseline; gap:4px; }
 .lw-doccard-num { font-size:20px; font-weight:650; letter-spacing:-.02em; }
 .lw-doccard-actions { margin-top:6px; display:flex; gap:6px; }
@@ -1927,6 +1930,19 @@ export function factory(require) {
                         const created = (updated?.artifacts ?? []).find((item) => item.kind === kind && !item.anchorNodeId);
                         if (created) setArtifactId(created.id);
                       })(),
+                    onRenameDoc: (definition, current) =>
+                      setDialog({
+                        title: `把「${definition.name}」改成`,
+                        hint: '只改这门课里显示的名字，规范包本身不变；换一门课可以叫别的。',
+                        columns: 1,
+                        fields: [{ key: 'name', label: '文档名称', value: current }],
+                        confirm: '保存',
+                        onSubmit: (values) => {
+                          const name = String(values.name ?? '').trim();
+                          if (!name) return;
+                          void mutate('update', { patch: { artifactNames: { [definition.key]: name } } });
+                        },
+                      }),
                   })
                 : null,
             ),
@@ -2603,7 +2619,10 @@ export function factory(require) {
       const childLevelRaw = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
       const childLevel = childLevelRaw && !childLevelRaw.generated ? childLevelRaw : null;
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
-      const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
+      const definitionOf = (artifact) => {
+        const found = (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
+        return found ? { ...found, name: docNameOf(course, found) } : found;
+      };
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? '节点';
       // What this level can carry: its scope plus anything already created here.
       const barDefinitions = (pack?.artifacts ?? []).filter(
@@ -2671,9 +2690,9 @@ export function factory(require) {
                     key: definition.key,
                     className: `lw-matbtn ${item ? 'lw-matbtn-on' : ''} ${item && item.id === openArtifactId ? 'lw-matbtn-active' : ''}`,
                     onClick: () => void openOrCreate(definition),
-                    title: item ? `打开${definition.name}` : `新建${definition.name}`,
+                    title: item ? `打开${docNameOf(course, definition)}` : `新建${docNameOf(course, definition)}`,
                   },
-                  definition.name,
+                  docNameOf(course, definition),
                   item ? h('span', { className: `lw-dotstat lw-dotstat-${tone.tone}` }) : h('span', { className: 'lw-matbtn-plus' }, '+'),
                 );
               }),
@@ -3555,6 +3574,10 @@ export function factory(require) {
       );
     }
 
+    /** Document type names are editable per course; the pack supplies the default. */
+    const docNameOf = (course, definition) =>
+      course?.artifactNames?.[definition?.key] ?? definition?.name ?? definition?.key ?? '材料';
+
     /** "课程级" / "项目级" / "任务级" / "课时级" for any artifact. */
     const levelLabelOf = (pack, course, anchorNodeId) => {
       if (!anchorNodeId) return '课程级';
@@ -3565,7 +3588,7 @@ export function factory(require) {
     };
 
     /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode }) {
+    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const levels = pack?.levels ?? [];
@@ -3647,7 +3670,16 @@ export function factory(require) {
               h(
                 'div',
                 { className: 'lw-doccard-top' },
-                h('div', { className: 'lw-doccard-title' }, definition.name),
+                h('div', { className: 'lw-doccard-title' }, docNameOf(course, definition)),
+                h(
+                  'button',
+                  {
+                    className: 'lw-doccard-rename',
+                    title: '改这个名字',
+                    onClick: () => onRenameDoc(definition, docNameOf(course, definition)),
+                  },
+                  '✎',
+                ),
                 h('span', { className: 'lw-pill lw-pill-muted' }, '课程级'),
               ),
               h(

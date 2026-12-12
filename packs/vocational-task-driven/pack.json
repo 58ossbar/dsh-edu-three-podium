@@ -280,6 +280,52 @@
       }
     },
     {
+      "key": "slides",
+      "name": "课件（PPT）",
+      "scope": "lesson",
+      "count": "per-node",
+      "sections": [
+        {
+          "key": "info",
+          "name": "课件信息",
+          "type": "auto-kv"
+        },
+        {
+          "key": "outline",
+          "name": "课件大纲",
+          "type": "text"
+        },
+        {
+          "key": "pages",
+          "name": "幻灯片清单",
+          "type": "table",
+          "columns": [
+            {
+              "key": "page",
+              "name": "页码"
+            },
+            {
+              "key": "title",
+              "name": "标题"
+            },
+            {
+              "key": "points",
+              "name": "要点"
+            },
+            {
+              "key": "media",
+              "name": "配图/动画"
+            }
+          ]
+        },
+        {
+          "key": "notes",
+          "name": "讲稿备注",
+          "type": "text"
+        }
+      ]
+    },
+    {
       "key": "case",
       "name": "案例",
       "scope": "task",
