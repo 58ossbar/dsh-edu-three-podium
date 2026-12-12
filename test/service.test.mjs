@@ -115,6 +115,56 @@ test('a course-level artifact keeps a null anchor and leaves node artifacts alon
   assert.equal(nodeLevel[0].kind, 'case');
 });
 
+test('homework: a five-type assignment is stored, assigned relatively and exported in two versions', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const questions = [
+    { id: 'q1', kind: 'choice', stem: 'for 循环的三大要素不含？', options: ['初始化', '条件', '迭代', '递归'], answer: 'D', score: 2, knowledge: '循环', difficulty: '易' },
+    { id: 'q2', kind: 'judge', stem: 'do-while 至少执行一次。', answer: 'true', score: 1 },
+    { id: 'q3', kind: 'blank', stem: 'printf 定义在 ____ 头文件中。', answers: ['stdio.h'], score: 2 },
+    { id: 'q4', kind: 'short', stem: '简述 break 与 continue 的区别。', answer: 'break 结束循环，continue 跳过本次。', points: ['点出 break 作用', '点出 continue 作用'], score: 5 },
+    { id: 'q5', kind: 'group', stem: '阅读程序并回答：', score: 10, children: [{ id: 'q5-1', kind: 'blank', stem: '程序输出 ____。', answers: ['6'], score: 5 }] },
+  ];
+
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: { title: '第4章 循环练习', questions },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true);
+  const library = created.data.assignmentLibrary;
+  assert.equal(library.length, 1);
+  assert.equal(library[0].questions.length, 5);
+  const assignment = library[0];
+
+  const node = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    levelKey: 'chapter',
+    title: '第4章 循环',
+    baseRevision: created.data.revision,
+  });
+  const assigned = await service.assignHomework({
+    courseId: course.id,
+    patch: { libraryId: assignment.id, nodeId: node.data.nodes[0].id, week: 7, weekday: 2, extraDays: 7 },
+    baseRevision: node.data.revision,
+  });
+  assert.equal(assigned.ok, true);
+  assert.equal(assigned.data.homework.length, 1);
+
+  const student = await service.exportHomework({ courseId: course.id, libraryId: assignment.id, mode: 'student', format: 'html' });
+  assert.equal(student.ok, true);
+  const studentText = await fs.readFile(student.data.path, 'utf8');
+  assert.ok(studentText.includes('第4章 循环练习'));
+  assert.ok(!studentText.includes('答案：'), 'student copy must not carry answers');
+  assert.ok(!studentText.includes('评分点'), 'student copy must not carry rubric points');
+
+  const teacher = await service.exportHomework({ courseId: course.id, libraryId: assignment.id, mode: 'teacher', format: 'html' });
+  const teacherText = await fs.readFile(teacher.data.path, 'utf8');
+  assert.ok(teacherText.includes('答案：D'));
+  assert.ok(teacherText.includes('评分点'));
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();

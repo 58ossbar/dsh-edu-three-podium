@@ -335,6 +335,18 @@ export function factory(require) {
 .lw-dotstat-done { background:var(--lw-accent); opacity:1; }
 .lw-dotstat-reviewed, .lw-dotstat-exported { background:#16a34a; opacity:1; }
 .lw-backrow { display:flex; align-items:center; gap:8px; padding:10px 22px 0; }
+.lw-homework { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
+.lw-hw-editor { display:flex; flex-direction:column; gap:10px; padding:12px 0; }
+.lw-qcard { border:1px solid var(--lw-line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; background:var(--dsw-alias-bg-primary,#fff); }
+.lw-qcard-sub { background:var(--lw-soft); border-style:dashed; }
+.lw-qcard-head { display:flex; align-items:center; gap:8px; }
+.lw-qcard-kind { font-size:11.5px; font-weight:600; color:var(--lw-muted); }
+.lw-qscore { width:64px; text-align:center; padding:2px 6px; }
+.lw-qopts { display:flex; flex-direction:column; gap:4px; }
+.lw-qopt { display:flex; align-items:center; gap:6px; }
+.lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
+.lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.lw-qselect { max-width:130px; padding:4px 8px; font-size:12px; }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -486,6 +498,7 @@ export function factory(require) {
       const [focusMode, setFocusMode] = useState(false);
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
+      const [homeworkMode, setHomeworkMode] = useState(false);
       const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
@@ -1093,7 +1106,7 @@ export function factory(require) {
       const nextLevel = pack ? (pack.levels[levelIndex + 1] ?? pack.levels[0]) : null;
       // Nothing selected means the course-level portal is what the teacher wants:
       // what the course owes, what is done, and where to continue.
-      const showPortal = Boolean(course && !node && !artifact && !assetsMode);
+      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode);
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
@@ -1287,6 +1300,7 @@ export function factory(require) {
                       setNodeId(null);
                       setArtifactId(null);
                       setAssetsMode(false);
+                      setHomeworkMode(false);
                     },
                   },
                   '总览',
@@ -1296,11 +1310,25 @@ export function factory(require) {
                   {
                     className: `lw-seg-item ${assetsMode ? 'lw-seg-on' : ''}`,
                     onClick: () => {
+                      setHomeworkMode(false);
                       setAssetsMode(!assetsMode);
                       if (!assetsMode) void loadAssets();
                     },
                   },
                   '资料库',
+                ),
+                h(
+                  'button',
+                  {
+                    className: `lw-seg-item ${homeworkMode ? 'lw-seg-on' : ''}`,
+                    onClick: () => {
+                      setAssetsMode(false);
+                      setNodeId(null);
+                      setArtifactId(null);
+                      setHomeworkMode(!homeworkMode);
+                    },
+                  },
+                  '作业库',
                 ),
               )
             : null,
@@ -1455,7 +1483,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col', style: showPortal || node || assetsMode || (artifact && !node) ? { display: 'none' } : undefined },
+                { className: 'lw-col', style: showPortal || node || assetsMode || homeworkMode || (artifact && !node) ? { display: 'none' } : undefined },
                 !course
                   ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
                   : !node
@@ -1531,7 +1559,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || !(node || artifact) ? { display: 'none' } : undefined },
+                { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || homeworkMode || !(node || artifact) ? { display: 'none' } : undefined },
                 node && pack
                   ? h(NodePanel, {
                       course,
@@ -1558,6 +1586,31 @@ export function factory(require) {
                        })
                      : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
+              homeworkMode && course
+                ? h(HomeworkPanel, {
+                    course,
+                    rows,
+                    mutate,
+                    onNotice: (value) => setNotice(value),
+                    onExport: (assignment, mode) =>
+                      void (async () => {
+                        const result = await call('homeworkexport', {
+                          courseId: course.id,
+                          libraryId: assignment.id,
+                          mode,
+                          format: 'docx',
+                        });
+                        if (!result.ok) {
+                          setError(result.message ?? '导出失败');
+                          return;
+                        }
+                        setNotice({
+                          text: `已导出${mode === 'teacher' ? '教师版' : '学生版'}：${result.data.path}`,
+                          path: result.data.path,
+                        });
+                      }),
+                  })
+                : null,
               assetsMode && course
                 ? h(AssetsPanel, {
                     assets,
@@ -2273,6 +2326,534 @@ export function factory(require) {
       const dot = text.lastIndexOf('.');
       return dot < 0 ? '—' : text.slice(dot + 1).toUpperCase();
     };
+
+    const QUESTION_TYPES = [
+      { key: 'choice', name: '选择题' },
+      { key: 'judge', name: '判断题' },
+      { key: 'blank', name: '填空题' },
+      { key: 'short', name: '简答题' },
+      { key: 'group', name: '复合题' },
+    ];
+    const OPTION_LABELS = 'ABCDEFGH'.split('');
+
+    const newQuestion = (kind, counter) => ({
+      id: `q-${Date.now().toString(36)}-${counter}`,
+      kind,
+      stem: '',
+      options: kind === 'choice' ? ['', '', '', ''] : undefined,
+      answer: kind === 'judge' ? 'true' : '',
+      answers: kind === 'blank' ? [''] : undefined,
+      points: kind === 'short' ? [] : undefined,
+      children: kind === 'group' ? [] : undefined,
+      explain: '',
+      knowledge: '',
+      difficulty: '易',
+      score: kind === 'choice' ? 2 : kind === 'judge' ? 1 : 5,
+    });
+
+    const scoreOf = (question) =>
+      Number(question.score ?? 0) +
+      (Array.isArray(question.children) ? question.children.reduce((sum, child) => sum + scoreOf(child), 0) : 0);
+
+    const countQuestions = (questions) =>
+      (questions ?? []).reduce((sum, question) => sum + 1 + (Array.isArray(question.children) ? countQuestions(question.children) : 0), 0);
+
+    /** Course start date → "第 7 周 星期二" becomes a real date. */
+    const dueDateOf = (homework, course) => {
+      if (!homework) return '';
+      if (homework.dueDate) return homework.dueDate;
+      const start = course?.fields?.startDate;
+      if (!start) return '';
+      const base = new Date(start);
+      if (Number.isNaN(base.getTime())) return '';
+      base.setDate(base.getDate() + (Number(homework.week) - 1) * 7 + (Number(homework.weekday) - 1) + Number(homework.extraDays || 0));
+      return base.toISOString().slice(0, 10);
+    };
+
+    /** One question editor; `group` recurses into its children. */
+    function QuestionEditor({ question, index, onChange, onRemove, depth = 0 }) {
+      const patch = (next) => onChange({ ...question, ...next });
+      const label = depth === 0 ? `${index + 1}.` : '';
+      return h(
+        'div',
+        { className: `lw-qcard ${depth > 0 ? 'lw-qcard-sub' : ''}` },
+        h(
+          'div',
+          { className: 'lw-qcard-head' },
+          h('span', { className: 'lw-qcard-kind' }, label, QUESTION_TYPES.find((type) => type.key === question.kind)?.name ?? question.kind),
+          h('span', { className: 'lw-grow' }),
+          h('input', {
+            className: 'lw-input lw-qscore',
+            type: 'number',
+            min: 0,
+            value: question.score ?? 0,
+            onChange: (event) => patch({ score: Number(event.target.value) }),
+            title: '分值',
+          }),
+          h('span', { className: 'lw-count' }, '分'),
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onRemove }, '删除'),
+        ),
+        h('textarea', {
+          className: 'lw-area',
+          rows: 2,
+          placeholder: '题干',
+          value: question.stem ?? '',
+          onChange: (event) => patch({ stem: event.target.value }),
+        }),
+        question.kind === 'choice'
+          ? h(
+              'div',
+              { className: 'lw-qopts' },
+              (question.options ?? []).map((option, optionIndex) =>
+                h(
+                  'div',
+                  { key: optionIndex, className: 'lw-qopt' },
+                  h('span', { className: 'lw-qopt-label' }, OPTION_LABELS[optionIndex] ?? optionIndex + 1),
+                  h('input', {
+                    className: 'lw-input',
+                    placeholder: `选项 ${OPTION_LABELS[optionIndex] ?? optionIndex + 1}`,
+                    value: option,
+                    onChange: (event) => {
+                      const options = [...(question.options ?? [])];
+                      options[optionIndex] = event.target.value;
+                      patch({ options });
+                    },
+                  }),
+                  h(
+                    'button',
+                    {
+                      className: 'lw-btn lw-btn-ghost',
+                      onClick: () => patch({ options: (question.options ?? []).filter((_, at) => at !== optionIndex) }),
+                    },
+                    '−',
+                  ),
+                ),
+              ),
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => patch({ options: [...(question.options ?? []), ''] }) }, '+ 选项'),
+              h(
+                'div',
+                { className: 'lw-qrow' },
+                h('span', { className: 'lw-count' }, '正确答案'),
+                h(
+                  'select',
+                  {
+                    className: 'lw-input lw-qselect',
+                    value: question.answer ?? '',
+                    onChange: (event) => patch({ answer: event.target.value }),
+                  },
+                  ['', ...(question.options ?? []).map((_, at) => OPTION_LABELS[at] ?? String(at + 1))].map((label) =>
+                    h('option', { key: label || 'empty', value: label }, label || '未选择'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+        question.kind === 'judge'
+          ? h(
+              'div',
+              { className: 'lw-qrow' },
+              h('span', { className: 'lw-count' }, '正确答案'),
+              h(
+                'select',
+                {
+                  className: 'lw-input lw-qselect',
+                  value: question.answer ?? 'true',
+                  onChange: (event) => patch({ answer: event.target.value }),
+                },
+                h('option', { value: 'true' }, '正确'),
+                h('option', { value: 'false' }, '错误'),
+              ),
+            )
+          : null,
+        question.kind === 'blank'
+          ? h('input', {
+              className: 'lw-input',
+              placeholder: '各空答案，用中文分号分隔',
+              value: (question.answers ?? []).join('；'),
+              onChange: (event) => patch({ answers: event.target.value.split('；') }),
+            })
+          : null,
+        question.kind === 'short'
+          ? h(
+              'div',
+              null,
+              h('textarea', {
+                className: 'lw-area',
+                rows: 3,
+                placeholder: '参考答案',
+                value: question.answer ?? '',
+                onChange: (event) => patch({ answer: event.target.value }),
+              }),
+              h('textarea', {
+                className: 'lw-area',
+                rows: 2,
+                placeholder: '评分点，一行一条',
+                value: (question.points ?? []).join('\n'),
+                onChange: (event) => patch({ points: event.target.value.split('\n') }),
+              }),
+            )
+          : null,
+        question.kind === 'group'
+          ? h(
+              'div',
+              null,
+              (question.children ?? []).map((child, childIndex) =>
+                h(QuestionEditor, {
+                  key: child.id,
+                  question: child,
+                  index: childIndex,
+                  depth: depth + 1,
+                  onChange: (next) => {
+                    const children = [...(question.children ?? [])];
+                    children[childIndex] = next;
+                    patch({ children });
+                  },
+                  onRemove: () => patch({ children: (question.children ?? []).filter((_, at) => at !== childIndex) }),
+                }),
+              ),
+              h(
+                'div',
+                { className: 'lw-qrow' },
+                ['choice', 'judge', 'blank', 'short'].map((kind, at) =>
+                  h(
+                    'button',
+                    {
+                      key: kind,
+                      className: 'lw-btn lw-btn-ghost',
+                      onClick: () => patch({ children: [...(question.children ?? []), newQuestion(kind, at)] }),
+                    },
+                    `+ 子题（${QUESTION_TYPES.find((type) => type.key === kind)?.name}）`,
+                  ),
+                ),
+              ),
+            )
+          : null,
+        h(
+          'div',
+          { className: 'lw-qrow' },
+          h('input', {
+            className: 'lw-input',
+            placeholder: '知识点',
+            style: { maxWidth: 150 },
+            value: question.knowledge ?? '',
+            onChange: (event) => patch({ knowledge: event.target.value }),
+          }),
+          h(
+            'select',
+            {
+              className: 'lw-input lw-qselect',
+              value: question.difficulty ?? '易',
+              onChange: (event) => patch({ difficulty: event.target.value }),
+            },
+            ['易', '中', '难'].map((level) => h('option', { key: level, value: level }, level)),
+          ),
+          h('input', {
+            className: 'lw-input',
+            placeholder: '解析（教师版可见）',
+            value: question.explain ?? '',
+            onChange: (event) => patch({ explain: event.target.value }),
+          }),
+        ),
+      );
+    }
+
+    /** Assignment library: author papers here, then assign them onto a lesson. */
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
+      const library = course.assignmentLibrary ?? [];
+      const homework = course.homework ?? [];
+      const [openId, setOpenId] = useState(null);
+      const [draft, setDraft] = useState(null);
+      const [dialog, setDialog] = useState(null);
+      const [saving, setSaving] = useState(false);
+      const current = library.find((item) => item.id === openId) ?? null;
+
+      useEffect(() => {
+        setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
+      }, [openId, current?.updatedAt]);
+
+      const save = async (nextDraft) => {
+        setSaving(true);
+        try {
+          const updated = await mutate('assignment', {
+            op: 'upsert',
+            assignmentId: nextDraft.id || undefined,
+            patch: {
+              title: nextDraft.title,
+              note: nextDraft.note,
+              knowledge: nextDraft.knowledge,
+              difficulty: nextDraft.difficulty,
+              questions: nextDraft.questions,
+            },
+          });
+          if (!updated) return;
+          if (!nextDraft.id) {
+            const list = updated.assignmentLibrary ?? [];
+            const created = list[list.length - 1];
+            if (created) setOpenId(created.id);
+          }
+          onNotice?.({ text: `已保存「${nextDraft.title}」` });
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const nodeChoices = rows
+        .filter(({ node }) => (course.packId ? true : true))
+        .slice(0, 400)
+        .map(({ node, depth }) => ({ value: node.id, label: `${'　'.repeat(depth)}${node.title || '未命名'}` }));
+
+      const openAssign = (assignment) => {
+        setDialog({
+          title: `布置：${assignment.title}`,
+          hint: '截止时间按「开学日期 + 周次 + 星期 + 附加天数」计算，换学期只改开学日期。',
+          columns: 2,
+          fields: [
+            { key: 'nodeId', label: '布置到', value: nodeChoices[0]?.value ?? '', choices: nodeChoices },
+            { key: 'week', label: '第几周', value: '1' },
+            { key: 'weekday', label: '星期几', value: '1', choices: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: `星期${'一二三四五六日'[d - 1]}` })) },
+            { key: 'extraDays', label: '再延后（天）', value: '7' },
+            { key: 'className', label: '班级', value: '' },
+          ],
+          confirm: '布置',
+          onSubmit: (values) =>
+            void (async () => {
+              await mutate('homework', {
+                op: 'assign',
+                patch: {
+                  libraryId: assignment.id,
+                  nodeId: values.nodeId,
+                  week: Number(values.week) || 1,
+                  weekday: Number(values.weekday) || 1,
+                  extraDays: Number(values.extraDays) || 0,
+                  className: values.className ?? '',
+                },
+              });
+              onNotice?.({ text: `已布置「${assignment.title}」` });
+            })(),
+        });
+      };
+
+      if (false) setOpenId(null);
+
+      return h(
+        'div',
+        { className: 'lw-homework' },
+        h(
+          'div',
+          { className: 'lw-assets-head' },
+          h(
+            'div',
+            null,
+            h('div', { className: 'lw-mid-title' }, '作业库'),
+            h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${library.length} 份作业 · 已布置 ${homework.length} 次`),
+          ),
+          h('div', { className: 'lw-grow' }),
+          current ? null : h('button', {
+            className: 'lw-btn lw-btn-primary',
+            onClick: () => {
+              const fresh = { id: '', title: '未命名作业', note: '', knowledge: '', difficulty: '易', questions: [] };
+              setDraft(fresh);
+              setOpenId('new');
+            },
+          }, '+ 新建作业'),
+        ),
+        current || openId === 'new'
+          ? h(
+              'div',
+              null,
+              h(
+                'div',
+                { className: 'lw-backrow' },
+                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(null) }, '← 作业列表'),
+                h('span', { className: 'lw-grow' }),
+                current
+                  ? h('button', { className: 'lw-btn', onClick: () => openAssign(current) }, '布置')
+                  : null,
+                current
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'student') }, '导出学生版')
+                  : null,
+                current
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'teacher') }, '导出教师版')
+                  : null,
+              ),
+              draft
+                ? h(
+                    'div',
+                    { className: 'lw-hw-editor' },
+                    h(
+                      'div',
+                      { className: 'lw-qrow' },
+                      h('input', {
+                        className: 'lw-input',
+                        placeholder: '作业标题',
+                        value: draft.title ?? '',
+                        onChange: (event) => setDraft({ ...draft, title: event.target.value }),
+                      }),
+                      h('input', {
+                        className: 'lw-input',
+                        placeholder: '知识点',
+                        style: { maxWidth: 160 },
+                        value: draft.knowledge ?? '',
+                        onChange: (event) => setDraft({ ...draft, knowledge: event.target.value }),
+                      }),
+                      h(
+                        'select',
+                        {
+                          className: 'lw-input lw-qselect',
+                          value: draft.difficulty ?? '易',
+                          onChange: (event) => setDraft({ ...draft, difficulty: event.target.value }),
+                        },
+                        ['易', '中', '难'].map((level) => h('option', { key: level, value: level }, level)),
+                      ),
+                    ),
+                    h('textarea', {
+                      className: 'lw-area',
+                      rows: 2,
+                      placeholder: '说明 / 要求',
+                      value: draft.note ?? '',
+                      onChange: (event) => setDraft({ ...draft, note: event.target.value }),
+                    }),
+                    (draft.questions ?? []).map((question, index) =>
+                      h(QuestionEditor, {
+                        key: question.id,
+                        question,
+                        index,
+                        onChange: (next) => {
+                          const questions = [...(draft.questions ?? [])];
+                          questions[index] = next;
+                          setDraft({ ...draft, questions });
+                        },
+                        onRemove: () => setDraft({ ...draft, questions: (draft.questions ?? []).filter((_, at) => at !== index) }),
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'lw-qrow' },
+                      QUESTION_TYPES.map((type, at) =>
+                        h(
+                          'button',
+                          {
+                            key: type.key,
+                            className: 'lw-btn',
+                            onClick: () =>
+                              setDraft({ ...draft, questions: [...(draft.questions ?? []), newQuestion(type.key, at)] }),
+                          },
+                          `+ ${type.name}`,
+                        ),
+                      ),
+                    ),
+                    h(
+                      'div',
+                      { className: 'lw-qrow' },
+                      h('span', { className: 'lw-count' }, `${countQuestions(draft.questions)} 题 · 共 ${(draft.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0)} 分`),
+                      h('span', { className: 'lw-grow' }),
+                      h(
+                        'button',
+                        { className: 'lw-btn lw-btn-primary', disabled: saving, onClick: () => void save(draft) },
+                        saving ? '保存中…' : '保存作业',
+                      ),
+                    ),
+                  )
+                : null,
+            )
+          : h(
+              'div',
+              null,
+              library.length === 0
+                ? h('div', { className: 'lw-empty-block' }, '作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。')
+                : h(
+                    'table',
+                    { className: 'lw-filetable' },
+                    h(
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        h('th', null, '作业'),
+                        h('th', { style: { width: 80 } }, '题数'),
+                        h('th', { style: { width: 80 } }, '总分'),
+                        h('th', { style: { width: 120 } }, '知识点'),
+                        h('th', { style: { width: 150 } }, '最近修改'),
+                        h('th', { style: { width: 190 } }, '操作'),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      library.map((assignment) =>
+                        h(
+                          'tr',
+                          { key: assignment.id },
+                          h('td', { title: assignment.title }, assignment.title),
+                          h('td', null, String(countQuestions(assignment.questions))),
+                          h('td', null, String((assignment.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
+                          h('td', null, assignment.knowledge || '—'),
+                          h('td', null, relativeTime(assignment.updatedAt)),
+                          h(
+                            'td',
+                            null,
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
+                            h(
+                              'button',
+                              {
+                                className: 'lw-btn lw-btn-ghost',
+                                style: { color: '#dc2626' },
+                                onClick: () => void mutate('assignment', { op: 'delete', assignmentId: assignment.id }),
+                              },
+                              '删除',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              homework.length > 0
+                ? h(
+                    'div',
+                    null,
+                    h('div', { className: 'lw-ov-cap' }, '已布置'),
+                    h(
+                      'table',
+                      { className: 'lw-filetable' },
+                      h('thead', null, h('tr', null, h('th', null, '作业'), h('th', null, '课时'), h('th', { style: { width: 190 } }, '截止'), h('th', { style: { width: 100 } }, '班级'), h('th', { style: { width: 90 } }, '操作'))),
+                      h(
+                        'tbody',
+                        null,
+                        homework.map((item) => {
+                          const assignment = library.find((entry) => entry.id === item.libraryId);
+                          const node = findNode(course.nodes, item.nodeId);
+                          return h(
+                            'tr',
+                            { key: item.id },
+                            h('td', null, assignment?.title ?? '（作业已删除）'),
+                            h('td', null, node?.title ?? '—'),
+                            h('td', null, `第 ${item.week} 周 星期${'一二三四五六日'[Number(item.weekday) - 1] ?? ''}${dueDateOf(item, course) ? ` · ${dueDateOf(item, course)}` : ''}`),
+                            h('td', null, item.className || '—'),
+                            h(
+                              'td',
+                              null,
+                              h(
+                                'button',
+                                {
+                                  className: 'lw-btn lw-btn-ghost',
+                                  style: { color: '#dc2626' },
+                                  onClick: () => void mutate('homework', { op: 'delete', homeworkId: item.id }),
+                                },
+                                '撤销',
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  )
+                : null,
+            ),
+        dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+      );
+    }
 
     /** Course-level material library: list or grid, paginated. */
     function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
