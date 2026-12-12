@@ -347,6 +347,7 @@ export function factory(require) {
 .lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:130px; padding:4px 8px; font-size:12px; }
+.lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -1575,6 +1576,11 @@ export function factory(require) {
                       onUploadFile: uploadFile,
                       onImportFile: convertImport,
                       onExport: openExport,
+                      onOpenHomework: () => {
+                        setNodeId(null);
+                        setArtifactId(null);
+                        setHomeworkMode(true);
+                      },
                     })
                   : artifact && pack
                      ? h(CourseDocPanel, {
@@ -2199,9 +2205,10 @@ export function factory(require) {
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
     /** One skeleton node: material bar on top, then either the body or a material form. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework }) {
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
+      const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
       const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? '节点';
@@ -2235,6 +2242,13 @@ export function factory(require) {
             node.hours ? h('span', { className: 'lw-chip' }, `${node.hours} 学时`) : null,
             h('span', { className: 'lw-chip' }, `${levelName}级`),
             h('span', { className: 'lw-chip' }, `${nodeArtifacts.length} 份材料`),
+            nodeHomework.length > 0
+              ? h(
+                  'button',
+                  { className: 'lw-chip lw-chip-link', onClick: onOpenHomework, title: '查看这份作业的布置情况' },
+                  `已布置 ${nodeHomework.length} 项作业`,
+                )
+              : null,
           ),
           h(
             'div',
