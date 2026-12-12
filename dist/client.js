@@ -28597,19 +28597,19 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
 .lw-modal-wide { width:760px; }
-.lw-form { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; margin-top:16px; }
-.lw-form-item { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.lw-form { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:10px; }
+.lw-form-item { display:flex; flex-direction:column; gap:3px; min-width:0; }
 .lw-form-item-wide { grid-column:1 / -1; }
-.lw-form-item .lw-label { margin-bottom:0; min-height:15px; line-height:15px; }
+.lw-form-item .lw-label { margin-bottom:0; min-height:14px; line-height:14px; }
 .lw-cover-actions { position:absolute; top:8px; right:8px; display:flex; gap:6px; opacity:0; transition:opacity .12s ease; }
 .lw-course:hover .lw-cover-actions { opacity:1; }
 .lw-cover-btn { border:0; border-radius:6px; padding:3px 8px; font:inherit; font-size:10.5px; cursor:pointer; color:#1f2328; background:rgba(255,255,255,.94); }
 .lw-cover-btn:hover { background:#fff; }
-.lw-levels { margin-top:12px; display:grid; gap:8px; }
+.lw-levels { margin-top:8px; display:grid; gap:5px; }
 .lw-level-row { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; gap:8px; }
 .lw-req { color:#dc2626; margin-left:3px; }
-.lw-cover-preview { display:flex; align-items:center; gap:14px; margin-top:14px; padding-top:14px; border-top:1px solid var(--lw-line); }
-.lw-cover-sm { width:120px; aspect-ratio:16 / 9; border-radius:8px; font-size:18px; flex:none; }
+.lw-cover-preview { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--lw-line); }
+.lw-cover-sm { width:64px; aspect-ratio:16 / 9; border-radius:6px; font-size:12px; flex:none; }
 .lw-cover-sm .lw-cover-badge { left:10px; font-size:9.5px; padding:2px 7px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
@@ -28659,7 +28659,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-area { resize:vertical; min-height:78px; }
 .lw-input:focus, .lw-area:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
 .lw-input { height:36px; padding:0 10px; line-height:34px; }
-.lw-form .lw-input { font-size:12.5px; }
+.lw-form .lw-input { font-size:12.5px; padding:5px 9px; }
 .lw-table { width:100%; border-collapse:separate; border-spacing:0; font-size:11.5px; border:1px solid var(--lw-line); border-radius:8px; overflow:hidden; }
 .lw-table th { text-align:left; font-weight:600; font-size:10.5px; letter-spacing:.03em; color:var(--lw-muted); padding:7px 8px; background:var(--lw-soft); border-bottom:1px solid var(--lw-line); }
 .lw-table td { padding:0; border-bottom:1px solid var(--lw-line); }
@@ -28767,24 +28767,24 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-pick-hint { font-size:11.5px; line-height:1.6; color:var(--lw-muted); }
 .lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:80; }
 .lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
-.lw-modal-head { display:flex; align-items:flex-start; gap:14px; padding:20px 24px 16px; border-bottom:1px solid var(--lw-line); }
+.lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
 .lw-modal-head h3 { margin:0; font-size:15px; font-weight:650; }
 .lw-modal-close { border:0; background:transparent; color:var(--lw-muted); font-size:20px; line-height:1; cursor:pointer; padding:2px 6px; border-radius:6px; }
 .lw-modal-close:hover { background:var(--lw-soft); color:var(--lw-text); }
-.lw-modal-body { flex:1; min-height:0; overflow:auto; padding:18px 24px 20px; }
-.lw-modal-foot { display:flex; align-items:center; gap:10px; padding:14px 24px; border-top:1px solid var(--lw-line); }
+.lw-modal-body { flex:1; min-height:0; overflow:auto; padding:12px 18px 12px; }
+.lw-modal-foot { display:flex; align-items:center; gap:10px; padding:10px 18px; border-top:1px solid var(--lw-line); }
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
 .lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
 .lw-btn-solid:hover { background:color-mix(in srgb, var(--lw-accent) 88%, #000); border-color:color-mix(in srgb, var(--lw-accent) 88%, #000); }
 .lw-btn-solid:disabled { opacity:.55; }
 .lw-modal h3 { margin:0 0 4px; font-size:14px; }
-.lw-modal-sub { font-size:11.5px; color:var(--lw-muted); margin-bottom:16px; }
+.lw-modal-sub { font-size:11.5px; color:var(--lw-muted); margin-bottom:4px; }
 .lw-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-.lw-packlist { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:4px; }
-.lw-pack { display:flex; align-items:center; gap:9px; padding:11px 12px; border:1px solid var(--lw-line); border-radius:9px; cursor:pointer; }
+.lw-packlist { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:2px; }
+.lw-pack { display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--lw-line); border-radius:8px; cursor:pointer; }
 .lw-pack-on { border-color:var(--lw-accent); box-shadow:0 0 0 1px var(--lw-accent) inset; }
-.lw-pack .lw-pick-title { font-size:12.5px; }
-.lw-pack .lw-pick-hint { font-size:11px; line-height:1.55; }
+.lw-pack .lw-pick-title { font-size:12px; }
+.lw-pack .lw-pick-hint { font-size:11px; line-height:1.4; }
 .lw-diag { max-width:1220px; margin:0 auto; padding:2px 4px 18px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; font-size:11px; color:var(--lw-muted); opacity:.78; }
 .lw-diag-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
 .lw-diag-pre { max-width:760px; text-align:left; white-space:pre-wrap; word-break:break-word; font-size:10.5px; line-height:1.6; background:var(--lw-soft); border-radius:8px; padding:9px 11px; margin:0; }
