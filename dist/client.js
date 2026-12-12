@@ -29207,6 +29207,65 @@ Please report this to https://github.com/markedjs/marked.`;
       useEffect(() => {
         if (course?.id) void loadAssets();
       }, [course?.id]);
+      const saveOutlineDraft = useCallback(
+        async (text) => {
+          if (!course) return;
+          const result = await call("outlinedraft", { courseId: course.id, text, source: "manual", baseRevision: course.revision });
+          if (!result.ok) {
+            setError(result.message ?? "保存草稿失败");
+            return;
+          }
+          await openCourse(course.id);
+          setNotice({ text: text?.trim() ? "目录已存为草稿，确认后再生成骨架" : "目录草稿已丢弃" });
+        },
+        [call, course, openCourse]
+      );
+      const openDraft = () => {
+        if (!course?.outlineDraft) return;
+        setDialog({
+          title: "目录草稿（待确认）",
+          hint: `来自${course.outlineDraft.source === "photo" ? "拍照识别" : "手动录入"} · ${relativeTime(course.outlineDraft.savedAt)}。改完再生成骨架。`,
+          columns: 1,
+          fields: [
+            { key: "text", label: "目录文字（可编辑）", multiline: true, rows: 14, value: course.outlineDraft.text }
+          ],
+          confirm: "生成骨架",
+          extras: [
+            { label: "存为草稿", onClick: (values) => void saveOutlineDraft(values.text) },
+            { label: "丢弃草稿", danger: true, onClick: () => void saveOutlineDraft("") }
+          ],
+          onSubmit: (values) => void (async () => {
+            const result = await call("outlineimport", {
+              courseId: course.id,
+              text: values.text,
+              clearDraft: true,
+              replace: false,
+              baseRevision: course.revision
+            });
+            if (!result.ok) {
+              setError(result.message ?? "生成骨架失败");
+              return;
+            }
+            await openCourse(course.id);
+            setNotice({ text: "已按目录草稿生成骨架" });
+          })()
+        });
+      };
+      const importFromDraft = useCallback(async () => {
+        if (!course) return;
+        const result = await call("outlineimport", {
+          courseId: course.id,
+          fromDraft: true,
+          replace: false,
+          baseRevision: course.revision
+        });
+        if (!result.ok) {
+          setError(result.message ?? "生成骨架失败");
+          return;
+        }
+        await openCourse(course.id);
+        setNotice({ text: "已按目录草稿生成骨架" });
+      }, [call, course, openCourse]);
       const openOutlineImport = () => {
         if (!course) return;
         setDialog({
@@ -29216,9 +29275,10 @@ Please report this to https://github.com/markedjs/marked.`;
           fields: [
             {
               key: "text",
-              label: "目录文字",
+              label: "目录文字（可直接改）",
               multiline: true,
               rows: 12,
+              value: course.outlineDraft?.text ?? "",
               placeholder: "第1章 C语言概述\n1.1 学习目标\n1.2 C语言简介\n第2章 数据类型"
             },
             {
@@ -29232,6 +29292,12 @@ Please report this to https://github.com/markedjs/marked.`;
             }
           ],
           confirm: "生成骨架",
+          extras: [
+            {
+              label: "先存为草稿",
+              onClick: (values) => void saveOutlineDraft(values.text)
+            }
+          ],
           onSubmit: (values) => {
             if (!String(values.text ?? "").trim()) {
               setError("请先粘贴目录文字");
@@ -29865,6 +29931,15 @@ Please report this to https://github.com/markedjs/marked.`;
                   },
                   "导入目录"
                 ),
+                course?.outlineDraft ? h3(
+                  "button",
+                  {
+                    className: "lw-btn lw-btn-primary",
+                    title: "拍照识别得到的目录草稿，确认后生成骨架",
+                    onClick: () => openDraft()
+                  },
+                  "确认目录草稿"
+                ) : null,
                 h3(
                   "button",
                   {
@@ -30295,6 +30370,21 @@ Please report this to https://github.com/markedjs/marked.`;
             "div",
             { className: "lw-modal-foot" },
             h3("div", { className: "lw-grow" }),
+            (dialog.extras ?? []).map(
+              (extra, index) => h3(
+                "button",
+                {
+                  key: `extra-${index}`,
+                  className: "lw-btn lw-btn-ghost lw-btn-lg",
+                  style: extra.danger ? { color: "#dc2626" } : void 0,
+                  onClick: () => {
+                    extra.onClick?.(values);
+                    onClose();
+                  }
+                },
+                extra.label
+              )
+            ),
             h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
             h3(
               "button",

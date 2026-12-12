@@ -252,6 +252,40 @@ test('importOutline builds the skeleton from pasted contents and can replace it'
   assert.equal(replaced.data.nodes[0].title, '第9章 只剩一章');
 });
 
+test('an outline draft can be parked, edited, imported and cleared', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+
+  const parked = await service.outlineDraft({
+    courseId: course.id,
+    text: '第1章 草稿章\n1.1 草稿节',
+    source: 'photo',
+    baseRevision: course.revision,
+  });
+  assert.equal(parked.ok, true);
+  assert.equal(parked.data.outlineDraft.text, '第1章 草稿章\n1.1 草稿节');
+  assert.equal(parked.data.nodes.length, 0, 'parking a draft must not touch the skeleton');
+
+  const edited = await service.outlineDraft({
+    courseId: course.id,
+    text: '第1章 改名了\n1.1 草稿节',
+    baseRevision: parked.data.revision,
+  });
+  assert.equal(edited.data.outlineDraft.text.includes('改名了'), true);
+
+  const imported = await service.importOutline({
+    courseId: course.id,
+    fromDraft: true,
+    baseRevision: edited.data.revision,
+  });
+  assert.equal(imported.ok, true);
+  assert.equal(imported.data.nodes[0].title, '第1章 改名了');
+  assert.equal(imported.data.outlineDraft, null, 'importing the draft clears it');
+
+  const empty = await service.outlineDraft({ courseId: course.id, text: '', baseRevision: imported.data.revision });
+  assert.equal(empty.data.outlineDraft, null);
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();
