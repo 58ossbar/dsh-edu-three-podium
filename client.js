@@ -545,6 +545,23 @@ window.__ModuleLoader__.load({
         },
         [mutate],
       );
+      // The new-course entry stays clickable even before packs load: it fetches
+      // them on demand and explains the failure instead of sitting greyed out.
+      const openCreate = useCallback(async () => {
+        setError(null);
+        if (packList.length > 0) {
+          setCreating(true);
+          return;
+        }
+        const result = await call('packs', {});
+        if (result.ok && Array.isArray(result.data) && result.data.length > 0) {
+          setPacks(result.data);
+          setCreating(true);
+          return;
+        }
+        setError(`读取规范包失败：${result.message ?? result.code ?? '未知原因'}`);
+      }, [call, packList.length]);
+
       const createCourse = useCallback(
         async (packId, fields) => {
           setCreating(false);
@@ -859,7 +876,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
-          h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packList.length === 0 }, TEXT.newCourse),
+          h('button', { className: 'lw-btn lw-btn-primary', onClick: () => void openCreate() }, TEXT.newCourse),
         ),
         course ? h('div', { className: 'lw-rule' }) : null,
         error ? h('div', { className: 'lw-err' }, error) : null,
@@ -869,8 +886,8 @@ window.__ModuleLoader__.load({
               query: galleryQuery,
               onQuery: setGalleryQuery,
               onOpen: (id) => void openCourse(id),
-              onNew: () => setCreating(true),
-              canNew: packList.length > 0,
+              onNew: () => void openCreate(),
+              canNew: true,
               connecting: !sessionId,
               diag,
               onDiag: () => void runDiag(),
@@ -1845,6 +1862,23 @@ window.__ModuleLoader__.load({
       const [fields, setFields] = useState({});
       const pack = packs.find((entry) => entry.id === packId);
       const setField = (key, value) => setFields((current) => ({ ...current, [key]: value }));
+      if (packs.length === 0) {
+        return h(
+          'div',
+          { className: 'lw-mask', onClick: onCancel },
+          h(
+            'div',
+            { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
+            h('h3', null, TEXT.newCourse),
+            h('div', { className: 'lw-note', style: { marginTop: 10 } }, '没有读到任何规范包。检查插件目录下的 packs/ 是否完整，或点「刷新」重试。'),
+            h(
+              'div',
+              { className: 'lw-modal-actions' },
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, '关闭'),
+            ),
+          ),
+        );
+      }
       return h(
         'div',
         { className: 'lw-mask', onClick: onCancel },
