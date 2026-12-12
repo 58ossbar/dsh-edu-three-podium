@@ -182,6 +182,49 @@ test('moveNode swaps siblings, renumbers order and refuses the edges', async () 
   assert.deepEqual(edge.data.nodes.map((node) => node.title), ['第二章', '第一章']);
 });
 
+test('deleting a course moves it to the trash, restores it, and purges after 30 days', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+
+  const deleted = await service.deleteCourse({ courseId: course.id });
+  assert.equal(deleted.ok, true);
+  assert.equal(deleted.data.trashed, true);
+
+  const afterDelete = await service.listCourses();
+  assert.equal(afterDelete.data.length, 0, 'a trashed course leaves the list');
+
+  const bin = await service.trash();
+  assert.equal(bin.data.length, 1);
+  assert.equal(bin.data[0].name, 'C语言程序设计');
+  assert.ok(bin.data[0].daysLeft > 28 && bin.data[0].daysLeft <= 30);
+
+  const restored = await service.restoreCourse({ courseId: course.id });
+  assert.equal(restored.ok, true);
+  assert.equal((await service.listCourses()).data.length, 1);
+  assert.equal((await service.trash()).data.length, 0);
+
+  // A record older than the retention window disappears on the next init.
+  await service.deleteCourse({ courseId: course.id });
+  const record = await service.trash();
+  assert.equal(record.data.length, 1);
+  const file = path.join(dataRoot, 'trash', `${course.id}.json`);
+  const raw = JSON.parse(await fs.readFile(file, 'utf8'));
+  raw.expiresAt = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  await fs.writeFile(file, JSON.stringify(raw), 'utf8');
+
+  const reopened = new LessonService({ store: new Store({ dataRoot }), bundleDir, dataRoot });
+  await reopened.init();
+  assert.equal((await reopened.trash()).data.length, 0, 'expired trash is purged on init');
+  await assert.rejects(fs.readFile(file, 'utf8'));
+
+  // Permanent delete never waits for the window.
+  const second = await seedCourse(service);
+  await service.deleteCourse({ courseId: second.id });
+  const purged = await service.purgeCourse({ courseId: second.id });
+  assert.equal(purged.ok, true);
+  assert.equal((await service.trash()).data.length, 0);
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();

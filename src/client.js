@@ -508,6 +508,8 @@ export function factory(require) {
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [nodeMenu, setNodeMenu] = useState(null);
+      const [trashMode, setTrashMode] = useState(false);
+      const [trashItems, setTrashItems] = useState([]);
       const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
@@ -922,9 +924,9 @@ export function factory(require) {
         (entry) => {
           setDialog({
             title: '删除课程',
-            hint: `将删除「${entry.name}」及其全部单元、课时与材料，无法撤销。`,
+            hint: `「${entry.name}」会移入回收站，保留 30 天，期间可以恢复；到期自动彻底删除。`,
             fields: [],
-            confirm: '删除',
+            confirm: '移入回收站',
             danger: true,
             onSubmit: () => {
               void (async () => {
@@ -939,12 +941,78 @@ export function factory(require) {
                   setProgress(null);
                 }
                 await refreshCourses();
+                setNotice({ text: `「${entry.name}」已移入回收站，30 天内可恢复` });
               })();
             },
           });
         },
         [call, course, refreshCourses],
       );
+
+      const openTrash = useCallback(async () => {
+        const result = await call('trash', {});
+        setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
+        setTrashMode(true);
+      }, [call]);
+
+      const closeTrash = useCallback(() => {
+        setTrashMode(false);
+        void refreshCourses();
+      }, [refreshCourses]);
+
+      const restoreFromTrash = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call('restore', { courseId: entry.id });
+            if (!result.ok) {
+              setError(result.message ?? '恢复失败');
+              return;
+            }
+            setNotice({ text: `已恢复「${entry.name}」` });
+            const fresh = await call('trash', {});
+            setTrashItems(fresh.ok && Array.isArray(fresh.data) ? fresh.data : []);
+            await refreshCourses();
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call, refreshCourses],
+      );
+
+      const purgeFromTrash = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call('purge', { courseId: entry.id });
+            if (!result.ok) {
+              setError(result.message ?? '彻底删除失败');
+              return;
+            }
+            const fresh = await call('trash', {});
+            setTrashItems(fresh.ok && Array.isArray(fresh.data) ? fresh.data : []);
+            setNotice({ text: `「${entry.name}」已彻底删除` });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call],
+      );
+
+      const purgeAllTrash = useCallback(async () => {
+        setBusy(true);
+        try {
+          const result = await call('purge', { all: true });
+          if (!result.ok) {
+            setError(result.message ?? '清空失败');
+            return;
+          }
+          setTrashItems([]);
+          setNotice({ text: `回收站已清空（${result.data?.purged ?? 0} 门课程）` });
+        } finally {
+          setBusy(false);
+        }
+      }, [call]);
 
       const createCourse = useCallback(
         async (packId, fields) => {
@@ -1412,7 +1480,16 @@ export function factory(require) {
             )
           : null,
         !course
-          ? h(Home, {
+          ? trashMode
+            ? h(TrashPanel, {
+                items: trashItems,
+                busy,
+                onBack: closeTrash,
+                onRestore: (entry) => void restoreFromTrash(entry),
+                onPurge: (entry) => void purgeFromTrash(entry),
+                onPurgeAll: () => void purgeAllTrash(),
+              })
+            : h(Home, {
               courses: visibleCourses,
               query: galleryQuery,
               onQuery: setGalleryQuery,
@@ -1421,6 +1498,7 @@ export function factory(require) {
               onEdit: (entry) => openEdit(entry),
               onDelete: (entry) => deleteCourseEntry(entry),
               onNew: () => void openCreate(),
+              onTrash: () => void openTrash(),
               canNew: true,
               connecting: !sessionId,
               diag,
@@ -2227,7 +2305,7 @@ export function factory(require) {
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
       const [tab, setTab] = useState('teach');
       return h(
         'div',
@@ -2249,6 +2327,7 @@ export function factory(require) {
             value: query,
             onChange: (event) => onQuery(event.target.value),
           }),
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onTrash, title: '回收站：删除的课程保留 30 天' }, '回收站'),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程'),
         ),
         h(
@@ -3004,6 +3083,89 @@ export function factory(require) {
                 : null,
             ),
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+      );
+    }
+
+    /** Recycle bin: deleted courses wait here for 30 days unless purged. */
+    function TrashPanel({ items, onBack, onRestore, onPurge, onPurgeAll, busy }) {
+      return h(
+        'div',
+        { className: 'lw-assets' },
+        h(
+          'div',
+          { className: 'lw-assets-head' },
+          h(
+            'div',
+            null,
+            h('div', { className: 'lw-mid-title' }, '回收站'),
+            h(
+              'div',
+              { className: 'lw-count', style: { marginTop: 4 } },
+              `${items.length} 门课程 · 删除后保留 30 天，到期自动彻底删除`,
+            ),
+          ),
+          h('div', { className: 'lw-grow' }),
+          items.length > 0
+            ? h('button', { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, disabled: busy, onClick: onPurgeAll }, '清空回收站')
+            : null,
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBack }, '← 返回课程'),
+        ),
+        items.length === 0
+          ? h(
+              'div',
+              { className: 'lw-empty-block' },
+              '回收站是空的。删除课程后会先放到这里，30 天内随时可以恢复。',
+            )
+          : h(
+              'table',
+              { className: 'lw-filetable' },
+              h(
+                'thead',
+                null,
+                h(
+                  'tr',
+                  null,
+                  h('th', null, '课程'),
+                  h('th', { style: { width: 150 } }, '学期'),
+                  h('th', { style: { width: 150 } }, '删除时间'),
+                  h('th', { style: { width: 110 } }, '剩余保留'),
+                  h('th', { style: { width: 190 } }, '操作'),
+                ),
+              ),
+              h(
+                'tbody',
+                null,
+                items.map((item) =>
+                  h(
+                    'tr',
+                    { key: item.id },
+                    h('td', { title: item.name }, item.name || item.id),
+                    h('td', null, item.term || '—'),
+                    h('td', null, relativeTime(item.deletedAt)),
+                    h('td', null, item.daysLeft <= 0 ? '即将清理' : `${item.daysLeft} 天`),
+                    h(
+                      'td',
+                      null,
+                      h(
+                        'button',
+                        { className: 'lw-btn lw-btn-ghost', disabled: busy, onClick: () => onRestore(item) },
+                        '恢复',
+                      ),
+                      h(
+                        'button',
+                        {
+                          className: 'lw-btn lw-btn-ghost',
+                          style: { color: '#dc2626' },
+                          disabled: busy,
+                          onClick: () => onPurge(item),
+                        },
+                        '彻底删除',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
       );
     }
 

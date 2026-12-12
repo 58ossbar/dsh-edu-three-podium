@@ -28889,6 +28889,8 @@ Please report this to https://github.com/markedjs/marked.`;
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [nodeMenu, setNodeMenu] = useState(null);
+      const [trashMode, setTrashMode] = useState(false);
+      const [trashItems, setTrashItems] = useState([]);
       const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
@@ -29255,9 +29257,9 @@ Please report this to https://github.com/markedjs/marked.`;
         (entry) => {
           setDialog({
             title: "删除课程",
-            hint: `将删除「${entry.name}」及其全部单元、课时与材料，无法撤销。`,
+            hint: `「${entry.name}」会移入回收站，保留 30 天，期间可以恢复；到期自动彻底删除。`,
             fields: [],
-            confirm: "删除",
+            confirm: "移入回收站",
             danger: true,
             onSubmit: () => {
               void (async () => {
@@ -29272,12 +29274,73 @@ Please report this to https://github.com/markedjs/marked.`;
                   setProgress(null);
                 }
                 await refreshCourses();
+                setNotice({ text: `「${entry.name}」已移入回收站，30 天内可恢复` });
               })();
             }
           });
         },
         [call, course, refreshCourses]
       );
+      const openTrash = useCallback(async () => {
+        const result = await call("trash", {});
+        setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
+        setTrashMode(true);
+      }, [call]);
+      const closeTrash = useCallback(() => {
+        setTrashMode(false);
+        void refreshCourses();
+      }, [refreshCourses]);
+      const restoreFromTrash = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call("restore", { courseId: entry.id });
+            if (!result.ok) {
+              setError(result.message ?? "恢复失败");
+              return;
+            }
+            setNotice({ text: `已恢复「${entry.name}」` });
+            const fresh = await call("trash", {});
+            setTrashItems(fresh.ok && Array.isArray(fresh.data) ? fresh.data : []);
+            await refreshCourses();
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call, refreshCourses]
+      );
+      const purgeFromTrash = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call("purge", { courseId: entry.id });
+            if (!result.ok) {
+              setError(result.message ?? "彻底删除失败");
+              return;
+            }
+            const fresh = await call("trash", {});
+            setTrashItems(fresh.ok && Array.isArray(fresh.data) ? fresh.data : []);
+            setNotice({ text: `「${entry.name}」已彻底删除` });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call]
+      );
+      const purgeAllTrash = useCallback(async () => {
+        setBusy(true);
+        try {
+          const result = await call("purge", { all: true });
+          if (!result.ok) {
+            setError(result.message ?? "清空失败");
+            return;
+          }
+          setTrashItems([]);
+          setNotice({ text: `回收站已清空（${result.data?.purged ?? 0} 门课程）` });
+        } finally {
+          setBusy(false);
+        }
+      }, [call]);
       const createCourse = useCallback(
         async (packId, fields) => {
           setCreating(false);
@@ -29692,7 +29755,14 @@ Please report this to https://github.com/markedjs/marked.`;
           ) : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setNotice(null) }, "关闭")
         ) : null,
-        !course ? h3(Home, {
+        !course ? trashMode ? h3(TrashPanel, {
+          items: trashItems,
+          busy,
+          onBack: closeTrash,
+          onRestore: (entry) => void restoreFromTrash(entry),
+          onPurge: (entry) => void purgeFromTrash(entry),
+          onPurgeAll: () => void purgeAllTrash()
+        }) : h3(Home, {
           courses: visibleCourses,
           query: galleryQuery,
           onQuery: setGalleryQuery,
@@ -29701,6 +29771,7 @@ Please report this to https://github.com/markedjs/marked.`;
           onEdit: (entry) => openEdit(entry),
           onDelete: (entry) => deleteCourseEntry(entry),
           onNew: () => void openCreate(),
+          onTrash: () => void openTrash(),
           canNew: true,
           connecting: !sessionId,
           diag,
@@ -30428,7 +30499,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
       const [tab, setTab] = useState("teach");
       return h3(
         "div",
@@ -30450,6 +30521,7 @@ Please report this to https://github.com/markedjs/marked.`;
             value: query,
             onChange: (event) => onQuery(event.target.value)
           }),
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: onTrash, title: "回收站：删除的课程保留 30 天" }, "回收站"),
           h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
         ),
         h3(
@@ -31130,6 +31202,83 @@ Please report this to https://github.com/markedjs/marked.`;
           ) : null
         ),
         dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
+      );
+    }
+    function TrashPanel({ items, onBack, onRestore, onPurge, onPurgeAll, busy }) {
+      return h3(
+        "div",
+        { className: "lw-assets" },
+        h3(
+          "div",
+          { className: "lw-assets-head" },
+          h3(
+            "div",
+            null,
+            h3("div", { className: "lw-mid-title" }, "回收站"),
+            h3(
+              "div",
+              { className: "lw-count", style: { marginTop: 4 } },
+              `${items.length} 门课程 · 删除后保留 30 天，到期自动彻底删除`
+            )
+          ),
+          h3("div", { className: "lw-grow" }),
+          items.length > 0 ? h3("button", { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, disabled: busy, onClick: onPurgeAll }, "清空回收站") : null,
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: onBack }, "← 返回课程")
+        ),
+        items.length === 0 ? h3(
+          "div",
+          { className: "lw-empty-block" },
+          "回收站是空的。删除课程后会先放到这里，30 天内随时可以恢复。"
+        ) : h3(
+          "table",
+          { className: "lw-filetable" },
+          h3(
+            "thead",
+            null,
+            h3(
+              "tr",
+              null,
+              h3("th", null, "课程"),
+              h3("th", { style: { width: 150 } }, "学期"),
+              h3("th", { style: { width: 150 } }, "删除时间"),
+              h3("th", { style: { width: 110 } }, "剩余保留"),
+              h3("th", { style: { width: 190 } }, "操作")
+            )
+          ),
+          h3(
+            "tbody",
+            null,
+            items.map(
+              (item) => h3(
+                "tr",
+                { key: item.id },
+                h3("td", { title: item.name }, item.name || item.id),
+                h3("td", null, item.term || "—"),
+                h3("td", null, relativeTime(item.deletedAt)),
+                h3("td", null, item.daysLeft <= 0 ? "即将清理" : `${item.daysLeft} 天`),
+                h3(
+                  "td",
+                  null,
+                  h3(
+                    "button",
+                    { className: "lw-btn lw-btn-ghost", disabled: busy, onClick: () => onRestore(item) },
+                    "恢复"
+                  ),
+                  h3(
+                    "button",
+                    {
+                      className: "lw-btn lw-btn-ghost",
+                      style: { color: "#dc2626" },
+                      disabled: busy,
+                      onClick: () => onPurge(item)
+                    },
+                    "彻底删除"
+                  )
+                )
+              )
+            )
+          )
+        )
       );
     }
     function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
