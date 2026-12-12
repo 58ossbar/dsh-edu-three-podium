@@ -150,6 +150,9 @@ window.__ModuleLoader__.load({
 .lw-packlist { display:grid; gap:8px; margin-bottom:6px; }
 .lw-pack { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--lw-line); border-radius:9px; cursor:pointer; }
 .lw-pack-on { border-color:var(--lw-accent); box-shadow:0 0 0 1px var(--lw-accent) inset; }
+.lw-diag { margin-top:26px; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:11px; color:var(--lw-muted); }
+.lw-diag-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+.lw-diag-pre { max-width:760px; text-align:left; white-space:pre-wrap; word-break:break-word; font-size:10.5px; line-height:1.6; background:var(--lw-soft); border-radius:8px; padding:9px 11px; margin:0; }
 `;
 
     function useStyles() {
@@ -247,6 +250,7 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState(null);
       const [busy, setBusy] = useState(false);
       const [creating, setCreating] = useState(false);
+      const [diag, setDiag] = useState('');
 
       useEffect(() => {
         // The scope adapter's current binding source carries either a
@@ -390,6 +394,26 @@ window.__ModuleLoader__.load({
         });
       };
 
+      const runDiag = useCallback(async () => {
+        let namespaces = '(unavailable)';
+        try {
+          namespaces = Object.keys(ctx?.remote ?? {})
+            .filter((key) => !key.startsWith('$'))
+            .join(', ');
+        } catch {
+          /* keep the placeholder */
+        }
+        const result = await call('paths', {});
+        setDiag(
+          [
+            `remote namespaces: ${namespaces || '(none)'}`,
+            `sessionId: ${sessionId ?? '(null)'}`,
+            `execute is a function: ${typeof ctx?.remote?.commands?.execute === 'function'}`,
+            `/lesson paths → ${JSON.stringify(result).slice(0, 500)}`,
+          ].join('\n'),
+        );
+      }, [call, ctx, sessionId]);
+
       const welcome = h(
         'div',
         { className: 'lw-welcome' },
@@ -420,6 +444,22 @@ window.__ModuleLoader__.load({
             h('div', { className: 'lw-pick-title' }, TEXT.openExisting),
             h('div', { className: 'lw-pick-hint' }, TEXT.openExistingHint),
           ),
+        ),
+        h(
+          'div',
+          { className: 'lw-diag' },
+          h(
+            'div',
+            { className: 'lw-diag-row' },
+            h(
+              'span',
+              null,
+              `remote ${ctx?.remote ? '✓' : '✗'} · commands ${typeof ctx?.remote?.commands?.execute === 'function' ? '✓' : '✗'} · session ${sessionId ? '✓' : '✗'}`,
+            ),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void runDiag() }, '诊断'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, '重试'),
+          ),
+          diag ? h('pre', { className: 'lw-diag-pre' }, diag) : null,
         ),
       );
 
