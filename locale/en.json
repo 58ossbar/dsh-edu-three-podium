@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "Lesson prep workbench",
-    "description": "Advance lesson preparation by chapter and class hour: spec-pack driven skeleton with teaching plans, task books, lesson plans and case studies.",
+    "title": "Three-feet podium",
+    "description": "A teacher's lesson-preparation workbench: advance by chapter, task and class hour, with spec-pack driven skeletons and teaching plans, task books, lesson plans and cases.",
     "detail": "docs/DETAIL.md"
   },
   "lessonWorkbench": {
-    "panelTitle": "Lesson prep workbench",
-    "emptyHint": "The skeleton is in place; courses and class hours come next."
+    "panelTitle": "Three-feet podium",
+    "emptyHint": "Pick a spec pack to start a course; the skeleton follows its levels."
   }
 }

@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "备课工作台",
-    "description": "按章节与课时推进备课：规范包驱动的骨架，教学实施方案、任务书、教案与案例的编写和导出。",
+    "title": "三尺讲台",
+    "description": "老师的备课工作台：按章节、任务与课时推进，规范包驱动骨架，产出教学实施方案、任务书、教案与案例。",
     "detail": "docs/DETAIL.md"
   },
   "lessonWorkbench": {
-    "panelTitle": "备课工作台",
-    "emptyHint": "骨架已就位，下一步接入课程与章节课时。"
+    "panelTitle": "三尺讲台",
+    "emptyHint": "选一个规范包建课，骨架会按它的层级长出来。"
   }
 }
