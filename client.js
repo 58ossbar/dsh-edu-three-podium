@@ -83,6 +83,27 @@ window.__ModuleLoader__.load({
 .lw-chev { width:14px; flex:none; display:grid; place-items:center; font-size:9px; color:var(--lw-muted); opacity:.75; border-radius:3px; }
 .lw-chev:hover { background:color-mix(in srgb, var(--lw-muted) 18%, transparent); opacity:1; }
 .lw-spacer-i { width:14px; flex:none; }
+.lw-pct { font-size:10px; font-variant-numeric:tabular-nums; color:var(--lw-muted); background:var(--lw-soft); border-radius:999px; padding:1px 6px; flex:none; }
+.lw-pct-full { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 12%, transparent); }
+.lw-portal { grid-column:2 / 4; overflow:auto; padding:22px 26px 40px; }
+.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
+.lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
+.lw-stat-num { font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.1; }
+.lw-stat-label { margin-top:6px; font-size:11px; color:var(--lw-muted); }
+.lw-portal-sec { margin-top:26px; }
+.lw-portal-h { display:flex; align-items:baseline; gap:8px; margin-bottom:10px; font-size:13px; font-weight:620; }
+.lw-portal-h span { font-size:11px; font-weight:400; color:var(--lw-muted); }
+.lw-quick { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
+.lw-quick-card { text-align:left; border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; background:transparent; font:inherit; color:inherit; cursor:pointer; transition:border-color .12s ease, transform .12s ease, box-shadow .12s ease; }
+.lw-quick-card:hover { border-color:color-mix(in srgb, var(--lw-accent) 50%, var(--lw-line)); transform:translateY(-1px); box-shadow:0 4px 14px rgba(15,23,42,.06); }
+.lw-quick-title { font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:7px; }
+.lw-quick-hint { margin-top:6px; font-size:11px; color:var(--lw-muted); line-height:1.6; }
+.lw-continue { display:flex; align-items:center; gap:10px; border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; cursor:pointer; }
+.lw-continue:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
+.lw-project-row { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:12px; }
+.lw-project-name { width:280px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-mini-track { flex:1; height:5px; border-radius:3px; background:var(--lw-soft); overflow:hidden; }
+.lw-mini-track > i { display:block; height:100%; background:var(--lw-accent); border-radius:3px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -270,8 +291,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [creating, setCreating] = useState(false);
       const [diag, setDiag] = useState('');
-      const [collapsed, setCollapsed] = useState(() => {
-        try {
+      const [collapsed, setCollapsed] = useState(() => {        try {
           return JSON.parse(localStorage.getItem('lw.collapsed') ?? '{}') ?? {};
         } catch {
           return {};
@@ -457,6 +477,29 @@ window.__ModuleLoader__.load({
         return out;
       }, [course, rows, query, collapsed]);
 
+      // Per-node completion: how many artifacts the subtree still owes, and how
+      // many of those are already reviewed or exported. Mirrors the percentage
+      // column a course portal shows, so a teacher can see what is unfinished.
+      const completion = useMemo(() => {
+        if (!course || !pack) return {};
+        const result = {};
+        const walk = (node) => {
+          const expected = (pack.artifacts ?? []).filter((definition) => definition.scope === node.levelKey).length;
+          const own = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
+          let total = expected;
+          let done = own.filter((item) => item.status === 'reviewed' || item.status === 'exported').length;
+          for (const child of node.children ?? []) {
+            const sub = walk(child);
+            total += sub.total;
+            done += sub.done;
+          }
+          result[node.id] = { done, total };
+          return { done, total };
+        };
+        for (const node of course.nodes ?? []) walk(node);
+        return result;
+      }, [course, pack]);
+
       const toggleCollapse = useCallback((id) => {
         setCollapsed((current) => {
           const next = { ...current };
@@ -499,6 +542,9 @@ window.__ModuleLoader__.load({
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
       const levelIndex = node ? (pack?.levels ?? []).findIndex((l) => l.key === node.levelKey) : -1;
       const nextLevel = pack ? (pack.levels[levelIndex + 1] ?? pack.levels[0]) : null;
+      // Nothing selected means the course-level portal is what the teacher wants:
+      // what the course owes, what is done, and where to continue.
+      const showPortal = Boolean(course && !node && !artifact);
 
       const addNode = () => {
         if (!pack) return;
@@ -693,6 +739,8 @@ window.__ModuleLoader__.load({
                       visibleRows.map(({ node: row, depth }) => {
                         const children = row.children ?? [];
                         const open = !collapsed[row.id];
+                        const c = completion[row.id] ?? { done: 0, total: 0 };
+                        const pct = c.total > 0 ? Math.round((c.done / c.total) * 100) : null;
                         return h(
                           'div',
                           {
@@ -719,6 +767,13 @@ window.__ModuleLoader__.load({
                             : h('span', { className: 'lw-spacer-i' }),
                           h('span', { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
                           h('span', { className: 'lw-item-title' }, row.title || '（未命名）'),
+                          pct === null
+                            ? null
+                            : h(
+                                'span',
+                                { className: `lw-pct ${pct === 100 ? 'lw-pct-full' : ''}`, title: `${c.done}/${c.total} 已审` },
+                                `${pct}%`,
+                              ),
                           row.hours ? h('span', { className: 'lw-item-meta' }, `${row.hours} 学时`) : null,
                           row.orphaned ? h('span', { className: 'lw-item-meta' }, TEXT.orphaned) : null,
                         );
@@ -733,7 +788,7 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col' },
+                { className: 'lw-col', style: showPortal ? { display: 'none' } : undefined },
                 !course
                   ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
                   : !node
@@ -803,7 +858,7 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor' },
+                { className: 'lw-col lw-col-editor', style: showPortal ? { display: 'none' } : undefined },
                 artifact && pack
                   ? h(Editor, {
                       key: artifact.id,
@@ -815,8 +870,128 @@ window.__ModuleLoader__.load({
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
+              showPortal
+                ? h(Portal, {
+                    course,
+                    pack,
+                    progress,
+                    completion,
+                    rows,
+                    onOpenNode: selectNode,
+                    onQuickCreate: (kind) => {
+                      const definition = (pack?.artifacts ?? []).find((entry) => entry.key === kind);
+                      if (!definition) return;
+                      if (definition.scope === 'course') {
+                        void mutate('artifact', { op: 'upsert', kind, anchorNodeId: null });
+                        return;
+                      }
+                      const target = rows.find(({ node: item }) => item.levelKey === definition.scope);
+                      if (target) selectNode(target.node.id);
+                    },
+                  })
+                : null,
             ),
         creating ? h(CreateDialog, { packs: packList, onCancel: () => setCreating(false), onCreate: createCourse }) : null,
+      );
+    }
+
+    /**
+     * The course portal: what the course owes, what is already reviewed, and
+     * the one place a teacher most likely wants to continue.
+     */
+    function Portal({ course, pack, progress, completion, rows, onOpenNode, onQuickCreate }) {
+      const projects = course.nodes ?? [];
+      const taskCount = rows.filter(({ node }) => (pack?.levels ?? []).length > 1 && node.levelKey === pack.levels[1].key).length;
+      const lessonCount = rows.filter(({ node }) => node.levelKey === (pack?.levels ?? [])[pack.levels.length - 1]?.key).length;
+
+      const firstUnfinished = rows.find(({ node }) => {
+        const c = completion?.[node.id];
+        return c && c.total > 0 && c.done < c.total;
+      });
+
+      const artifactStats = (pack?.artifacts ?? []).map((definition) => {
+        const list = (course.artifacts ?? []).filter((item) => item.kind === definition.key);
+        const done = list.filter((item) => item.status === 'reviewed' || item.status === 'exported').length;
+        return { definition, count: list.length, done };
+      });
+
+      return h(
+        'div',
+        { className: 'lw-portal' },
+        h(
+          'div',
+          { className: 'lw-stat-row' },
+          [
+            { num: projects.length, label: pack?.levels?.[0]?.plural ?? '项目' },
+            { num: taskCount, label: pack?.levels?.[1]?.plural ?? '任务' },
+            { num: progress?.lessons ?? lessonCount, label: '课时' },
+            { num: progress?.totalHours ?? 0, label: '学时' },
+          ].map((stat) =>
+            h(
+              'div',
+              { key: stat.label, className: 'lw-stat' },
+              h('div', { className: 'lw-stat-num' }, String(stat.num)),
+              h('div', { className: 'lw-stat-label' }, stat.label),
+            ),
+          ),
+        ),
+        firstUnfinished
+          ? h(
+              'div',
+              { className: 'lw-portal-sec' },
+              h('div', { className: 'lw-portal-h' }, '继续备课', h('span', null, '从这里接着往下写')),
+              h(
+                'div',
+                { className: 'lw-continue', onClick: () => onOpenNode(firstUnfinished.node.id) },
+                h('span', { className: 'lw-dot lw-dot-draft' }),
+                h(
+                  'div',
+                  { style: { flex: 1, minWidth: 0 } },
+                  h('div', { style: { fontSize: 12.5, fontWeight: 600 } }, firstUnfinished.node.title || '（未命名）'),
+                  h('div', { className: 'lw-quick-hint' }, pathTitles(course.nodes, firstUnfinished.node.id)),
+                ),
+                h('span', { className: 'lw-pill lw-pill-idle' }, '未完成'),
+              ),
+            )
+          : null,
+        h(
+          'div',
+          { className: 'lw-portal-sec' },
+          h('div', { className: 'lw-portal-h' }, '开始写', h('span', null, '点一种产出，直接进入编辑')),
+          h(
+            'div',
+            { className: 'lw-quick' },
+            artifactStats.map(({ definition, count, done }) =>
+              h(
+                'button',
+                { key: definition.key, className: 'lw-quick-card', onClick: () => onQuickCreate(definition.key) },
+                h(
+                  'div',
+                  { className: 'lw-quick-title' },
+                  h('span', { className: 'lw-glyph', style: { width: 22, height: 22, fontSize: 11 } }, KIND_GLYPH[definition.key] ?? '·'),
+                  definition.name,
+                ),
+                h('div', { className: 'lw-quick-hint' }, count === 0 ? '还没有' : `${count} 份 · ${done} 份已审`),
+              ),
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'lw-portal-sec' },
+          h('div', { className: 'lw-portal-h' }, '各部分进度', h('span', null, '按已审产出计算')),
+          projects.map((project) => {
+            const c = completion?.[project.id] ?? { done: 0, total: 0 };
+            const pct = c.total > 0 ? Math.round((c.done / c.total) * 100) : 0;
+            return h(
+              'div',
+              { key: project.id, className: 'lw-project-row', onClick: () => onOpenNode(project.id) },
+              h('span', { className: 'lw-project-name' }, project.title || '（未命名）'),
+              h('div', { className: 'lw-mini-track' }, h('i', { style: { width: `${pct}%` } })),
+              h('span', { className: 'lw-item-meta', style: { width: 40, textAlign: 'right' } }, `${pct}%`),
+            );
+          }),
+        ),
       );
     }
 
