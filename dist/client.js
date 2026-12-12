@@ -28583,7 +28583,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-course-foot { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:13px; }
 .lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:32px; text-align:right; flex:none; }
 .lw-search.lw-gallery-search { width:220px; flex:none; }
-.lw-home { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.lw-home { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
 .lw-brand { display:flex; align-items:center; gap:12px; padding:20px 26px 6px; }
 .lw-brand-mark { width:38px; height:38px; flex:none; border-radius:11px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); }
 .lw-brand-name { font-size:17px; font-weight:680; letter-spacing:.02em; white-space:nowrap; }
@@ -28746,6 +28746,14 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-ctx-item:disabled { opacity:.38; cursor:default; }
 .lw-ctx-danger { color:#dc2626; }
 .lw-ctx-sep { height:1px; background:var(--lw-line); margin:4px 2px; }
+.lw-dev-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.75; }
+.lw-dev-toggle:hover { color:var(--lw-text); background:var(--lw-soft); opacity:1; }
+.lw-dev-toggle-on { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); opacity:1; }
+.lw-dev { position:absolute; right:18px; top:56px; z-index:55; width:min(560px, calc(100% - 36px)); border:1px solid var(--lw-line); border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 16px 40px rgba(15,23,42,.16); overflow:hidden; }
+.lw-dev-head { display:flex; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-dev-title { font-size:11.5px; font-weight:600; color:var(--lw-muted); }
+.lw-dev-close { border:0; background:transparent; font-size:16px; line-height:1; color:var(--lw-muted); cursor:pointer; padding:0 4px; }
+.lw-dev-pre { margin:0; padding:10px 12px; max-height:220px; overflow:auto; font-size:11px; line-height:1.6; white-space:pre-wrap; word-break:break-word; color:var(--lw-muted); background:var(--lw-soft); }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -30501,6 +30509,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     function Home({ courses, query, onQuery, onOpen, onNew, onTrash, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
       const [tab, setTab] = useState("teach");
+      const [devOpen, setDevOpen] = useState(false);
       return h3(
         "div",
         { className: "lw-home" },
@@ -30515,6 +30524,20 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("div", { className: "lw-brand-sub" }, "从课程标准到每一课时 · 教学设计与教材同源")
           ),
           h3("div", { className: "lw-grow" }),
+          devOpen ? h3(
+            "div",
+            { className: "lw-dev" },
+            h3(
+              "div",
+              { className: "lw-dev-head" },
+              h3("span", { className: "lw-dev-title" }, "开发小助手"),
+              h3("span", { className: "lw-grow" }),
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onDiag }, "诊断"),
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRetry, disabled: busy }, "重连"),
+              h3("button", { className: "lw-dev-close", title: "收起", onClick: () => setDevOpen(false) }, "×")
+            ),
+            h3("pre", { className: "lw-dev-pre" }, diag || "点「诊断」看通道状态。")
+          ) : null,
           h3("input", {
             className: "lw-search lw-gallery-search",
             placeholder: "搜索课程…",
@@ -30522,7 +30545,16 @@ Please report this to https://github.com/markedjs/marked.`;
             onChange: (event) => onQuery(event.target.value)
           }),
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: onTrash, title: "回收站：删除的课程保留 30 天" }, "回收站"),
-          h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
+          h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程"),
+          h3(
+            "button",
+            {
+              className: `lw-dev-toggle ${devOpen ? "lw-dev-toggle-on" : ""}`,
+              title: "开发小助手：通道诊断与重连",
+              onClick: () => setDevOpen((current) => !current)
+            },
+            "开发小助手"
+          )
         ),
         h3(
           "div",
@@ -30575,18 +30607,7 @@ Please report this to https://github.com/markedjs/marked.`;
               )
             )
           ),
-          connecting ? h3("div", { className: "lw-pick-hint", style: { textAlign: "center", marginTop: 8 } }, "（正在连接当前会话…）") : null,
-          h3(
-            "div",
-            { className: "lw-diag" },
-            h3(
-              "div",
-              { className: "lw-diag-row" },
-              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onDiag }, "诊断"),
-              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRetry, disabled: busy }, "刷新")
-            ),
-            diag ? h3("pre", { className: "lw-diag-pre" }, diag) : null
-          )
+          connecting ? h3("div", { className: "lw-pick-hint", style: { textAlign: "center", marginTop: 8 } }, "（正在连接当前会话…）") : null
         )
       );
     }
