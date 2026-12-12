@@ -303,7 +303,11 @@ window.__ModuleLoader__.load({
           }
           try {
             const execution = await commands.execute(sessionId, `/lesson ${action} ${JSON.stringify(payload ?? {})}`, []);
-            const result = execution?.result ?? execution;
+            // The wire response is a RemoteResult envelope:
+            //   { ok: true, value: { commandId, result: { kind, text } } }
+            // A bare execution is also accepted so a shape change is not fatal.
+            const enveloped = execution?.value ?? execution;
+            const result = enveloped?.result ?? enveloped;
             if (result && typeof result.text === 'string') {
               try {
                 return JSON.parse(result.text);
@@ -312,7 +316,11 @@ window.__ModuleLoader__.load({
               }
             }
             if (result && typeof result === 'object' && 'ok' in result) return result;
-            return { ok: false, code: 'bad-result', message: `后台返回了无法识别的结果：${String(JSON.stringify(result)).slice(0, 200)}` };
+            return {
+              ok: false,
+              code: 'bad-result',
+              message: `后台返回了无法识别的结果：${String(JSON.stringify(execution)).slice(0, 300)}`,
+            };
           } catch (failure) {
             return { ok: false, code: 'transport-failed', message: `调用后台失败：${failure?.message ?? String(failure)}` };
           }
