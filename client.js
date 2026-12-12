@@ -77,6 +77,28 @@ window.__ModuleLoader__.load({
 .lw-progress-num { font-size:11px; color:var(--lw-muted); font-variant-numeric:tabular-nums; }
 .lw-rule { height:1px; background:var(--lw-line); margin:0 24px; }
 .lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
+.lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
+.lw-rich { display:flex; flex-direction:column; min-height:0; }
+.lw-rich-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:8px 18px; border-bottom:1px solid var(--lw-line); position:sticky; top:0; background:inherit; z-index:2; }
+.lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 8px; border-radius:6px; cursor:pointer; line-height:1.4; }
+.lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
+.lw-tool-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
+.lw-tool-sep { width:1px; height:16px; background:var(--lw-line); margin:0 6px; }
+.lw-rich-body { flex:1; min-height:300px; padding:18px 22px 80px; outline:none; font-size:13.5px; line-height:1.85; }
+.lw-rich-body:empty::before { content:attr(data-placeholder); color:var(--lw-muted); }
+.lw-rich-body h1 { font-size:20px; margin:18px 0 10px; }
+.lw-rich-body h2 { font-size:17px; margin:16px 0 8px; }
+.lw-rich-body h3 { font-size:15px; margin:14px 0 6px; }
+.lw-rich-body p { margin:0 0 10px; }
+.lw-rich-body ul, .lw-rich-body ol { margin:0 0 10px; padding-left:22px; }
+.lw-rich-body blockquote { margin:0 0 10px; padding:6px 12px; border-left:3px solid var(--lw-line); color:var(--lw-muted); }
+.lw-rich-body pre { background:var(--lw-soft); border-radius:8px; padding:10px 12px; overflow:auto; font-size:12.5px; }
+.lw-rich-body a { color:var(--lw-accent); }
+.lw-node-head { padding:16px 22px 12px; border-bottom:1px solid var(--lw-line); }
+.lw-tabs2 { display:flex; gap:20px; padding:0 22px; border-bottom:1px solid var(--lw-line); }
+.lw-tab2 { border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600; color:var(--lw-muted); padding:10px 0; cursor:pointer; position:relative; }
+.lw-tab2-on { color:var(--lw-text); }
+.lw-tab2-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--lw-accent); border-radius:2px; }
 .lw-cols-focus { grid-template-columns:minmax(0,1fr); }
 .lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
 .lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
@@ -85,7 +107,7 @@ window.__ModuleLoader__.load({
 .lw-spacer-i { width:14px; flex:none; }
 .lw-pct { font-size:10px; font-variant-numeric:tabular-nums; color:var(--lw-muted); background:var(--lw-soft); border-radius:999px; padding:1px 6px; flex:none; }
 .lw-pct-full { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 12%, transparent); }
-.lw-portal { grid-column:2 / 4; overflow:auto; padding:22px 26px 40px; }
+.lw-portal { grid-column:2 / -1; overflow:auto; padding:22px 26px 40px; }
 .lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
 .lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
 .lw-stat-num { font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.1; }
@@ -104,7 +126,7 @@ window.__ModuleLoader__.load({
 .lw-project-name { width:280px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-mini-track { flex:1; height:5px; border-radius:3px; background:var(--lw-soft); overflow:hidden; }
 .lw-mini-track > i { display:block; height:100%; background:var(--lw-accent); border-radius:3px; }
-.lw-book { grid-column:2 / 4; overflow:auto; padding:24px 34px 60px; }
+.lw-book { grid-column:2 / -1; overflow:auto; padding:24px 34px 60px; }
 .lw-book-title { font-size:18px; font-weight:650; }
 .lw-book-sub { margin-top:6px; font-size:11.5px; color:var(--lw-muted); }
 .lw-book-part { margin-top:30px; }
@@ -1028,24 +1050,10 @@ window.__ModuleLoader__.load({
             })
           : h(
               'div',
-              { className: `lw-cols ${focusMode ? 'lw-cols-focus' : ''}` },
+              { className: `lw-cols lw-cols-2 ${focusMode ? 'lw-cols-focus' : ''}` },
               h(
                 'div',
                 { className: 'lw-col' },
-                h('div', { className: 'lw-cap' }, TEXT.courses, h('span', { className: 'lw-cap-count' }, String(courseRows.length))),
-                courseRows.map((entry) =>
-                  h(
-                    'div',
-                    {
-                      key: entry.id,
-                      className: `lw-item ${course?.id === entry.id ? 'lw-item-on' : ''}`,
-                      onClick: () => void openCourse(entry.id),
-                    },
-                    h('span', { className: 'lw-dot lw-dot-draft' }),
-                    h('span', { className: 'lw-item-title' }, entry.name || entry.id),
-                    h('span', { className: 'lw-item-meta' }, entry.term ?? ''),
-                  ),
-                ),
                 course
                   ? h(
                       'div',
@@ -1141,7 +1149,7 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col', style: showPortal || bookMode ? { display: 'none' } : undefined },
+                { className: 'lw-col', style: showPortal || bookMode || node ? { display: 'none' } : undefined },
                 !course
                   ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
                   : !node
@@ -1217,15 +1225,18 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor', style: showPortal || bookMode ? { display: 'none' } : undefined },
-                artifact && pack
-                  ? h(Editor, {
-                      key: artifact.id,
-                      artifact,
-                      definition: (pack.artifacts ?? []).find((entry) => entry.key === artifact.kind),
+                { className: 'lw-col lw-col-editor', style: showPortal || bookMode || !node ? { display: 'none' } : undefined },
+                node && pack
+                  ? h(NodePanel, {
+                      course,
+                      node,
+                      pack,
                       mutate,
-                      focusMode,
-                      onToggleFocus: () => setFocusMode((current) => !current),
+                      onRename: renameNode,
+                      onRemove: removeNode,
+                      loadMedia,
+                      onAddMedia: addMedia,
+                      onRemoveMedia: removeMedia,
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
@@ -1985,6 +1996,260 @@ window.__ModuleLoader__.load({
             ),
             diag ? h('pre', { className: 'lw-diag-pre' }, diag) : null,
           ),
+        ),
+      );
+    }
+
+    const escapeHtml = (text) =>
+      String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const textToHtml = (text) =>
+      String(text ?? '')
+        .split(/\n{2,}/)
+        .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
+        .join('');
+
+    /** A contenteditable body with the small set of tools a lesson text needs. */
+    function RichText({ nodeId, html, plain, onSave }) {
+      const ref = useRef(null);
+      const timer = useRef(null);
+      const [state, setState] = useState('idle');
+
+      useEffect(() => {
+        if (!ref.current) return;
+        const initial = html && html.trim().length > 0 ? html : textToHtml(plain);
+        if (ref.current.innerHTML !== initial) ref.current.innerHTML = initial;
+        setState('idle');
+      }, [nodeId]);
+
+      useEffect(
+        () => () => {
+          if (timer.current) clearTimeout(timer.current);
+        },
+        [],
+      );
+
+      const flush = () => {
+        if (!ref.current) return;
+        setState('saving');
+        onSave(ref.current.innerHTML);
+        setState('saved');
+      };
+
+      const schedule = () => {
+        setState('unsaved');
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(flush, 900);
+      };
+
+      const exec = (command, value) => {
+        ref.current?.focus();
+        document.execCommand(command, false, value);
+        schedule();
+      };
+
+      const run = (key) => {
+        if (key === 'h2') return exec('formatBlock', '<h2>');
+        if (key === 'h3') return exec('formatBlock', '<h3>');
+        if (key === 'p') return exec('formatBlock', '<p>');
+        if (key === 'quote') return exec('formatBlock', '<blockquote>');
+        if (key === 'code') return exec('formatBlock', '<pre>');
+        return exec(key);
+      };
+
+      const tools = [
+        ['bold', 'B'],
+        ['italic', 'I'],
+        ['underline', 'U'],
+        ['sep'],
+        ['h2', 'H2'],
+        ['h3', 'H3'],
+        ['p', '正文'],
+        ['sep'],
+        ['insertUnorderedList', '• 列表'],
+        ['insertOrderedList', '1. 列表'],
+        ['quote', '引用'],
+        ['code', '代码'],
+        ['sep'],
+        ['undo', '撤销'],
+        ['redo', '重做'],
+      ];
+      const label = state === 'saving' ? '保存中…' : state === 'saved' ? '已保存' : state === 'unsaved' ? '未保存' : '';
+
+      return h(
+        'div',
+        { className: 'lw-rich' },
+        h(
+          'div',
+          { className: 'lw-rich-toolbar' },
+          tools.map((tool, index) =>
+            tool === 'sep'
+              ? h('span', { key: `sep-${index}`, className: 'lw-tool-sep' })
+              : h(
+                  'button',
+                  {
+                    key: tool[0],
+                    className: 'lw-tool',
+                    title: tool[1],
+                    onMouseDown: (event) => event.preventDefault(),
+                    onClick: () => run(tool[0]),
+                  },
+                  tool[1],
+                ),
+          ),
+          h('span', { className: 'lw-grow' }),
+          h('span', { className: 'lw-count' }, label),
+        ),
+        h('div', {
+          className: 'lw-rich-body',
+          ref,
+          contentEditable: true,
+          suppressContentEditableWarning: true,
+          'data-placeholder': '在这里写这一节的正文：知识点、示例、练习…',
+          onInput: schedule,
+          onBlur: flush,
+        }),
+      );
+    }
+
+    /** Everything about one skeleton node: its prose and its teaching materials. */
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia }) {
+      const [tab, setTab] = useState('text');
+      const [openArtifactId, setOpenArtifactId] = useState(null);
+      const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
+      const definitions = (pack?.artifacts ?? []).filter((definition) => definition.scope === node.levelKey);
+      const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
+      const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
+
+      return h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
+        h(
+          'div',
+          { className: 'lw-node-head' },
+          h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id)),
+          h('div', { className: 'lw-mid-title' }, node.title || '（未命名）'),
+          h(
+            'div',
+            { className: 'lw-chips' },
+            node.hours ? h('span', { className: 'lw-chip' }, `${node.hours} 学时`) : null,
+            h('span', { className: 'lw-chip' }, `${nodeArtifacts.length} 份材料`),
+          ),
+          h(
+            'div',
+            { style: { display: 'flex', gap: 6, marginTop: 10 } },
+            h('button', { className: 'lw-btn', onClick: onRename }, '重命名'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onRemove }, '删除'),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'lw-tabs2' },
+          h(
+            'button',
+            { className: `lw-tab2 ${tab === 'text' ? 'lw-tab2-on' : ''}`, onClick: () => setTab('text') },
+            '教材正文',
+          ),
+          h(
+            'button',
+            { className: `lw-tab2 ${tab === 'materials' ? 'lw-tab2-on' : ''}`, onClick: () => setTab('materials') },
+            `教学材料 ${nodeArtifacts.length}`,
+          ),
+        ),
+        h(
+          'div',
+          { style: { flex: 1, minHeight: 0, overflow: 'auto' } },
+          tab === 'text'
+            ? h(
+                'div',
+                null,
+                h(RichText, {
+                  key: node.id,
+                  nodeId: node.id,
+                  html: node.contentHtml,
+                  plain: node.content,
+                  onSave: (value) => void mutate('node', { op: 'update', nodeId: node.id, patch: { contentHtml: value } }),
+                }),
+                h(
+                  'div',
+                  { style: { padding: '0 22px 40px' } },
+                  h(MediaSection, {
+                    node,
+                    media: node.media ?? [],
+                    loadMedia,
+                    onAdd: onAddMedia,
+                    onRemove: onRemoveMedia,
+                  }),
+                ),
+              )
+            : openArtifact
+              ? h(
+                  'div',
+                  null,
+                  h(
+                    'div',
+                    { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px 0' } },
+                    h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenArtifactId(null) }, '← 材料列表'),
+                  ),
+                  h(Editor, {
+                    key: openArtifact.id,
+                    artifact: openArtifact,
+                    definition: definitionOf(openArtifact),
+                    mutate,
+                  }),
+                )
+              : h(
+                  'div',
+                  null,
+                  nodeArtifacts.length === 0
+                    ? h('div', { className: 'lw-empty-block' }, '这个节点还没有教学材料')
+                    : nodeArtifacts.map((item) =>
+                        h(
+                          'div',
+                          {
+                            key: item.id,
+                            className: 'lw-card',
+                            onClick: () => setOpenArtifactId(item.id),
+                          },
+                          h('div', { className: 'lw-glyph' }, KIND_GLYPH[item.kind] ?? '·'),
+                          h(
+                            'div',
+                            { className: 'lw-card-body' },
+                            h('div', { className: 'lw-card-title' }, item.title || item.kind),
+                            h(
+                              'div',
+                              { className: 'lw-card-meta' },
+                              [relativeTime(item.updatedAt), `${Object.keys(item.values ?? {}).length} 项已填`]
+                                .filter(Boolean)
+                                .join(' · '),
+                            ),
+                          ),
+                          h(
+                            'span',
+                            { className: `lw-pill lw-pill-${(STATUS[item.status] ?? STATUS.empty).tone}` },
+                            (STATUS[item.status] ?? STATUS.empty).label,
+                          ),
+                        ),
+                      ),
+                  h(
+                    'div',
+                    { className: 'lw-actions' },
+                    definitions
+                      .filter((definition) => !nodeArtifacts.some((item) => item.kind === definition.key))
+                      .map((definition) =>
+                        h(
+                          'button',
+                          {
+                            key: definition.key,
+                            className: 'lw-btn',
+                            onClick: () =>
+                              void mutate('artifact', { op: 'upsert', kind: definition.key, anchorNodeId: node.id }),
+                          },
+                          `+ ${definition.name}`,
+                        ),
+                      ),
+                  ),
+                ),
         ),
       );
     }
