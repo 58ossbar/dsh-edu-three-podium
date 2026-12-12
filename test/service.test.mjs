@@ -225,6 +225,33 @@ test('deleting a course moves it to the trash, restores it, and purges after 30 
   assert.equal((await service.trash()).data.length, 0);
 });
 
+test('importOutline builds the skeleton from pasted contents and can replace it', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+
+  const text = ['第1章 概述', '1.1 引入', '1.2 特点', '第2章 数据类型'].join('\n');
+  const result = await service.importOutline({ courseId: course.id, text, baseRevision: course.revision });
+  assert.equal(result.ok, true);
+  const nodes = result.data.nodes;
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].title, '第1章 概述');
+  assert.equal(nodes[0].children.length, 2);
+  assert.equal(nodes[0].children[0].levelKey, 'section');
+  assert.equal(nodes[1].title, '第2章 数据类型');
+  // a section carries hours, so lessons are generated for it
+  assert.equal(nodes[0].children[0].children.length, 2);
+
+  const replaced = await service.importOutline({
+    courseId: course.id,
+    text: '第9章 只剩一章',
+    replace: true,
+    baseRevision: result.data.revision,
+  });
+  assert.equal(replaced.ok, true);
+  assert.equal(replaced.data.nodes.length, 1);
+  assert.equal(replaced.data.nodes[0].title, '第9章 只剩一章');
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();

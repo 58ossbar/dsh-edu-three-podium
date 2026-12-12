@@ -871,6 +871,54 @@ export function factory(require) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [course?.id]);
 
+      const openOutlineImport = () => {
+        if (!course) return;
+        setDialog({
+          title: '导入目录',
+          hint: '把教材目录粘进来（一行一条）。「第1章」「1.1」「一、」这类编号都能识别；也可以把目录拍成照片发到对话里，我直接生成。',
+          columns: 1,
+          fields: [
+            {
+              key: 'text',
+              label: '目录文字',
+              multiline: true,
+              rows: 12,
+              placeholder: '第1章 C语言概述\n1.1 学习目标\n1.2 C语言简介\n第2章 数据类型',
+            },
+            {
+              key: 'replace',
+              label: '与现有骨架的关系',
+              value: 'append',
+              choices: [
+                { value: 'append', label: '追加到现有节点后面' },
+                { value: 'replace', label: '清空并覆盖现有骨架' },
+              ],
+            },
+          ],
+          confirm: '生成骨架',
+          onSubmit: (values) => {
+            if (!String(values.text ?? '').trim()) {
+              setError('请先粘贴目录文字');
+              return;
+            }
+            void (async () => {
+              const result = await call('outlineimport', {
+                courseId: course.id,
+                text: values.text,
+                replace: values.replace === 'replace',
+                baseRevision: course.revision,
+              });
+              if (!result.ok) {
+                setError(result.message ?? '生成骨架失败');
+                return;
+              }
+              await openCourse(course.id);
+              setNotice({ text: '目录已导入，左侧骨架已更新' });
+            })();
+          },
+        });
+      };
+
       const refreshCourses = useCallback(async () => {
         const result = await call('list', {});
         if (result.ok && Array.isArray(result.data)) setCourses(result.data);
@@ -1542,6 +1590,15 @@ export function factory(require) {
                           'button',
                           {
                             className: 'lw-btn lw-btn-ghost',
+                            title: '粘贴教材目录，一键生成章节骨架',
+                            onClick: () => openOutlineImport(),
+                          },
+                          '导入目录',
+                        ),
+                        h(
+                          'button',
+                          {
+                            className: 'lw-btn lw-btn-ghost',
                             title: '全部展开',
                             onClick: () => setCollapsed({}),
                           },
@@ -1964,6 +2021,14 @@ export function factory(require) {
                       h('option', { key: choice.value, value: choice.value }, choice.label),
                     ),
                   )
+                : field.multiline
+                ? h('textarea', {
+                    className: 'lw-area',
+                    rows: field.rows ?? 8,
+                    value: values[field.key] ?? '',
+                    placeholder: field.placeholder ?? '',
+                    onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value })),
+                  })
                 : Array.isArray(field.options)
                 ? h(
                     'select',
