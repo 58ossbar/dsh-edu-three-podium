@@ -86,10 +86,23 @@ export function factory(require) {
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; }
 .lw-rich-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:8px 18px; border-bottom:1px solid var(--lw-line); position:sticky; top:0; background:inherit; z-index:2; }
-.lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 8px; border-radius:6px; cursor:pointer; line-height:1.4; }
+.lw-tool-group { display:flex; align-items:center; gap:2px; }
+.lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
 .lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-tool-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
-.lw-tool-sep { width:1px; height:16px; background:var(--lw-line); margin:0 6px; }
+.lw-tool-sep { width:1px; height:16px; background:var(--lw-line); margin:0 6px; flex:none; }
+.lw-rich-host { flex:1; min-height:0; overflow:auto; }
+.lw-rich-body table { border-collapse:collapse; width:100%; margin:12px 0; font-size:12.5px; }
+.lw-rich-body th, .lw-rich-body td { border:1px solid var(--lw-line); padding:6px 9px; vertical-align:top; }
+.lw-rich-body th { background:var(--lw-soft); font-weight:600; }
+.lw-rich-body img.lw-inline-img { max-width:100%; border-radius:8px; display:block; margin:12px 0; }
+.lw-rich-body img.ProseMirror-selectednode { outline:2px solid var(--lw-accent); }
+.lw-rich-body ul[data-type="taskList"] { list-style:none; padding-left:2px; }
+.lw-rich-body ul[data-type="taskList"] li { display:flex; gap:8px; align-items:flex-start; }
+.lw-rich-body ul[data-type="taskList"] li > label { margin-top:4px; }
+.lw-rich-body p.is-editor-empty:first-child::before { content:attr(data-placeholder); color:var(--lw-muted); float:left; height:0; pointer-events:none; }
+.lw-rich-body hr { border:0; border-top:1px solid var(--lw-line); margin:16px 0; }
+.lw-rich-body mark { background:color-mix(in srgb, var(--lw-accent) 22%, transparent); border-radius:3px; padding:0 2px; }
 .lw-rich-body { flex:1; min-height:300px; padding:18px 22px 80px; outline:none; font-size:13.5px; line-height:1.85; }
 .lw-rich-body:empty::before { content:attr(data-placeholder); color:var(--lw-muted); }
 .lw-rich-body h1 { font-size:20px; margin:18px 0 10px; }
@@ -637,6 +650,24 @@ export function factory(require) {
           input.click();
         },
         [call, course, mutate],
+      );
+
+      const uploadFile = useCallback(
+        async (file) => {
+          try {
+            const base64 = await fileToBase64(file);
+            const result = await call('mediaimport', { courseId: course?.id, fileName: file.name, base64 });
+            if (!result.ok) {
+              setError(result.message ?? '上传失败');
+              return null;
+            }
+            return result.data.path;
+          } catch (failure) {
+            setError(`上传失败：${failure?.message ?? failure}`);
+            return null;
+          }
+        },
+        [call, course],
       );
 
       const removeMedia = useCallback(
@@ -1276,6 +1307,7 @@ export function factory(require) {
                       onAddMedia: addMedia,
                       onRemoveMedia: removeMedia,
                       onUploadMedia: uploadMedia,
+                      onUploadFile: uploadFile,
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
@@ -2074,7 +2106,7 @@ export function factory(require) {
         .join('');
 
     /** Everything about one skeleton node: its prose and its teaching materials. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile }) {
       const [tab, setTab] = useState('text');
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
@@ -2130,6 +2162,8 @@ export function factory(require) {
                   html: node.contentHtml,
                   plain: node.content,
                   onSave: (value) => void mutate('node', { op: 'update', nodeId: node.id, patch: { contentHtml: value } }),
+                  onUploadFile,
+                  resolveUrl: loadMedia,
                 }),
                 h(
                   'div',

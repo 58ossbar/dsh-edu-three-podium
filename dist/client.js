@@ -1200,7 +1200,7 @@ var LWClient = (() => {
     }
   };
   var emptyAttrs = /* @__PURE__ */ Object.create(null);
-  var Node = class _Node {
+  var Node2 = class _Node {
     /**
     @internal
     */
@@ -1601,7 +1601,7 @@ var LWClient = (() => {
       return node;
     }
   };
-  Node.prototype.text = void 0;
+  Node2.prototype.text = void 0;
   var v8InternHack = (() => {
     let { stack } = new Error("/");
     if (!stack || !/\n\s*at\s/.test(stack))
@@ -1612,7 +1612,7 @@ var LWClient = (() => {
       return s;
     };
   })();
-  var TextNode = class _TextNode extends Node {
+  var TextNode = class _TextNode extends Node2 {
     /**
     @internal
     */
@@ -2200,7 +2200,7 @@ var LWClient = (() => {
     create(attrs = null, content, marks) {
       if (this.isText)
         throw new Error("NodeType.create can't construct text nodes");
-      return new Node(this, this.computeAttrs(attrs), Fragment.from(content), Mark.setFrom(marks));
+      return new Node2(this, this.computeAttrs(attrs), Fragment.from(content), Mark.setFrom(marks));
     }
     /**
     Like [`create`](https://prosemirror.net/docs/ref/#model.NodeType.create), but check the given content
@@ -2210,7 +2210,7 @@ var LWClient = (() => {
     createChecked(attrs = null, content, marks) {
       content = Fragment.from(content);
       this.checkContent(content);
-      return new Node(this, this.computeAttrs(attrs), content, Mark.setFrom(marks));
+      return new Node2(this, this.computeAttrs(attrs), content, Mark.setFrom(marks));
     }
     /**
     Like [`create`](https://prosemirror.net/docs/ref/#model.NodeType.create), but see if it is
@@ -2233,7 +2233,7 @@ var LWClient = (() => {
       let after = matched && matched.fillBefore(Fragment.empty, true);
       if (!after)
         return null;
-      return new Node(this, attrs, content.append(after), Mark.setFrom(marks));
+      return new Node2(this, attrs, content.append(after), Mark.setFrom(marks));
     }
     /**
     Returns true if the given fragment is valid content for this node
@@ -2422,7 +2422,7 @@ var LWClient = (() => {
         let type = this.marks[prop], excl = type.spec.excludes;
         type.excluded = excl == null ? [type] : excl == "" ? [] : gatherMarks(this, excl.split(" "));
       }
-      this.nodeFromJSON = (json) => Node.fromJSON(this, json);
+      this.nodeFromJSON = (json) => Node2.fromJSON(this, json);
       this.markFromJSON = (json) => Mark.fromJSON(this, json);
       this.topNodeType = this.nodes[this.spec.topNode || "doc"];
       this.cached.wrappings = /* @__PURE__ */ Object.create(null);
@@ -6158,7 +6158,7 @@ var LWClient = (() => {
       let instance = new _EditorState($config);
       $config.fields.forEach((field) => {
         if (field.name == "doc") {
-          instance.doc = Node.fromJSON(config.schema, json.doc);
+          instance.doc = Node2.fromJSON(config.schema, json.doc);
         } else if (field.name == "selection") {
           instance.selection = Selection.fromJSON(instance.doc, json.selection);
         } else if (field.name == "storedMarks") {
@@ -11896,11 +11896,11 @@ var LWClient = (() => {
     let { focusNode, focusOffset } = view.domSel.range;
     for (let node of addedNodes) {
       if (((_a = node.parentNode) === null || _a === void 0 ? void 0 : _a.nodeName) == "TR") {
-        let nextCell = node.nextSibling;
-        while (nextCell && (nextCell.nodeName != "TD" && nextCell.nodeName != "TH"))
-          nextCell = nextCell.nextSibling;
-        if (nextCell) {
-          let parent = nextCell;
+        let nextCell2 = node.nextSibling;
+        while (nextCell2 && (nextCell2.nodeName != "TD" && nextCell2.nodeName != "TH"))
+          nextCell2 = nextCell2.nextSibling;
+        if (nextCell2) {
+          let parent = nextCell2;
           for (; ; ) {
             let first2 = parent.firstChild;
             if (!first2 || !isElt(first2) || first2.contentEditable == "false" || /^(BR|IMG)$/.test(first2.nodeName))
@@ -16060,6 +16060,19 @@ var LWClient = (() => {
     document.getElementsByTagName("head")[0].appendChild(styleNode);
     return styleNode;
   }
+  function getStyleProperty(element, propertyName) {
+    const styleAttr = element.getAttribute("style");
+    if (!styleAttr) return null;
+    const decls = styleAttr.split(";").map((decl) => decl.trim()).filter(Boolean);
+    const target = propertyName.toLowerCase();
+    for (let i2 = decls.length - 1; i2 >= 0; i2 -= 1) {
+      const decl = decls[i2];
+      const colonIndex = decl.indexOf(":");
+      if (colonIndex === -1) continue;
+      if (decl.slice(0, colonIndex).trim().toLowerCase() === target) return decl.slice(colonIndex + 1).trim();
+    }
+    return null;
+  }
   function isNumber(value) {
     return typeof value === "number";
   }
@@ -16069,6 +16082,9 @@ var LWClient = (() => {
   function isPlainObject(value) {
     if (getType(value) !== "Object") return false;
     return value.constructor === Object && Object.getPrototypeOf(value) === Object.prototype;
+  }
+  function isValidCSSStyleValue(value) {
+    return typeof value === "string" && value.trim().length > 0 && !/[;{}]/.test(value);
   }
   function dedentLine(line, indentSize) {
     return line.replace(/^[ \t]*/, (whitespace2) => {
@@ -18206,7 +18222,460 @@ img.ProseMirror-separator {
       undoable: config.undoable
     });
   }
-  var Node2 = class Node3 extends Extendable {
+  var isTouchEvent = (e) => {
+    return "touches" in e;
+  };
+  var ResizableNodeView = class {
+    /**
+    * Creates a new ResizableNodeView instance.
+    *
+    * The constructor sets up the resize handles, applies initial sizing from
+    * node attributes, and configures all resize behavior options.
+    *
+    * @param options - Configuration options for the resizable node view
+    */
+    constructor(options) {
+      var _options$options, _options$options2, _options$options3, _options$options4, _options$options5, _options$options6;
+      this.directions = [
+        "bottom-left",
+        "bottom-right",
+        "top-left",
+        "top-right"
+      ];
+      this.minSize = {
+        height: 8,
+        width: 8
+      };
+      this.preserveAspectRatio = false;
+      this.classNames = {
+        container: "",
+        wrapper: "",
+        handle: "",
+        resizing: ""
+      };
+      this.initialWidth = 0;
+      this.initialHeight = 0;
+      this.aspectRatio = 1;
+      this.isResizing = false;
+      this.activeHandle = null;
+      this.startX = 0;
+      this.startY = 0;
+      this.startWidth = 0;
+      this.startHeight = 0;
+      this.isShiftKeyPressed = false;
+      this.lastEditableState = void 0;
+      this.handleMap = /* @__PURE__ */ new Map();
+      this.handleEditorUpdate = () => {
+        const isEditable = this.editor.isEditable;
+        if (isEditable === this.lastEditableState) return;
+        this.lastEditableState = isEditable;
+        if (!isEditable) this.removeHandles();
+        else if (isEditable && this.handleMap.size === 0) this.attachHandles();
+      };
+      this.handleMouseMove = (event) => {
+        if (!this.isResizing || !this.activeHandle) return;
+        const deltaX = event.clientX - this.startX;
+        const deltaY = event.clientY - this.startY;
+        this.handleResize(deltaX, deltaY);
+      };
+      this.handleTouchMove = (event) => {
+        if (!this.isResizing || !this.activeHandle) return;
+        const touch = event.touches[0];
+        if (!touch) return;
+        const deltaX = touch.clientX - this.startX;
+        const deltaY = touch.clientY - this.startY;
+        this.handleResize(deltaX, deltaY);
+      };
+      this.handleMouseUp = () => {
+        if (!this.isResizing) return;
+        const finalWidth = this.element.offsetWidth;
+        const finalHeight = this.element.offsetHeight;
+        this.onCommit(finalWidth, finalHeight);
+        this.isResizing = false;
+        this.activeHandle = null;
+        this.container.dataset.resizeState = "false";
+        if (this.classNames.resizing) this.container.classList.remove(this.classNames.resizing);
+        document.removeEventListener("mousemove", this.handleMouseMove);
+        document.removeEventListener("mouseup", this.handleMouseUp);
+        document.removeEventListener("keydown", this.handleKeyDown);
+        document.removeEventListener("keyup", this.handleKeyUp);
+      };
+      this.handleKeyDown = (event) => {
+        if (event.key === "Shift") this.isShiftKeyPressed = true;
+      };
+      this.handleKeyUp = (event) => {
+        if (event.key === "Shift") this.isShiftKeyPressed = false;
+      };
+      this.node = options.node;
+      this.editor = options.editor;
+      this.element = options.element;
+      this.element.draggable = false;
+      this.contentElement = options.contentElement;
+      this.getPos = options.getPos;
+      this.onResize = options.onResize;
+      this.onCommit = options.onCommit;
+      this.onUpdate = options.onUpdate;
+      if ((_options$options = options.options) === null || _options$options === void 0 ? void 0 : _options$options.min) this.minSize = {
+        ...this.minSize,
+        ...options.options.min
+      };
+      if ((_options$options2 = options.options) === null || _options$options2 === void 0 ? void 0 : _options$options2.max) this.maxSize = options.options.max;
+      if (options === null || options === void 0 || (_options$options3 = options.options) === null || _options$options3 === void 0 ? void 0 : _options$options3.directions) this.directions = options.options.directions;
+      if ((_options$options4 = options.options) === null || _options$options4 === void 0 ? void 0 : _options$options4.preserveAspectRatio) this.preserveAspectRatio = options.options.preserveAspectRatio;
+      if ((_options$options5 = options.options) === null || _options$options5 === void 0 ? void 0 : _options$options5.className) this.classNames = {
+        container: options.options.className.container || "",
+        wrapper: options.options.className.wrapper || "",
+        handle: options.options.className.handle || "",
+        resizing: options.options.className.resizing || ""
+      };
+      if ((_options$options6 = options.options) === null || _options$options6 === void 0 ? void 0 : _options$options6.createCustomHandle) this.createCustomHandle = options.options.createCustomHandle;
+      this.wrapper = this.createWrapper();
+      this.container = this.createContainer();
+      this.applyInitialSize();
+      this.attachHandles();
+      this.editor.on("update", this.handleEditorUpdate);
+    }
+    /**
+    * Returns the top-level DOM node that should be placed in the editor.
+    *
+    * This is required by the ProseMirror NodeView interface. The container
+    * includes the wrapper, handles, and the actual content element.
+    *
+    * @returns The container element to be inserted into the editor
+    */
+    get dom() {
+      return this.container;
+    }
+    get contentDOM() {
+      var _this$contentElement;
+      return (_this$contentElement = this.contentElement) !== null && _this$contentElement !== void 0 ? _this$contentElement : null;
+    }
+    /**
+    * Called when the node's content or attributes change.
+    *
+    * Updates the internal node reference. If a custom `onUpdate` callback
+    * was provided, it will be called to handle additional update logic.
+    *
+    * @param node - The new/updated node
+    * @param decorations - Node decorations
+    * @param innerDecorations - Inner decorations
+    * @returns `false` if the node type has changed (requires full rebuild), otherwise the result of `onUpdate` or `true`
+    */
+    update(node, decorations, innerDecorations) {
+      if (node.type !== this.node.type) return false;
+      this.node = node;
+      if (this.onUpdate) return this.onUpdate(node, decorations, innerDecorations);
+      return true;
+    }
+    /**
+    * Cleanup method called when the node view is being removed.
+    *
+    * Removes all event listeners to prevent memory leaks. This is required
+    * by the ProseMirror NodeView interface. If a resize is active when
+    * destroy is called, it will be properly cancelled.
+    */
+    destroy() {
+      if (this.isResizing) {
+        this.container.dataset.resizeState = "false";
+        if (this.classNames.resizing) this.container.classList.remove(this.classNames.resizing);
+        document.removeEventListener("mousemove", this.handleMouseMove);
+        document.removeEventListener("mouseup", this.handleMouseUp);
+        document.removeEventListener("keydown", this.handleKeyDown);
+        document.removeEventListener("keyup", this.handleKeyUp);
+        this.isResizing = false;
+        this.activeHandle = null;
+      }
+      this.editor.off("update", this.handleEditorUpdate);
+      this.container.remove();
+    }
+    /**
+    * Creates the outer container element.
+    *
+    * The container is the top-level element returned by the NodeView and
+    * wraps the entire resizable node. It's set up with flexbox to handle
+    * alignment and includes data attributes for styling and identification.
+    *
+    * @returns The container element
+    */
+    createContainer() {
+      const element = document.createElement("div");
+      element.dataset.resizeContainer = "";
+      element.dataset.node = this.node.type.name;
+      element.style.display = this.node.type.isInline ? "inline-flex" : "flex";
+      if (this.classNames.container) element.className = this.classNames.container;
+      element.appendChild(this.wrapper);
+      return element;
+    }
+    /**
+    * Creates the wrapper element that contains the content and handles.
+    *
+    * The wrapper uses relative positioning so that resize handles can be
+    * positioned absolutely within it. This is the direct parent of the
+    * content element being made resizable.
+    *
+    * @returns The wrapper element
+    */
+    createWrapper() {
+      const element = document.createElement("div");
+      element.style.position = "relative";
+      element.style.display = "block";
+      element.dataset.resizeWrapper = "";
+      if (this.classNames.wrapper) element.className = this.classNames.wrapper;
+      element.appendChild(this.element);
+      return element;
+    }
+    /**
+    * Creates a resize handle element for a specific direction.
+    *
+    * Each handle is absolutely positioned and includes a data attribute
+    * identifying its direction for styling purposes.
+    *
+    * @param direction - The resize direction for this handle
+    * @returns The handle element
+    */
+    createHandle(direction) {
+      const handle = document.createElement("div");
+      handle.dataset.resizeHandle = direction;
+      handle.style.position = "absolute";
+      if (this.classNames.handle) handle.className = this.classNames.handle;
+      return handle;
+    }
+    /**
+    * Positions a handle element according to its direction.
+    *
+    * Corner handles (e.g., 'top-left') are positioned at the intersection
+    * of two edges. Edge handles (e.g., 'top') span the full width or height.
+    *
+    * @param handle - The handle element to position
+    * @param direction - The direction determining the position
+    */
+    positionHandle(handle, direction) {
+      const isTop = direction.includes("top");
+      const isBottom = direction.includes("bottom");
+      const isLeft = direction.includes("left");
+      const isRight = direction.includes("right");
+      if (isTop) handle.style.top = "0";
+      if (isBottom) handle.style.bottom = "0";
+      if (isLeft) handle.style.left = "0";
+      if (isRight) handle.style.right = "0";
+      if (direction === "top" || direction === "bottom") {
+        handle.style.left = "0";
+        handle.style.right = "0";
+      }
+      if (direction === "left" || direction === "right") {
+        handle.style.top = "0";
+        handle.style.bottom = "0";
+      }
+    }
+    /**
+    * Creates and attaches all resize handles to the wrapper.
+    *
+    * Iterates through the configured directions, creates a handle for each,
+    * positions it, attaches the mousedown listener, and appends it to the DOM.
+    */
+    attachHandles() {
+      this.directions.forEach((direction) => {
+        let handle;
+        if (this.createCustomHandle) handle = this.createCustomHandle(direction);
+        else handle = this.createHandle(direction);
+        if (!(handle instanceof HTMLElement)) {
+          console.warn(`[ResizableNodeView] createCustomHandle("${direction}") did not return an HTMLElement. Falling back to default handle.`);
+          handle = this.createHandle(direction);
+        }
+        if (!this.createCustomHandle) this.positionHandle(handle, direction);
+        handle.addEventListener("mousedown", (event) => this.handleResizeStart(event, direction));
+        handle.addEventListener("touchstart", (event) => this.handleResizeStart(event, direction));
+        this.handleMap.set(direction, handle);
+        this.wrapper.appendChild(handle);
+      });
+    }
+    /**
+    * Removes all resize handles from the wrapper.
+    *
+    * Cleans up the handle map and removes each handle element from the DOM.
+    */
+    removeHandles() {
+      this.handleMap.forEach((el) => el.remove());
+      this.handleMap.clear();
+    }
+    /**
+    * Applies initial sizing from node attributes to the element.
+    *
+    * If width/height attributes exist on the node, they're applied to the element.
+    * Otherwise, the element's natural/current dimensions are measured. The aspect
+    * ratio is calculated for later use in aspect-ratio-preserving resizes.
+    */
+    applyInitialSize() {
+      const width = this.node.attrs.width;
+      const height = this.node.attrs.height;
+      if (width) {
+        this.element.style.width = `${width}px`;
+        this.initialWidth = width;
+      } else this.initialWidth = this.element.offsetWidth;
+      if (height) {
+        this.element.style.height = `${height}px`;
+        this.initialHeight = height;
+      } else this.initialHeight = this.element.offsetHeight;
+      if (this.initialWidth > 0 && this.initialHeight > 0) this.aspectRatio = this.initialWidth / this.initialHeight;
+    }
+    /**
+    * Initiates a resize operation when a handle is clicked.
+    *
+    * Captures the starting mouse position and element dimensions, sets up
+    * the resize state, adds the resizing class and state attribute, and
+    * attaches document-level listeners for mouse movement and keyboard input.
+    *
+    * @param event - The mouse down event
+    * @param direction - The direction of the handle being dragged
+    */
+    handleResizeStart(event, direction) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.isResizing = true;
+      this.activeHandle = direction;
+      if (isTouchEvent(event)) {
+        this.startX = event.touches[0].clientX;
+        this.startY = event.touches[0].clientY;
+      } else {
+        this.startX = event.clientX;
+        this.startY = event.clientY;
+      }
+      this.startWidth = this.element.offsetWidth;
+      this.startHeight = this.element.offsetHeight;
+      if (this.startWidth > 0 && this.startHeight > 0) this.aspectRatio = this.startWidth / this.startHeight;
+      if (this.getPos() !== void 0) {
+      }
+      this.container.dataset.resizeState = "true";
+      if (this.classNames.resizing) this.container.classList.add(this.classNames.resizing);
+      document.addEventListener("mousemove", this.handleMouseMove);
+      document.addEventListener("touchmove", this.handleTouchMove);
+      document.addEventListener("mouseup", this.handleMouseUp);
+      document.addEventListener("keydown", this.handleKeyDown);
+      document.addEventListener("keyup", this.handleKeyUp);
+    }
+    handleResize(deltaX, deltaY) {
+      if (!this.activeHandle) return;
+      const shouldPreserveAspectRatio = this.preserveAspectRatio || this.isShiftKeyPressed;
+      const { width, height } = this.calculateNewDimensions(this.activeHandle, deltaX, deltaY);
+      const constrained = this.applyConstraints(width, height, shouldPreserveAspectRatio);
+      this.element.style.width = `${constrained.width}px`;
+      this.element.style.height = `${constrained.height}px`;
+      if (this.onResize) this.onResize(constrained.width, constrained.height);
+    }
+    /**
+    * Calculates new dimensions based on mouse delta and resize direction.
+    *
+    * Takes the starting dimensions and applies the mouse movement delta
+    * according to the handle direction. For corner handles, both dimensions
+    * are affected. For edge handles, only one dimension changes. If aspect
+    * ratio should be preserved, delegates to applyAspectRatio.
+    *
+    * @param direction - The active resize handle direction
+    * @param deltaX - Horizontal mouse movement since resize start
+    * @param deltaY - Vertical mouse movement since resize start
+    * @returns The calculated width and height
+    */
+    calculateNewDimensions(direction, deltaX, deltaY) {
+      let newWidth = this.startWidth;
+      let newHeight = this.startHeight;
+      const isRight = direction.includes("right");
+      const isLeft = direction.includes("left");
+      const isBottom = direction.includes("bottom");
+      const isTop = direction.includes("top");
+      if (isRight) newWidth = this.startWidth + deltaX;
+      else if (isLeft) newWidth = this.startWidth - deltaX;
+      if (isBottom) newHeight = this.startHeight + deltaY;
+      else if (isTop) newHeight = this.startHeight - deltaY;
+      if (direction === "right" || direction === "left") newWidth = this.startWidth + (isRight ? deltaX : -deltaX);
+      if (direction === "top" || direction === "bottom") newHeight = this.startHeight + (isBottom ? deltaY : -deltaY);
+      if (this.preserveAspectRatio || this.isShiftKeyPressed) return this.applyAspectRatio(newWidth, newHeight, direction);
+      return {
+        width: newWidth,
+        height: newHeight
+      };
+    }
+    /**
+    * Applies min/max constraints to dimensions.
+    *
+    * When aspect ratio is NOT preserved, constraints are applied independently
+    * to width and height. When aspect ratio IS preserved, constraints are
+    * applied while maintaining the aspect ratio—if one dimension hits a limit,
+    * the other is recalculated proportionally.
+    *
+    * This ensures that aspect ratio is never broken when constrained.
+    *
+    * @param width - The unconstrained width
+    * @param height - The unconstrained height
+    * @param preserveAspectRatio - Whether to maintain aspect ratio while constraining
+    * @returns The constrained dimensions
+    */
+    applyConstraints(width, height, preserveAspectRatio) {
+      var _this$maxSize3, _this$maxSize4;
+      if (!preserveAspectRatio) {
+        var _this$maxSize, _this$maxSize2;
+        let constrainedWidth2 = Math.max(this.minSize.width, width);
+        let constrainedHeight2 = Math.max(this.minSize.height, height);
+        if ((_this$maxSize = this.maxSize) === null || _this$maxSize === void 0 ? void 0 : _this$maxSize.width) constrainedWidth2 = Math.min(this.maxSize.width, constrainedWidth2);
+        if ((_this$maxSize2 = this.maxSize) === null || _this$maxSize2 === void 0 ? void 0 : _this$maxSize2.height) constrainedHeight2 = Math.min(this.maxSize.height, constrainedHeight2);
+        return {
+          width: constrainedWidth2,
+          height: constrainedHeight2
+        };
+      }
+      let constrainedWidth = width;
+      let constrainedHeight = height;
+      if (constrainedWidth < this.minSize.width) {
+        constrainedWidth = this.minSize.width;
+        constrainedHeight = constrainedWidth / this.aspectRatio;
+      }
+      if (constrainedHeight < this.minSize.height) {
+        constrainedHeight = this.minSize.height;
+        constrainedWidth = constrainedHeight * this.aspectRatio;
+      }
+      if (((_this$maxSize3 = this.maxSize) === null || _this$maxSize3 === void 0 ? void 0 : _this$maxSize3.width) && constrainedWidth > this.maxSize.width) {
+        constrainedWidth = this.maxSize.width;
+        constrainedHeight = constrainedWidth / this.aspectRatio;
+      }
+      if (((_this$maxSize4 = this.maxSize) === null || _this$maxSize4 === void 0 ? void 0 : _this$maxSize4.height) && constrainedHeight > this.maxSize.height) {
+        constrainedHeight = this.maxSize.height;
+        constrainedWidth = constrainedHeight * this.aspectRatio;
+      }
+      return {
+        width: constrainedWidth,
+        height: constrainedHeight
+      };
+    }
+    /**
+    * Adjusts dimensions to maintain the original aspect ratio.
+    *
+    * For horizontal handles (left/right), uses width as the primary dimension
+    * and calculates height from it. For vertical handles (top/bottom), uses
+    * height as primary and calculates width. For corner handles, uses width
+    * as the primary dimension.
+    *
+    * @param width - The new width
+    * @param height - The new height
+    * @param direction - The active resize direction
+    * @returns Dimensions adjusted to preserve aspect ratio
+    */
+    applyAspectRatio(width, height, direction) {
+      const isHorizontal = direction === "left" || direction === "right";
+      const isVertical = direction === "top" || direction === "bottom";
+      if (isHorizontal) return {
+        width,
+        height: width / this.aspectRatio
+      };
+      if (isVertical) return {
+        width: height * this.aspectRatio,
+        height
+      };
+      return {
+        width,
+        height: width / this.aspectRatio
+      };
+    }
+  };
+  var Node3 = class Node4 extends Extendable {
     constructor(..._args) {
       super(..._args);
       this.type = "node";
@@ -18217,7 +18686,7 @@ img.ProseMirror-separator {
     */
     static create(config = {}) {
       const resolvedConfig = typeof config === "function" ? config() : config;
-      return new Node3(resolvedConfig);
+      return new Node4(resolvedConfig);
     }
     configure(options) {
       return super.configure(options);
@@ -18334,7 +18803,7 @@ img.ProseMirror-separator {
     });
   };
   var inputRegex = /^\s*>\s$/;
-  var Blockquote = Node2.create({
+  var Blockquote = Node3.create({
     name: "blockquote",
     addOptions() {
       return { HTMLAttributes: {} };
@@ -18580,7 +19049,7 @@ ${prefix}
   var DEFAULT_TAB_SIZE = 4;
   var backtickInputRegex = /^```([a-z]+)?[\s\n]$/;
   var tildeInputRegex = /^~~~([a-z]+)?[\s\n]$/;
-  var CodeBlock = Node2.create({
+  var CodeBlock = Node3.create({
     name: "codeBlock",
     addOptions() {
       return {
@@ -18809,7 +19278,7 @@ ${prefix}
   });
 
   // node_modules/.pnpm/@tiptap+extension-document@_5da283aabf6813efe6f39187744be2f6/node_modules/@tiptap/extension-document/dist/index.js
-  var Document = Node2.create({
+  var Document = Node3.create({
     name: "doc",
     topNode: true,
     content: "block+",
@@ -18820,7 +19289,7 @@ ${prefix}
   });
 
   // node_modules/.pnpm/@tiptap+extension-hard-brea_645e9fefc0a7ddef5bb0494472ec1eeb/node_modules/@tiptap/extension-hard-break/dist/index.js
-  var HardBreak = Node2.create({
+  var HardBreak = Node3.create({
     name: "hardBreak",
     markdownTokenName: "br",
     addOptions() {
@@ -18874,7 +19343,7 @@ ${prefix}
   });
 
   // node_modules/.pnpm/@tiptap+extension-heading@3_ef68ed0323b17ea77275541440625cb2/node_modules/@tiptap/extension-heading/dist/index.js
-  var Heading = Node2.create({
+  var Heading = Node3.create({
     name: "heading",
     addOptions() {
       return {
@@ -18953,7 +19422,7 @@ ${prefix}
   });
 
   // node_modules/.pnpm/@tiptap+extension-horizonta_842b81c8d3bb922438d146f0b323579c/node_modules/@tiptap/extension-horizontal-rule/dist/index.js
-  var HorizontalRule = Node2.create({
+  var HorizontalRule = Node3.create({
     name: "horizontalRule",
     addOptions() {
       return {
@@ -19012,6 +19481,7 @@ ${prefix}
       })];
     }
   });
+  var src_default = HorizontalRule;
 
   // node_modules/.pnpm/@tiptap+extension-italic@3._4224b7eb3e396d12475db7570db70ea6/node_modules/@tiptap/extension-italic/dist/index.js
   var starInputRegex2 = /(?:^|\s)(\*(?!\s+\*)((?:[^*]+))\*(?!\s+\*))$/;
@@ -20763,12 +21233,13 @@ ${prefix}
       return plugins;
     }
   });
+  var src_default2 = Link;
 
   // node_modules/.pnpm/@tiptap+extension-list@3.35_f5a3b906eacae1ef9d5ebf05c5f29ae7/node_modules/@tiptap/extension-list/dist/index.js
   var ListItemName$1 = "listItem";
   var TextStyleName$1 = "textStyle";
   var bulletListInputRegex = /^\s*([-+*])\s$/;
-  var BulletList = Node2.create({
+  var BulletList = Node3.create({
     name: "bulletList",
     addOptions() {
       return {
@@ -21071,7 +21542,7 @@ ${prefix}
       text
     }]);
   }
-  var ListItem = Node2.create({
+  var ListItem = Node3.create({
     name: "listItem",
     addOptions() {
       return {
@@ -21591,7 +22062,7 @@ ${prefix}
         return null;
     }
   }
-  var OrderedList = Node2.create({
+  var OrderedList = Node3.create({
     name: "orderedList",
     addOptions() {
       return {
@@ -21753,7 +22224,7 @@ ${prefix}
     var _a11y$checkboxLabel;
     return (a11y === null || a11y === void 0 || (_a11y$checkboxLabel = a11y.checkboxLabel) === null || _a11y$checkboxLabel === void 0 ? void 0 : _a11y$checkboxLabel.call(a11y, node, checked)) || `Task item checkbox for ${node.textContent || "empty task item"}`;
   };
-  var TaskItem = Node2.create({
+  var TaskItem = Node3.create({
     name: "taskItem",
     addOptions() {
       return {
@@ -21920,7 +22391,7 @@ ${prefix}
       })];
     }
   });
-  var TaskList = Node2.create({
+  var TaskList = Node3.create({
     name: "taskList",
     addOptions() {
       return {
@@ -22047,7 +22518,7 @@ ${prefix}
   // node_modules/.pnpm/@tiptap+extension-paragraph_fcfde416d9598aa7141aad05b05e9138/node_modules/@tiptap/extension-paragraph/dist/index.js
   var EMPTY_PARAGRAPH_MARKDOWN = "&nbsp;";
   var NBSP_CHAR = " ";
-  var Paragraph = Node2.create({
+  var Paragraph = Node3.create({
     name: "paragraph",
     priority: 1e3,
     addOptions() {
@@ -22157,7 +22628,7 @@ ${prefix}
   });
 
   // node_modules/.pnpm/@tiptap+extension-text@3.35_26a705d864ca59f0183bbc92527981e3/node_modules/@tiptap/extension-text/dist/index.js
-  var Text2 = Node2.create({
+  var Text2 = Node3.create({
     name: "text",
     group: "inline",
     parseMarkdown: (token) => {
@@ -22244,6 +22715,7 @@ ${prefix}
       };
     }
   });
+  var src_default3 = Underline;
 
   // node_modules/.pnpm/prosemirror-dropcursor@1.8.4/node_modules/prosemirror-dropcursor/dist/index.js
   function dropCursor(options = {}) {
@@ -22770,9 +23242,9 @@ ${prefix}
     const isEmptyDoc = editor.isEmpty;
     doc3.nodesBetween(from2, to, (node, pos) => {
       const hasAnchor = anchor >= pos && anchor <= pos + node.nodeSize;
-      const isEmpty = !node.isLeaf && isNodeEmpty(node);
+      const isEmpty2 = !node.isLeaf && isNodeEmpty(node);
       if (!node.type.isTextblock) return options.includeChildren;
-      if ((hasAnchor || !options.showOnlyCurrent) && isEmpty) decorations.push(createPlaceholderDecoration({
+      if ((hasAnchor || !options.showOnlyCurrent) && isEmpty2) decorations.push(createPlaceholderDecoration({
         editor,
         isEmptyDoc,
         dataAttribute,
@@ -23172,7 +23644,2750 @@ ${prefix}
       return extensions;
     }
   });
-  var src_default = StarterKit;
+  var src_default4 = StarterKit;
+
+  // node_modules/.pnpm/@tiptap+extension-image@3.3_23708ae2915227edf15bcbf759b8e990/node_modules/@tiptap/extension-image/dist/index.js
+  var inputRegex4 = /(?:^|\s)(!\[(.+|:?)]\((\S+)(?:(?:\s+)["'](\S+)["'])?\))$/;
+  var Image = Node3.create({
+    name: "image",
+    addOptions() {
+      return {
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: {},
+        resize: false
+      };
+    },
+    inline() {
+      return this.options.inline;
+    },
+    group() {
+      return this.options.inline ? "inline" : "block";
+    },
+    draggable: true,
+    addAttributes() {
+      return {
+        src: { default: null },
+        alt: { default: null },
+        title: { default: null },
+        width: { default: null },
+        height: { default: null }
+      };
+    },
+    parseHTML() {
+      return [{ tag: this.options.allowBase64 ? "img[src]" : 'img[src]:not([src^="data:"])' }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ["img", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)];
+    },
+    parseMarkdown: (token, helpers) => {
+      return helpers.createNode("image", {
+        src: token.href,
+        title: token.title,
+        alt: token.text
+      });
+    },
+    renderMarkdown: (node) => {
+      var _node$attrs$src, _node$attrs, _node$attrs$alt, _node$attrs2, _node$attrs$title, _node$attrs3;
+      const src = (_node$attrs$src = (_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.src) !== null && _node$attrs$src !== void 0 ? _node$attrs$src : "";
+      const alt = (_node$attrs$alt = (_node$attrs2 = node.attrs) === null || _node$attrs2 === void 0 ? void 0 : _node$attrs2.alt) !== null && _node$attrs$alt !== void 0 ? _node$attrs$alt : "";
+      const title = (_node$attrs$title = (_node$attrs3 = node.attrs) === null || _node$attrs3 === void 0 ? void 0 : _node$attrs3.title) !== null && _node$attrs$title !== void 0 ? _node$attrs$title : "";
+      return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`;
+    },
+    addNodeView() {
+      if (!this.options.resize || !this.options.resize.enabled || typeof document === "undefined") return null;
+      const { directions, minWidth, minHeight, alwaysPreserveAspectRatio } = this.options.resize;
+      const resizeManagedAttributes = /* @__PURE__ */ new Set([
+        "src",
+        "width",
+        "height"
+      ]);
+      return ({ node, getPos, HTMLAttributes, editor }) => {
+        const el = document.createElement("img");
+        el.draggable = false;
+        const mergedAttributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes);
+        Object.entries(mergedAttributes).forEach(([key, value]) => {
+          if (value != null) switch (key) {
+            case "src":
+            case "width":
+            case "height":
+              break;
+            default:
+              el.setAttribute(key, value);
+          }
+        });
+        if (mergedAttributes.src !== null) el.src = mergedAttributes.src;
+        let previousHTMLAttributes = { ...HTMLAttributes };
+        const syncImageSource = (src) => {
+          if (typeof src === "string" && src !== "") {
+            if (el.getAttribute("src") !== src) el.src = src;
+            return;
+          }
+          if (el.hasAttribute("src")) el.removeAttribute("src");
+          if (el.src !== "") el.src = "";
+        };
+        syncImageSource(HTMLAttributes.src);
+        const onUpdate = (updatedNode) => {
+          if (updatedNode.type !== node.type) return false;
+          const extensionAttributes = editor.extensionManager.attributes.filter((attribute) => attribute.type === updatedNode.type.name);
+          const newHTMLAttributes = getRenderedAttributes(updatedNode, extensionAttributes);
+          Object.keys(previousHTMLAttributes).forEach((key) => {
+            if (!resizeManagedAttributes.has(key) && !(key in newHTMLAttributes)) el.removeAttribute(key);
+          });
+          Object.entries(newHTMLAttributes).forEach(([key, value]) => {
+            if (resizeManagedAttributes.has(key)) return;
+            if (value != null) el.setAttribute(key, value);
+            else el.removeAttribute(key);
+          });
+          syncImageSource(newHTMLAttributes.src);
+          previousHTMLAttributes = newHTMLAttributes;
+          return true;
+        };
+        const nodeView = new ResizableNodeView({
+          element: el,
+          editor,
+          node,
+          getPos,
+          onResize: (width, height) => {
+            el.style.width = `${width}px`;
+            el.style.height = `${height}px`;
+          },
+          onCommit: (width, height) => {
+            const pos = getPos();
+            if (pos === void 0) return;
+            this.editor.chain().setNodeSelection(pos).updateAttributes(this.name, {
+              width,
+              height
+            }).run();
+          },
+          onUpdate,
+          options: {
+            directions,
+            min: {
+              width: minWidth,
+              height: minHeight
+            },
+            preserveAspectRatio: alwaysPreserveAspectRatio === true
+          }
+        });
+        const dom = nodeView.dom;
+        const showNodeView = () => {
+          dom.style.visibility = "";
+          dom.style.pointerEvents = "";
+        };
+        dom.style.visibility = "hidden";
+        dom.style.pointerEvents = "none";
+        if (el.complete && el.naturalWidth > 0) showNodeView();
+        else {
+          el.onload = showNodeView;
+          el.onerror = showNodeView;
+        }
+        return nodeView;
+      };
+    },
+    addCommands() {
+      return { setImage: (options) => ({ commands }) => {
+        return commands.insertContent({
+          type: this.name,
+          attrs: options
+        });
+      } };
+    },
+    addInputRules() {
+      return [nodeInputRule({
+        find: inputRegex4,
+        type: this.type,
+        getAttributes: (match) => {
+          const [, , alt, src, title] = match;
+          return {
+            src,
+            alt,
+            title
+          };
+        }
+      })];
+    }
+  });
+  var src_default5 = Image;
+
+  // node_modules/.pnpm/prosemirror-tables@1.8.5/node_modules/prosemirror-tables/dist/index.js
+  var readFromCache;
+  var addToCache;
+  if (typeof WeakMap != "undefined") {
+    let cache = /* @__PURE__ */ new WeakMap();
+    readFromCache = (key) => cache.get(key);
+    addToCache = (key, value) => {
+      cache.set(key, value);
+      return value;
+    };
+  } else {
+    const cache = [];
+    const cacheSize = 10;
+    let cachePos = 0;
+    readFromCache = (key) => {
+      for (let i2 = 0; i2 < cache.length; i2 += 2) if (cache[i2] == key) return cache[i2 + 1];
+    };
+    addToCache = (key, value) => {
+      if (cachePos == cacheSize) cachePos = 0;
+      cache[cachePos++] = key;
+      return cache[cachePos++] = value;
+    };
+  }
+  var TableMap = class {
+    constructor(width, height, map2, problems) {
+      this.width = width;
+      this.height = height;
+      this.map = map2;
+      this.problems = problems;
+    }
+    findCell(pos) {
+      for (let i2 = 0; i2 < this.map.length; i2++) {
+        const curPos = this.map[i2];
+        if (curPos != pos) continue;
+        const left = i2 % this.width;
+        const top = i2 / this.width | 0;
+        let right = left + 1;
+        let bottom = top + 1;
+        for (let j = 1; right < this.width && this.map[i2 + j] == curPos; j++) right++;
+        for (let j = 1; bottom < this.height && this.map[i2 + this.width * j] == curPos; j++) bottom++;
+        return {
+          left,
+          top,
+          right,
+          bottom
+        };
+      }
+      throw new RangeError(`No cell with offset ${pos} found`);
+    }
+    colCount(pos) {
+      for (let i2 = 0; i2 < this.map.length; i2++) if (this.map[i2] == pos) return i2 % this.width;
+      throw new RangeError(`No cell with offset ${pos} found`);
+    }
+    nextCell(pos, axis, dir) {
+      const { left, right, top, bottom } = this.findCell(pos);
+      if (axis == "horiz") {
+        if (dir < 0 ? left == 0 : right == this.width) return null;
+        return this.map[top * this.width + (dir < 0 ? left - 1 : right)];
+      } else {
+        if (dir < 0 ? top == 0 : bottom == this.height) return null;
+        return this.map[left + this.width * (dir < 0 ? top - 1 : bottom)];
+      }
+    }
+    rectBetween(a, b) {
+      const { left: leftA, right: rightA, top: topA, bottom: bottomA } = this.findCell(a);
+      const { left: leftB, right: rightB, top: topB, bottom: bottomB } = this.findCell(b);
+      return {
+        left: Math.min(leftA, leftB),
+        top: Math.min(topA, topB),
+        right: Math.max(rightA, rightB),
+        bottom: Math.max(bottomA, bottomB)
+      };
+    }
+    cellsInRect(rect) {
+      const result = [];
+      const seen = {};
+      for (let row = rect.top; row < rect.bottom; row++) for (let col = rect.left; col < rect.right; col++) {
+        const index = row * this.width + col;
+        const pos = this.map[index];
+        if (seen[pos]) continue;
+        seen[pos] = true;
+        if (col == rect.left && col && this.map[index - 1] == pos || row == rect.top && row && this.map[index - this.width] == pos) continue;
+        result.push(pos);
+      }
+      return result;
+    }
+    positionAt(row, col, table) {
+      for (let i2 = 0, rowStart = 0; ; i2++) {
+        const rowEnd = rowStart + table.child(i2).nodeSize;
+        if (i2 == row) {
+          let index = col + row * this.width;
+          const rowEndIndex = (row + 1) * this.width;
+          while (index < rowEndIndex && this.map[index] < rowStart) index++;
+          return index == rowEndIndex ? rowEnd - 1 : this.map[index];
+        }
+        rowStart = rowEnd;
+      }
+    }
+    static get(table) {
+      return readFromCache(table) || addToCache(table, computeMap(table));
+    }
+  };
+  function computeMap(table) {
+    if (table.type.spec.tableRole != "table") throw new RangeError("Not a table node: " + table.type.name);
+    const width = findWidth(table), height = table.childCount;
+    const map2 = [];
+    let mapPos = 0;
+    let problems = null;
+    const colWidths = [];
+    for (let i2 = 0, e = width * height; i2 < e; i2++) map2[i2] = 0;
+    for (let row = 0, pos = 0; row < height; row++) {
+      const rowNode = table.child(row);
+      pos++;
+      for (let i2 = 0; ; i2++) {
+        while (mapPos < map2.length && map2[mapPos] != 0) mapPos++;
+        if (i2 == rowNode.childCount) break;
+        const cellNode = rowNode.child(i2);
+        const { colspan, rowspan, colwidth } = cellNode.attrs;
+        for (let h2 = 0; h2 < rowspan; h2++) {
+          if (h2 + row >= height) {
+            (problems || (problems = [])).push({
+              type: "overlong_rowspan",
+              pos,
+              n: rowspan - h2
+            });
+            break;
+          }
+          const start = mapPos + h2 * width;
+          for (let w = 0; w < colspan; w++) {
+            if (map2[start + w] == 0) map2[start + w] = pos;
+            else (problems || (problems = [])).push({
+              type: "collision",
+              row,
+              pos,
+              n: colspan - w
+            });
+            const colW = colwidth && colwidth[w];
+            if (colW) {
+              const widthIndex = (start + w) % width * 2, prev = colWidths[widthIndex];
+              if (prev == null || prev != colW && colWidths[widthIndex + 1] == 1) {
+                colWidths[widthIndex] = colW;
+                colWidths[widthIndex + 1] = 1;
+              } else if (prev == colW) colWidths[widthIndex + 1]++;
+            }
+          }
+        }
+        mapPos += colspan;
+        pos += cellNode.nodeSize;
+      }
+      const expectedPos = (row + 1) * width;
+      let missing = 0;
+      while (mapPos < expectedPos) if (map2[mapPos++] == 0) missing++;
+      if (missing) (problems || (problems = [])).push({
+        type: "missing",
+        row,
+        n: missing
+      });
+      pos++;
+    }
+    if (width === 0 || height === 0) (problems || (problems = [])).push({ type: "zero_sized" });
+    const tableMap = new TableMap(width, height, map2, problems);
+    let badWidths = false;
+    for (let i2 = 0; !badWidths && i2 < colWidths.length; i2 += 2) if (colWidths[i2] != null && colWidths[i2 + 1] < height) badWidths = true;
+    if (badWidths) findBadColWidths(tableMap, colWidths, table);
+    return tableMap;
+  }
+  function findWidth(table) {
+    let width = -1;
+    let hasRowSpan = false;
+    for (let row = 0; row < table.childCount; row++) {
+      const rowNode = table.child(row);
+      let rowWidth = 0;
+      if (hasRowSpan) for (let j = 0; j < row; j++) {
+        const prevRow = table.child(j);
+        for (let i2 = 0; i2 < prevRow.childCount; i2++) {
+          const cell = prevRow.child(i2);
+          if (j + cell.attrs.rowspan > row) rowWidth += cell.attrs.colspan;
+        }
+      }
+      for (let i2 = 0; i2 < rowNode.childCount; i2++) {
+        const cell = rowNode.child(i2);
+        rowWidth += cell.attrs.colspan;
+        if (cell.attrs.rowspan > 1) hasRowSpan = true;
+      }
+      if (width == -1) width = rowWidth;
+      else if (width != rowWidth) width = Math.max(width, rowWidth);
+    }
+    return width;
+  }
+  function findBadColWidths(map2, colWidths, table) {
+    if (!map2.problems) map2.problems = [];
+    const seen = {};
+    for (let i2 = 0; i2 < map2.map.length; i2++) {
+      const pos = map2.map[i2];
+      if (seen[pos]) continue;
+      seen[pos] = true;
+      const node = table.nodeAt(pos);
+      if (!node) throw new RangeError(`No cell with offset ${pos} found`);
+      let updated = null;
+      const attrs = node.attrs;
+      for (let j = 0; j < attrs.colspan; j++) {
+        const colWidth = colWidths[(i2 + j) % map2.width * 2];
+        if (colWidth != null && (!attrs.colwidth || attrs.colwidth[j] != colWidth)) (updated || (updated = freshColWidth(attrs)))[j] = colWidth;
+      }
+      if (updated) map2.problems.unshift({
+        type: "colwidth mismatch",
+        pos,
+        colwidth: updated
+      });
+    }
+  }
+  function freshColWidth(attrs) {
+    if (attrs.colwidth) return attrs.colwidth.slice();
+    const result = [];
+    for (let i2 = 0; i2 < attrs.colspan; i2++) result.push(0);
+    return result;
+  }
+  function tableNodeTypes(schema) {
+    let result = schema.cached.tableNodeTypes;
+    if (!result) {
+      result = schema.cached.tableNodeTypes = {};
+      for (const name in schema.nodes) {
+        const type = schema.nodes[name], role = type.spec.tableRole;
+        if (role) result[role] = type;
+      }
+    }
+    return result;
+  }
+  var tableEditingKey = new PluginKey("selectingCells");
+  function cellAround($pos) {
+    for (let d = $pos.depth - 1; d > 0; d--) if ($pos.node(d).type.spec.tableRole == "row") return $pos.node(0).resolve($pos.before(d + 1));
+    return null;
+  }
+  function cellWrapping($pos) {
+    for (let d = $pos.depth; d > 0; d--) {
+      const role = $pos.node(d).type.spec.tableRole;
+      if (role === "cell" || role === "header_cell") return $pos.node(d);
+    }
+    return null;
+  }
+  function isInTable(state) {
+    const $head = state.selection.$head;
+    for (let d = $head.depth; d > 0; d--) if ($head.node(d).type.spec.tableRole == "row") return true;
+    return false;
+  }
+  function selectionCell(state) {
+    const sel = state.selection;
+    if ("$anchorCell" in sel && sel.$anchorCell) return sel.$anchorCell.pos > sel.$headCell.pos ? sel.$anchorCell : sel.$headCell;
+    else if ("node" in sel && sel.node && sel.node.type.spec.tableRole == "cell") return sel.$anchor;
+    const $cell = cellAround(sel.$head) || cellNear(sel.$head);
+    if ($cell) return $cell;
+    throw new RangeError(`No cell found around position ${sel.head}`);
+  }
+  function cellNear($pos) {
+    for (let after = $pos.nodeAfter, pos = $pos.pos; after; after = after.firstChild, pos++) {
+      const role = after.type.spec.tableRole;
+      if (role == "cell" || role == "header_cell") return $pos.doc.resolve(pos);
+    }
+    for (let before = $pos.nodeBefore, pos = $pos.pos; before; before = before.lastChild, pos--) {
+      const role = before.type.spec.tableRole;
+      if (role == "cell" || role == "header_cell") return $pos.doc.resolve(pos - before.nodeSize);
+    }
+  }
+  function pointsAtCell($pos) {
+    return $pos.parent.type.spec.tableRole == "row" && !!$pos.nodeAfter;
+  }
+  function moveCellForward($pos) {
+    return $pos.node(0).resolve($pos.pos + $pos.nodeAfter.nodeSize);
+  }
+  function inSameTable($cellA, $cellB) {
+    return $cellA.depth == $cellB.depth && $cellA.pos >= $cellB.start(-1) && $cellA.pos <= $cellB.end(-1);
+  }
+  function nextCell($pos, axis, dir) {
+    const table = $pos.node(-1);
+    const map2 = TableMap.get(table);
+    const tableStart = $pos.start(-1);
+    const moved = map2.nextCell($pos.pos - tableStart, axis, dir);
+    return moved == null ? null : $pos.node(0).resolve(tableStart + moved);
+  }
+  function removeColSpan(attrs, pos, n = 1) {
+    const result = {
+      ...attrs,
+      colspan: attrs.colspan - n
+    };
+    if (result.colwidth) {
+      result.colwidth = result.colwidth.slice();
+      result.colwidth.splice(pos, n);
+      if (!result.colwidth.some((w) => w > 0)) result.colwidth = null;
+    }
+    return result;
+  }
+  function addColSpan(attrs, pos, n = 1) {
+    const result = {
+      ...attrs,
+      colspan: attrs.colspan + n
+    };
+    if (result.colwidth) {
+      result.colwidth = result.colwidth.slice();
+      for (let i2 = 0; i2 < n; i2++) result.colwidth.splice(pos, 0, 0);
+    }
+    return result;
+  }
+  function columnIsHeader(map2, table, col) {
+    const headerCell = tableNodeTypes(table.type.schema).header_cell;
+    for (let row = 0; row < map2.height; row++) if (table.nodeAt(map2.map[col + row * map2.width]).type != headerCell) return false;
+    return true;
+  }
+  var CellSelection = class CellSelection2 extends Selection {
+    constructor($anchorCell, $headCell = $anchorCell) {
+      const table = $anchorCell.node(-1);
+      const map2 = TableMap.get(table);
+      const tableStart = $anchorCell.start(-1);
+      const rect = map2.rectBetween($anchorCell.pos - tableStart, $headCell.pos - tableStart);
+      const doc3 = $anchorCell.node(0);
+      const cells = map2.cellsInRect(rect).filter((p) => p != $headCell.pos - tableStart);
+      cells.unshift($headCell.pos - tableStart);
+      const ranges = cells.map((pos) => {
+        const cell = table.nodeAt(pos);
+        if (!cell) throw new RangeError(`No cell with offset ${pos} found`);
+        const from2 = tableStart + pos + 1;
+        return new SelectionRange(doc3.resolve(from2), doc3.resolve(from2 + cell.content.size));
+      });
+      super(ranges[0].$from, ranges[0].$to, ranges);
+      this.$anchorCell = $anchorCell;
+      this.$headCell = $headCell;
+    }
+    map(doc3, mapping) {
+      const $anchorCell = doc3.resolve(mapping.map(this.$anchorCell.pos));
+      const $headCell = doc3.resolve(mapping.map(this.$headCell.pos));
+      if (pointsAtCell($anchorCell) && pointsAtCell($headCell) && inSameTable($anchorCell, $headCell)) {
+        const tableChanged = this.$anchorCell.node(-1) != $anchorCell.node(-1);
+        if (tableChanged && this.isRowSelection()) return CellSelection2.rowSelection($anchorCell, $headCell);
+        else if (tableChanged && this.isColSelection()) return CellSelection2.colSelection($anchorCell, $headCell);
+        else return new CellSelection2($anchorCell, $headCell);
+      }
+      return TextSelection.between($anchorCell, $headCell);
+    }
+    content() {
+      const table = this.$anchorCell.node(-1);
+      const map2 = TableMap.get(table);
+      const tableStart = this.$anchorCell.start(-1);
+      const rect = map2.rectBetween(this.$anchorCell.pos - tableStart, this.$headCell.pos - tableStart);
+      const seen = {};
+      const rows = [];
+      for (let row = rect.top; row < rect.bottom; row++) {
+        const rowContent = [];
+        for (let index = row * map2.width + rect.left, col = rect.left; col < rect.right; col++, index++) {
+          const pos = map2.map[index];
+          if (seen[pos]) continue;
+          seen[pos] = true;
+          const cellRect = map2.findCell(pos);
+          let cell = table.nodeAt(pos);
+          if (!cell) throw new RangeError(`No cell with offset ${pos} found`);
+          const extraLeft = rect.left - cellRect.left;
+          const extraRight = cellRect.right - rect.right;
+          if (extraLeft > 0 || extraRight > 0) {
+            let attrs = cell.attrs;
+            if (extraLeft > 0) attrs = removeColSpan(attrs, 0, extraLeft);
+            if (extraRight > 0) attrs = removeColSpan(attrs, attrs.colspan - extraRight, extraRight);
+            if (cellRect.left < rect.left) {
+              cell = cell.type.createAndFill(attrs);
+              if (!cell) throw new RangeError(`Could not create cell with attrs ${JSON.stringify(attrs)}`);
+            } else cell = cell.type.create(attrs, cell.content);
+          }
+          if (cellRect.top < rect.top || cellRect.bottom > rect.bottom) {
+            const attrs = {
+              ...cell.attrs,
+              rowspan: Math.min(cellRect.bottom, rect.bottom) - Math.max(cellRect.top, rect.top)
+            };
+            if (cellRect.top < rect.top) cell = cell.type.createAndFill(attrs);
+            else cell = cell.type.create(attrs, cell.content);
+          }
+          rowContent.push(cell);
+        }
+        rows.push(table.child(row).copy(Fragment.from(rowContent)));
+      }
+      const fragment = this.isColSelection() && this.isRowSelection() ? table : rows;
+      return new Slice(Fragment.from(fragment), 1, 1);
+    }
+    replace(tr2, content = Slice.empty) {
+      const mapFrom = tr2.steps.length, ranges = this.ranges;
+      for (let i2 = 0; i2 < ranges.length; i2++) {
+        const { $from, $to } = ranges[i2], mapping = tr2.mapping.slice(mapFrom);
+        tr2.replace(mapping.map($from.pos), mapping.map($to.pos), i2 ? Slice.empty : content);
+      }
+      const sel = Selection.findFrom(tr2.doc.resolve(tr2.mapping.slice(mapFrom).map(this.to)), -1);
+      if (sel) tr2.setSelection(sel);
+    }
+    replaceWith(tr2, node) {
+      this.replace(tr2, new Slice(Fragment.from(node), 0, 0));
+    }
+    forEachCell(f) {
+      const table = this.$anchorCell.node(-1);
+      const map2 = TableMap.get(table);
+      const tableStart = this.$anchorCell.start(-1);
+      const cells = map2.cellsInRect(map2.rectBetween(this.$anchorCell.pos - tableStart, this.$headCell.pos - tableStart));
+      for (let i2 = 0; i2 < cells.length; i2++) f(table.nodeAt(cells[i2]), tableStart + cells[i2]);
+    }
+    isColSelection() {
+      const anchorTop = this.$anchorCell.index(-1);
+      const headTop = this.$headCell.index(-1);
+      if (Math.min(anchorTop, headTop) > 0) return false;
+      const anchorBottom = anchorTop + this.$anchorCell.nodeAfter.attrs.rowspan;
+      const headBottom = headTop + this.$headCell.nodeAfter.attrs.rowspan;
+      return Math.max(anchorBottom, headBottom) == this.$headCell.node(-1).childCount;
+    }
+    static colSelection($anchorCell, $headCell = $anchorCell) {
+      const table = $anchorCell.node(-1);
+      const map2 = TableMap.get(table);
+      const tableStart = $anchorCell.start(-1);
+      const anchorRect = map2.findCell($anchorCell.pos - tableStart);
+      const headRect = map2.findCell($headCell.pos - tableStart);
+      const doc3 = $anchorCell.node(0);
+      if (anchorRect.top <= headRect.top) {
+        if (anchorRect.top > 0) $anchorCell = doc3.resolve(tableStart + map2.map[anchorRect.left]);
+        if (headRect.bottom < map2.height) $headCell = doc3.resolve(tableStart + map2.map[map2.width * (map2.height - 1) + headRect.right - 1]);
+      } else {
+        if (headRect.top > 0) $headCell = doc3.resolve(tableStart + map2.map[headRect.left]);
+        if (anchorRect.bottom < map2.height) $anchorCell = doc3.resolve(tableStart + map2.map[map2.width * (map2.height - 1) + anchorRect.right - 1]);
+      }
+      return new CellSelection2($anchorCell, $headCell);
+    }
+    isRowSelection() {
+      const table = this.$anchorCell.node(-1);
+      const map2 = TableMap.get(table);
+      const tableStart = this.$anchorCell.start(-1);
+      const anchorLeft = map2.colCount(this.$anchorCell.pos - tableStart);
+      const headLeft = map2.colCount(this.$headCell.pos - tableStart);
+      if (Math.min(anchorLeft, headLeft) > 0) return false;
+      const anchorRight = anchorLeft + this.$anchorCell.nodeAfter.attrs.colspan;
+      const headRight = headLeft + this.$headCell.nodeAfter.attrs.colspan;
+      return Math.max(anchorRight, headRight) == map2.width;
+    }
+    eq(other) {
+      return other instanceof CellSelection2 && other.$anchorCell.pos == this.$anchorCell.pos && other.$headCell.pos == this.$headCell.pos;
+    }
+    static rowSelection($anchorCell, $headCell = $anchorCell) {
+      const table = $anchorCell.node(-1);
+      const map2 = TableMap.get(table);
+      const tableStart = $anchorCell.start(-1);
+      const anchorRect = map2.findCell($anchorCell.pos - tableStart);
+      const headRect = map2.findCell($headCell.pos - tableStart);
+      const doc3 = $anchorCell.node(0);
+      if (anchorRect.left <= headRect.left) {
+        if (anchorRect.left > 0) $anchorCell = doc3.resolve(tableStart + map2.map[anchorRect.top * map2.width]);
+        if (headRect.right < map2.width) $headCell = doc3.resolve(tableStart + map2.map[map2.width * (headRect.top + 1) - 1]);
+      } else {
+        if (headRect.left > 0) $headCell = doc3.resolve(tableStart + map2.map[headRect.top * map2.width]);
+        if (anchorRect.right < map2.width) $anchorCell = doc3.resolve(tableStart + map2.map[map2.width * (anchorRect.top + 1) - 1]);
+      }
+      return new CellSelection2($anchorCell, $headCell);
+    }
+    toJSON() {
+      return {
+        type: "cell",
+        anchor: this.$anchorCell.pos,
+        head: this.$headCell.pos
+      };
+    }
+    static fromJSON(doc3, json) {
+      return new CellSelection2(doc3.resolve(json.anchor), doc3.resolve(json.head));
+    }
+    static create(doc3, anchorCell, headCell = anchorCell) {
+      return new CellSelection2(doc3.resolve(anchorCell), doc3.resolve(headCell));
+    }
+    getBookmark() {
+      return new CellBookmark(this.$anchorCell.pos, this.$headCell.pos);
+    }
+  };
+  CellSelection.prototype.visible = false;
+  Selection.jsonID("cell", CellSelection);
+  var CellBookmark = class CellBookmark2 {
+    constructor(anchor, head) {
+      this.anchor = anchor;
+      this.head = head;
+    }
+    map(mapping) {
+      return new CellBookmark2(mapping.map(this.anchor), mapping.map(this.head));
+    }
+    resolve(doc3) {
+      const $anchorCell = doc3.resolve(this.anchor), $headCell = doc3.resolve(this.head);
+      if ($anchorCell.parent.type.spec.tableRole == "row" && $headCell.parent.type.spec.tableRole == "row" && $anchorCell.index() < $anchorCell.parent.childCount && $headCell.index() < $headCell.parent.childCount && inSameTable($anchorCell, $headCell)) return new CellSelection($anchorCell, $headCell);
+      else return Selection.near($headCell, 1);
+    }
+  };
+  function drawCellSelection(state) {
+    if (!(state.selection instanceof CellSelection)) return null;
+    const cells = [];
+    state.selection.forEachCell((node, pos) => {
+      cells.push(Decoration.node(pos, pos + node.nodeSize, { class: "selectedCell" }));
+    });
+    return DecorationSet.create(state.doc, cells);
+  }
+  function isCellBoundarySelection({ $from, $to }) {
+    if ($from.pos == $to.pos || $from.pos < $to.pos - 6) return false;
+    let afterFrom = $from.pos;
+    let beforeTo = $to.pos;
+    let depth = $from.depth;
+    for (; depth >= 0; depth--, afterFrom++) if ($from.after(depth + 1) < $from.end(depth)) break;
+    for (let d = $to.depth; d >= 0; d--, beforeTo--) if ($to.before(d + 1) > $to.start(d)) break;
+    return afterFrom == beforeTo && /row|table/.test($from.node(depth).type.spec.tableRole);
+  }
+  function isTextSelectionAcrossCells({ $from, $to }) {
+    let fromCellBoundaryNode;
+    let toCellBoundaryNode;
+    for (let i2 = $from.depth; i2 > 0; i2--) {
+      const node = $from.node(i2);
+      if (node.type.spec.tableRole === "cell" || node.type.spec.tableRole === "header_cell") {
+        fromCellBoundaryNode = node;
+        break;
+      }
+    }
+    for (let i2 = $to.depth; i2 > 0; i2--) {
+      const node = $to.node(i2);
+      if (node.type.spec.tableRole === "cell" || node.type.spec.tableRole === "header_cell") {
+        toCellBoundaryNode = node;
+        break;
+      }
+    }
+    return fromCellBoundaryNode !== toCellBoundaryNode && $to.parentOffset === 0;
+  }
+  function normalizeSelection(state, tr2, allowTableNodeSelection) {
+    const sel = (tr2 || state).selection;
+    const doc3 = (tr2 || state).doc;
+    let normalize2;
+    let role;
+    if (sel instanceof NodeSelection && (role = sel.node.type.spec.tableRole)) {
+      if (role == "cell" || role == "header_cell") normalize2 = CellSelection.create(doc3, sel.from);
+      else if (role == "row") {
+        const $cell = doc3.resolve(sel.from + 1);
+        normalize2 = CellSelection.rowSelection($cell, $cell);
+      } else if (!allowTableNodeSelection) {
+        const map2 = TableMap.get(sel.node);
+        const start = sel.from + 1;
+        const lastCell = start + map2.map[map2.width * map2.height - 1];
+        normalize2 = CellSelection.create(doc3, start + 1, lastCell);
+      }
+    } else if (sel instanceof TextSelection && isCellBoundarySelection(sel)) normalize2 = TextSelection.create(doc3, sel.from);
+    else if (sel instanceof TextSelection && isTextSelectionAcrossCells(sel)) normalize2 = TextSelection.create(doc3, sel.$from.start(), sel.$from.end());
+    if (normalize2) (tr2 || (tr2 = state.tr)).setSelection(normalize2);
+    return tr2;
+  }
+  var fixTablesKey = new PluginKey("fix-tables");
+  function changedDescendants(old, cur, offset, f) {
+    const oldSize = old.childCount, curSize = cur.childCount;
+    outer: for (let i2 = 0, j = 0; i2 < curSize; i2++) {
+      const child = cur.child(i2);
+      for (let scan = j, e = Math.min(oldSize, i2 + 3); scan < e; scan++) if (old.child(scan) == child) {
+        j = scan + 1;
+        offset += child.nodeSize;
+        continue outer;
+      }
+      f(child, offset);
+      if (j < oldSize && old.child(j).sameMarkup(child)) changedDescendants(old.child(j), child, offset + 1, f);
+      else child.nodesBetween(0, child.content.size, f, offset + 1);
+      offset += child.nodeSize;
+    }
+  }
+  function fixTables(state, oldState) {
+    let tr2;
+    const check = (node, pos) => {
+      if (node.type.spec.tableRole == "table") tr2 = fixTable(state, node, pos, tr2);
+    };
+    if (!oldState) state.doc.descendants(check);
+    else if (oldState.doc != state.doc) changedDescendants(oldState.doc, state.doc, 0, check);
+    return tr2;
+  }
+  function fixTable(state, table, tablePos, tr2) {
+    const map2 = TableMap.get(table);
+    if (!map2.problems) return tr2;
+    if (!tr2) tr2 = state.tr;
+    const mustAdd = [];
+    for (let i2 = 0; i2 < map2.height; i2++) mustAdd.push(0);
+    for (let i2 = 0; i2 < map2.problems.length; i2++) {
+      const prob = map2.problems[i2];
+      if (prob.type == "collision") {
+        const cell = table.nodeAt(prob.pos);
+        if (!cell) continue;
+        const attrs = cell.attrs;
+        for (let j = 0; j < attrs.rowspan; j++) mustAdd[prob.row + j] += prob.n;
+        tr2.setNodeMarkup(tr2.mapping.map(tablePos + 1 + prob.pos), null, removeColSpan(attrs, attrs.colspan - prob.n, prob.n));
+      } else if (prob.type == "missing") mustAdd[prob.row] += prob.n;
+      else if (prob.type == "overlong_rowspan") {
+        const cell = table.nodeAt(prob.pos);
+        if (!cell) continue;
+        tr2.setNodeMarkup(tr2.mapping.map(tablePos + 1 + prob.pos), null, {
+          ...cell.attrs,
+          rowspan: cell.attrs.rowspan - prob.n
+        });
+      } else if (prob.type == "colwidth mismatch") {
+        const cell = table.nodeAt(prob.pos);
+        if (!cell) continue;
+        tr2.setNodeMarkup(tr2.mapping.map(tablePos + 1 + prob.pos), null, {
+          ...cell.attrs,
+          colwidth: prob.colwidth
+        });
+      } else if (prob.type == "zero_sized") {
+        const pos = tr2.mapping.map(tablePos);
+        tr2.delete(pos, pos + table.nodeSize);
+      }
+    }
+    let first2, last;
+    for (let i2 = 0; i2 < mustAdd.length; i2++) if (mustAdd[i2]) {
+      if (first2 == null) first2 = i2;
+      last = i2;
+    }
+    for (let i2 = 0, pos = tablePos + 1; i2 < map2.height; i2++) {
+      const row = table.child(i2);
+      const end = pos + row.nodeSize;
+      const add = mustAdd[i2];
+      if (add > 0) {
+        let role = "cell";
+        if (row.firstChild) role = row.firstChild.type.spec.tableRole;
+        const nodes = [];
+        for (let j = 0; j < add; j++) {
+          const node = tableNodeTypes(state.schema)[role].createAndFill();
+          if (node) nodes.push(node);
+        }
+        const side = (i2 == 0 || first2 == i2 - 1) && last == i2 ? pos + 1 : end - 1;
+        tr2.insert(tr2.mapping.map(side), nodes);
+      }
+      pos = end;
+    }
+    return tr2.setMeta(fixTablesKey, { fixTables: true });
+  }
+  function selectedRect(state) {
+    const sel = state.selection;
+    const $pos = selectionCell(state);
+    const table = $pos.node(-1);
+    const tableStart = $pos.start(-1);
+    const map2 = TableMap.get(table);
+    return {
+      ...sel instanceof CellSelection ? map2.rectBetween(sel.$anchorCell.pos - tableStart, sel.$headCell.pos - tableStart) : map2.findCell($pos.pos - tableStart),
+      tableStart,
+      map: map2,
+      table
+    };
+  }
+  function addColumn(tr2, { map: map2, tableStart, table }, col) {
+    let refColumn = col > 0 ? -1 : 0;
+    if (columnIsHeader(map2, table, col + refColumn)) refColumn = col == 0 || col == map2.width ? null : 0;
+    for (let row = 0; row < map2.height; row++) {
+      const index = row * map2.width + col;
+      if (col > 0 && col < map2.width && map2.map[index - 1] == map2.map[index]) {
+        const pos = map2.map[index];
+        const cell = table.nodeAt(pos);
+        tr2.setNodeMarkup(tr2.mapping.map(tableStart + pos), null, addColSpan(cell.attrs, col - map2.colCount(pos)));
+        row += cell.attrs.rowspan - 1;
+      } else {
+        const type = refColumn == null ? tableNodeTypes(table.type.schema).cell : table.nodeAt(map2.map[index + refColumn]).type;
+        const pos = map2.positionAt(row, col, table);
+        tr2.insert(tr2.mapping.map(tableStart + pos), type.createAndFill());
+      }
+    }
+    return tr2;
+  }
+  function addColumnBefore(state, dispatch) {
+    if (!isInTable(state)) return false;
+    if (dispatch) {
+      const rect = selectedRect(state);
+      dispatch(addColumn(state.tr, rect, rect.left));
+    }
+    return true;
+  }
+  function addColumnAfter(state, dispatch) {
+    if (!isInTable(state)) return false;
+    if (dispatch) {
+      const rect = selectedRect(state);
+      dispatch(addColumn(state.tr, rect, rect.right));
+    }
+    return true;
+  }
+  function removeColumn(tr2, { map: map2, table, tableStart }, col) {
+    const mapStart = tr2.mapping.maps.length;
+    for (let row = 0; row < map2.height; ) {
+      const index = row * map2.width + col;
+      const pos = map2.map[index];
+      const cell = table.nodeAt(pos);
+      const attrs = cell.attrs;
+      if (col > 0 && map2.map[index - 1] == pos || col < map2.width - 1 && map2.map[index + 1] == pos) tr2.setNodeMarkup(tr2.mapping.slice(mapStart).map(tableStart + pos), null, removeColSpan(attrs, col - map2.colCount(pos)));
+      else {
+        const start = tr2.mapping.slice(mapStart).map(tableStart + pos);
+        tr2.delete(start, start + cell.nodeSize);
+      }
+      row += attrs.rowspan;
+    }
+  }
+  function deleteColumn(state, dispatch) {
+    if (!isInTable(state)) return false;
+    if (dispatch) {
+      const rect = selectedRect(state);
+      const tr2 = state.tr;
+      if (rect.left == 0 && rect.right == rect.map.width) return false;
+      for (let i2 = rect.right - 1; ; i2--) {
+        removeColumn(tr2, rect, i2);
+        if (i2 == rect.left) break;
+        const table = rect.tableStart ? tr2.doc.nodeAt(rect.tableStart - 1) : tr2.doc;
+        if (!table) throw new RangeError("No table found");
+        rect.table = table;
+        rect.map = TableMap.get(table);
+      }
+      dispatch(tr2);
+    }
+    return true;
+  }
+  function rowIsHeader(map2, table, row) {
+    var _table$nodeAt;
+    const headerCell = tableNodeTypes(table.type.schema).header_cell;
+    for (let col = 0; col < map2.width; col++) if (((_table$nodeAt = table.nodeAt(map2.map[col + row * map2.width])) === null || _table$nodeAt === void 0 ? void 0 : _table$nodeAt.type) != headerCell) return false;
+    return true;
+  }
+  function addRow(tr2, { map: map2, tableStart, table }, row) {
+    let rowPos = tableStart;
+    for (let i2 = 0; i2 < row; i2++) rowPos += table.child(i2).nodeSize;
+    const cells = [];
+    let refRow = row > 0 ? -1 : 0;
+    if (rowIsHeader(map2, table, row + refRow)) refRow = row == 0 || row == map2.height ? null : 0;
+    for (let col = 0, index = map2.width * row; col < map2.width; col++, index++) if (row > 0 && row < map2.height && map2.map[index] == map2.map[index - map2.width]) {
+      const pos = map2.map[index];
+      const attrs = table.nodeAt(pos).attrs;
+      tr2.setNodeMarkup(tableStart + pos, null, {
+        ...attrs,
+        rowspan: attrs.rowspan + 1
+      });
+      col += attrs.colspan - 1;
+    } else {
+      var _table$nodeAt2;
+      const type = refRow == null ? tableNodeTypes(table.type.schema).cell : (_table$nodeAt2 = table.nodeAt(map2.map[index + refRow * map2.width])) === null || _table$nodeAt2 === void 0 ? void 0 : _table$nodeAt2.type;
+      const node = type === null || type === void 0 ? void 0 : type.createAndFill();
+      if (node) cells.push(node);
+    }
+    tr2.insert(rowPos, tableNodeTypes(table.type.schema).row.create(null, cells));
+    return tr2;
+  }
+  function addRowBefore(state, dispatch) {
+    if (!isInTable(state)) return false;
+    if (dispatch) {
+      const rect = selectedRect(state);
+      dispatch(addRow(state.tr, rect, rect.top));
+    }
+    return true;
+  }
+  function addRowAfter(state, dispatch) {
+    if (!isInTable(state)) return false;
+    if (dispatch) {
+      const rect = selectedRect(state);
+      dispatch(addRow(state.tr, rect, rect.bottom));
+    }
+    return true;
+  }
+  function removeRow(tr2, { map: map2, table, tableStart }, row) {
+    let rowPos = 0;
+    for (let i2 = 0; i2 < row; i2++) rowPos += table.child(i2).nodeSize;
+    const nextRow = rowPos + table.child(row).nodeSize;
+    const mapFrom = tr2.mapping.maps.length;
+    tr2.delete(rowPos + tableStart, nextRow + tableStart);
+    const seen = /* @__PURE__ */ new Set();
+    for (let col = 0, index = row * map2.width; col < map2.width; col++, index++) {
+      const pos = map2.map[index];
+      if (seen.has(pos)) continue;
+      seen.add(pos);
+      if (row > 0 && pos == map2.map[index - map2.width]) {
+        const attrs = table.nodeAt(pos).attrs;
+        tr2.setNodeMarkup(tr2.mapping.slice(mapFrom).map(pos + tableStart), null, {
+          ...attrs,
+          rowspan: attrs.rowspan - 1
+        });
+        col += attrs.colspan - 1;
+      } else if (row < map2.height && pos == map2.map[index + map2.width]) {
+        const cell = table.nodeAt(pos);
+        const attrs = cell.attrs;
+        const copy2 = cell.type.create({
+          ...attrs,
+          rowspan: cell.attrs.rowspan - 1
+        }, cell.content);
+        const newPos = map2.positionAt(row + 1, col, table);
+        tr2.insert(tr2.mapping.slice(mapFrom).map(tableStart + newPos), copy2);
+        col += attrs.colspan - 1;
+      }
+    }
+  }
+  function deleteRow(state, dispatch) {
+    if (!isInTable(state)) return false;
+    if (dispatch) {
+      const rect = selectedRect(state), tr2 = state.tr;
+      if (rect.top == 0 && rect.bottom == rect.map.height) return false;
+      for (let i2 = rect.bottom - 1; ; i2--) {
+        removeRow(tr2, rect, i2);
+        if (i2 == rect.top) break;
+        const table = rect.tableStart ? tr2.doc.nodeAt(rect.tableStart - 1) : tr2.doc;
+        if (!table) throw new RangeError("No table found");
+        rect.table = table;
+        rect.map = TableMap.get(rect.table);
+      }
+      dispatch(tr2);
+    }
+    return true;
+  }
+  function isEmpty(cell) {
+    const c = cell.content;
+    return c.childCount == 1 && c.child(0).isTextblock && c.child(0).childCount == 0;
+  }
+  function cellsOverlapRectangle({ width, height, map: map2 }, rect) {
+    let indexTop = rect.top * width + rect.left, indexLeft = indexTop;
+    let indexBottom = (rect.bottom - 1) * width + rect.left, indexRight = indexTop + (rect.right - rect.left - 1);
+    for (let i2 = rect.top; i2 < rect.bottom; i2++) {
+      if (rect.left > 0 && map2[indexLeft] == map2[indexLeft - 1] || rect.right < width && map2[indexRight] == map2[indexRight + 1]) return true;
+      indexLeft += width;
+      indexRight += width;
+    }
+    for (let i2 = rect.left; i2 < rect.right; i2++) {
+      if (rect.top > 0 && map2[indexTop] == map2[indexTop - width] || rect.bottom < height && map2[indexBottom] == map2[indexBottom + width]) return true;
+      indexTop++;
+      indexBottom++;
+    }
+    return false;
+  }
+  function mergeCells(state, dispatch) {
+    const sel = state.selection;
+    if (!(sel instanceof CellSelection) || sel.$anchorCell.pos == sel.$headCell.pos) return false;
+    const rect = selectedRect(state), { map: map2 } = rect;
+    if (cellsOverlapRectangle(map2, rect)) return false;
+    if (dispatch) {
+      const tr2 = state.tr;
+      const seen = {};
+      let content = Fragment.empty;
+      let mergedPos;
+      let mergedCell;
+      for (let row = rect.top; row < rect.bottom; row++) for (let col = rect.left; col < rect.right; col++) {
+        const cellPos = map2.map[row * map2.width + col];
+        const cell = rect.table.nodeAt(cellPos);
+        if (seen[cellPos] || !cell) continue;
+        seen[cellPos] = true;
+        if (mergedPos == null) {
+          mergedPos = cellPos;
+          mergedCell = cell;
+        } else {
+          if (!isEmpty(cell)) content = content.append(cell.content);
+          const mapped = tr2.mapping.map(cellPos + rect.tableStart);
+          tr2.delete(mapped, mapped + cell.nodeSize);
+        }
+      }
+      if (mergedPos == null || mergedCell == null) return true;
+      tr2.setNodeMarkup(mergedPos + rect.tableStart, null, {
+        ...addColSpan(mergedCell.attrs, mergedCell.attrs.colspan, rect.right - rect.left - mergedCell.attrs.colspan),
+        rowspan: rect.bottom - rect.top
+      });
+      if (content.size > 0) {
+        const end = mergedPos + 1 + mergedCell.content.size;
+        const start = isEmpty(mergedCell) ? mergedPos + 1 : end;
+        tr2.replaceWith(start + rect.tableStart, end + rect.tableStart, content);
+      }
+      tr2.setSelection(new CellSelection(tr2.doc.resolve(mergedPos + rect.tableStart)));
+      dispatch(tr2);
+    }
+    return true;
+  }
+  function splitCell(state, dispatch) {
+    const nodeTypes = tableNodeTypes(state.schema);
+    return splitCellWithType(({ node }) => {
+      return nodeTypes[node.type.spec.tableRole];
+    })(state, dispatch);
+  }
+  function splitCellWithType(getCellType) {
+    return (state, dispatch) => {
+      const sel = state.selection;
+      let cellNode;
+      let cellPos;
+      if (!(sel instanceof CellSelection)) {
+        var _cellAround;
+        cellNode = cellWrapping(sel.$from);
+        if (!cellNode) return false;
+        cellPos = (_cellAround = cellAround(sel.$from)) === null || _cellAround === void 0 ? void 0 : _cellAround.pos;
+      } else {
+        if (sel.$anchorCell.pos != sel.$headCell.pos) return false;
+        cellNode = sel.$anchorCell.nodeAfter;
+        cellPos = sel.$anchorCell.pos;
+      }
+      if (cellNode == null || cellPos == null) return false;
+      if (cellNode.attrs.colspan == 1 && cellNode.attrs.rowspan == 1) return false;
+      if (dispatch) {
+        let baseAttrs = cellNode.attrs;
+        const attrs = [];
+        const colwidth = baseAttrs.colwidth;
+        if (baseAttrs.rowspan > 1) baseAttrs = {
+          ...baseAttrs,
+          rowspan: 1
+        };
+        if (baseAttrs.colspan > 1) baseAttrs = {
+          ...baseAttrs,
+          colspan: 1
+        };
+        const rect = selectedRect(state), tr2 = state.tr;
+        for (let i2 = 0; i2 < rect.right - rect.left; i2++) attrs.push(colwidth ? {
+          ...baseAttrs,
+          colwidth: colwidth && colwidth[i2] ? [colwidth[i2]] : null
+        } : baseAttrs);
+        let lastCell;
+        for (let row = rect.top; row < rect.bottom; row++) {
+          let pos = rect.map.positionAt(row, rect.left, rect.table);
+          if (row == rect.top) pos += cellNode.nodeSize;
+          for (let col = rect.left, i2 = 0; col < rect.right; col++, i2++) {
+            if (col == rect.left && row == rect.top) continue;
+            tr2.insert(lastCell = tr2.mapping.map(pos + rect.tableStart, 1), getCellType({
+              node: cellNode,
+              row,
+              col
+            }).createAndFill(attrs[i2]));
+          }
+        }
+        tr2.setNodeMarkup(cellPos, getCellType({
+          node: cellNode,
+          row: rect.top,
+          col: rect.left
+        }), attrs[0]);
+        if (sel instanceof CellSelection) tr2.setSelection(new CellSelection(tr2.doc.resolve(sel.$anchorCell.pos), lastCell ? tr2.doc.resolve(lastCell) : void 0));
+        dispatch(tr2);
+      }
+      return true;
+    };
+  }
+  function setCellAttr(name, value) {
+    return function(state, dispatch) {
+      if (!isInTable(state)) return false;
+      const $cell = selectionCell(state);
+      if ($cell.nodeAfter.attrs[name] === value) return false;
+      if (dispatch) {
+        const tr2 = state.tr;
+        if (state.selection instanceof CellSelection) state.selection.forEachCell((node, pos) => {
+          if (node.attrs[name] !== value) tr2.setNodeMarkup(pos, null, {
+            ...node.attrs,
+            [name]: value
+          });
+        });
+        else tr2.setNodeMarkup($cell.pos, null, {
+          ...$cell.nodeAfter.attrs,
+          [name]: value
+        });
+        dispatch(tr2);
+      }
+      return true;
+    };
+  }
+  function deprecated_toggleHeader(type) {
+    return function(state, dispatch) {
+      if (!isInTable(state)) return false;
+      if (dispatch) {
+        const types = tableNodeTypes(state.schema);
+        const rect = selectedRect(state), tr2 = state.tr;
+        const cells = rect.map.cellsInRect(type == "column" ? {
+          left: rect.left,
+          top: 0,
+          right: rect.right,
+          bottom: rect.map.height
+        } : type == "row" ? {
+          left: 0,
+          top: rect.top,
+          right: rect.map.width,
+          bottom: rect.bottom
+        } : rect);
+        const nodes = cells.map((pos) => rect.table.nodeAt(pos));
+        for (let i2 = 0; i2 < cells.length; i2++) if (nodes[i2].type == types.header_cell) tr2.setNodeMarkup(rect.tableStart + cells[i2], types.cell, nodes[i2].attrs);
+        if (tr2.steps.length === 0) for (let i2 = 0; i2 < cells.length; i2++) tr2.setNodeMarkup(rect.tableStart + cells[i2], types.header_cell, nodes[i2].attrs);
+        dispatch(tr2);
+      }
+      return true;
+    };
+  }
+  function isHeaderEnabledByType(type, rect, types) {
+    const cellPositions = rect.map.cellsInRect({
+      left: 0,
+      top: 0,
+      right: type == "row" ? rect.map.width : 1,
+      bottom: type == "column" ? rect.map.height : 1
+    });
+    for (let i2 = 0; i2 < cellPositions.length; i2++) {
+      const cell = rect.table.nodeAt(cellPositions[i2]);
+      if (cell && cell.type !== types.header_cell) return false;
+    }
+    return true;
+  }
+  function toggleHeader(type, options) {
+    options = options || { useDeprecatedLogic: false };
+    if (options.useDeprecatedLogic) return deprecated_toggleHeader(type);
+    return function(state, dispatch) {
+      if (!isInTable(state)) return false;
+      if (dispatch) {
+        const types = tableNodeTypes(state.schema);
+        const rect = selectedRect(state), tr2 = state.tr;
+        const isHeaderRowEnabled = isHeaderEnabledByType("row", rect, types);
+        const isHeaderColumnEnabled = isHeaderEnabledByType("column", rect, types);
+        const selectionStartsAt = (type === "column" ? isHeaderRowEnabled : type === "row" ? isHeaderColumnEnabled : false) ? 1 : 0;
+        const cellsRect = type == "column" ? {
+          left: 0,
+          top: selectionStartsAt,
+          right: 1,
+          bottom: rect.map.height
+        } : type == "row" ? {
+          left: selectionStartsAt,
+          top: 0,
+          right: rect.map.width,
+          bottom: 1
+        } : rect;
+        const newType = type == "column" ? isHeaderColumnEnabled ? types.cell : types.header_cell : type == "row" ? isHeaderRowEnabled ? types.cell : types.header_cell : types.cell;
+        rect.map.cellsInRect(cellsRect).forEach((relativeCellPos) => {
+          const cellPos = relativeCellPos + rect.tableStart;
+          const cell = tr2.doc.nodeAt(cellPos);
+          if (cell) tr2.setNodeMarkup(cellPos, newType, cell.attrs);
+        });
+        dispatch(tr2);
+      }
+      return true;
+    };
+  }
+  var toggleHeaderRow = toggleHeader("row", { useDeprecatedLogic: true });
+  var toggleHeaderColumn = toggleHeader("column", { useDeprecatedLogic: true });
+  var toggleHeaderCell = toggleHeader("cell", { useDeprecatedLogic: true });
+  function findNextCell($cell, dir) {
+    if (dir < 0) {
+      const before = $cell.nodeBefore;
+      if (before) return $cell.pos - before.nodeSize;
+      for (let row = $cell.index(-1) - 1, rowEnd = $cell.before(); row >= 0; row--) {
+        const rowNode = $cell.node(-1).child(row);
+        const lastChild = rowNode.lastChild;
+        if (lastChild) return rowEnd - 1 - lastChild.nodeSize;
+        rowEnd -= rowNode.nodeSize;
+      }
+    } else {
+      if ($cell.index() < $cell.parent.childCount - 1) return $cell.pos + $cell.nodeAfter.nodeSize;
+      const table = $cell.node(-1);
+      for (let row = $cell.indexAfter(-1), rowStart = $cell.after(); row < table.childCount; row++) {
+        const rowNode = table.child(row);
+        if (rowNode.childCount) return rowStart + 1;
+        rowStart += rowNode.nodeSize;
+      }
+    }
+    return null;
+  }
+  function goToNextCell(direction) {
+    return function(state, dispatch) {
+      if (!isInTable(state)) return false;
+      const cell = findNextCell(selectionCell(state), direction);
+      if (cell == null) return false;
+      if (dispatch) {
+        const $cell = state.doc.resolve(cell);
+        dispatch(state.tr.setSelection(TextSelection.between($cell, moveCellForward($cell))).scrollIntoView());
+      }
+      return true;
+    };
+  }
+  function deleteTable(state, dispatch) {
+    const $pos = state.selection.$anchor;
+    for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.spec.tableRole == "table") {
+      if (dispatch) dispatch(state.tr.delete($pos.before(d), $pos.after(d)).scrollIntoView());
+      return true;
+    }
+    return false;
+  }
+  function deleteCellSelection(state, dispatch) {
+    const sel = state.selection;
+    if (!(sel instanceof CellSelection)) return false;
+    if (dispatch) {
+      const tr2 = state.tr;
+      const baseContent = tableNodeTypes(state.schema).cell.createAndFill().content;
+      sel.forEachCell((cell, pos) => {
+        if (!cell.content.eq(baseContent)) tr2.replace(tr2.mapping.map(pos + 1), tr2.mapping.map(pos + cell.nodeSize - 1), new Slice(baseContent, 0, 0));
+      });
+      if (tr2.docChanged) dispatch(tr2);
+    }
+    return true;
+  }
+  function pastedCells(slice2) {
+    if (slice2.size === 0) return null;
+    let { content, openStart, openEnd } = slice2;
+    while (content.childCount == 1 && (openStart > 0 && openEnd > 0 || content.child(0).type.spec.tableRole == "table")) {
+      openStart--;
+      openEnd--;
+      content = content.child(0).content;
+    }
+    const first2 = content.child(0);
+    const role = first2.type.spec.tableRole;
+    const schema = first2.type.schema, rows = [];
+    if (role == "row") for (let i2 = 0; i2 < content.childCount; i2++) {
+      let cells = content.child(i2).content;
+      const left = i2 ? 0 : Math.max(0, openStart - 1);
+      const right = i2 < content.childCount - 1 ? 0 : Math.max(0, openEnd - 1);
+      if (left || right) cells = fitSlice(tableNodeTypes(schema).row, new Slice(cells, left, right)).content;
+      rows.push(cells);
+    }
+    else if (role == "cell" || role == "header_cell") rows.push(openStart || openEnd ? fitSlice(tableNodeTypes(schema).row, new Slice(content, openStart, openEnd)).content : content);
+    else return null;
+    return ensureRectangular(schema, rows);
+  }
+  function ensureRectangular(schema, rows) {
+    const widths = [];
+    for (let i2 = 0; i2 < rows.length; i2++) {
+      const row = rows[i2];
+      for (let j = row.childCount - 1; j >= 0; j--) {
+        const { rowspan, colspan } = row.child(j).attrs;
+        for (let r = i2; r < i2 + rowspan; r++) widths[r] = (widths[r] || 0) + colspan;
+      }
+    }
+    let width = 0;
+    for (let r = 0; r < widths.length; r++) width = Math.max(width, widths[r]);
+    for (let r = 0; r < widths.length; r++) {
+      if (r >= rows.length) rows.push(Fragment.empty);
+      if (widths[r] < width) {
+        const empty2 = tableNodeTypes(schema).cell.createAndFill();
+        const cells = [];
+        for (let i2 = widths[r]; i2 < width; i2++) cells.push(empty2);
+        rows[r] = rows[r].append(Fragment.from(cells));
+      }
+    }
+    return {
+      height: rows.length,
+      width,
+      rows
+    };
+  }
+  function fitSlice(nodeType, slice2) {
+    const node = nodeType.createAndFill();
+    return new Transform(node).replace(0, node.content.size, slice2).doc;
+  }
+  function clipCells({ width, height, rows }, newWidth, newHeight) {
+    if (width != newWidth) {
+      const added = [];
+      const newRows = [];
+      for (let row = 0; row < rows.length; row++) {
+        const frag = rows[row], cells = [];
+        for (let col = added[row] || 0, i2 = 0; col < newWidth; i2++) {
+          let cell = frag.child(i2 % frag.childCount);
+          if (col + cell.attrs.colspan > newWidth) cell = cell.type.createChecked(removeColSpan(cell.attrs, cell.attrs.colspan, col + cell.attrs.colspan - newWidth), cell.content);
+          cells.push(cell);
+          col += cell.attrs.colspan;
+          for (let j = 1; j < cell.attrs.rowspan; j++) added[row + j] = (added[row + j] || 0) + cell.attrs.colspan;
+        }
+        newRows.push(Fragment.from(cells));
+      }
+      rows = newRows;
+      width = newWidth;
+    }
+    if (height != newHeight) {
+      const newRows = [];
+      for (let row = 0, i2 = 0; row < newHeight; row++, i2++) {
+        const cells = [], source = rows[i2 % height];
+        for (let j = 0; j < source.childCount; j++) {
+          let cell = source.child(j);
+          if (row + cell.attrs.rowspan > newHeight) cell = cell.type.create({
+            ...cell.attrs,
+            rowspan: Math.max(1, newHeight - cell.attrs.rowspan)
+          }, cell.content);
+          cells.push(cell);
+        }
+        newRows.push(Fragment.from(cells));
+      }
+      rows = newRows;
+      height = newHeight;
+    }
+    return {
+      width,
+      height,
+      rows
+    };
+  }
+  function growTable(tr2, map2, table, start, width, height, mapFrom) {
+    const schema = tr2.doc.type.schema;
+    const types = tableNodeTypes(schema);
+    let empty2;
+    let emptyHead;
+    if (width > map2.width) for (let row = 0, rowEnd = 0; row < map2.height; row++) {
+      const rowNode = table.child(row);
+      rowEnd += rowNode.nodeSize;
+      const cells = [];
+      let add;
+      if (rowNode.lastChild == null || rowNode.lastChild.type == types.cell) add = empty2 || (empty2 = types.cell.createAndFill());
+      else add = emptyHead || (emptyHead = types.header_cell.createAndFill());
+      for (let i2 = map2.width; i2 < width; i2++) cells.push(add);
+      tr2.insert(tr2.mapping.slice(mapFrom).map(rowEnd - 1 + start), cells);
+    }
+    if (height > map2.height) {
+      const cells = [];
+      for (let i2 = 0, start$1 = (map2.height - 1) * map2.width; i2 < Math.max(map2.width, width); i2++) {
+        const header = i2 >= map2.width ? false : table.nodeAt(map2.map[start$1 + i2]).type == types.header_cell;
+        cells.push(header ? emptyHead || (emptyHead = types.header_cell.createAndFill()) : empty2 || (empty2 = types.cell.createAndFill()));
+      }
+      const emptyRow = types.row.create(null, Fragment.from(cells)), rows = [];
+      for (let i2 = map2.height; i2 < height; i2++) rows.push(emptyRow);
+      tr2.insert(tr2.mapping.slice(mapFrom).map(start + table.nodeSize - 2), rows);
+    }
+    return !!(empty2 || emptyHead);
+  }
+  function isolateHorizontal(tr2, map2, table, start, left, right, top, mapFrom) {
+    if (top == 0 || top == map2.height) return false;
+    let found2 = false;
+    for (let col = left; col < right; col++) {
+      const index = top * map2.width + col, pos = map2.map[index];
+      if (map2.map[index - map2.width] == pos) {
+        found2 = true;
+        const cell = table.nodeAt(pos);
+        const { top: cellTop, left: cellLeft } = map2.findCell(pos);
+        tr2.setNodeMarkup(tr2.mapping.slice(mapFrom).map(pos + start), null, {
+          ...cell.attrs,
+          rowspan: top - cellTop
+        });
+        tr2.insert(tr2.mapping.slice(mapFrom).map(map2.positionAt(top, cellLeft, table)), cell.type.createAndFill({
+          ...cell.attrs,
+          rowspan: cellTop + cell.attrs.rowspan - top
+        }));
+        col += cell.attrs.colspan - 1;
+      }
+    }
+    return found2;
+  }
+  function isolateVertical(tr2, map2, table, start, top, bottom, left, mapFrom) {
+    if (left == 0 || left == map2.width) return false;
+    let found2 = false;
+    for (let row = top; row < bottom; row++) {
+      const index = row * map2.width + left, pos = map2.map[index];
+      if (map2.map[index - 1] == pos) {
+        found2 = true;
+        const cell = table.nodeAt(pos);
+        const cellLeft = map2.colCount(pos);
+        const updatePos = tr2.mapping.slice(mapFrom).map(pos + start);
+        tr2.setNodeMarkup(updatePos, null, removeColSpan(cell.attrs, left - cellLeft, cell.attrs.colspan - (left - cellLeft)));
+        tr2.insert(updatePos + cell.nodeSize, cell.type.createAndFill(removeColSpan(cell.attrs, 0, left - cellLeft)));
+        row += cell.attrs.rowspan - 1;
+      }
+    }
+    return found2;
+  }
+  function insertCells(state, dispatch, tableStart, rect, cells) {
+    let table = tableStart ? state.doc.nodeAt(tableStart - 1) : state.doc;
+    if (!table) throw new Error("No table found");
+    let map2 = TableMap.get(table);
+    const { top, left } = rect;
+    const right = left + cells.width, bottom = top + cells.height;
+    const tr2 = state.tr;
+    let mapFrom = 0;
+    function recomp() {
+      table = tableStart ? tr2.doc.nodeAt(tableStart - 1) : tr2.doc;
+      if (!table) throw new Error("No table found");
+      map2 = TableMap.get(table);
+      mapFrom = tr2.mapping.maps.length;
+    }
+    if (growTable(tr2, map2, table, tableStart, right, bottom, mapFrom)) recomp();
+    if (isolateHorizontal(tr2, map2, table, tableStart, left, right, top, mapFrom)) recomp();
+    if (isolateHorizontal(tr2, map2, table, tableStart, left, right, bottom, mapFrom)) recomp();
+    if (isolateVertical(tr2, map2, table, tableStart, top, bottom, left, mapFrom)) recomp();
+    if (isolateVertical(tr2, map2, table, tableStart, top, bottom, right, mapFrom)) recomp();
+    for (let row = top; row < bottom; row++) {
+      const from2 = map2.positionAt(row, left, table), to = map2.positionAt(row, right, table);
+      tr2.replace(tr2.mapping.slice(mapFrom).map(from2 + tableStart), tr2.mapping.slice(mapFrom).map(to + tableStart), new Slice(cells.rows[row - top], 0, 0));
+    }
+    recomp();
+    tr2.setSelection(new CellSelection(tr2.doc.resolve(tableStart + map2.positionAt(top, left, table)), tr2.doc.resolve(tableStart + map2.positionAt(bottom - 1, right - 1, table))));
+    dispatch(tr2);
+  }
+  var handleKeyDown2 = keydownHandler({
+    ArrowLeft: arrow2("horiz", -1),
+    ArrowRight: arrow2("horiz", 1),
+    ArrowUp: arrow2("vert", -1),
+    ArrowDown: arrow2("vert", 1),
+    "Shift-ArrowLeft": shiftArrow("horiz", -1),
+    "Shift-ArrowRight": shiftArrow("horiz", 1),
+    "Shift-ArrowUp": shiftArrow("vert", -1),
+    "Shift-ArrowDown": shiftArrow("vert", 1),
+    Backspace: deleteCellSelection,
+    "Mod-Backspace": deleteCellSelection,
+    Delete: deleteCellSelection,
+    "Mod-Delete": deleteCellSelection
+  });
+  function maybeSetSelection(state, dispatch, selection) {
+    if (selection.eq(state.selection)) return false;
+    if (dispatch) dispatch(state.tr.setSelection(selection).scrollIntoView());
+    return true;
+  }
+  function arrow2(axis, dir) {
+    return (state, dispatch, view) => {
+      if (!view) return false;
+      const sel = state.selection;
+      if (sel instanceof CellSelection) return maybeSetSelection(state, dispatch, Selection.near(sel.$headCell, dir));
+      if (axis != "horiz" && !sel.empty) return false;
+      const end = atEndOfCell(view, axis, dir);
+      if (end == null) return false;
+      if (axis == "horiz") return maybeSetSelection(state, dispatch, Selection.near(state.doc.resolve(sel.head + dir), dir));
+      else {
+        const $cell = state.doc.resolve(end);
+        const $next = nextCell($cell, axis, dir);
+        let newSel;
+        if ($next) newSel = Selection.near($next, 1);
+        else if (dir < 0) newSel = Selection.near(state.doc.resolve($cell.before(-1)), -1);
+        else newSel = Selection.near(state.doc.resolve($cell.after(-1)), 1);
+        return maybeSetSelection(state, dispatch, newSel);
+      }
+    };
+  }
+  function shiftArrow(axis, dir) {
+    return (state, dispatch, view) => {
+      if (!view) return false;
+      const sel = state.selection;
+      let cellSel;
+      if (sel instanceof CellSelection) cellSel = sel;
+      else {
+        const end = atEndOfCell(view, axis, dir);
+        if (end == null) return false;
+        cellSel = new CellSelection(state.doc.resolve(end));
+      }
+      const $head = nextCell(cellSel.$headCell, axis, dir);
+      if (!$head) return false;
+      return maybeSetSelection(state, dispatch, new CellSelection(cellSel.$anchorCell, $head));
+    };
+  }
+  function handleTripleClick2(view, pos) {
+    const doc3 = view.state.doc, $cell = cellAround(doc3.resolve(pos));
+    if (!$cell) return false;
+    view.dispatch(view.state.tr.setSelection(new CellSelection($cell)));
+    return true;
+  }
+  function handlePaste(view, _, slice2) {
+    if (!isInTable(view.state)) return false;
+    let cells = pastedCells(slice2);
+    const sel = view.state.selection;
+    if (sel instanceof CellSelection) {
+      if (!cells) cells = {
+        width: 1,
+        height: 1,
+        rows: [Fragment.from(fitSlice(tableNodeTypes(view.state.schema).cell, slice2))]
+      };
+      const table = sel.$anchorCell.node(-1);
+      const start = sel.$anchorCell.start(-1);
+      const rect = TableMap.get(table).rectBetween(sel.$anchorCell.pos - start, sel.$headCell.pos - start);
+      cells = clipCells(cells, rect.right - rect.left, rect.bottom - rect.top);
+      insertCells(view.state, view.dispatch, start, rect, cells);
+      return true;
+    } else if (cells) {
+      const $cell = selectionCell(view.state);
+      const start = $cell.start(-1);
+      insertCells(view.state, view.dispatch, start, TableMap.get($cell.node(-1)).findCell($cell.pos - start), cells);
+      return true;
+    } else return false;
+  }
+  function handleMouseDown$1(view, startEvent) {
+    var _cellUnderMouse;
+    if (startEvent.button != 0) return;
+    if (startEvent.ctrlKey || startEvent.metaKey) return;
+    const startDOMCell = domInCell(view, startEvent.target);
+    let $anchor;
+    if (startEvent.shiftKey && view.state.selection instanceof CellSelection) {
+      setCellSelection(view.state.selection.$anchorCell, startEvent);
+      startEvent.preventDefault();
+    } else if (startEvent.shiftKey && startDOMCell && ($anchor = cellAround(view.state.selection.$anchor)) != null && ((_cellUnderMouse = cellUnderMouse(view, startEvent)) === null || _cellUnderMouse === void 0 ? void 0 : _cellUnderMouse.pos) != $anchor.pos) {
+      setCellSelection($anchor, startEvent);
+      startEvent.preventDefault();
+    } else if (!startDOMCell) return;
+    function setCellSelection($anchor$1, event) {
+      let $head = cellUnderMouse(view, event);
+      const starting = tableEditingKey.getState(view.state) == null;
+      if (!$head || !inSameTable($anchor$1, $head)) if (starting) $head = $anchor$1;
+      else return;
+      const selection = new CellSelection($anchor$1, $head);
+      if (starting || !view.state.selection.eq(selection)) {
+        const tr2 = view.state.tr.setSelection(selection);
+        if (starting) tr2.setMeta(tableEditingKey, $anchor$1.pos);
+        view.dispatch(tr2);
+      }
+    }
+    function stop() {
+      view.root.removeEventListener("mouseup", stop);
+      view.root.removeEventListener("dragstart", stop);
+      view.root.removeEventListener("mousemove", move);
+      if (tableEditingKey.getState(view.state) != null) view.dispatch(view.state.tr.setMeta(tableEditingKey, -1));
+    }
+    function move(_event) {
+      const event = _event;
+      const anchor = tableEditingKey.getState(view.state);
+      let $anchor$1;
+      if (anchor != null) $anchor$1 = view.state.doc.resolve(anchor);
+      else if (domInCell(view, event.target) != startDOMCell) {
+        $anchor$1 = cellUnderMouse(view, startEvent);
+        if (!$anchor$1) return stop();
+      }
+      if ($anchor$1) setCellSelection($anchor$1, event);
+    }
+    view.root.addEventListener("mouseup", stop);
+    view.root.addEventListener("dragstart", stop);
+    view.root.addEventListener("mousemove", move);
+  }
+  function atEndOfCell(view, axis, dir) {
+    if (!(view.state.selection instanceof TextSelection)) return null;
+    const { $head } = view.state.selection;
+    for (let d = $head.depth - 1; d >= 0; d--) {
+      const parent = $head.node(d);
+      if ((dir < 0 ? $head.index(d) : $head.indexAfter(d)) != (dir < 0 ? 0 : parent.childCount)) return null;
+      if (parent.type.spec.tableRole == "cell" || parent.type.spec.tableRole == "header_cell") {
+        const cellPos = $head.before(d);
+        const dirStr = axis == "vert" ? dir > 0 ? "down" : "up" : dir > 0 ? "right" : "left";
+        return view.endOfTextblock(dirStr) ? cellPos : null;
+      }
+    }
+    return null;
+  }
+  function domInCell(view, dom) {
+    for (; dom && dom != view.dom; dom = dom.parentNode) if (dom.nodeName == "TD" || dom.nodeName == "TH") return dom;
+    return null;
+  }
+  function cellUnderMouse(view, event) {
+    const mousePos = view.posAtCoords({
+      left: event.clientX,
+      top: event.clientY
+    });
+    if (!mousePos) return null;
+    let { inside, pos } = mousePos;
+    return inside >= 0 && cellAround(view.state.doc.resolve(inside)) || cellAround(view.state.doc.resolve(pos));
+  }
+  var TableView = class {
+    constructor(node, defaultCellMinWidth) {
+      this.node = node;
+      this.defaultCellMinWidth = defaultCellMinWidth;
+      this.dom = document.createElement("div");
+      this.dom.className = "tableWrapper";
+      this.table = this.dom.appendChild(document.createElement("table"));
+      this.table.style.setProperty("--default-cell-min-width", `${defaultCellMinWidth}px`);
+      this.colgroup = this.table.appendChild(document.createElement("colgroup"));
+      updateColumnsOnResize(node, this.colgroup, this.table, defaultCellMinWidth);
+      this.contentDOM = this.table.appendChild(document.createElement("tbody"));
+    }
+    update(node) {
+      if (node.type != this.node.type) return false;
+      this.node = node;
+      updateColumnsOnResize(node, this.colgroup, this.table, this.defaultCellMinWidth);
+      return true;
+    }
+    ignoreMutation(record) {
+      return record.type == "attributes" && (record.target == this.table || this.colgroup.contains(record.target));
+    }
+  };
+  function updateColumnsOnResize(node, colgroup, table, defaultCellMinWidth, overrideCol, overrideValue) {
+    let totalWidth = 0;
+    let fixedWidth = true;
+    let nextDOM = colgroup.firstChild;
+    const row = node.firstChild;
+    if (!row) return;
+    for (let i2 = 0, col = 0; i2 < row.childCount; i2++) {
+      const { colspan, colwidth } = row.child(i2).attrs;
+      for (let j = 0; j < colspan; j++, col++) {
+        const hasWidth = overrideCol == col ? overrideValue : colwidth && colwidth[j];
+        const cssWidth = hasWidth ? hasWidth + "px" : "";
+        totalWidth += hasWidth || defaultCellMinWidth;
+        if (!hasWidth) fixedWidth = false;
+        if (!nextDOM) {
+          const col$1 = document.createElement("col");
+          col$1.style.width = cssWidth;
+          colgroup.appendChild(col$1);
+        } else {
+          if (nextDOM.style.width != cssWidth) nextDOM.style.width = cssWidth;
+          nextDOM = nextDOM.nextSibling;
+        }
+      }
+    }
+    while (nextDOM) {
+      var _nextDOM$parentNode;
+      const after = nextDOM.nextSibling;
+      (_nextDOM$parentNode = nextDOM.parentNode) === null || _nextDOM$parentNode === void 0 || _nextDOM$parentNode.removeChild(nextDOM);
+      nextDOM = after;
+    }
+    if (fixedWidth) {
+      table.style.width = totalWidth + "px";
+      table.style.minWidth = "";
+    } else {
+      table.style.width = "";
+      table.style.minWidth = totalWidth + "px";
+    }
+  }
+  var columnResizingPluginKey = new PluginKey("tableColumnResizing");
+  function columnResizing({ handleWidth = 5, cellMinWidth = 25, defaultCellMinWidth = 100, View = TableView, lastColumnResizable = true } = {}) {
+    const plugin = new Plugin({
+      key: columnResizingPluginKey,
+      state: {
+        init(_, state) {
+          var _plugin$spec;
+          const nodeViews = (_plugin$spec = plugin.spec) === null || _plugin$spec === void 0 || (_plugin$spec = _plugin$spec.props) === null || _plugin$spec === void 0 ? void 0 : _plugin$spec.nodeViews;
+          const tableName = tableNodeTypes(state.schema).table.name;
+          if (View && nodeViews) nodeViews[tableName] = (node, view) => {
+            return new View(node, defaultCellMinWidth, view);
+          };
+          return new ResizeState(-1, false);
+        },
+        apply(tr2, prev) {
+          return prev.apply(tr2);
+        }
+      },
+      props: {
+        attributes: (state) => {
+          const pluginState = columnResizingPluginKey.getState(state);
+          return pluginState && pluginState.activeHandle > -1 ? { class: "resize-cursor" } : {};
+        },
+        handleDOMEvents: {
+          mousemove: (view, event) => {
+            handleMouseMove(view, event, handleWidth, lastColumnResizable);
+          },
+          mouseleave: (view) => {
+            handleMouseLeave(view);
+          },
+          mousedown: (view, event) => {
+            handleMouseDown(view, event, cellMinWidth, defaultCellMinWidth);
+          }
+        },
+        decorations: (state) => {
+          const pluginState = columnResizingPluginKey.getState(state);
+          if (pluginState && pluginState.activeHandle > -1) return handleDecorations(state, pluginState.activeHandle);
+        },
+        nodeViews: {}
+      }
+    });
+    return plugin;
+  }
+  var ResizeState = class ResizeState2 {
+    constructor(activeHandle, dragging) {
+      this.activeHandle = activeHandle;
+      this.dragging = dragging;
+    }
+    apply(tr2) {
+      const state = this;
+      const action = tr2.getMeta(columnResizingPluginKey);
+      if (action && action.setHandle != null) return new ResizeState2(action.setHandle, false);
+      if (action && action.setDragging !== void 0) return new ResizeState2(state.activeHandle, action.setDragging);
+      if (state.activeHandle > -1 && tr2.docChanged) {
+        let handle = tr2.mapping.map(state.activeHandle, -1);
+        if (!pointsAtCell(tr2.doc.resolve(handle))) handle = -1;
+        return new ResizeState2(handle, state.dragging);
+      }
+      return state;
+    }
+  };
+  function handleMouseMove(view, event, handleWidth, lastColumnResizable) {
+    if (!view.editable) return;
+    const pluginState = columnResizingPluginKey.getState(view.state);
+    if (!pluginState) return;
+    if (!pluginState.dragging) {
+      const target = domCellAround(event.target);
+      let cell = -1;
+      if (target) {
+        const { left, right } = target.getBoundingClientRect();
+        if (event.clientX - left <= handleWidth) cell = edgeCell(view, event, "left", handleWidth);
+        else if (right - event.clientX <= handleWidth) cell = edgeCell(view, event, "right", handleWidth);
+      }
+      if (cell != pluginState.activeHandle) {
+        if (!lastColumnResizable && cell !== -1) {
+          const $cell = view.state.doc.resolve(cell);
+          const table = $cell.node(-1);
+          const map2 = TableMap.get(table);
+          const tableStart = $cell.start(-1);
+          if (map2.colCount($cell.pos - tableStart) + $cell.nodeAfter.attrs.colspan - 1 == map2.width - 1) return;
+        }
+        updateHandle(view, cell);
+      }
+    }
+  }
+  function handleMouseLeave(view) {
+    if (!view.editable) return;
+    const pluginState = columnResizingPluginKey.getState(view.state);
+    if (pluginState && pluginState.activeHandle > -1 && !pluginState.dragging) updateHandle(view, -1);
+  }
+  function handleMouseDown(view, event, cellMinWidth, defaultCellMinWidth) {
+    var _view$dom$ownerDocume;
+    if (!view.editable) return false;
+    const win = (_view$dom$ownerDocume = view.dom.ownerDocument.defaultView) !== null && _view$dom$ownerDocume !== void 0 ? _view$dom$ownerDocume : window;
+    const pluginState = columnResizingPluginKey.getState(view.state);
+    if (!pluginState || pluginState.activeHandle == -1 || pluginState.dragging) return false;
+    const cell = view.state.doc.nodeAt(pluginState.activeHandle);
+    const width = currentColWidth(view, pluginState.activeHandle, cell.attrs);
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setDragging: {
+      startX: event.clientX,
+      startWidth: width
+    } }));
+    function finish(event$1) {
+      win.removeEventListener("mouseup", finish);
+      win.removeEventListener("mousemove", move);
+      const pluginState$1 = columnResizingPluginKey.getState(view.state);
+      if (pluginState$1 === null || pluginState$1 === void 0 ? void 0 : pluginState$1.dragging) {
+        updateColumnWidth(view, pluginState$1.activeHandle, draggedWidth(pluginState$1.dragging, event$1, cellMinWidth));
+        view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setDragging: null }));
+      }
+    }
+    function move(event$1) {
+      if (!event$1.which) return finish(event$1);
+      const pluginState$1 = columnResizingPluginKey.getState(view.state);
+      if (!pluginState$1) return;
+      if (pluginState$1.dragging) {
+        const dragged = draggedWidth(pluginState$1.dragging, event$1, cellMinWidth);
+        displayColumnWidth(view, pluginState$1.activeHandle, dragged, defaultCellMinWidth);
+      }
+    }
+    displayColumnWidth(view, pluginState.activeHandle, width, defaultCellMinWidth);
+    win.addEventListener("mouseup", finish);
+    win.addEventListener("mousemove", move);
+    event.preventDefault();
+    return true;
+  }
+  function currentColWidth(view, cellPos, { colspan, colwidth }) {
+    const width = colwidth && colwidth[colwidth.length - 1];
+    if (width) return width;
+    const dom = view.domAtPos(cellPos);
+    let domWidth = dom.node.childNodes[dom.offset].offsetWidth, parts = colspan;
+    if (colwidth) {
+      for (let i2 = 0; i2 < colspan; i2++) if (colwidth[i2]) {
+        domWidth -= colwidth[i2];
+        parts--;
+      }
+    }
+    return domWidth / parts;
+  }
+  function domCellAround(target) {
+    while (target && target.nodeName != "TD" && target.nodeName != "TH") target = target.classList && target.classList.contains("ProseMirror") ? null : target.parentNode;
+    return target;
+  }
+  function edgeCell(view, event, side, handleWidth) {
+    const offset = side == "right" ? -handleWidth : handleWidth;
+    const found2 = view.posAtCoords({
+      left: event.clientX + offset,
+      top: event.clientY
+    });
+    if (!found2) return -1;
+    const { pos } = found2;
+    const $cell = cellAround(view.state.doc.resolve(pos));
+    if (!$cell) return -1;
+    if (side == "right") return $cell.pos;
+    const map2 = TableMap.get($cell.node(-1)), start = $cell.start(-1);
+    const index = map2.map.indexOf($cell.pos - start);
+    return index % map2.width == 0 ? -1 : start + map2.map[index - 1];
+  }
+  function draggedWidth(dragging, event, resizeMinWidth) {
+    const offset = event.clientX - dragging.startX;
+    return Math.max(resizeMinWidth, dragging.startWidth + offset);
+  }
+  function updateHandle(view, value) {
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setHandle: value }));
+  }
+  function updateColumnWidth(view, cell, width) {
+    const $cell = view.state.doc.resolve(cell);
+    const table = $cell.node(-1), map2 = TableMap.get(table), start = $cell.start(-1);
+    const col = map2.colCount($cell.pos - start) + $cell.nodeAfter.attrs.colspan - 1;
+    const tr2 = view.state.tr;
+    for (let row = 0; row < map2.height; row++) {
+      const mapIndex = row * map2.width + col;
+      if (row && map2.map[mapIndex] == map2.map[mapIndex - map2.width]) continue;
+      const pos = map2.map[mapIndex];
+      const attrs = table.nodeAt(pos).attrs;
+      const index = attrs.colspan == 1 ? 0 : col - map2.colCount(pos);
+      if (attrs.colwidth && attrs.colwidth[index] == width) continue;
+      const colwidth = attrs.colwidth ? attrs.colwidth.slice() : zeroes(attrs.colspan);
+      colwidth[index] = width;
+      tr2.setNodeMarkup(start + pos, null, {
+        ...attrs,
+        colwidth
+      });
+    }
+    if (tr2.docChanged) view.dispatch(tr2);
+  }
+  function displayColumnWidth(view, cell, width, defaultCellMinWidth) {
+    const $cell = view.state.doc.resolve(cell);
+    const table = $cell.node(-1), start = $cell.start(-1);
+    const col = TableMap.get(table).colCount($cell.pos - start) + $cell.nodeAfter.attrs.colspan - 1;
+    let dom = view.domAtPos($cell.start(-1)).node;
+    while (dom && dom.nodeName != "TABLE") dom = dom.parentNode;
+    if (!dom) return;
+    updateColumnsOnResize(table, dom.firstChild, dom, defaultCellMinWidth, col, width);
+  }
+  function zeroes(n) {
+    return Array(n).fill(0);
+  }
+  function handleDecorations(state, cell) {
+    const decorations = [];
+    const $cell = state.doc.resolve(cell);
+    const table = $cell.node(-1);
+    if (!table) return DecorationSet.empty;
+    const map2 = TableMap.get(table);
+    const start = $cell.start(-1);
+    const col = map2.colCount($cell.pos - start) + $cell.nodeAfter.attrs.colspan - 1;
+    for (let row = 0; row < map2.height; row++) {
+      const index = col + row * map2.width;
+      if ((col == map2.width - 1 || map2.map[index] != map2.map[index + 1]) && (row == 0 || map2.map[index] != map2.map[index - map2.width])) {
+        var _columnResizingPlugin;
+        const cellPos = map2.map[index];
+        const pos = start + cellPos + table.nodeAt(cellPos).nodeSize - 1;
+        const dom = document.createElement("div");
+        dom.className = "column-resize-handle";
+        if ((_columnResizingPlugin = columnResizingPluginKey.getState(state)) === null || _columnResizingPlugin === void 0 ? void 0 : _columnResizingPlugin.dragging) decorations.push(Decoration.node(start + cellPos, start + cellPos + table.nodeAt(cellPos).nodeSize, { class: "column-resize-dragging" }));
+        decorations.push(Decoration.widget(pos, dom));
+      }
+    }
+    return DecorationSet.create(state.doc, decorations);
+  }
+  function tableEditing({ allowTableNodeSelection = false } = {}) {
+    return new Plugin({
+      key: tableEditingKey,
+      state: {
+        init() {
+          return null;
+        },
+        apply(tr2, cur) {
+          const set = tr2.getMeta(tableEditingKey);
+          if (set != null) return set == -1 ? null : set;
+          if (cur == null || !tr2.docChanged) return cur;
+          const { deleted, pos } = tr2.mapping.mapResult(cur);
+          return deleted ? null : pos;
+        }
+      },
+      props: {
+        decorations: drawCellSelection,
+        handleDOMEvents: { mousedown: handleMouseDown$1 },
+        createSelectionBetween(view) {
+          return tableEditingKey.getState(view.state) != null ? view.state.selection : null;
+        },
+        handleTripleClick: handleTripleClick2,
+        handleKeyDown: handleKeyDown2,
+        handlePaste
+      },
+      appendTransaction(_, oldState, state) {
+        return normalizeSelection(state, fixTables(state, oldState), allowTableNodeSelection);
+      }
+    });
+  }
+
+  // node_modules/.pnpm/@tiptap+extension-table@3.3_c2e828d9e623a93f6126e9a8ed8a1bbb/node_modules/@tiptap/extension-table/dist/index.js
+  function normalizeTableCellAlign(value) {
+    if (value === "left" || value === "right" || value === "center") return value;
+    return null;
+  }
+  function parseAlign(element) {
+    const styleAlign = (element.style.textAlign || "").trim().toLowerCase();
+    const attrAlign = (element.getAttribute("align") || "").trim().toLowerCase();
+    return normalizeTableCellAlign(styleAlign || attrAlign);
+  }
+  function normalizeTableCellAlignFromAttributes(attributes) {
+    return normalizeTableCellAlign(attributes === null || attributes === void 0 ? void 0 : attributes.align);
+  }
+  function createAlignAttribute() {
+    return {
+      default: null,
+      parseHTML: (element) => parseAlign(element),
+      renderHTML: (attributes) => {
+        const align = normalizeTableCellAlign(attributes.align);
+        if (!isValidCSSStyleValue(align)) return {};
+        return { style: `text-align: ${align}` };
+      }
+    };
+  }
+  function parseColgroupWidth(element) {
+    var _table$querySelectorA;
+    const row = element.parentElement;
+    const table = element.closest("table");
+    if (!row || !table) return null;
+    const cellIndex = Array.from(row.children).indexOf(element);
+    const width = (_table$querySelectorA = table.querySelectorAll("colgroup > col")[cellIndex]) === null || _table$querySelectorA === void 0 ? void 0 : _table$querySelectorA.getAttribute("width");
+    return width ? [parseInt(width, 10)] : null;
+  }
+  function parseColwidth(element) {
+    const colwidth = element.getAttribute("colwidth");
+    if (colwidth) return colwidth.split(",").map((width) => parseInt(width, 10));
+    return parseColgroupWidth(element);
+  }
+  var COLLAPSIBLE_WHITESPACE = /[ \t\r\n\f]+/g;
+  function isEmptyCellElement(element) {
+    var _element$textContent;
+    if (element.children.length > 0) return false;
+    return ((_element$textContent = element.textContent) !== null && _element$textContent !== void 0 ? _element$textContent : "").replace(COLLAPSIBLE_WHITESPACE, "") === "";
+  }
+  function fillEmptyCellContent(cellType) {
+    const filled = cellType.createAndFill();
+    if (!filled) throw new Error(`[tiptap error]: "${cellType.name}" has no default content to backfill.`);
+    return filled.content;
+  }
+  function omitDefaultSpanAttribute(attributes, renderedAttributes, name) {
+    if (!(name in renderedAttributes)) return;
+    const value = renderedAttributes[name];
+    if (value === 1 || value === "1" || value === null || value === void 0) delete attributes[name];
+  }
+  var TableCell = Node3.create({
+    name: "tableCell",
+    addOptions() {
+      return { HTMLAttributes: {} };
+    },
+    content: "block+",
+    addAttributes() {
+      return {
+        colspan: { default: 1 },
+        rowspan: { default: 1 },
+        colwidth: {
+          default: null,
+          parseHTML: parseColwidth
+        },
+        align: createAlignAttribute()
+      };
+    },
+    tableRole: "cell",
+    isolating: true,
+    parseHTML() {
+      return [{
+        tag: "td",
+        getAttrs: (node) => isEmptyCellElement(node) ? {} : false,
+        getContent: (_node, schema) => fillEmptyCellContent(schema.nodes[this.name])
+      }, { tag: "td" }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      const attributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes);
+      omitDefaultSpanAttribute(attributes, HTMLAttributes, "colspan");
+      omitDefaultSpanAttribute(attributes, HTMLAttributes, "rowspan");
+      return [
+        "td",
+        attributes,
+        0
+      ];
+    }
+  });
+  var TableHeader = Node3.create({
+    name: "tableHeader",
+    addOptions() {
+      return { HTMLAttributes: {} };
+    },
+    content: "block+",
+    addAttributes() {
+      return {
+        colspan: { default: 1 },
+        rowspan: { default: 1 },
+        colwidth: {
+          default: null,
+          parseHTML: parseColwidth
+        },
+        align: createAlignAttribute()
+      };
+    },
+    tableRole: "header_cell",
+    isolating: true,
+    parseHTML() {
+      return [{
+        tag: "th",
+        getAttrs: (node) => isEmptyCellElement(node) ? {} : false,
+        getContent: (_node, schema) => fillEmptyCellContent(schema.nodes[this.name])
+      }, { tag: "th" }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      const attributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes);
+      omitDefaultSpanAttribute(attributes, HTMLAttributes, "colspan");
+      omitDefaultSpanAttribute(attributes, HTMLAttributes, "rowspan");
+      return [
+        "th",
+        attributes,
+        0
+      ];
+    }
+  });
+  var TableRow = Node3.create({
+    name: "tableRow",
+    addOptions() {
+      return { HTMLAttributes: {} };
+    },
+    content: "(tableCell | tableHeader)*",
+    tableRole: "row",
+    parseHTML() {
+      return [{ tag: "tr" }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return [
+        "tr",
+        mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
+        0
+      ];
+    }
+  });
+  function getColStyleDeclaration(minWidth, width) {
+    if (width) return ["width", `${Math.max(width, minWidth)}px`];
+    return ["min-width", `${minWidth}px`];
+  }
+  function updateColumns(node, colgroup, table, cellMinWidth, overrideCol, overrideValue) {
+    let totalWidth = 0;
+    let fixedWidth = true;
+    let nextDOM = colgroup.firstChild;
+    const row = node.firstChild;
+    if (row !== null) for (let i2 = 0, col = 0; i2 < row.childCount; i2 += 1) {
+      const { colspan, colwidth } = row.child(i2).attrs;
+      for (let j = 0; j < colspan; j += 1, col += 1) {
+        const hasWidth = overrideCol === col ? overrideValue : colwidth && colwidth[j];
+        const cssWidth = hasWidth ? `${hasWidth}px` : "";
+        totalWidth += hasWidth || cellMinWidth;
+        if (!hasWidth) fixedWidth = false;
+        if (!nextDOM) {
+          const colElement = document.createElement("col");
+          const [propertyKey, propertyValue] = getColStyleDeclaration(cellMinWidth, hasWidth);
+          colElement.style.setProperty(propertyKey, propertyValue);
+          colgroup.appendChild(colElement);
+        } else {
+          if (nextDOM.style.width !== cssWidth) {
+            const [propertyKey, propertyValue] = getColStyleDeclaration(cellMinWidth, hasWidth);
+            nextDOM.style.setProperty(propertyKey, propertyValue);
+          }
+          nextDOM = nextDOM.nextSibling;
+        }
+      }
+    }
+    while (nextDOM) {
+      var _nextDOM$parentNode;
+      const after = nextDOM.nextSibling;
+      (_nextDOM$parentNode = nextDOM.parentNode) === null || _nextDOM$parentNode === void 0 || _nextDOM$parentNode.removeChild(nextDOM);
+      nextDOM = after;
+    }
+    const hasUserWidth = node.attrs.style && typeof node.attrs.style === "string" && /\bwidth\s*:/i.test(node.attrs.style);
+    if (fixedWidth && !hasUserWidth) {
+      table.style.width = `${totalWidth}px`;
+      table.style.minWidth = "";
+    } else {
+      table.style.width = "";
+      table.style.minWidth = `${totalWidth}px`;
+    }
+  }
+  var TableView2 = class {
+    constructor(node, cellMinWidth, _view, HTMLAttributes = {}) {
+      this.node = node;
+      this.cellMinWidth = cellMinWidth;
+      this.dom = document.createElement("div");
+      this.dom.className = "tableWrapper";
+      this.table = this.dom.appendChild(document.createElement("table"));
+      for (const [key, value] of Object.entries(HTMLAttributes)) if (value !== void 0 && value !== null) {
+        if (key === "style") this.table.style.cssText = String(value);
+        else this.table.setAttribute(key, String(value));
+      }
+      if (node.attrs.style) this.table.style.cssText = node.attrs.style;
+      this.colgroup = this.table.appendChild(document.createElement("colgroup"));
+      updateColumns(node, this.colgroup, this.table, cellMinWidth);
+      this.contentDOM = this.table.appendChild(document.createElement("tbody"));
+    }
+    update(node) {
+      if (!node.sameMarkup(this.node)) return false;
+      this.node = node;
+      updateColumns(node, this.colgroup, this.table, this.cellMinWidth);
+      return true;
+    }
+    ignoreMutation(mutation) {
+      const target = mutation.target;
+      const isInsideWrapper = this.dom.contains(target);
+      const isInsideContent = this.contentDOM.contains(target);
+      if (isInsideWrapper && !isInsideContent) {
+        if (mutation.type === "attributes" || mutation.type === "childList" || mutation.type === "characterData") return true;
+      }
+      return false;
+    }
+  };
+  function createColGroup(node, cellMinWidth, overrideCol, overrideValue) {
+    let totalWidth = 0;
+    let fixedWidth = true;
+    const cols = [];
+    const row = node.firstChild;
+    if (!row) return {};
+    for (let i2 = 0, col = 0; i2 < row.childCount; i2 += 1) {
+      const { colspan, colwidth } = row.child(i2).attrs;
+      for (let j = 0; j < colspan; j += 1, col += 1) {
+        const hasWidth = overrideCol === col ? overrideValue : colwidth && colwidth[j];
+        totalWidth += hasWidth || cellMinWidth;
+        if (!hasWidth) fixedWidth = false;
+        const [property, value] = getColStyleDeclaration(cellMinWidth, hasWidth);
+        cols.push(["col", { style: `${property}: ${value}` }]);
+      }
+    }
+    const tableWidth = fixedWidth ? `${totalWidth}px` : "";
+    const tableMinWidth = fixedWidth ? "" : `${totalWidth}px`;
+    return {
+      colgroup: [
+        "colgroup",
+        {},
+        ...cols
+      ],
+      tableWidth,
+      tableMinWidth
+    };
+  }
+  function createCell(cellType, cellContent) {
+    if (cellContent) return cellType.createChecked(null, cellContent);
+    return cellType.createAndFill();
+  }
+  function getTableNodeTypes(schema) {
+    if (schema.cached.tableNodeTypes) return schema.cached.tableNodeTypes;
+    const roles = {};
+    Object.keys(schema.nodes).forEach((type) => {
+      const nodeType = schema.nodes[type];
+      if (nodeType.spec.tableRole) roles[nodeType.spec.tableRole] = nodeType;
+    });
+    schema.cached.tableNodeTypes = roles;
+    return roles;
+  }
+  function createTable(schema, rowsCount, colsCount, withHeaderRow, cellContent) {
+    const types = getTableNodeTypes(schema);
+    const headerCells = [];
+    const cells = [];
+    for (let index = 0; index < colsCount; index += 1) {
+      const cell = createCell(types.cell, cellContent);
+      if (cell) cells.push(cell);
+      if (withHeaderRow) {
+        const headerCell = createCell(types.header_cell, cellContent);
+        if (headerCell) headerCells.push(headerCell);
+      }
+    }
+    const rows = [];
+    for (let index = 0; index < rowsCount; index += 1) rows.push(types.row.createChecked(null, withHeaderRow && index === 0 ? headerCells : cells));
+    return types.table.createChecked(null, rows);
+  }
+  function isCellSelection(value) {
+    return value instanceof CellSelection;
+  }
+  var deleteTableWhenAllCellsSelected = ({ editor }) => {
+    const { selection } = editor.state;
+    if (!isCellSelection(selection)) return false;
+    let cellCount = 0;
+    const table = findParentNodeClosestToPos(selection.ranges[0].$from, (node) => {
+      return node.type.name === "table";
+    });
+    table === null || table === void 0 || table.node.descendants((node) => {
+      if (node.type.name === "table") return false;
+      if (["tableCell", "tableHeader"].includes(node.type.name)) cellCount += 1;
+    });
+    if (!(cellCount === selection.ranges.length)) return false;
+    editor.commands.deleteTable();
+    return true;
+  };
+  function keepCursorInTable(tr2, tablePos) {
+    const mappedTablePos = tr2.mapping.map(tablePos);
+    const stillInTable = findParentNodeClosestToPos(tr2.selection.$from, (node) => node.type.name === "table");
+    if ((stillInTable === null || stillInTable === void 0 ? void 0 : stillInTable.pos) === mappedTablePos) return;
+    const tableNode = tr2.doc.nodeAt(mappedTablePos);
+    if (!tableNode) return;
+    const endOfTable = mappedTablePos + tableNode.nodeSize - 1;
+    tr2.setSelection(TextSelection.near(tr2.doc.resolve(endOfTable), -1));
+  }
+  function escapeTableCellPipes(line) {
+    let result = "";
+    let i2 = 0;
+    while (i2 < line.length) {
+      if (line[i2] === "\\" && i2 + 1 < line.length) {
+        result += line[i2] + line[i2 + 1];
+        i2 += 2;
+        continue;
+      }
+      if (line[i2] !== "`") {
+        result += line[i2++];
+        continue;
+      }
+      let runLen = 0;
+      while (i2 + runLen < line.length && line[i2 + runLen] === "`") runLen += 1;
+      let j = i2 + runLen;
+      let found2 = false;
+      while (j < line.length) {
+        if (line[j] !== "`") {
+          j += 1;
+          continue;
+        }
+        let closeLen = 0;
+        while (j + closeLen < line.length && line[j + closeLen] === "`") closeLen += 1;
+        if (closeLen === runLen) {
+          const spanContent = line.slice(i2 + runLen, j);
+          result += line.slice(i2, i2 + runLen) + spanContent.replace(/\\\||\|/g, (match) => match === "|" ? "\\|" : match) + line.slice(j, j + runLen);
+          i2 = j + runLen;
+          found2 = true;
+          break;
+        }
+        j += closeLen;
+      }
+      if (!found2) {
+        result += line.slice(i2, i2 + runLen);
+        i2 += runLen;
+      }
+    }
+    return result;
+  }
+  function preprocessTablePipes(src) {
+    return src.split("\n").map((line) => {
+      if (!line.includes("|") || !line.includes("`")) return line;
+      return escapeTableCellPipes(line);
+    }).join("\n");
+  }
+  function collapseWhitespace(s) {
+    return (s || "").replaceAll("", " ").replace(/\s+/g, " ").trim();
+  }
+  function replaceCellLineSeparator(value, cellLineSeparator) {
+    if (!cellLineSeparator) return value;
+    return value.split(cellLineSeparator).join("\n");
+  }
+  function escapePipesInCellText(text) {
+    return text.replace(/\\.|\|/g, (match) => match === "|" ? "\\|" : match);
+  }
+  function renderTableToMarkdown(node, h2, options = {}) {
+    if (!node || !node.content || node.content.length === 0) return "";
+    const rows = [];
+    node.content.forEach((rowNode) => {
+      const cells = [];
+      if (rowNode.content) rowNode.content.forEach((cellNode) => {
+        let raw = "";
+        if (cellNode.content && Array.isArray(cellNode.content) && cellNode.content.length > 1) raw = cellNode.content.map((child) => replaceCellLineSeparator(h2.renderChildren(child), options.cellLineSeparator)).join("\n");
+        else raw = replaceCellLineSeparator(cellNode.content ? h2.renderChildren(cellNode.content) : "", options.cellLineSeparator);
+        const text = escapePipesInCellText(collapseWhitespace(raw.replace(/[ \t]*\r?\n[ \t]*/g, "<br>")));
+        const isHeader = cellNode.type === "tableHeader";
+        const align = normalizeTableCellAlignFromAttributes(cellNode.attrs);
+        cells.push({
+          text,
+          isHeader,
+          align
+        });
+      });
+      rows.push(cells);
+    });
+    const columnCount = rows.reduce((max, r) => Math.max(max, r.length), 0);
+    if (columnCount === 0) return "";
+    const colWidths = Array.from({ length: columnCount }).fill(0);
+    rows.forEach((r) => {
+      for (let i2 = 0; i2 < columnCount; i2 += 1) {
+        var _r$i;
+        const len = (((_r$i = r[i2]) === null || _r$i === void 0 ? void 0 : _r$i.text) || "").length;
+        if (len > colWidths[i2]) colWidths[i2] = len;
+        if (colWidths[i2] < 3) colWidths[i2] = 3;
+      }
+    });
+    const pad = (s, width) => s + " ".repeat(Math.max(0, width - s.length));
+    const headerRow = rows[0];
+    const hasHeader = headerRow.some((c) => c.isHeader);
+    const colAlignments = Array.from({ length: columnCount }).fill(null);
+    rows.forEach((r) => {
+      for (let i2 = 0; i2 < columnCount; i2 += 1) {
+        var _r$i2;
+        if (!colAlignments[i2] && ((_r$i2 = r[i2]) === null || _r$i2 === void 0 ? void 0 : _r$i2.align)) colAlignments[i2] = r[i2].align;
+      }
+    });
+    let out = "\n";
+    const headerTexts = Array.from({ length: columnCount }).map((_, i2) => hasHeader ? headerRow[i2] && headerRow[i2].text || "" : "");
+    out += `| ${headerTexts.map((t, i2) => pad(t, colWidths[i2])).join(" | ")} |
+`;
+    out += `| ${colWidths.map((w, index) => {
+      const dashCount = Math.max(3, w);
+      const alignment = colAlignments[index];
+      if (alignment === "left") return `:${"-".repeat(dashCount)}`;
+      if (alignment === "right") return `${"-".repeat(dashCount)}:`;
+      if (alignment === "center") return `:${"-".repeat(dashCount)}:`;
+      return "-".repeat(dashCount);
+    }).join(" | ")} |
+`;
+    (hasHeader ? rows.slice(1) : rows).forEach((r) => {
+      out += `| ${Array.from({ length: columnCount }).fill(0).map((_, i2) => pad(r[i2] && r[i2].text || "", colWidths[i2])).join(" | ")} |
+`;
+    });
+    return out;
+  }
+  var preserveCellSelectionOnContextMenuPluginKey = new PluginKey("preserveCellSelectionOnContextMenu");
+  function resolveClickPos(view, event) {
+    const coords = view.posAtCoords({
+      left: event.clientX,
+      top: event.clientY
+    });
+    if (coords) return coords.pos;
+    if (!(event.target instanceof Node)) return null;
+    try {
+      return view.posAtDOM(event.target, 0);
+    } catch {
+      return null;
+    }
+  }
+  function isPosInsideCellSelection(selection, pos) {
+    let inside = false;
+    selection.forEachCell((cell, cellPos) => {
+      if (pos >= cellPos && pos < cellPos + cell.nodeSize) inside = true;
+    });
+    return inside;
+  }
+  function preserveCellSelectionOnContextMenu() {
+    return new Plugin({
+      key: preserveCellSelectionOnContextMenuPluginKey,
+      props: { handleDOMEvents: { mousedown(view, event) {
+        if (event.button !== 2) return false;
+        const { selection } = view.state;
+        if (!isCellSelection(selection) || selection.ranges.length < 2) return false;
+        const clickPos = resolveClickPos(view, event);
+        if (clickPos == null || !isPosInsideCellSelection(selection, clickPos)) return false;
+        event.preventDefault();
+        return true;
+      } } }
+    });
+  }
+  var Table = Node3.create({
+    name: "table",
+    addOptions() {
+      return {
+        HTMLAttributes: {},
+        resizable: false,
+        renderWrapper: false,
+        handleWidth: 5,
+        cellMinWidth: 25,
+        View: TableView2,
+        lastColumnResizable: true,
+        allowTableNodeSelection: false
+      };
+    },
+    content: "tableRow+",
+    tableRole: "table",
+    isolating: true,
+    group: "block",
+    parseHTML() {
+      return [{ tag: "table" }];
+    },
+    renderHTML({ node, HTMLAttributes }) {
+      const { colgroup, tableWidth, tableMinWidth } = createColGroup(node, this.options.cellMinWidth);
+      const userStyles = HTMLAttributes.style;
+      function getTableStyle() {
+        if (userStyles) return userStyles;
+        return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`;
+      }
+      const table = [
+        "table",
+        mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { style: getTableStyle() }),
+        colgroup,
+        ["tbody", 0]
+      ];
+      return this.options.renderWrapper ? [
+        "div",
+        { class: "tableWrapper" },
+        table
+      ] : table;
+    },
+    parseMarkdown: (token, h2) => {
+      const rows = [];
+      const alignments = Array.isArray(token.align) ? token.align : [];
+      if (token.header) {
+        const headerCells = [];
+        token.header.forEach((cell, index) => {
+          var _alignments$index;
+          const align = normalizeTableCellAlign((_alignments$index = alignments[index]) !== null && _alignments$index !== void 0 ? _alignments$index : cell.align);
+          const attrs = align ? { align } : {};
+          headerCells.push(h2.createNode("tableHeader", attrs, [{
+            type: "paragraph",
+            content: h2.parseInline(cell.tokens)
+          }]));
+        });
+        rows.push(h2.createNode("tableRow", {}, headerCells));
+      }
+      if (token.rows) token.rows.forEach((row) => {
+        const bodyCells = [];
+        row.forEach((cell, index) => {
+          var _alignments$index2;
+          const align = normalizeTableCellAlign((_alignments$index2 = alignments[index]) !== null && _alignments$index2 !== void 0 ? _alignments$index2 : cell.align);
+          const attrs = align ? { align } : {};
+          bodyCells.push(h2.createNode("tableCell", attrs, [{
+            type: "paragraph",
+            content: h2.parseInline(cell.tokens)
+          }]));
+        });
+        rows.push(h2.createNode("tableRow", {}, bodyCells));
+      });
+      return h2.createNode("table", void 0, rows);
+    },
+    renderMarkdown: (node, h2) => {
+      return renderTableToMarkdown(node, h2);
+    },
+    markdownTokenizer: {
+      name: "table",
+      level: "block",
+      start: (src) => {
+        const lines = src.split("\n");
+        if (lines.length < 2) return -1;
+        const sep = lines[1];
+        if (!/^[ \t|:]*-[ \t|:-]*$/.test(sep) || !sep.includes("|")) return -1;
+        return lines[0].includes("|") ? 0 : -1;
+      },
+      tokenize(src, _tokens, helper) {
+        const blankLineIndex = src.indexOf("\n\n");
+        const candidate = blankLineIndex >= 0 ? src.slice(0, blankLineIndex) : src;
+        const candidateLines = candidate.split("\n");
+        if (candidateLines.length < 2) return void 0;
+        const sep = candidateLines[1];
+        if (!/^[ \t|:]*-[ \t|:-]*$/.test(sep) || !sep.includes("|")) return void 0;
+        const preprocessed = preprocessTablePipes(candidate);
+        if (preprocessed === candidate) return void 0;
+        const tableToken = helper.blockTokens(preprocessed)[0];
+        if ((tableToken === null || tableToken === void 0 ? void 0 : tableToken.type) !== "table" || !tableToken.raw) return void 0;
+        const lineCount = tableToken.raw.split("\n").length;
+        const raw = src.split("\n").slice(0, lineCount).join("\n");
+        return {
+          ...tableToken,
+          raw
+        };
+      }
+    },
+    addCommands() {
+      return {
+        insertTable: ({ rows = 3, cols = 3, withHeaderRow = true } = {}) => ({ tr: tr2, dispatch, editor }) => {
+          const node = createTable(editor.schema, rows, cols, withHeaderRow);
+          if (dispatch) {
+            const offset = tr2.selection.from + 1;
+            tr2.replaceSelectionWith(node).scrollIntoView().setSelection(TextSelection.near(tr2.doc.resolve(offset)));
+          }
+          return true;
+        },
+        addColumnBefore: () => ({ state, dispatch }) => {
+          return addColumnBefore(state, dispatch);
+        },
+        addColumnAfter: () => ({ state, dispatch }) => {
+          return addColumnAfter(state, dispatch);
+        },
+        deleteColumn: () => ({ state, dispatch }) => {
+          const table = findParentNodeClosestToPos(state.selection.$from, (node) => node.type.name === "table");
+          return deleteColumn(state, dispatch && ((tr2) => {
+            if (table) keepCursorInTable(tr2, table.pos);
+            dispatch(tr2);
+          }));
+        },
+        addRowBefore: () => ({ state, dispatch }) => {
+          return addRowBefore(state, dispatch);
+        },
+        addRowAfter: () => ({ state, dispatch }) => {
+          return addRowAfter(state, dispatch);
+        },
+        deleteRow: () => ({ state, dispatch }) => {
+          const table = findParentNodeClosestToPos(state.selection.$from, (node) => node.type.name === "table");
+          return deleteRow(state, dispatch && ((tr2) => {
+            if (table) keepCursorInTable(tr2, table.pos);
+            dispatch(tr2);
+          }));
+        },
+        deleteTable: () => ({ state, dispatch }) => {
+          return deleteTable(state, dispatch);
+        },
+        mergeCells: () => ({ state, dispatch }) => {
+          return mergeCells(state, dispatch);
+        },
+        splitCell: () => ({ state, dispatch }) => {
+          return splitCell(state, dispatch);
+        },
+        toggleHeaderColumn: () => ({ state, dispatch }) => {
+          return toggleHeader("column")(state, dispatch);
+        },
+        toggleHeaderRow: () => ({ state, dispatch }) => {
+          return toggleHeader("row")(state, dispatch);
+        },
+        toggleHeaderCell: () => ({ state, dispatch }) => {
+          return toggleHeaderCell(state, dispatch);
+        },
+        mergeOrSplit: () => ({ state, dispatch }) => {
+          if (mergeCells(state, dispatch)) return true;
+          return splitCell(state, dispatch);
+        },
+        setCellAttribute: (name, value) => ({ state, dispatch }) => {
+          return setCellAttr(name, value)(state, dispatch);
+        },
+        goToNextCell: () => ({ state, dispatch }) => {
+          return goToNextCell(1)(state, dispatch);
+        },
+        goToPreviousCell: () => ({ state, dispatch }) => {
+          return goToNextCell(-1)(state, dispatch);
+        },
+        fixTables: () => ({ state, dispatch }) => {
+          if (dispatch) fixTables(state);
+          return true;
+        },
+        setCellSelection: (position) => ({ tr: tr2, dispatch }) => {
+          if (dispatch) {
+            const selection = CellSelection.create(tr2.doc, position.anchorCell, position.headCell);
+            tr2.setSelection(selection);
+          }
+          return true;
+        }
+      };
+    },
+    addKeyboardShortcuts() {
+      return {
+        Tab: () => {
+          if (this.editor.commands.goToNextCell()) return true;
+          if (!this.editor.can().addRowAfter()) return false;
+          return this.editor.chain().addRowAfter().goToNextCell().run();
+        },
+        "Shift-Tab": () => this.editor.commands.goToPreviousCell(),
+        Backspace: deleteTableWhenAllCellsSelected,
+        "Mod-Backspace": deleteTableWhenAllCellsSelected,
+        Delete: deleteTableWhenAllCellsSelected,
+        "Mod-Delete": deleteTableWhenAllCellsSelected
+      };
+    },
+    addProseMirrorPlugins() {
+      return [
+        ...this.options.resizable && this.editor.isEditable ? [columnResizing({
+          handleWidth: this.options.handleWidth,
+          cellMinWidth: this.options.cellMinWidth,
+          defaultCellMinWidth: this.options.cellMinWidth,
+          View: null,
+          lastColumnResizable: this.options.lastColumnResizable
+        })] : [],
+        tableEditing({ allowTableNodeSelection: this.options.allowTableNodeSelection }),
+        preserveCellSelectionOnContextMenu()
+      ];
+    },
+    addNodeView() {
+      const View = this.options.View;
+      if (!View) return null;
+      return ({ node, view, HTMLAttributes }) => {
+        const mergedAttributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes);
+        return new View(node, this.options.cellMinWidth, view, mergedAttributes);
+      };
+    },
+    extendNodeSchema(extension) {
+      const context = {
+        name: extension.name,
+        options: extension.options,
+        storage: extension.storage
+      };
+      return { tableRole: callOrReturn(getExtensionField(extension, "tableRole", context)) };
+    }
+  });
+  var TableKit = Extension.create({
+    name: "tableKit",
+    addExtensions() {
+      const extensions = [];
+      if (this.options.table !== false) extensions.push(Table.configure(this.options.table));
+      if (this.options.tableCell !== false) extensions.push(TableCell.configure(this.options.tableCell));
+      if (this.options.tableHeader !== false) extensions.push(TableHeader.configure(this.options.tableHeader));
+      if (this.options.tableRow !== false) extensions.push(TableRow.configure(this.options.tableRow));
+      return extensions;
+    }
+  });
+
+  // node_modules/.pnpm/@tiptap+extension-highlight_2b01200d1ecff7b903f36eeb65d5b305/node_modules/@tiptap/extension-highlight/dist/index.js
+  var inputRegex5 = /(?:^|\s)(==(?!\s+==)((?:[^=]+))==(?!\s+==))$/;
+  var pasteRegex2 = /(?:^|\s)(==(?!\s+==)((?:[^=]+))==(?!\s+==))/g;
+  var Highlight = Mark2.create({
+    name: "highlight",
+    addOptions() {
+      return {
+        multicolor: false,
+        HTMLAttributes: {}
+      };
+    },
+    addAttributes() {
+      if (!this.options.multicolor) return {};
+      return { color: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-color") || getStyleProperty(element, "background-color") || element.style.backgroundColor,
+        renderHTML: (attributes) => {
+          if (!isValidCSSStyleValue(attributes.color)) return {};
+          return {
+            "data-color": attributes.color,
+            style: `background-color: ${attributes.color}; color: inherit`
+          };
+        }
+      } };
+    },
+    parseHTML() {
+      return [{ tag: "mark" }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return [
+        "mark",
+        mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
+        0
+      ];
+    },
+    renderMarkdown: (node, h2) => {
+      return `==${h2.renderChildren(node)}==`;
+    },
+    parseMarkdown: (token, h2) => {
+      return h2.applyMark("highlight", h2.parseInline(token.tokens || []));
+    },
+    markdownTokenizer: {
+      name: "highlight",
+      level: "inline",
+      start: (src) => src.indexOf("=="),
+      tokenize(src, _, h2) {
+        const match = /^(==)(?!\s)([^=]*[^=\s])(==)/.exec(src);
+        if (match) {
+          const innerContent = match[2].trim();
+          const children = h2.inlineTokens(innerContent);
+          return {
+            type: "highlight",
+            raw: match[0],
+            text: innerContent,
+            tokens: children
+          };
+        }
+      }
+    },
+    addCommands() {
+      return {
+        setHighlight: (attributes) => ({ commands }) => {
+          return commands.setMark(this.name, attributes);
+        },
+        toggleHighlight: (attributes) => ({ commands }) => {
+          return commands.toggleMark(this.name, attributes);
+        },
+        unsetHighlight: () => ({ commands }) => {
+          return commands.unsetMark(this.name);
+        }
+      };
+    },
+    addKeyboardShortcuts() {
+      return { "Mod-Shift-h": () => this.editor.commands.toggleHighlight() };
+    },
+    addInputRules() {
+      return [markInputRule({
+        find: inputRegex5,
+        type: this.type
+      })];
+    },
+    addPasteRules() {
+      return [markPasteRule({
+        find: pasteRegex2,
+        type: this.type
+      })];
+    }
+  });
+  var src_default6 = Highlight;
+
+  // node_modules/.pnpm/@tiptap+extension-text-alig_f49c2d880c185bea9f55e51d37c1bb16/node_modules/@tiptap/extension-text-align/dist/index.js
+  var TextAlign = Extension.create({
+    name: "textAlign",
+    addOptions() {
+      return {
+        types: [],
+        alignments: [
+          "left",
+          "center",
+          "right",
+          "justify"
+        ],
+        defaultAlignment: null
+      };
+    },
+    addGlobalAttributes() {
+      return [{
+        types: this.options.types,
+        attributes: { textAlign: {
+          default: this.options.defaultAlignment,
+          parseHTML: (element) => {
+            const alignment = element.style.textAlign;
+            return this.options.alignments.includes(alignment) ? alignment : this.options.defaultAlignment;
+          },
+          renderHTML: (attributes) => {
+            if (!isValidCSSStyleValue(attributes.textAlign) || !this.options.alignments.includes(attributes.textAlign)) return {};
+            return { style: `text-align: ${attributes.textAlign}` };
+          }
+        } }
+      }];
+    },
+    addCommands() {
+      return {
+        setTextAlign: (alignment) => ({ commands }) => {
+          if (!this.options.alignments.includes(alignment)) return false;
+          return this.options.types.map((type) => commands.updateAttributes(type, { textAlign: alignment })).some((response) => response);
+        },
+        unsetTextAlign: () => ({ commands }) => {
+          return this.options.types.map((type) => commands.resetAttributes(type, "textAlign")).some((response) => response);
+        },
+        toggleTextAlign: (alignment) => ({ editor, commands }) => {
+          if (!this.options.alignments.includes(alignment)) return false;
+          if (editor.isActive({ textAlign: alignment })) return commands.unsetTextAlign();
+          return commands.setTextAlign(alignment);
+        }
+      };
+    },
+    addKeyboardShortcuts() {
+      return {
+        "Mod-Shift-l": () => this.editor.commands.setTextAlign("left"),
+        "Mod-Shift-e": () => this.editor.commands.setTextAlign("center"),
+        "Mod-Shift-r": () => this.editor.commands.setTextAlign("right"),
+        "Mod-Shift-j": () => this.editor.commands.setTextAlign("justify")
+      };
+    }
+  });
+  var src_default7 = TextAlign;
+
+  // node_modules/.pnpm/@tiptap+extension-task-list_6c331f35496c3b4fc6f796c2fdd9b897/node_modules/@tiptap/extension-task-list/dist/index.js
+  var src_default8 = TaskList;
+
+  // node_modules/.pnpm/@tiptap+extension-task-item_c3ad78dc764a52a8c016d997c524bfe6/node_modules/@tiptap/extension-task-item/dist/index.js
+  var src_default9 = TaskItem;
+
+  // node_modules/.pnpm/@tiptap+extension-placehold_5e02696e82a941595c024f705284523b/node_modules/@tiptap/extension-placeholder/dist/index.js
+  var src_default10 = Placeholder;
 
   // src/RichText.js
   function textToHtml(text) {
@@ -23180,48 +26395,133 @@ ${prefix}
       (block) => `<p>${block.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`
     ).join("");
   }
+  function localImage(resolveUrl) {
+    return src_default5.extend({
+      addNodeView() {
+        return ({ node }) => {
+          const dom = document.createElement("img");
+          dom.className = "lw-inline-img";
+          dom.alt = node.attrs.alt ?? "";
+          let objectUrl = null;
+          let current = node.attrs.src;
+          const load = (path) => {
+            if (!path) return;
+            Promise.resolve(resolveUrl(path)).then((url) => {
+              if (!url || path !== current) return;
+              objectUrl = url;
+              dom.src = url;
+            });
+          };
+          load(current);
+          return {
+            dom,
+            update(updated) {
+              if (updated.type.name !== "image") return false;
+              if (updated.attrs.src !== current) {
+                current = updated.attrs.src;
+                if (objectUrl) {
+                  URL.revokeObjectURL(objectUrl);
+                  objectUrl = null;
+                }
+                load(current);
+              }
+              return true;
+            },
+            destroy() {
+              if (objectUrl) URL.revokeObjectURL(objectUrl);
+            }
+          };
+        };
+      }
+    });
+  }
   var TOOLS = [
-    { key: "bold", label: "B", title: "加粗", mark: "bold" },
-    { key: "italic", label: "I", title: "斜体", mark: "italic" },
-    { key: "strike", label: "S", title: "删除线", mark: "strike" },
-    { sep: true },
-    { key: "h2", label: "H2", title: "标题 2" },
-    { key: "h3", label: "H3", title: "标题 3" },
-    { key: "paragraph", label: "正文", title: "正文" },
-    { sep: true },
-    { key: "bulletList", label: "• 列表", title: "无序列表", mark: "bulletList" },
-    { key: "orderedList", label: "1. 列表", title: "有序列表", mark: "orderedList" },
-    { key: "blockquote", label: "引用", title: "引用", mark: "blockquote" },
-    { key: "codeBlock", label: "代码", title: "代码块", mark: "codeBlock" },
-    { sep: true },
-    { key: "undo", label: "撤销", title: "撤销" },
-    { key: "redo", label: "重做", title: "重做" }
+    [
+      { key: "bold", label: "B", title: "加粗 (Ctrl+B)", mark: "bold" },
+      { key: "italic", label: "I", title: "斜体 (Ctrl+I)", mark: "italic" },
+      { key: "underline", label: "U", title: "下划线 (Ctrl+U)", mark: "underline" },
+      { key: "strike", label: "S", title: "删除线", mark: "strike" },
+      { key: "highlight", label: "✎", title: "高亮", mark: "highlight" }
+    ],
+    [
+      { key: "h1", label: "H1", title: "标题 1" },
+      { key: "h2", label: "H2", title: "标题 2" },
+      { key: "h3", label: "H3", title: "标题 3" },
+      { key: "paragraph", label: "正文", title: "正文" }
+    ],
+    [
+      { key: "bulletList", label: "• 列表", title: "无序列表", mark: "bulletList" },
+      { key: "orderedList", label: "1. 列表", title: "有序列表", mark: "orderedList" },
+      { key: "taskList", label: "☑ 待办", title: "待办清单", mark: "taskList" },
+      { key: "blockquote", label: "❝", title: "引用", mark: "blockquote" },
+      { key: "codeBlock", label: "</>", title: "代码块", mark: "codeBlock" },
+      { key: "horizontalRule", label: "—", title: "分隔线" }
+    ],
+    [
+      { key: "link", label: "🔗", title: "链接" },
+      { key: "image", label: "🖼", title: "插入图片（上传）" },
+      { key: "table", label: "▦", title: "插入表格" }
+    ],
+    [
+      { key: "alignLeft", label: "⬅", title: "左对齐", mark: { textAlign: "left" } },
+      { key: "alignCenter", label: "↔", title: "居中", mark: { textAlign: "center" } },
+      { key: "alignRight", label: "➡", title: "右对齐", mark: { textAlign: "right" } }
+    ],
+    [
+      { key: "undo", label: "↺", title: "撤销" },
+      { key: "redo", label: "↻", title: "重做" },
+      { key: "clear", label: "⌫", title: "清除格式" }
+    ]
   ];
+  var pickFile = () => new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = () => resolve(input.files && input.files[0] || null);
+    input.click();
+  });
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
     const h2 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave }) {
+    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
       const saveRef = useRef(onSave);
+      const uploadRef = useRef(onUploadFile);
       const [state, setState] = useState("idle");
-      const [tick, setTick] = useState(0);
+      const [, setTick] = useState(0);
       saveRef.current = onSave;
+      uploadRef.current = onUploadFile;
       const flush = useCallback(() => {
-        const editor2 = editorRef.current;
-        if (!editor2) return;
+        const editor = editorRef.current;
+        if (!editor) return;
         setState("saving");
-        saveRef.current(editor2.getHTML());
+        saveRef.current(editor.getHTML());
         setState("saved");
       }, []);
       useEffect(() => {
         const host = hostRef.current;
         if (!host) return void 0;
         const initial = html && html.trim().length > 0 ? html : textToHtml(plain);
-        const editor2 = new Editor({
+        const editor = new Editor({
           element: host,
-          extensions: [src_default],
+          extensions: [
+            src_default4,
+            src_default3,
+            src_default2.configure({ openOnClick: false, autolink: true }),
+            localImage(resolveUrl ?? (() => null)),
+            Table.configure({ resizable: false }),
+            TableRow,
+            TableCell,
+            TableHeader,
+            src_default6,
+            src_default7.configure({ types: ["heading", "paragraph"] }),
+            src_default8,
+            src_default9.configure({ nested: true }),
+            src_default,
+            src_default10.configure({ placeholder: "在这里写这一节的正文：知识点、示例、练习…" })
+          ],
           content: initial && initial.trim().length > 0 ? initial : "<p></p>",
           editorProps: { attributes: { class: "lw-rich-body" } },
           onUpdate: () => {
@@ -23231,11 +26531,11 @@ ${prefix}
           },
           onSelectionUpdate: () => setTick((value) => value + 1)
         });
-        editorRef.current = editor2;
+        editorRef.current = editor;
         setState("idle");
         return () => {
           if (timer.current) clearTimeout(timer.current);
-          editor2.destroy();
+          editor.destroy();
           editorRef.current = null;
         };
       }, [nodeId]);
@@ -23245,27 +26545,75 @@ ${prefix}
         },
         []
       );
-      const run3 = (key) => {
-        const editor2 = editorRef.current;
-        if (!editor2) return;
-        const chain = editor2.chain().focus();
-        if (key === "h2") chain.toggleHeading({ level: 2 }).run();
-        else if (key === "h3") chain.toggleHeading({ level: 3 }).run();
-        else if (key === "paragraph") chain.setParagraph().run();
-        else if (key === "bold") chain.toggleBold().run();
-        else if (key === "italic") chain.toggleItalic().run();
-        else if (key === "strike") chain.toggleStrike().run();
-        else if (key === "bulletList") chain.toggleBulletList().run();
-        else if (key === "orderedList") chain.toggleOrderedList().run();
-        else if (key === "blockquote") chain.toggleBlockquote().run();
-        else if (key === "codeBlock") chain.toggleCodeBlock().run();
-        else if (key === "undo") chain.undo().run();
-        else if (key === "redo") chain.redo().run();
+      const touch = () => {
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(flush, 800);
       };
+      const insertImage = async () => {
+        const editor = editorRef.current;
+        if (!editor || !uploadRef.current) return;
+        const file = await pickFile();
+        if (!file) return;
+        const stored = await uploadRef.current(file);
+        if (!stored) return;
+        editor.chain().focus().setImage({ src: stored, alt: file.name }).run();
+        touch();
+      };
+      const addLink = () => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        const previous = editor.getAttributes("link").href ?? "";
+        const url = window.prompt("链接地址", previous);
+        if (url === null) return;
+        if (url === "") {
+          editor.chain().focus().unsetLink().run();
+        } else {
+          editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+        }
+        touch();
+      };
+      const run3 = (key) => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        const chain = editor.chain().focus();
+        if (key === "bold") chain.toggleBold().run();
+        else if (key === "italic") chain.toggleItalic().run();
+        else if (key === "underline") chain.toggleUnderline().run();
+        else if (key === "strike") chain.toggleStrike().run();
+        else if (key === "highlight") chain.toggleHighlight().run();
+        else if (key === "h1") chain.toggleHeading({ level: 1 }).run();
+        else if (key === "h2") chain.toggleHeading({ level: 2 }).run();
+        else if (key === "h3") chain.toggleHeading({ level: 3 }).run();
+        else if (key === "paragraph") chain.setParagraph().run();
+        else if (key === "bulletList") chain.toggleBulletList().run();
+        else if (key === "orderedList") chain.toggleOrderedList().run();
+        else if (key === "taskList") chain.toggleTaskList().run();
+        else if (key === "blockquote") chain.toggleBlockquote().run();
+        else if (key === "codeBlock") chain.toggleCodeBlock().run();
+        else if (key === "horizontalRule") chain.setHorizontalRule().run();
+        else if (key === "table") chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+        else if (key === "alignLeft") chain.setTextAlign("left").run();
+        else if (key === "alignCenter") chain.setTextAlign("center").run();
+        else if (key === "alignRight") chain.setTextAlign("right").run();
+        else if (key === "undo") chain.undo().run();
+        else if (key === "redo") chain.redo().run();
+        else if (key === "clear") chain.unsetAllMarks().clearNodes().run();
+        else if (key === "link") return addLink();
+        else if (key === "image") return insertImage();
+        touch();
+      };
       const label = state === "saving" ? "保存中…" : state === "saved" ? "已保存" : state === "unsaved" ? "未保存" : "";
-      const editor = editorRef.current;
+      const activeOf = (tool) => {
+        const editor = editorRef.current;
+        if (!editor) return false;
+        if (typeof tool.mark === "string") return editor.isActive(tool.mark);
+        if (tool.mark && typeof tool.mark === "object") return editor.isActive(tool.mark);
+        if (tool.key === "h1") return editor.isActive("heading", { level: 1 });
+        if (tool.key === "h2") return editor.isActive("heading", { level: 2 });
+        if (tool.key === "h3") return editor.isActive("heading", { level: 3 });
+        if (tool.key === "paragraph") return editor.isActive("paragraph");
+        return false;
+      };
       return h2(
         "div",
         { className: "lw-rich" },
@@ -23273,16 +26621,23 @@ ${prefix}
           "div",
           { className: "lw-rich-toolbar" },
           TOOLS.map(
-            (tool, index) => tool.sep ? h2("span", { key: `sep-${index}`, className: "lw-tool-sep" }) : h2(
-              "button",
-              {
-                key: tool.key,
-                className: `lw-tool ${editor && tool.mark && editor.isActive(tool.mark) ? "lw-tool-on" : ""}`,
-                title: tool.title,
-                onMouseDown: (event) => event.preventDefault(),
-                onClick: () => run3(tool.key)
-              },
-              tool.label
+            (group, groupIndex) => h2(
+              "span",
+              { key: `g${groupIndex}`, className: "lw-tool-group" },
+              group.map(
+                (tool) => h2(
+                  "button",
+                  {
+                    key: tool.key,
+                    className: `lw-tool ${activeOf(tool) ? "lw-tool-on" : ""}`,
+                    title: tool.title,
+                    onMouseDown: (event) => event.preventDefault(),
+                    onClick: () => run3(tool.key)
+                  },
+                  tool.label
+                )
+              ),
+              groupIndex < TOOLS.length - 1 ? h2("span", { className: "lw-tool-sep" }) : null
             )
           ),
           h2("span", { className: "lw-grow" }),
@@ -23371,10 +26726,23 @@ ${prefix}
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; }
 .lw-rich-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:8px 18px; border-bottom:1px solid var(--lw-line); position:sticky; top:0; background:inherit; z-index:2; }
-.lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 8px; border-radius:6px; cursor:pointer; line-height:1.4; }
+.lw-tool-group { display:flex; align-items:center; gap:2px; }
+.lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
 .lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-tool-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
-.lw-tool-sep { width:1px; height:16px; background:var(--lw-line); margin:0 6px; }
+.lw-tool-sep { width:1px; height:16px; background:var(--lw-line); margin:0 6px; flex:none; }
+.lw-rich-host { flex:1; min-height:0; overflow:auto; }
+.lw-rich-body table { border-collapse:collapse; width:100%; margin:12px 0; font-size:12.5px; }
+.lw-rich-body th, .lw-rich-body td { border:1px solid var(--lw-line); padding:6px 9px; vertical-align:top; }
+.lw-rich-body th { background:var(--lw-soft); font-weight:600; }
+.lw-rich-body img.lw-inline-img { max-width:100%; border-radius:8px; display:block; margin:12px 0; }
+.lw-rich-body img.ProseMirror-selectednode { outline:2px solid var(--lw-accent); }
+.lw-rich-body ul[data-type="taskList"] { list-style:none; padding-left:2px; }
+.lw-rich-body ul[data-type="taskList"] li { display:flex; gap:8px; align-items:flex-start; }
+.lw-rich-body ul[data-type="taskList"] li > label { margin-top:4px; }
+.lw-rich-body p.is-editor-empty:first-child::before { content:attr(data-placeholder); color:var(--lw-muted); float:left; height:0; pointer-events:none; }
+.lw-rich-body hr { border:0; border-top:1px solid var(--lw-line); margin:16px 0; }
+.lw-rich-body mark { background:color-mix(in srgb, var(--lw-accent) 22%, transparent); border-radius:3px; padding:0 2px; }
 .lw-rich-body { flex:1; min-height:300px; padding:18px 22px 80px; outline:none; font-size:13.5px; line-height:1.85; }
 .lw-rich-body:empty::before { content:attr(data-placeholder); color:var(--lw-muted); }
 .lw-rich-body h1 { font-size:20px; margin:18px 0 10px; }
@@ -23886,6 +27254,23 @@ ${prefix}
           input.click();
         },
         [call, course, mutate]
+      );
+      const uploadFile = useCallback(
+        async (file) => {
+          try {
+            const base64 = await fileToBase64(file);
+            const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+            if (!result.ok) {
+              setError(result.message ?? "上传失败");
+              return null;
+            }
+            return result.data.path;
+          } catch (failure) {
+            setError(`上传失败：${failure?.message ?? failure}`);
+            return null;
+          }
+        },
+        [call, course]
       );
       const removeMedia = useCallback(
         (target, index) => {
@@ -24451,7 +27836,8 @@ ${prefix}
               loadMedia,
               onAddMedia: addMedia,
               onRemoveMedia: removeMedia,
-              onUploadMedia: uploadMedia
+              onUploadMedia: uploadMedia,
+              onUploadFile: uploadFile
             }) : h2("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
           bookMode && course ? h2(BookView, {
@@ -25154,7 +28540,7 @@ ${prefix}
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile }) {
       const [tab, setTab] = useState("text");
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
@@ -25207,7 +28593,9 @@ ${prefix}
               nodeId: node.id,
               html: node.contentHtml,
               plain: node.content,
-              onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } })
+              onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } }),
+              onUploadFile,
+              resolveUrl: loadMedia
             }),
             h2(
               "div",

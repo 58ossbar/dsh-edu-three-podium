@@ -1,5 +1,15 @@
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
+import Underline from '@tiptap/extension-underline';
+import Link from '@tiptap/extension-link';
+import Image from '@tiptap/extension-image';
+import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
+import Highlight from '@tiptap/extension-highlight';
+import TextAlign from '@tiptap/extension-text-align';
+import TaskList from '@tiptap/extension-task-list';
+import TaskItem from '@tiptap/extension-task-item';
+import HorizontalRule from '@tiptap/extension-horizontal-rule';
+import Placeholder from '@tiptap/extension-placeholder';
 
 /** Turn plain text (newline separated) into the HTML a ProseMirror doc accepts. */
 export function textToHtml(text) {
@@ -15,23 +25,87 @@ export function textToHtml(text) {
     .join('');
 }
 
+/**
+ * An image node whose `src` is a local file path. The browser cannot load
+ * `G:\…`, so a node view resolves the path to a blob URL through the host's
+ * read remote and swaps it in.
+ */
+function localImage(resolveUrl) {
+  return Image.extend({
+    addNodeView() {
+      return ({ node }) => {
+        const dom = document.createElement('img');
+        dom.className = 'lw-inline-img';
+        dom.alt = node.attrs.alt ?? '';
+        let objectUrl = null;
+        let current = node.attrs.src;
+        const load = (path) => {
+          if (!path) return;
+          Promise.resolve(resolveUrl(path)).then((url) => {
+            if (!url || path !== current) return;
+            objectUrl = url;
+            dom.src = url;
+          });
+        };
+        load(current);
+        return {
+          dom,
+          update(updated) {
+            if (updated.type.name !== 'image') return false;
+            if (updated.attrs.src !== current) {
+              current = updated.attrs.src;
+              if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+              }
+              load(current);
+            }
+            return true;
+          },
+          destroy() {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+          },
+        };
+      };
+    },
+  });
+}
+
 const TOOLS = [
-  { key: 'bold', label: 'B', title: '加粗', mark: 'bold' },
-  { key: 'italic', label: 'I', title: '斜体', mark: 'italic' },
-  { key: 'strike', label: 'S', title: '删除线', mark: 'strike' },
-  { sep: true },
-  { key: 'h2', label: 'H2', title: '标题 2' },
-  { key: 'h3', label: 'H3', title: '标题 3' },
-  { key: 'paragraph', label: '正文', title: '正文' },
-  { sep: true },
-  { key: 'bulletList', label: '• 列表', title: '无序列表', mark: 'bulletList' },
-  { key: 'orderedList', label: '1. 列表', title: '有序列表', mark: 'orderedList' },
-  { key: 'blockquote', label: '引用', title: '引用', mark: 'blockquote' },
-  { key: 'codeBlock', label: '代码', title: '代码块', mark: 'codeBlock' },
-  { sep: true },
-  { key: 'undo', label: '撤销', title: '撤销' },
-  { key: 'redo', label: '重做', title: '重做' },
+  [{ key: 'bold', label: 'B', title: '加粗 (Ctrl+B)', mark: 'bold' },
+   { key: 'italic', label: 'I', title: '斜体 (Ctrl+I)', mark: 'italic' },
+   { key: 'underline', label: 'U', title: '下划线 (Ctrl+U)', mark: 'underline' },
+   { key: 'strike', label: 'S', title: '删除线', mark: 'strike' },
+   { key: 'highlight', label: '✎', title: '高亮', mark: 'highlight' }],
+  [{ key: 'h1', label: 'H1', title: '标题 1' },
+   { key: 'h2', label: 'H2', title: '标题 2' },
+   { key: 'h3', label: 'H3', title: '标题 3' },
+   { key: 'paragraph', label: '正文', title: '正文' }],
+  [{ key: 'bulletList', label: '• 列表', title: '无序列表', mark: 'bulletList' },
+   { key: 'orderedList', label: '1. 列表', title: '有序列表', mark: 'orderedList' },
+   { key: 'taskList', label: '☑ 待办', title: '待办清单', mark: 'taskList' },
+   { key: 'blockquote', label: '❝', title: '引用', mark: 'blockquote' },
+   { key: 'codeBlock', label: '</>', title: '代码块', mark: 'codeBlock' },
+   { key: 'horizontalRule', label: '—', title: '分隔线' }],
+  [{ key: 'link', label: '🔗', title: '链接' },
+   { key: 'image', label: '🖼', title: '插入图片（上传）' },
+   { key: 'table', label: '▦', title: '插入表格' }],
+  [{ key: 'alignLeft', label: '⬅', title: '左对齐', mark: { textAlign: 'left' } },
+   { key: 'alignCenter', label: '↔', title: '居中', mark: { textAlign: 'center' } },
+   { key: 'alignRight', label: '➡', title: '右对齐', mark: { textAlign: 'right' } }],
+  [{ key: 'undo', label: '↺', title: '撤销' },
+   { key: 'redo', label: '↻', title: '重做' },
+   { key: 'clear', label: '⌫', title: '清除格式' }],
 ];
+
+const pickFile = () =>
+  new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => resolve((input.files && input.files[0]) || null);
+    input.click();
+  });
 
 /**
  * Build the rich-text component against the React the plugin loader handed in.
@@ -41,15 +115,17 @@ export function createRichText(React) {
   const { useCallback, useEffect, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, onSave }) {
+  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
     const saveRef = useRef(onSave);
+    const uploadRef = useRef(onUploadFile);
     const [state, setState] = useState('idle');
-    const [tick, setTick] = useState(0);
+    const [, setTick] = useState(0);
 
     saveRef.current = onSave;
+    uploadRef.current = onUploadFile;
 
     const flush = useCallback(() => {
       const editor = editorRef.current;
@@ -65,7 +141,22 @@ export function createRichText(React) {
       const initial = html && html.trim().length > 0 ? html : textToHtml(plain);
       const editor = new Editor({
         element: host,
-        extensions: [StarterKit],
+        extensions: [
+          StarterKit,
+          Underline,
+          Link.configure({ openOnClick: false, autolink: true }),
+          localImage(resolveUrl ?? (() => null)),
+          Table.configure({ resizable: false }),
+          TableRow,
+          TableCell,
+          TableHeader,
+          Highlight,
+          TextAlign.configure({ types: ['heading', 'paragraph'] }),
+          TaskList,
+          TaskItem.configure({ nested: true }),
+          HorizontalRule,
+          Placeholder.configure({ placeholder: '在这里写这一节的正文：知识点、示例、练习…' }),
+        ],
         content: initial && initial.trim().length > 0 ? initial : '<p></p>',
         editorProps: { attributes: { class: 'lw-rich-body' } },
         onUpdate: () => {
@@ -94,28 +185,80 @@ export function createRichText(React) {
       [],
     );
 
-    const run = (key) => {
-      const editor = editorRef.current;
-      if (!editor) return;
-      const chain = editor.chain().focus();
-      if (key === 'h2') chain.toggleHeading({ level: 2 }).run();
-      else if (key === 'h3') chain.toggleHeading({ level: 3 }).run();
-      else if (key === 'paragraph') chain.setParagraph().run();
-      else if (key === 'bold') chain.toggleBold().run();
-      else if (key === 'italic') chain.toggleItalic().run();
-      else if (key === 'strike') chain.toggleStrike().run();
-      else if (key === 'bulletList') chain.toggleBulletList().run();
-      else if (key === 'orderedList') chain.toggleOrderedList().run();
-      else if (key === 'blockquote') chain.toggleBlockquote().run();
-      else if (key === 'codeBlock') chain.toggleCodeBlock().run();
-      else if (key === 'undo') chain.undo().run();
-      else if (key === 'redo') chain.redo().run();
+    const touch = () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(flush, 800);
     };
 
+    const insertImage = async () => {
+      const editor = editorRef.current;
+      if (!editor || !uploadRef.current) return;
+      const file = await pickFile();
+      if (!file) return;
+      const stored = await uploadRef.current(file);
+      if (!stored) return;
+      editor.chain().focus().setImage({ src: stored, alt: file.name }).run();
+      touch();
+    };
+
+    const addLink = () => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const previous = editor.getAttributes('link').href ?? '';
+      const url = window.prompt('链接地址', previous);
+      if (url === null) return;
+      if (url === '') {
+        editor.chain().focus().unsetLink().run();
+      } else {
+        editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+      }
+      touch();
+    };
+
+    const run = (key) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const chain = editor.chain().focus();
+      if (key === 'bold') chain.toggleBold().run();
+      else if (key === 'italic') chain.toggleItalic().run();
+      else if (key === 'underline') chain.toggleUnderline().run();
+      else if (key === 'strike') chain.toggleStrike().run();
+      else if (key === 'highlight') chain.toggleHighlight().run();
+      else if (key === 'h1') chain.toggleHeading({ level: 1 }).run();
+      else if (key === 'h2') chain.toggleHeading({ level: 2 }).run();
+      else if (key === 'h3') chain.toggleHeading({ level: 3 }).run();
+      else if (key === 'paragraph') chain.setParagraph().run();
+      else if (key === 'bulletList') chain.toggleBulletList().run();
+      else if (key === 'orderedList') chain.toggleOrderedList().run();
+      else if (key === 'taskList') chain.toggleTaskList().run();
+      else if (key === 'blockquote') chain.toggleBlockquote().run();
+      else if (key === 'codeBlock') chain.toggleCodeBlock().run();
+      else if (key === 'horizontalRule') chain.setHorizontalRule().run();
+      else if (key === 'table') chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+      else if (key === 'alignLeft') chain.setTextAlign('left').run();
+      else if (key === 'alignCenter') chain.setTextAlign('center').run();
+      else if (key === 'alignRight') chain.setTextAlign('right').run();
+      else if (key === 'undo') chain.undo().run();
+      else if (key === 'redo') chain.redo().run();
+      else if (key === 'clear') chain.unsetAllMarks().clearNodes().run();
+      else if (key === 'link') return addLink();
+      else if (key === 'image') return insertImage();
+      touch();
+    };
+
     const label = state === 'saving' ? '保存中…' : state === 'saved' ? '已保存' : state === 'unsaved' ? '未保存' : '';
-    const editor = editorRef.current;
+
+    const activeOf = (tool) => {
+      const editor = editorRef.current;
+      if (!editor) return false;
+      if (typeof tool.mark === 'string') return editor.isActive(tool.mark);
+      if (tool.mark && typeof tool.mark === 'object') return editor.isActive(tool.mark);
+      if (tool.key === 'h1') return editor.isActive('heading', { level: 1 });
+      if (tool.key === 'h2') return editor.isActive('heading', { level: 2 });
+      if (tool.key === 'h3') return editor.isActive('heading', { level: 3 });
+      if (tool.key === 'paragraph') return editor.isActive('paragraph');
+      return false;
+    };
 
     return h(
       'div',
@@ -123,20 +266,25 @@ export function createRichText(React) {
       h(
         'div',
         { className: 'lw-rich-toolbar' },
-        TOOLS.map((tool, index) =>
-          tool.sep
-            ? h('span', { key: `sep-${index}`, className: 'lw-tool-sep' })
-            : h(
+        TOOLS.map((group, groupIndex) =>
+          h(
+            'span',
+            { key: `g${groupIndex}`, className: 'lw-tool-group' },
+            group.map((tool) =>
+              h(
                 'button',
                 {
                   key: tool.key,
-                  className: `lw-tool ${editor && tool.mark && editor.isActive(tool.mark) ? 'lw-tool-on' : ''}`,
+                  className: `lw-tool ${activeOf(tool) ? 'lw-tool-on' : ''}`,
                   title: tool.title,
                   onMouseDown: (event) => event.preventDefault(),
                   onClick: () => run(tool.key),
                 },
                 tool.label,
               ),
+            ),
+            groupIndex < TOOLS.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
+          ),
         ),
         h('span', { className: 'lw-grow' }),
         h('span', { className: 'lw-count' }, label),
