@@ -155,6 +155,8 @@ window.__ModuleLoader__.load({
 .lw-course:hover .lw-cover-actions { opacity:1; }
 .lw-cover-btn { border:0; border-radius:6px; padding:3px 8px; font:inherit; font-size:10.5px; cursor:pointer; color:#1f2328; background:rgba(255,255,255,.94); }
 .lw-cover-btn:hover { background:#fff; }
+.lw-levels { margin-top:12px; display:grid; gap:8px; }
+.lw-level-row { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; gap:8px; }
 .lw-req { color:#dc2626; margin-left:3px; }
 .lw-cover-preview { display:flex; align-items:center; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid var(--lw-line); }
 .lw-cover-sm { width:132px; aspect-ratio:16 / 9; border-radius:9px; font-size:20px; flex:none; }
@@ -1200,7 +1202,18 @@ window.__ModuleLoader__.load({
                   })
                 : null,
             ),
-        creating ? h(CreateDialog, { packs: packList, onCancel: () => setCreating(false), onCreate: createCourse }) : null,
+        creating
+          ? h(CreateDialog, {
+              packs: packList,
+              onCancel: () => setCreating(false),
+              onCreate: createCourse,
+              onSavePack: async (pack) => call('packsave', { pack }),
+              onLoadPack: async (id) => {
+                const result = await call('pack', { packId: id });
+                return result.ok ? result.data : null;
+              },
+            })
+          : null,
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
       );
     }
@@ -1597,6 +1610,53 @@ window.__ModuleLoader__.load({
       return list;
     };
 
+    /**
+     * Build a user-defined pack from level names. The layer beside the deepest
+     * one carries hours; the deepest one is generated from them. Artifact
+     * sections are inherited from the vocational template so a custom pack does
+     * not start empty.
+     */
+    const buildCustomPack = (levelNames, template) => {
+      const names = levelNames.map((name) => name.trim()).filter(Boolean);
+      if (names.length < 2) return null;
+      let seed = 0;
+      for (const char of names.join('/')) seed = (seed * 31 + char.codePointAt(0)) % 1000003;
+      const keys = names.map((_, index) => `level${index + 1}`);
+      const last = names.length - 1;
+      const sectionsOf = (key) => {
+        const found = (template?.artifacts ?? []).find((artifact) => artifact.key === key);
+        return found ? found.sections : [];
+      };
+      return {
+        id: `custom-${seed}`,
+        name: names.join(' → '),
+        version: '1.0.0',
+        description: '自定义结构',
+        levels: names.map((name, index) => ({
+          key: keys[index],
+          name,
+          plural: name,
+          hours: index === last - 1,
+          ...(index === last ? { generated: 'from-parent-hours' } : {}),
+        })),
+        courseFields: [
+          { key: 'name', name: '课程名称', type: 'text', required: true },
+          { key: 'teacher', name: '课程教师', type: 'text' },
+          { key: 'school', name: '所属单位', type: 'text' },
+          { key: 'department', name: '所属院系', type: 'text' },
+          { key: 'term', name: '选择学期', type: 'text', required: true },
+        ],
+        obe: { enabled: true, objectiveKinds: ['知识', '能力', '素质'], requireAssessment: true },
+        hours: { lessonsPerHour: 1, rounding: 'round' },
+        artifacts: [
+          { ...(template?.artifacts?.find((a) => a.key === 'plan') ?? { key: 'plan', name: '教学实施方案' }), scope: 'course', count: 'one', sections: sectionsOf('plan') },
+          { ...(template?.artifacts?.find((a) => a.key === 'taskbook') ?? { key: 'taskbook', name: '任务书' }), scope: keys[last - 1], count: 'per-node', sections: sectionsOf('taskbook') },
+          { ...(template?.artifacts?.find((a) => a.key === 'lessonplan') ?? { key: 'lessonplan', name: '教案' }), scope: keys[last], count: 'per-node', sections: sectionsOf('lessonplan') },
+          { ...(template?.artifacts?.find((a) => a.key === 'case') ?? { key: 'case', name: '案例' }), scope: keys[Math.max(0, last - 1)], count: 'many', sections: sectionsOf('case') },
+        ],
+      };
+    };
+
     function Gallery({ courses, onOpen, onPin, onEdit }) {
       if (courses.length === 0) {
         return h('div', { className: 'lw-gallery' }, h('div', { className: 'lw-empty-block' }, '没有匹配的课程'));
@@ -1979,11 +2039,25 @@ window.__ModuleLoader__.load({
     const STATE_TONE = (state) =>
       state === 'saving' ? TEXT.saving : state === 'saved' ? TEXT.saved : state === 'unsaved' ? TEXT.unsaved : '';
 
-    function CreateDialog({ packs, onCancel, onCreate }) {
+    function CreateDialog({ packs, onCancel, onCreate, onSavePack, onLoadPack }) {
+      const CUSTOM = '__custom__';
       const [packId, setPackId] = useState(packs[0]?.id ?? '');
       const [fields, setFields] = useState({});
+      const [customLevels, setCustomLevels] = useState(['模块', '单元', '课时']);
+      const [dialogError, setDialogError] = useState(null);
+      const [saving, setSaving] = useState(false);
       const pack = packs.find((entry) => entry.id === packId);
+      const isCustom = packId === CUSTOM;
       const setField = (key, value) => setFields((current) => ({ ...current, [key]: value }));
+      const fieldDefs = isCustom
+        ? [
+            { key: 'name', name: '课程名称', type: 'text', required: true },
+            { key: 'teacher', name: '课程教师', type: 'text' },
+            { key: 'school', name: '所属单位', type: 'text' },
+            { key: 'department', name: '所属院系', type: 'text' },
+            { key: 'term', name: '选择学期', type: 'text', required: true },
+          ]
+        : pack?.courseFields ?? [];
 
       if (packs.length === 0) {
         return h(
@@ -2018,9 +2092,10 @@ window.__ModuleLoader__.load({
       const name = fields.name ?? '';
       const hue = hueOf(name || '课');
       const initial = (name || '课').trim().slice(0, 1);
-      const missing = (pack?.courseFields ?? []).filter(
+      const missing = fieldDefs.filter(
         (field) => field.required && String(fields[field.key] ?? '').trim().length === 0,
       );
+      const invalidCustom = isCustom && customLevels.filter((level) => level.trim()).length < 2;
 
       const control = (field) => {
         if (field.key === 'term') {
@@ -2074,11 +2149,77 @@ window.__ModuleLoader__.load({
                 ),
               ),
             ),
+            h(
+              'div',
+              {
+                className: `lw-pack ${isCustom ? 'lw-pack-on' : ''}`,
+                onClick: () => setPackId(CUSTOM),
+              },
+              h('span', { className: `lw-dot ${isCustom ? 'lw-dot-done' : 'lw-dot-idle'}` }),
+              h(
+                'div',
+                { style: { flex: 1, minWidth: 0 } },
+                h('div', { className: 'lw-pick-title', style: { marginBottom: 2 } }, '自定义（空白结构）'),
+                h('div', { className: 'lw-pick-hint' }, '自己定义层级名称，例如 模块 → 单元 → 课时'),
+              ),
+            ),
           ),
+          isCustom
+            ? h(
+                'div',
+                { className: 'lw-levels' },
+                h('div', { className: 'lw-label' }, '层级（从大到小，最后一层是课时）'),
+                customLevels.map((value, index) =>
+                  h(
+                    'div',
+                    { key: index, className: 'lw-level-row' },
+                    h('span', { className: 'lw-count' }, String(index + 1)),
+                    h('input', {
+                      className: 'lw-input',
+                      value,
+                      placeholder: '层级名称',
+                      onChange: (event) =>
+                        setCustomLevels((current) =>
+                          current.map((entry, position) => (position === index ? event.target.value : entry)),
+                        ),
+                    }),
+                    h(
+                      'button',
+                      {
+                        className: 'lw-btn lw-btn-ghost',
+                        disabled: customLevels.length <= 2,
+                        title: '删除这一层',
+                        onClick: () => setCustomLevels((current) => current.filter((_, position) => position !== index)),
+                      },
+                      '×',
+                    ),
+                  ),
+                ),
+                h(
+                  'div',
+                  { style: { display: 'flex', gap: 6, marginTop: 4 } },
+                  h(
+                    'button',
+                    {
+                      className: 'lw-btn',
+                      disabled: customLevels.length >= 5,
+                      onClick: () =>
+                        setCustomLevels((current) => [
+                          ...current.slice(0, -1),
+                          '新层级',
+                          current[current.length - 1],
+                        ]),
+                    },
+                    '+ 添加层级',
+                  ),
+                ),
+                h('div', { className: 'lw-pick-hint', style: { marginTop: 6 } }, '倒数第二层填学时，最后一层按学时自动生成。'),
+              )
+            : null,
           h(
             'div',
             { className: 'lw-form' },
-            (pack?.courseFields ?? []).map((field) =>
+            fieldDefs.map((field) =>
               h(
                 'div',
                 { key: field.key, className: 'lw-form-item' },
@@ -2116,15 +2257,46 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'lw-modal-actions' },
+            dialogError ? h('div', { className: 'lw-err', style: { margin: '0 auto 0 0', padding: '4px 8px' } }, dialogError) : null,
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, TEXT.cancel),
             h(
               'button',
               {
                 className: 'lw-btn lw-btn-primary',
-                disabled: missing.length > 0,
-                onClick: () => onCreate(packId, { ...fields, term: fields.term ?? terms[0] }),
+                disabled: missing.length > 0 || invalidCustom || saving,
+                onClick: async () => {
+                  setDialogError(null);
+                  const base = fields.term ?? terms[0];
+                  if (!isCustom) {
+                    onCreate(packId, { ...fields, term: base });
+                    return;
+                  }
+                  setSaving(true);
+                  try {
+                    const template = await onLoadPack('vocational-task-driven');
+                    const built = buildCustomPack(customLevels, template);
+                    if (!built) {
+                      setDialogError('至少需要两个层级');
+                      return;
+                    }
+                    const saved = await onSavePack(built);
+                    if (!saved?.ok) {
+                      setDialogError(saved?.message ?? '保存自定义结构失败');
+                      return;
+                    }
+                    onCreate(built.id, { ...fields, term: base });
+                  } finally {
+                    setSaving(false);
+                  }
+                },
               },
-              missing.length > 0 ? `还需填写：${missing.map((field) => field.name).join('、')}` : TEXT.create,
+              missing.length > 0
+                ? `还需填写：${missing.map((field) => field.name).join('、')}`
+                : invalidCustom
+                  ? '至少两层'
+                  : saving
+                    ? '正在保存结构…'
+                    : TEXT.create,
             ),
           ),
         ),
