@@ -2329,13 +2329,7 @@ window.__ModuleLoader__.load({
                   }
                 },
               },
-              missing.length > 0
-                ? `还需填写：${missing.map((field) => field.name).join('、')}`
-                : invalidCustom
-                  ? '至少两层'
-                  : saving
-                    ? '正在保存结构…'
-                    : TEXT.create,
+              TEXT.create,
             ),
           ),
         ),
