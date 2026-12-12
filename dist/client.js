@@ -28672,6 +28672,14 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-note { font-size:12px; line-height:1.8; color:var(--lw-muted); }
 .lw-err { margin:0 24px 12px; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, #dc2626 9%, transparent); color:#b91c1c; white-space:pre-wrap; word-break:break-word; }
 .lw-notice { display:flex; align-items:center; gap:10px; margin:0 24px 12px; padding:9px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, var(--lw-accent) 9%, transparent); color:var(--lw-accent); word-break:break-all; }
+.lw-assets { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
+.lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; }
+.lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-filetable td { padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-filetable td:first-child { max-width:460px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filetable .lw-btn { padding:2px 7px; font-size:11px; }
+.lw-filetable tr:hover td { background:var(--lw-soft); }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -28812,6 +28820,8 @@ Please report this to https://github.com/markedjs/marked.`;
       const [query, setQuery] = useState("");
       const [focusMode, setFocusMode] = useState(false);
       const [notice, setNotice] = useState(null);
+      const [assetsMode, setAssetsMode] = useState(false);
+      const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
       useEffect(() => {
@@ -29077,6 +29087,45 @@ Please report this to https://github.com/markedjs/marked.`;
         }
         setError(`读取规范包失败：${result.message ?? result.code ?? "未知原因"}`);
       }, [call, packs]);
+      const loadAssets = useCallback(async () => {
+        if (!course) return;
+        const result = await call("assets", { courseId: course.id });
+        setAssets(result.ok && Array.isArray(result.data) ? result.data : []);
+      }, [call, course]);
+      const uploadAssets = useCallback(() => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.multiple = true;
+        input.onchange = async () => {
+          const files = Array.from(input.files ?? []);
+          if (files.length === 0) return;
+          setBusy(true);
+          try {
+            for (const file of files) {
+              const base64 = await fileToBase64(file);
+              const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+              if (!result.ok) setError(result.message ?? `上传失败：${file.name}`);
+            }
+            await loadAssets();
+          } catch (failure) {
+            setError(`上传失败：${failure?.message ?? failure}`);
+          } finally {
+            setBusy(false);
+          }
+        };
+        input.click();
+      }, [call, course, loadAssets]);
+      const deleteAsset = useCallback(
+        async (asset) => {
+          const result = await call("assetdelete", { path: asset.path });
+          if (!result.ok) {
+            setError(result.message ?? "删除失败");
+            return;
+          }
+          await loadAssets();
+        },
+        [call, loadAssets]
+      );
       const refreshCourses = useCallback(async () => {
         const result = await call("list", {});
         if (result.ok && Array.isArray(result.data)) setCourses(result.data);
@@ -29470,6 +29519,18 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("div", { className: "lw-track" }, h3("i", { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
             h3("div", { className: "lw-progress-num" }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`)
           ) : null,
+          course ? h3(
+            "button",
+            {
+              className: `lw-btn ${assetsMode ? "lw-btn-primary" : "lw-btn-ghost"}`,
+              onClick: () => {
+                const next = !assetsMode;
+                setAssetsMode(next);
+                if (next) void loadAssets();
+              }
+            },
+            "资料"
+          ) : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
@@ -29607,7 +29668,7 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col", style: showPortal || node ? { display: "none" } : void 0 },
+            { className: "lw-col", style: showPortal || node || assetsMode ? { display: "none" } : void 0 },
             !course ? h3("div", { className: "lw-empty-block" }, TEXT.pickCourse) : !node ? h3(
               "div",
               null,
@@ -29669,7 +29730,7 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col lw-col-editor", style: showPortal || !node ? { display: "none" } : void 0 },
+            { className: "lw-col lw-col-editor", style: showPortal || !node || assetsMode ? { display: "none" } : void 0 },
             node && pack ? h3(NodePanel, {
               course,
               node,
@@ -29686,6 +29747,16 @@ Please report this to https://github.com/markedjs/marked.`;
               onExport: openExport
             }) : h3("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
+          assetsMode && course ? h3(AssetsPanel, {
+            assets,
+            onUpload: uploadAssets,
+            onDelete: (asset) => void deleteAsset(asset),
+            onOpen: (asset) => void call("reveal", { path: asset.path, mode: "file" }),
+            onCopy: (asset) => {
+              void navigator.clipboard?.writeText(asset.path);
+              setNotice({ text: `已复制路径：${asset.path}` });
+            }
+          }) : null,
           showPortal ? h3(Portal, {
             course,
             pack,
@@ -30422,6 +30493,82 @@ Please report this to https://github.com/markedjs/marked.`;
                 )
               )
             )
+          )
+        )
+      );
+    }
+    const formatSize = (bytes) => {
+      if (!Number.isFinite(bytes)) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    };
+    const extOf = (name) => {
+      const text = String(name ?? "");
+      const dot = text.lastIndexOf(".");
+      return dot < 0 ? "—" : text.slice(dot + 1).toUpperCase();
+    };
+    function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
+      return h3(
+        "div",
+        { className: "lw-assets" },
+        h3(
+          "div",
+          { className: "lw-assets-head" },
+          h3(
+            "div",
+            null,
+            h3("div", { className: "lw-mid-title" }, "教学资料"),
+            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${assets.length} 个文件 · 任意格式都可以上传`)
+          ),
+          h3("div", { className: "lw-grow" }),
+          h3("button", { className: "lw-btn lw-btn-primary", onClick: onUpload }, "+ 上传文件")
+        ),
+        assets.length === 0 ? h3(
+          "div",
+          { className: "lw-empty-block" },
+          "还没有资料。点「上传文件」把课件、视频、图片、PDF 放进来，它们会存进这门课的资料目录。"
+        ) : h3(
+          "table",
+          { className: "lw-filetable" },
+          h3(
+            "thead",
+            null,
+            h3(
+              "tr",
+              null,
+              h3("th", null, "文件名"),
+              h3("th", { style: { width: 70 } }, "类型"),
+              h3("th", { style: { width: 90 } }, "大小"),
+              h3("th", { style: { width: 130 } }, "上传时间"),
+              h3("th", { style: { width: 200 } }, "操作")
+            )
+          ),
+          h3(
+            "tbody",
+            null,
+            assets.map((asset) => {
+              const display = asset.name.replace(/^[a-z0-9]+-/, "");
+              return h3(
+                "tr",
+                { key: asset.path },
+                h3("td", { title: display }, display),
+                h3("td", null, extOf(display)),
+                h3("td", null, formatSize(asset.size)),
+                h3("td", null, relativeTime(asset.updatedAt)),
+                h3(
+                  "td",
+                  null,
+                  h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onOpen(asset) }, "打开"),
+                  h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onCopy(asset) }, "复制路径"),
+                  h3(
+                    "button",
+                    { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, onClick: () => onDelete(asset) },
+                    "删除"
+                  )
+                )
+              );
+            })
           )
         )
       );
