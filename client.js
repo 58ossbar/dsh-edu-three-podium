@@ -432,13 +432,23 @@ window.__ModuleLoader__.load({
         } catch {
           /* keep the placeholder */
         }
+        let raw = null;
+        try {
+          const commands = ctx?.remote?.commands;
+          raw = await commands.execute(sessionId, '/lesson paths {}', []);
+        } catch (failure) {
+          raw = { thrown: String(failure?.message ?? failure) };
+        }
         const result = await call('paths', {});
+        const text = raw?.result?.text;
         setDiag(
           [
             `remote namespaces: ${namespaces || '(none)'}`,
             `sessionId: ${sessionId ?? '(null)'}`,
             `execute is a function: ${hasCommandChannel(ctx)}`,
-            `/lesson paths → ${JSON.stringify(result).slice(0, 500)}`,
+            `raw execution: ${JSON.stringify(raw).slice(0, 900)}`,
+            `result.text length: ${typeof text === 'string' ? text.length : '(not a string)'}`,
+            `parsed: ${JSON.stringify(result).slice(0, 400)}`,
           ].join('\n'),
         );
       }, [call, ctx, sessionId]);
