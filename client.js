@@ -653,7 +653,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'uiSession', 'remote'],
       apply(ctx) {
         const guard = (label, run) => {
           try {
