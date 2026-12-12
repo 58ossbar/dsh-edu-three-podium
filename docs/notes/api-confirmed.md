@@ -24,6 +24,11 @@
 
 ## 运行时待确认（重启后校）
 
+0. **改 Host 代码后，「重启窗口」不等于重新加载模块**：关窗只是收起界面，Host 进程仍在跑并缓存着
+   `index.js` / `lib/*`。症状是客户端已经热更新、但新加的 action 报 `unknown action: xxx`。
+   可靠做法：在插件管理器里把该插件关掉再打开（`set_plugin` false → true，entry 形如
+   `include:lesson-workbench`），它会重新导入模块；随后用 `lesson_workbench` 工具直接验证新 action。
+
 0. **子服务必须在 `inject` 里声明**：直接读 `ctx.remote.commands` 会抛
    `cannot get property "remote.commands" without inject` —— 声明 `['remote']` 不够，
    要写 `'remote.commands'`（同 `'remote.workspaceFiles'` 的写法）。同理 `uiSession` 要单独声明。
