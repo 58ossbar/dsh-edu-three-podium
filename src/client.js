@@ -310,6 +310,19 @@ export function factory(require) {
 .lw-filetable td:first-child { max-width:460px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filetable .lw-btn { padding:2px 7px; font-size:11px; }
 .lw-filetable tr:hover td { background:var(--lw-soft); }
+.lw-files-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.lw-filetile { border:1px solid var(--lw-line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:6px; background:var(--dsw-alias-bg-primary,#fff); }
+.lw-filetile:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
+.lw-filetile-ext { font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--lw-accent); }
+.lw-filetile-name { font-size:12.5px; font-weight:560; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filetile-actions { display:flex; gap:2px; flex-wrap:wrap; margin-top:2px; }
+.lw-filetile .lw-btn { padding:1px 6px; font-size:11px; }
+.lw-pager { display:flex; align-items:center; gap:4px; padding:6px 0; }
+.lw-pager-top { margin-bottom:8px; }
+.lw-pager-bottom { margin-top:10px; }
+.lw-page { border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; min-width:26px; height:26px; border-radius:6px; cursor:pointer; }
+.lw-page:hover { color:var(--lw-text); }
+.lw-page-on { border-color:var(--lw-accent); color:var(--lw-accent); font-weight:600; }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -1068,7 +1081,7 @@ export function factory(require) {
       const nextLevel = pack ? (pack.levels[levelIndex + 1] ?? pack.levels[0]) : null;
       // Nothing selected means the course-level portal is what the teacher wants:
       // what the course owes, what is done, and where to continue.
-      const showPortal = Boolean(course && !node && !artifact);
+      const showPortal = Boolean(course && !node && !artifact && !assetsMode);
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
@@ -2296,8 +2309,49 @@ export function factory(require) {
       return dot < 0 ? '—' : text.slice(dot + 1).toUpperCase();
     };
 
-    /** Course-level material library: every uploaded file, listed like a drive. */
+    /** Cloud-drive style material library: list or grid, paginated. */
     function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
+      const [view, setView] = React.useState('list');
+      const [page, setPage] = React.useState(0);
+      const perPage = view === 'grid' ? 12 : 10;
+      const totalPages = Math.max(1, Math.ceil(assets.length / perPage));
+      const current = Math.min(page, totalPages - 1);
+      const slice = assets.slice(current * perPage, current * perPage + perPage);
+      const label = (asset) => asset.name.replace(/^[a-z0-9]+-/, '');
+
+      const pager = (position) => {
+        if (assets.length === 0) return null;
+        return h(
+          'div',
+          { className: `lw-pager ${position}` },
+          h('span', { className: 'lw-count' }, `共 ${assets.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
+          h('span', { className: 'lw-grow' }),
+          h(
+            'button',
+            { className: 'lw-btn lw-btn-ghost', disabled: current === 0, onClick: () => setPage(current - 1) },
+            '上一页',
+          ),
+          Array.from({ length: totalPages }, (_, index) => index)
+            .filter((index) => Math.abs(index - current) <= 2 || index === 0 || index === totalPages - 1)
+            .map((index) =>
+              h(
+                'button',
+                {
+                  key: index,
+                  className: `lw-page ${index === current ? 'lw-page-on' : ''}`,
+                  onClick: () => setPage(index),
+                },
+                String(index + 1),
+              ),
+            ),
+          h(
+            'button',
+            { className: 'lw-btn lw-btn-ghost', disabled: current >= totalPages - 1, onClick: () => setPage(current + 1) },
+            '下一页',
+          ),
+        );
+      };
+
       return h(
         'div',
         { className: 'lw-assets' },
@@ -2311,6 +2365,20 @@ export function factory(require) {
             h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${assets.length} 个文件 · 任意格式都可以上传`),
           ),
           h('div', { className: 'lw-grow' }),
+          h(
+            'div',
+            { className: 'lw-seg' },
+            h(
+              'button',
+              { className: `lw-seg-item ${view === 'list' ? 'lw-seg-on' : ''}`, onClick: () => setView('list') },
+              '列表',
+            ),
+            h(
+              'button',
+              { className: `lw-seg-item ${view === 'grid' ? 'lw-seg-on' : ''}`, onClick: () => setView('grid') },
+              '图标',
+            ),
+          ),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: onUpload }, '+ 上传文件'),
         ),
         assets.length === 0
@@ -2320,219 +2388,78 @@ export function factory(require) {
               '还没有资料。点「上传文件」把课件、视频、图片、PDF 放进来，它们会存进这门课的资料目录。',
             )
           : h(
-              'table',
-              { className: 'lw-filetable' },
-              h(
-                'thead',
-                null,
-                h(
-                  'tr',
-                  null,
-                  h('th', null, '文件名'),
-                  h('th', { style: { width: 70 } }, '类型'),
-                  h('th', { style: { width: 90 } }, '大小'),
-                  h('th', { style: { width: 130 } }, '上传时间'),
-                  h('th', { style: { width: 200 } }, '操作'),
-                ),
-              ),
-              h(
-                'tbody',
-                null,
-                assets.map((asset) => {
-                  const display = asset.name.replace(/^[a-z0-9]+-/, '');
-                  return h(
-                    'tr',
-                    { key: asset.path },
-                    h('td', { title: display }, display),
-                    h('td', null, extOf(display)),
-                    h('td', null, formatSize(asset.size)),
-                    h('td', null, relativeTime(asset.updatedAt)),
-                    h(
-                      'td',
-                      null,
-                      h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onOpen(asset) }, '打开'),
-                      h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onCopy(asset) }, '复制路径'),
+              'div',
+              null,
+              pager('lw-pager-top'),
+              view === 'grid'
+                ? h(
+                    'div',
+                    { className: 'lw-files-grid' },
+                    slice.map((asset) =>
                       h(
-                        'button',
-                        { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, onClick: () => onDelete(asset) },
-                        '删除',
+                        'div',
+                        { key: asset.path, className: 'lw-filetile' },
+                        h('div', { className: 'lw-filetile-ext' }, extOf(label(asset))),
+                        h('div', { className: 'lw-filetile-name', title: label(asset) }, label(asset)),
+                        h('div', { className: 'lw-count' }, `${formatSize(asset.size)} · ${relativeTime(asset.updatedAt)}`),
+                        h(
+                          'div',
+                          { className: 'lw-filetile-actions' },
+                          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onOpen(asset) }, '打开'),
+                          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onCopy(asset) }, '复制路径'),
+                          h(
+                            'button',
+                            { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, onClick: () => onDelete(asset) },
+                            '删除',
+                          ),
+                        ),
                       ),
                     ),
-                  );
-                }),
-              ),
-            ),
-      );
-    }
-
-    /** "课程级" / "项目级" / "任务级" / "课时级" for any artifact. */
-    const levelLabelOf = (pack, course, anchorNodeId) => {
-      if (!anchorNodeId) return '课程级';
-      const hit = findNode(course?.nodes ?? [], anchorNodeId);
-      const levels = pack?.levels ?? [];
-      const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
-      return index >= 0 ? `${levels[index].name}级` : '节点级';
-    };
-
-    /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, assetsCount, onCreateDoc, onOpenDoc, onOpenNode, onOpenAssets }) {
-      const artifacts = course.artifacts ?? [];
-      const definitions = pack?.artifacts ?? [];
-      const levels = pack?.levels ?? [];
-      const lessonLevel = levels[levels.length - 1]?.key ?? 'lesson';
-      const taskLevel = levels[1]?.key ?? 'task';
-
-      const collect = (nodes, key, out = []) => {
-        (nodes ?? []).forEach((node) => {
-          if (node.levelKey === key) out.push(node);
-          collect(node.children, key, out);
-        });
-        return out;
-      };
-      const tasks = collect(course.nodes, taskLevel).length;
-      const lessons = collect(course.nodes, lessonLevel).length;
-      const hours = progress?.totalHours ?? 0;
-
-      const courseDocOf = (kind) => artifacts.find((item) => item.kind === kind && !item.anchorNodeId) ?? null;
-      // Values are stored with a suffix (`goals.value`, `assess.rows`), so a
-      // section counts as filled when any of its shapes carries content.
-      const isFilled = (entry) => {
-        if (entry === undefined || entry === null) return false;
-        const value = entry && typeof entry === 'object' ? entry.value : entry;
-        if (value !== undefined && value !== null && String(value).trim() !== '') return true;
-        const rows = entry && typeof entry === 'object' ? entry.rows : null;
-        return Array.isArray(rows) && rows.some((row) => Object.values(row ?? {}).some((cell) => String(cell ?? '').trim() !== ''));
-      };
-      const filledOf = (doc, definition) => {
-        if (!doc) return 0;
-        const values = doc.values ?? {};
-        return (definition.sections ?? []).filter(
-          (section) => isFilled(values[section.key]) || isFilled(values[`${section.key}.value`]) || isFilled(values[`${section.key}.rows`]),
-        ).length;
-      };
-      const nodeCountOf = (kind) => artifacts.filter((item) => item.kind === kind && item.anchorNodeId).length;
-
-      const recent = [...artifacts]
-        .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
-        .slice(0, 5);
-
-      const projectStats = (course.nodes ?? []).map((project) => {
-        const own = collect(project.children ?? [], lessonLevel);
-        const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
-        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0 };
-      });
-
-      const stats = [tasks ? `${tasks} 任务` : null, `${lessons} 课时`, `${hours} 学时`].filter(Boolean);
-
-      return h(
-        'div',
-        { className: 'lw-overview' },
-        h(
-          'div',
-          { className: 'lw-ov-head' },
-          h('div', { className: 'lw-mid-title' }, course.fields?.name || '课程'),
-          h('div', { className: 'lw-count', style: { marginTop: 4 } }, [course.fields?.term, ...stats].filter(Boolean).join(' · ')),
-        ),
-        h('div', { className: 'lw-ov-cap' }, '课程文档'),
-        h(
-          'div',
-          { className: 'lw-docgrid' },
-          definitions.map((definition) => {
-            const doc = courseDocOf(definition.key);
-            const filled = filledOf(doc, definition);
-            const total = (definition.sections ?? []).length;
-            const nodeLevel = nodeCountOf(definition.key);
-            return h(
-              'div',
-              { key: definition.key, className: 'lw-doccard' },
-              h(
-                'div',
-                { className: 'lw-doccard-top' },
-                h('div', { className: 'lw-doccard-title' }, definition.name),
-                h('span', { className: 'lw-pill lw-pill-muted' }, '课程级'),
-              ),
-              h(
-                'div',
-                { className: 'lw-doccard-body' },
-                doc ? h('span', { className: 'lw-doccard-num' }, `${filled}/${total}`) : h('span', { className: 'lw-count' }, '未开始'),
-                doc ? h('span', { className: 'lw-count' }, ' 段已填写') : null,
-              ),
-              h('div', { className: 'lw-count' }, nodeLevel > 0 ? `节点级另有 ${nodeLevel} 份` : '节点级暂无'),
-              h(
-                'div',
-                { className: 'lw-doccard-actions' },
-                doc
-                  ? h('button', { className: 'lw-btn', onClick: () => onOpenDoc(doc) }, '打开')
-                  : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onCreateDoc(definition.key) }, '新建'),
-              ),
-            );
-          }),
-        ),
-        h(
-          'div',
-          { className: 'lw-ov-cols' },
-          h(
-            'div',
-            null,
-            h('div', { className: 'lw-ov-cap' }, '各项目进度'),
-            projectStats.length === 0
-              ? h('div', { className: 'lw-empty-block' }, '骨架还是空的：先添加项目 / 任务 / 课时。')
-              : projectStats.map(({ project, total, done, ratio }) =>
-                  h(
-                    'div',
-                    { key: project.id, className: 'lw-ov-row', onClick: () => onOpenNode(project.id) },
-                    h('span', { className: 'lw-ov-row-title' }, project.title || '未命名'),
-                    h('span', { className: 'lw-track lw-ov-track' }, h('i', { style: { width: `${Math.round(ratio * 100)}%` } })),
-                    h('span', { className: 'lw-count' }, `${done}/${total}`),
+                  )
+                : h(
+                    'table',
+                    { className: 'lw-filetable' },
+                    h(
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        h('th', null, '文件名'),
+                        h('th', { style: { width: 70 } }, '类型'),
+                        h('th', { style: { width: 90 } }, '大小'),
+                        h('th', { style: { width: 130 } }, '上传时间'),
+                        h('th', { style: { width: 200 } }, '操作'),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      slice.map((asset) =>
+                        h(
+                          'tr',
+                          { key: asset.path },
+                          h('td', { title: label(asset) }, label(asset)),
+                          h('td', null, extOf(label(asset))),
+                          h('td', null, formatSize(asset.size)),
+                          h('td', null, relativeTime(asset.updatedAt)),
+                          h(
+                            'td',
+                            null,
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onOpen(asset) }, '打开'),
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onCopy(asset) }, '复制路径'),
+                            h(
+                              'button',
+                              { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, onClick: () => onDelete(asset) },
+                              '删除',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-          ),
-          h(
-            'div',
-            null,
-            h('div', { className: 'lw-ov-cap' }, '最近编辑'),
-            recent.length === 0
-              ? h('div', { className: 'lw-count' }, '还没有材料。')
-              : recent.map((item) =>
-                  h(
-                    'div',
-                    {
-                      key: item.id,
-                      className: 'lw-ov-row',
-                      onClick: () => (item.anchorNodeId ? onOpenNode(item.anchorNodeId) : onOpenDoc(item)),
-                    },
-                    h('span', { className: 'lw-ov-row-title' }, item.title || item.kind),
-                    h('span', { className: 'lw-pill lw-pill-muted' }, levelLabelOf(pack, course, item.anchorNodeId)),
-                    h('span', { className: 'lw-count' }, relativeTime(item.updatedAt)),
-                  ),
-                ),
-            h(
-              'div',
-              { className: 'lw-ov-hint' },
-              '课时级明细在左侧骨架里；这里是整门课的文档与进度。',
+              pager('lw-pager-bottom'),
             ),
-          ),
-        ),
-      );
-    }
-
-    /** A course-level document (no anchor node) edited on its own. */
-    function CourseDocPanel({ course, artifact, definition, mutate, onBack }) {
-      return h(
-        'div',
-        { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
-        h(
-          'div',
-          { className: 'lw-node-head' },
-          h('div', { className: 'lw-crumb' }, `${course.fields?.name ?? '课程'} / ${definition?.name ?? artifact.kind}（课程级）`),
-          h('div', { className: 'lw-mid-title' }, artifact.title || definition?.name || artifact.kind),
-          h(
-            'div',
-            { style: { display: 'flex', gap: 6, marginTop: 10 } },
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBack }, '← 总览'),
-          ),
-        ),
-        h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto' } }, h(Editor, { key: artifact.id, artifact, definition, mutate })),
       );
     }
 
