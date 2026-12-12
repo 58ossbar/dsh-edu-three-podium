@@ -32,8 +32,35 @@ test('createCourse rejects a missing required field', async () => {
   assert.match(result.message, /选择学期/);
 });
 
-test('listPacks exposes the three builtin packs', async () => {
+test('savePack persists a user-defined structure that then resolves like a builtin', async () => {
   const { service } = await freshService();
+  const pack = {
+    id: 'custom-module-unit',
+    name: '模块 → 单元 → 课时',
+    levels: [
+      { key: 'level1', name: '模块', hours: false },
+      { key: 'level2', name: '单元', hours: true },
+      { key: 'level3', name: '课时', hours: false, generated: 'from-parent-hours' },
+    ],
+    artifacts: [],
+    courseFields: [{ key: 'name', name: '课程名称', type: 'text', required: true }],
+  };
+  const saved = await service.savePack({ pack });
+  assert.equal(saved.ok, true);
+  const loaded = await service.getPack({ packId: 'custom-module-unit' });
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.data.levels.map((level) => level.name).join('>'), '模块>单元>课时');
+  assert.equal(loaded.data.levels[2].generated, 'from-parent-hours');
+});
+
+test('savePack rejects an unusable structure', async () => {
+  const { service } = await freshService();
+  const saved = await service.savePack({ pack: { id: 'broken', name: '坏结构', levels: [], artifacts: [] } });
+  assert.equal(saved.ok, false);
+  assert.equal(saved.code, 'invalid-pack');
+});
+
+test('listPacks exposes the three builtin packs', async () => {  const { service } = await freshService();
   const { data: packs } = await service.listPacks();
   assert.deepEqual(packs.map((pack) => pack.id), ['practical-training', 'undergrad-lecture', 'vocational-task-driven']);
 });
