@@ -1,8 +1,8 @@
 {
     "id":  "undergrad-lecture",
-    "name":  "本科理论课",
+    "name":  "章节式课程",
     "version":  "1.0.0",
-    "description":  "以章、节、课时推进的理论课程，产出教学实施方案、教案与案例。",
+    "description":  "以章、节、课时推进，适合系统讲授型课程。",
     "levels":  [
                    {
                        "key":  "chapter",
@@ -65,6 +65,11 @@
                              "name":  "选择学期",
                              "type":  "text",
                              "required":  true
+                         },
+                         {
+                             "key":  "credits",
+                             "name":  "学分",
+                             "type":  "text"
                          }
                      ],
     "obe":  {

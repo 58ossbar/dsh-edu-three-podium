@@ -1670,6 +1670,7 @@ window.__ModuleLoader__.load({
           { key: 'department', name: '所属院系', type: 'text' },
           { key: 'level', name: '面向层次', type: 'select', options: ['本科', '高职', '中职', '研究生', '企业'] },
           { key: 'term', name: '选择学期', type: 'text', required: true },
+          { key: 'credits', name: '学分', type: 'text' },
         ],
         obe: { enabled: true, objectiveKinds: ['知识', '能力', '素质'], requireAssessment: true },
         hours: { lessonsPerHour: 1, rounding: 'round' },
@@ -2082,6 +2083,7 @@ window.__ModuleLoader__.load({
             { key: 'department', name: '所属院系', type: 'text' },
             { key: 'level', name: '面向层次', type: 'select', options: ['本科', '高职', '中职', '研究生', '企业'] },
             { key: 'term', name: '选择学期', type: 'text', required: true },
+            { key: 'credits', name: '学分', type: 'text' },
           ]
         : pack?.courseFields ?? [];
 
