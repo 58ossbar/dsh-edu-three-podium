@@ -29429,18 +29429,29 @@ Please report this to https://github.com/markedjs/marked.`;
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
       const levelIndex = node ? (pack?.levels ?? []).findIndex((l3) => l3.key === node.levelKey) : -1;
-      const nextLevel = pack ? pack.levels[levelIndex + 1] ?? pack.levels[0] : null;
+      const rootLevel = pack?.levels?.[0] ?? null;
+      const addableChildOf = (parent) => {
+        const levels = pack?.levels ?? [];
+        const index = parent == null ? -1 : levels.findIndex((level) => level.key === parent.levelKey);
+        const next = levels[index + 1];
+        return next && !next.generated ? next : null;
+      };
       const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode);
       const openAddNode = (parent = node) => {
         if (!pack) return;
-        const parentIndex = parent == null ? -1 : (pack.levels ?? []).findIndex((level2) => level2.key === parent.levelKey);
-        const level = (pack.levels ?? [])[parentIndex + 1] ?? pack.levels?.[0];
+        const level = parent ? addableChildOf(parent) : rootLevel;
+        if (!level) {
+          setError(
+            `${parent?.title ? `「${parent.title}」下面` : "这一层"}没有可手工添加的节点：课时由学时自动生成，请修改上一级的学时数。`
+          );
+          return;
+        }
         const fields = [
-          { key: "title", label: `${level?.name ?? "节点"}名称`, placeholder: `例如 ${level?.name ?? "项目"}1 认识C语言` }
+          { key: "title", label: `${level.name}名称`, placeholder: `例如 ${level.name}1 认识C语言` }
         ];
         if (level?.hours) fields.push({ key: "hours", label: "学时数", placeholder: "留空表示暂无" });
         setDialog({
-          title: `新增${level?.name ?? "节点"}`,
+          title: `新增${level.name}`,
           hint: parent ? `将添加在「${parent.title}」下` : "将添加为顶层节点",
           fields,
           confirm: "创建",
@@ -29774,7 +29785,7 @@ Please report this to https://github.com/markedjs/marked.`;
               h3(
                 "div",
                 { style: { padding: "10px 18px 4px" } },
-                h3("button", { className: "lw-btn", onClick: () => openAddNode(null) }, `+ 添加${nextLevel?.name ?? "节点"}`)
+                h3("button", { className: "lw-btn", onClick: () => openAddNode(null) }, `+ 添加${rootLevel?.name ?? "节点"}`)
               )
             ) : null
           ),
@@ -29812,7 +29823,11 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3(
                   "div",
                   { className: "lw-chips" },
-                  node.hours ? h3("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
+                  node.hours !== void 0 ? h3(
+                    "button",
+                    { className: "lw-chip lw-chip-link", onClick: () => onEditHours?.(node), title: "修改学时，课时数会自动重算" },
+                    `${node.hours} 学时`
+                  ) : null,
                   h3("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份产出`)
                 ),
                 h3(
@@ -29858,6 +29873,18 @@ Please report this to https://github.com/markedjs/marked.`;
               onImportFile: convertImport,
               onExport: openExport,
               onAddChild: (target) => openAddNode(target),
+              onEditHours: (target) => setDialog({
+                title: "修改学时",
+                hint: "课时数由学时自动生成，改这里就会按规则增删课时。",
+                columns: 1,
+                fields: [{ key: "hours", label: "学时数", value: String(target.hours ?? 2) }],
+                confirm: "保存",
+                onSubmit: (values) => {
+                  const hours = Number(values.hours);
+                  if (!Number.isFinite(hours) || hours < 0) return;
+                  void mutate("node", { op: "update", nodeId: target.id, patch: { hours } });
+                }
+              }),
               onOpenHomework: () => {
                 setNodeId(null);
                 setArtifactId(null);
@@ -29926,7 +29953,8 @@ Please report this to https://github.com/markedjs/marked.`;
           if (!target) return null;
           const levels = pack?.levels ?? [];
           const levelIndex2 = levels.findIndex((level) => level.key === target.levelKey);
-          const childLevel = levels[levelIndex2 + 1];
+          const childLevelRaw = levels[levelIndex2 + 1];
+          const childLevel = childLevelRaw && !childLevelRaw.generated ? childLevelRaw : null;
           const walk = (list) => {
             if ((list ?? []).some((item) => item.id === target.id)) return list;
             for (const item of list ?? []) {
@@ -30480,12 +30508,13 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onAddChild }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onAddChild, onEditHours: onEditHours2 }) {
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const nodeLevelIndex = (pack?.levels ?? []).findIndex((level) => level.key === node.levelKey);
-      const childLevel = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
+      const childLevelRaw = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
+      const childLevel = childLevelRaw && !childLevelRaw.generated ? childLevelRaw : null;
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
       const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
