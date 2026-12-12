@@ -2116,8 +2116,13 @@ window.__ModuleLoader__.load({
       const name = fields.name ?? '';
       const hue = hueOf(name || '课');
       const initial = (name || '课').trim().slice(0, 1);
+      // The term select shows a default before the user touches it, so the
+      // value read for validation must be the same default — otherwise a
+      // required field looks empty forever and the primary stays disabled.
+      const termValue = fields.term ?? terms[0];
+      const valueOf = (field) => (field.key === 'term' ? termValue : fields[field.key] ?? '');
       const missing = fieldDefs.filter(
-        (field) => field.required && String(fields[field.key] ?? '').trim().length === 0,
+        (field) => field.required && String(valueOf(field)).trim().length === 0,
       );
       const invalidCustom = isCustom && customLevels.filter((level) => level.trim()).length < 2;
 
@@ -2125,7 +2130,7 @@ window.__ModuleLoader__.load({
         if (field.key === 'term') {
           return h(
             'select',
-            { className: 'lw-input', value: fields.term ?? terms[0], onChange: (event) => setField('term', event.target.value) },
+            { className: 'lw-input', value: termValue, onChange: (event) => setField('term', event.target.value) },
             terms.map((term) => h('option', { key: term, value: term }, term)),
           );
         }
