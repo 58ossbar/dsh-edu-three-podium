@@ -140,6 +140,9 @@ window.__ModuleLoader__.load({
 .lw-menu-item:hover { background:var(--lw-soft); }
 .lw-menu-danger { color:#dc2626; }
 .lw-menu-mask { position:fixed; inset:0; z-index:20; }
+/* A card with an open menu must paint above the dismiss mask, otherwise the
+   mask swallows every click meant for the menu itself. */
+.lw-course-menu-open { z-index:40; }
 .lw-course-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
 .lw-course-foot { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:13px; }
 .lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:32px; text-align:right; flex:none; }
@@ -628,12 +631,17 @@ window.__ModuleLoader__.load({
         (entry) => {
           setDialog({
             title: '编辑课程',
+            hint: '课程名称改动后，封面颜色会跟着变。',
+            columns: 2,
+            coverPreview: true,
             fields: [
-              { key: 'name', label: '课程名称', value: entry.name ?? '' },
+              { key: 'name', label: '课程名称', value: entry.name ?? '', wide: true },
               { key: 'teacher', label: '课程教师', value: entry.teacher ?? '' },
               { key: 'school', label: '所属单位', value: entry.school ?? '' },
               { key: 'department', label: '所属院系', value: entry.department ?? '' },
+              { key: 'level', label: '面向层次', value: entry.level ?? '', options: ['', '本科', '高职', '中职', '研究生', '企业'] },
               { key: 'term', label: '选择学期', value: entry.term ?? '', options: semesterOptions() },
+              { key: 'credits', label: '学分', value: entry.credits ?? '' },
             ],
             confirm: '保存',
             onSubmit: (values) => {
@@ -1513,11 +1521,53 @@ window.__ModuleLoader__.load({
             ),
             h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
           ),
-          h('div', { className: 'lw-modal-body' },
-          (dialog.fields ?? []).map((field) =>
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            dialog.coverPreview
+              ? (() => {
+                  const hue = hueOf(values.name || '课');
+                  return h(
+                    'div',
+                    { className: 'lw-cover-preview', style: { marginTop: 0, paddingTop: 0, borderTop: 0, marginBottom: 16 } },
+                    h(
+                      'div',
+                      {
+                        className: 'lw-cover lw-cover-sm',
+                        style: {
+                          background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`,
+                        },
+                      },
+                      h('span', null, (values.name || '课').trim().slice(0, 1)),
+                      h('span', { className: 'lw-cover-badge' }, '教'),
+                    ),
+                    h(
+                      'div',
+                      null,
+                      h('div', { className: 'lw-pick-title' }, '课程封面'),
+                      h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，改名后颜色会跟着变。'),
+                    ),
+                  );
+                })()
+              : null,
+            (dialog.fields ?? []).length === 0
+              ? null
+              : h(
+                  'div',
+                  {
+                    className: dialog.columns === 2 ? 'lw-form' : undefined,
+                    style: dialog.columns === 2 ? { marginTop: 0 } : undefined,
+                  },
+                  (dialog.fields ?? []).map((field) =>
             h(
               'div',
-              { key: field.key, className: 'lw-field', style: { padding: '10px 0 0' } },
+              {
+                key: field.key,
+                className: dialog.columns === 2
+                  ? `lw-form-item ${field.wide ? 'lw-form-item-wide' : ''}`
+                  : 'lw-field',
+                style: dialog.columns === 2 ? undefined : { padding: '10px 0 0' },
+              },
               h('div', { className: 'lw-label' }, field.label),
               Array.isArray(field.options)
                 ? h(
@@ -1544,6 +1594,7 @@ window.__ModuleLoader__.load({
                   }),
             ),
           ),
+                ),
           ),
           h(
             'div',
@@ -1745,7 +1796,7 @@ window.__ModuleLoader__.load({
             const ratio = total > 0 ? done / total : 0;
             return h(
               'div',
-              { key: entry.id, className: 'lw-course' },
+              { key: entry.id, className: `lw-course ${menuId === entry.id ? 'lw-course-menu-open' : ''}` },
               h(
                 'div',
                 {
