@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
 .lw-course-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
 .lw-course-foot { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:13px; }
 .lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:32px; text-align:right; flex:none; }
-.lw-gallery-search { width:220px; flex:none; }
+.lw-search.lw-gallery-search { width:220px; flex:none; }
 .lw-home { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
 .lw-brand { display:flex; align-items:center; gap:12px; padding:20px 26px 6px; }
 .lw-brand-mark { width:38px; height:38px; flex:none; border-radius:11px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); }
