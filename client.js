@@ -341,10 +341,20 @@ window.__ModuleLoader__.load({
         setBusy(true);
         setError(null);
         const [packList, courseList] = await Promise.all([call('packs', {}), call('list', {})]);
-        setPacks(packList.ok ? packList.data : []);
-        const list = courseList.ok ? courseList.data : [];
+        // The command result is parsed from text, so nothing about its shape is
+        // guaranteed: normalise to arrays and keep the raw payload for the
+        // diagnostics strip when it is not what we expect.
+        const packsData = Array.isArray(packList?.data) ? packList.data : [];
+        setPacks(packsData);
+        if (!packList?.ok || !Array.isArray(packList?.data)) {
+          setDiag((current) => current || `packs 返回异常：${JSON.stringify(packList).slice(0, 400)}`);
+        }
+        const list = Array.isArray(courseList?.data) ? courseList.data : [];
         setCourses(list);
-        if (!courseList.ok) setError(courseList.message ?? '读取课程列表失败');
+        if (!courseList?.ok) setError(courseList?.message ?? '读取课程列表失败');
+        else if (!Array.isArray(courseList?.data)) {
+          setDiag(`list 返回异常：${JSON.stringify(courseList).slice(0, 400)}`);
+        }
         setBusy(false);
         if (list.length > 0) await openCourse(list[0].id);
       }, [call, openCourse]);
@@ -390,6 +400,8 @@ window.__ModuleLoader__.load({
       );
 
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
+      const courseRows = Array.isArray(courses) ? courses : [];
+      const packList = Array.isArray(packs) ? packs : [];
       const node = course ? findNode(course.nodes, nodeId) : null;
       const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
@@ -508,11 +520,11 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
-          h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packs.length === 0 }, TEXT.newCourse),
+          h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packList.length === 0 }, TEXT.newCourse),
         ),
         h('div', { className: 'lw-rule' }),
         error ? h('div', { className: 'lw-err' }, error) : null,
-        courses.length === 0
+        courseRows.length === 0
           ? welcome
           : h(
               'div',
@@ -520,8 +532,8 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { className: 'lw-col' },
-                h('div', { className: 'lw-cap' }, TEXT.courses, h('span', { className: 'lw-cap-count' }, String(courses.length))),
-                courses.map((entry) =>
+                h('div', { className: 'lw-cap' }, TEXT.courses, h('span', { className: 'lw-cap-count' }, String(courseRows.length))),
+                courseRows.map((entry) =>
                   h(
                     'div',
                     {
@@ -652,7 +664,7 @@ window.__ModuleLoader__.load({
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
             ),
-        creating ? h(CreateDialog, { packs, onCancel: () => setCreating(false), onCreate: createCourse }) : null,
+        creating ? h(CreateDialog, { packs: packList, onCancel: () => setCreating(false), onCreate: createCourse }) : null,
       );
     }
 
