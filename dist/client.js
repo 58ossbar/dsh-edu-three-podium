@@ -26459,9 +26459,13 @@ ${prefix}
     ],
     [
       { key: "link", label: "🔗", title: "链接" },
-      { key: "image", label: "🖼", title: "插入图片（上传）" },
+      { key: "image", label: "🖼", title: "插入图片到正文（上传）" },
       { key: "table", label: "▦", title: "插入表格" },
       { key: "import", label: "导入", title: "导入 md / txt / html / docx / pptx" }
+    ],
+    [
+      { key: "media", label: "+ 素材", title: "上传图片 / 视频 / 音频，存到本节素材区" },
+      { key: "mediapath", label: "路径", title: "用本机路径引用素材" }
     ],
     [
       { key: "alignLeft", label: "⬅", title: "左对齐", mark: { textAlign: "left" } },
@@ -26491,18 +26495,22 @@ ${prefix}
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
     const h3 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport }) {
+    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
       const saveRef = useRef(onSave);
       const uploadRef = useRef(onUploadFile);
       const importRef = useRef(onImport);
+      const mediaRef = useRef(onUploadMedia);
+      const mediaPathRef = useRef(onAddMediaPath);
       const [state, setState] = useState("idle");
       const [, setTick] = useState(0);
       saveRef.current = onSave;
       uploadRef.current = onUploadFile;
       importRef.current = onImport;
+      mediaRef.current = onUploadMedia;
+      mediaPathRef.current = onAddMediaPath;
       const flush = useCallback(() => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -26621,6 +26629,8 @@ ${prefix}
         else if (key === "link") return addLink();
         else if (key === "image") return insertImage();
         else if (key === "import") return importDocument();
+        else if (key === "media") return mediaRef.current?.();
+        else if (key === "mediapath") return mediaPathRef.current?.();
         touch();
       };
       const label = state === "saving" ? "保存中…" : state === "saved" ? "已保存" : state === "unsaved" ? "未保存" : "";
@@ -29762,7 +29772,8 @@ Please report this to https://github.com/markedjs/marked.`;
                   media: task.media ?? [],
                   loadMedia,
                   onAdd: onAddMedia,
-                  onRemove: onRemoveMedia
+                  onRemove: onRemoveMedia,
+                  showActions: true
                 })
               )
             )
@@ -29924,7 +29935,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const ext = String(filePath).slice(String(filePath).lastIndexOf(".") + 1).toLowerCase();
       return MEDIA_TYPE[ext] ?? "application/octet-stream";
     };
-    function MediaSection({ node, media, loadMedia, onAdd, onRemove, onUpload }) {
+    function MediaSection({ node, media, loadMedia, onAdd, onRemove, onUpload, showActions = false }) {
       const [urls, setUrls] = useState({});
       const [failed, setFailed] = useState({});
       useEffect(() => {
@@ -29958,19 +29969,16 @@ Please report this to https://github.com/markedjs/marked.`;
             urls[item.path] ? mediaKind(item.path) === "image" ? h3("img", { className: "lw-media-img", src: urls[item.path], alt: item.caption ?? "" }) : mediaKind(item.path) === "video" ? h3("video", { className: "lw-media-video", src: urls[item.path], controls: true }) : mediaKind(item.path) === "audio" ? h3("audio", { className: "lw-media-audio", src: urls[item.path], controls: true }) : h3("div", { className: "lw-media-miss" }, item.path) : failed[item.path] ? h3("div", { className: "lw-media-miss" }, `无法读取：${item.path}`) : h3("div", { className: "lw-media-miss" }, "读取中…")
           )
         ),
-        h3(
+        media.length === 0 && !showActions ? null : h3(
           "div",
-          { style: { display: "flex", gap: 6, marginTop: 6 } },
-          h3(
-            "button",
-            {
-              className: "lw-btn lw-btn-primary",
-              onClick: () => onUpload?.(node),
-              title: "选择一个图片 / 视频 / 音频文件，直接存进课程数据目录"
-            },
-            "+ 上传图片 / 视频 / 音频"
-          ),
-          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onAdd?.(node) }, "用路径引用")
+          { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 } },
+          media.length === 0 ? h3("span", { className: "lw-count" }, "还没有素材") : null,
+          showActions ? h3(
+            "span",
+            { style: { display: "flex", gap: 6 } },
+            h3("button", { className: "lw-btn lw-btn-primary", onClick: () => onUpload?.(node) }, "+ 上传素材"),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onAdd?.(node) }, "用路径引用")
+          ) : null
         )
       );
     }
@@ -30291,7 +30299,9 @@ Please report this to https://github.com/markedjs/marked.`;
               onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } }),
               onUploadFile,
               resolveUrl: loadMedia,
-              onImport: onImportFile
+              onImport: onImportFile,
+              onUploadMedia: () => onUploadMedia?.(node),
+              onAddMediaPath: () => onAddMedia?.(node)
             }),
             h3(
               "div",

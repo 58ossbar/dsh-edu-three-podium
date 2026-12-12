@@ -88,9 +88,11 @@ const TOOLS = [
    { key: 'codeBlock', label: '</>', title: '代码块', mark: 'codeBlock' },
    { key: 'horizontalRule', label: '—', title: '分隔线' }],
   [{ key: 'link', label: '🔗', title: '链接' },
-   { key: 'image', label: '🖼', title: '插入图片（上传）' },
+   { key: 'image', label: '🖼', title: '插入图片到正文（上传）' },
    { key: 'table', label: '▦', title: '插入表格' },
    { key: 'import', label: '导入', title: '导入 md / txt / html / docx / pptx' }],
+  [{ key: 'media', label: '+ 素材', title: '上传图片 / 视频 / 音频，存到本节素材区' },
+   { key: 'mediapath', label: '路径', title: '用本机路径引用素材' }],
   [{ key: 'alignLeft', label: '⬅', title: '左对齐', mark: { textAlign: 'left' } },
    { key: 'alignCenter', label: '↔', title: '居中', mark: { textAlign: 'center' } },
    { key: 'alignRight', label: '➡', title: '右对齐', mark: { textAlign: 'right' } }],
@@ -125,19 +127,23 @@ export function createRichText(React) {
   const { useCallback, useEffect, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport }) {
+  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
     const saveRef = useRef(onSave);
     const uploadRef = useRef(onUploadFile);
     const importRef = useRef(onImport);
+    const mediaRef = useRef(onUploadMedia);
+    const mediaPathRef = useRef(onAddMediaPath);
     const [state, setState] = useState('idle');
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
     uploadRef.current = onUploadFile;
     importRef.current = onImport;
+    mediaRef.current = onUploadMedia;
+    mediaPathRef.current = onAddMediaPath;
 
     const flush = useCallback(() => {
       const editor = editorRef.current;
@@ -267,6 +273,8 @@ export function createRichText(React) {
       else if (key === 'link') return addLink();
       else if (key === 'image') return insertImage();
       else if (key === 'import') return importDocument();
+      else if (key === 'media') return mediaRef.current?.();
+      else if (key === 'mediapath') return mediaPathRef.current?.();
       touch();
     };
 

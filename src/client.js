@@ -1605,6 +1605,7 @@ export function factory(require) {
                     loadMedia,
                     onAdd: onAddMedia,
                     onRemove: onRemoveMedia,
+                    showActions: true,
                   }),
                 ),
               ),
@@ -1784,7 +1785,7 @@ export function factory(require) {
     };
 
     /** Media list under a section: pictures inline, audio and video with controls. */
-    function MediaSection({ node, media, loadMedia, onAdd, onRemove, onUpload }) {
+    function MediaSection({ node, media, loadMedia, onAdd, onRemove, onUpload, showActions = false }) {
       const [urls, setUrls] = useState({});
       const [failed, setFailed] = useState({});
 
@@ -1830,20 +1831,21 @@ export function factory(require) {
                 : h('div', { className: 'lw-media-miss' }, '读取中…'),
           ),
         ),
-        h(
-          'div',
-          { style: { display: 'flex', gap: 6, marginTop: 6 } },
-          h(
-            'button',
-            {
-              className: 'lw-btn lw-btn-primary',
-              onClick: () => onUpload?.(node),
-              title: '选择一个图片 / 视频 / 音频文件，直接存进课程数据目录',
-            },
-            '+ 上传图片 / 视频 / 音频',
-          ),
-          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onAdd?.(node) }, '用路径引用'),
-        ),
+        media.length === 0 && !showActions
+          ? null
+          : h(
+              'div',
+              { style: { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 } },
+              media.length === 0 ? h('span', { className: 'lw-count' }, '还没有素材') : null,
+              showActions
+                ? h(
+                    'span',
+                    { style: { display: 'flex', gap: 6 } },
+                    h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onUpload?.(node) }, '+ 上传素材'),
+                    h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onAdd?.(node) }, '用路径引用'),
+                  )
+                : null,
+            ),
       );
     }
 
@@ -2200,6 +2202,8 @@ export function factory(require) {
                   onUploadFile,
                   resolveUrl: loadMedia,
                   onImport: onImportFile,
+                  onUploadMedia: () => onUploadMedia?.(node),
+                  onAddMediaPath: () => onAddMedia?.(node),
                 }),
                 h(
                   'div',
