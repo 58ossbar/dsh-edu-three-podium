@@ -125,12 +125,21 @@ window.__ModuleLoader__.load({
 .lw-media-miss { font-size:11px; color:var(--lw-muted); word-break:break-all; }
 .lw-gallery { flex:1; min-height:0; overflow:auto; padding:20px 26px 40px; }
 .lw-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; max-width:1220px; margin:0 auto; }
-.lw-course { display:flex; flex-direction:column; border:1px solid var(--lw-line); border-radius:12px; overflow:hidden; cursor:pointer; background:transparent; text-align:left; padding:0; font:inherit; color:inherit; transition:border-color .14s ease, box-shadow .14s ease, transform .14s ease; }
+.lw-course { display:flex; flex-direction:column; position:relative; border:1px solid var(--lw-line); border-radius:12px; cursor:pointer; background:transparent; text-align:left; padding:0; font:inherit; color:inherit; transition:border-color .14s ease, box-shadow .14s ease, transform .14s ease; }
 .lw-course:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); box-shadow:0 8px 24px rgba(15,23,42,.09); transform:translateY(-2px); }
-.lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; }
+.lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; border-radius:11px 11px 0 0; }
 .lw-cover-badge { position:absolute; top:0; left:16px; background:rgba(255,255,255,.92); color:#1f2328; font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:0 0 6px 6px; letter-spacing:.06em; }
 .lw-course-body { flex:1; display:flex; flex-direction:column; padding:13px 15px 15px; }
-.lw-course-name { font-size:13.5px; font-weight:620; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lw-course-name { font-size:13.5px; font-weight:620; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
+.lw-course-titlerow { display:flex; align-items:center; gap:6px; }
+.lw-more { flex:none; border:0; background:transparent; color:var(--lw-muted); font-size:15px; line-height:1; padding:3px 7px; border-radius:6px; cursor:pointer; }
+.lw-more:hover { background:var(--lw-soft); color:var(--lw-text); }
+.lw-menu-wrap { position:relative; flex:none; }
+.lw-menu { position:absolute; right:0; top:calc(100% + 5px); z-index:30; min-width:158px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:9px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:5px; display:flex; flex-direction:column; gap:2px; }
+.lw-menu-item { text-align:left; border:0; background:transparent; font:inherit; font-size:12px; color:inherit; padding:7px 9px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.lw-menu-item:hover { background:var(--lw-soft); }
+.lw-menu-danger { color:#dc2626; }
+.lw-menu-mask { position:fixed; inset:0; z-index:20; }
 .lw-course-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
 .lw-course-foot { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:13px; }
 .lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:32px; text-align:right; flex:none; }
@@ -646,6 +655,34 @@ window.__ModuleLoader__.load({
         [call, refreshCourses],
       );
 
+      const deleteCourseEntry = useCallback(
+        (entry) => {
+          setDialog({
+            title: '删除课程',
+            hint: `将删除「${entry.name}」及其全部单元、课时与材料，无法撤销。`,
+            fields: [],
+            confirm: '删除',
+            danger: true,
+            onSubmit: () => {
+              void (async () => {
+                const result = await call('delete', { courseId: entry.id });
+                if (!result.ok) {
+                  setError(result.message ?? '删除失败');
+                  return;
+                }
+                if (course?.id === entry.id) {
+                  setCourse(null);
+                  setPack(null);
+                  setProgress(null);
+                }
+                await refreshCourses();
+              })();
+            },
+          });
+        },
+        [call, course, refreshCourses],
+      );
+
       const createCourse = useCallback(
         async (packId, fields) => {
           setCreating(false);
@@ -972,6 +1009,7 @@ window.__ModuleLoader__.load({
               onOpen: (id) => void openCourse(id),
               onPin: (entry) => void togglePin(entry),
               onEdit: (entry) => openEdit(entry),
+              onDelete: (entry) => deleteCourseEntry(entry),
               onNew: () => void openCreate(),
               canNew: true,
               connecting: !sessionId,
@@ -1687,13 +1725,15 @@ window.__ModuleLoader__.load({
       };
     };
 
-    function Gallery({ courses, onOpen, onPin, onEdit }) {
+    function Gallery({ courses, onOpen, onPin, onEdit, onDelete }) {
+      const [menuId, setMenuId] = useState(null);
       if (courses.length === 0) {
         return h('div', { className: 'lw-gallery' }, h('div', { className: 'lw-empty-block' }, '没有匹配的课程'));
       }
       return h(
         'div',
         { className: 'lw-gallery' },
+        menuId ? h('div', { className: 'lw-menu-mask', onClick: () => setMenuId(null) }) : null,
         h(
           'div',
           { className: 'lw-gallery-grid' },
@@ -1717,39 +1757,68 @@ window.__ModuleLoader__.load({
                 },
                 h('span', null, initial),
                 h('span', { className: 'lw-cover-badge' }, entry.pinned ? '教 · 置顶' : '教'),
-                h(
-                  'div',
-                  { className: 'lw-cover-actions' },
-                  h(
-                    'button',
-                    {
-                      className: 'lw-cover-btn',
-                      title: entry.pinned ? '取消置顶' : '置顶这门课',
-                      onClick: (event) => {
-                        event.stopPropagation();
-                        onPin?.(entry);
-                      },
-                    },
-                    entry.pinned ? '取消置顶' : '置顶',
-                  ),
-                  h(
-                    'button',
-                    {
-                      className: 'lw-cover-btn',
-                      title: '编辑课程信息',
-                      onClick: (event) => {
-                        event.stopPropagation();
-                        onEdit?.(entry);
-                      },
-                    },
-                    '编辑',
-                  ),
-                ),
               ),
               h(
                 'div',
                 { className: 'lw-course-body', onClick: () => onOpen(entry.id) },
-                h('div', { className: 'lw-course-name' }, entry.name || entry.id),
+                h(
+                  'div',
+                  { className: 'lw-course-titlerow' },
+                  h('div', { className: 'lw-course-name' }, entry.name || entry.id),
+                  h(
+                    'div',
+                    { className: 'lw-menu-wrap', onClick: (event) => event.stopPropagation() },
+                    h(
+                      'button',
+                      {
+                        className: 'lw-more',
+                        title: '更多操作',
+                        'aria-label': '更多操作',
+                        onClick: () => setMenuId(menuId === entry.id ? null : entry.id),
+                      },
+                      '⋯',
+                    ),
+                    menuId === entry.id
+                      ? h(
+                          'div',
+                          { className: 'lw-menu' },
+                          h(
+                            'button',
+                            {
+                              className: 'lw-menu-item',
+                              onClick: () => {
+                                setMenuId(null);
+                                onPin?.(entry);
+                              },
+                            },
+                            entry.pinned ? '取消置顶' : '置顶到最前',
+                          ),
+                          h(
+                            'button',
+                            {
+                              className: 'lw-menu-item',
+                              onClick: () => {
+                                setMenuId(null);
+                                onEdit?.(entry);
+                              },
+                            },
+                            '编辑信息',
+                          ),
+                          h(
+                            'button',
+                            {
+                              className: 'lw-menu-item lw-menu-danger',
+                              onClick: () => {
+                                setMenuId(null);
+                                onDelete?.(entry);
+                              },
+                            },
+                            '删除课程',
+                          ),
+                        )
+                      : null,
+                  ),
+                ),
                 h(
                   'div',
                   { className: 'lw-course-chips' },
@@ -1772,7 +1841,7 @@ window.__ModuleLoader__.load({
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
       const [tab, setTab] = useState('teach');
       return h(
         'div',
@@ -1815,7 +1884,7 @@ window.__ModuleLoader__.load({
           { className: 'lw-home-body' },
           tab === 'teach'
             ? courses.length > 0
-              ? h(Gallery, { courses, onOpen, onPin, onEdit })
+              ? h(Gallery, { courses, onOpen, onPin, onEdit, onDelete })
               : h(
                   'div',
                   { className: 'lw-gallery' },
