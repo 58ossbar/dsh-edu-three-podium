@@ -28715,6 +28715,17 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-page:hover { color:var(--lw-text); }
 .lw-page-on { border-color:var(--lw-accent); color:var(--lw-accent); font-weight:600; }
 .lw-pagesize { width:62px; padding:2px 6px; font-size:11.5px; text-align:center; }
+.lw-matbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 22px; border-bottom:1px solid var(--lw-line); }
+.lw-matbar-cap { font-size:11px; color:var(--lw-muted); margin-right:2px; }
+.lw-matbtn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 10px; border-radius:999px; cursor:pointer; }
+.lw-matbtn:hover { color:var(--lw-text); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-matbtn-on { color:var(--lw-text); border-color:color-mix(in srgb, var(--lw-accent) 30%, var(--lw-line)); }
+.lw-matbtn-active { border-color:var(--lw-accent); color:var(--lw-accent); box-shadow:0 0 0 1px var(--lw-accent) inset; }
+.lw-matbtn-plus { font-size:11px; opacity:.7; }
+.lw-dotstat { width:6px; height:6px; border-radius:50%; background:var(--lw-muted); opacity:.45; }
+.lw-dotstat-done { background:var(--lw-accent); opacity:1; }
+.lw-dotstat-reviewed, .lw-dotstat-exported { background:#16a34a; opacity:1; }
+.lw-backrow { display:flex; align-items:center; gap:8px; padding:10px 22px 0; }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -30320,12 +30331,24 @@ Please report this to https://github.com/markedjs/marked.`;
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
     function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport }) {
-      const [tab, setTab] = useState("text");
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
-      const definitions = (pack?.artifacts ?? []).filter((definition) => definition.scope === node.levelKey);
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
       const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
+      const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
+      const barDefinitions = (pack?.artifacts ?? []).filter(
+        (definition) => definition.scope === node.levelKey || nodeArtifacts.some((item) => item.kind === definition.key)
+      );
+      const openOrCreate = async (definition) => {
+        const existing = nodeArtifacts.find((item) => item.kind === definition.key);
+        if (existing) {
+          setOpenArtifactId(openArtifactId === existing.id ? null : existing.id);
+          return;
+        }
+        const updated = await mutate("artifact", { op: "upsert", kind: definition.key, anchorNodeId: node.id });
+        const created = (updated?.artifacts ?? []).find((item) => item.kind === definition.key && item.anchorNodeId === node.id);
+        if (created) setOpenArtifactId(created.id);
+      };
       return h3(
         "div",
         { style: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0 } },
@@ -30338,11 +30361,7 @@ Please report this to https://github.com/markedjs/marked.`;
             "div",
             { className: "lw-chips" },
             node.hours ? h3("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
-            h3(
-              "span",
-              { className: "lw-chip" },
-              `${(pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点"}级`
-            ),
+            h3("span", { className: "lw-chip" }, `${levelName}级`),
             h3("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份材料`)
           ),
           h3(
@@ -30352,132 +30371,72 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRemove }, "删除")
           )
         ),
-        h3(
+        barDefinitions.length > 0 ? h3(
           "div",
-          { className: "lw-tabs2" },
+          { className: "lw-matbar" },
+          h3("span", { className: "lw-matbar-cap" }, "本节点材料"),
+          barDefinitions.map((definition) => {
+            const item = nodeArtifacts.find((entry) => entry.kind === definition.key);
+            const tone = item ? STATUS[item.status] ?? STATUS.empty : null;
+            return h3(
+              "button",
+              {
+                key: definition.key,
+                className: `lw-matbtn ${item ? "lw-matbtn-on" : ""} ${item && item.id === openArtifactId ? "lw-matbtn-active" : ""}`,
+                onClick: () => void openOrCreate(definition),
+                title: item ? `打开${definition.name}` : `新建${definition.name}`
+              },
+              definition.name,
+              item ? h3("span", { className: `lw-dotstat lw-dotstat-${tone.tone}` }) : h3("span", { className: "lw-matbtn-plus" }, "+")
+            );
+          })
+        ) : null,
+        openArtifact ? h3(
+          "div",
+          { style: { flex: 1, minHeight: 0, overflow: "auto" } },
           h3(
-            "button",
-            { className: `lw-tab2 ${tab === "text" ? "lw-tab2-on" : ""}`, onClick: () => setTab("text") },
-            "教材正文"
+            "div",
+            { className: "lw-backrow" },
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenArtifactId(null) }, "← 返回正文"),
+            h3("span", { className: "lw-count" }, definitionOf(openArtifact)?.name ?? openArtifact.kind)
           ),
-          h3(
-            "button",
-            { className: `lw-tab2 ${tab === "materials" ? "lw-tab2-on" : ""}`, onClick: () => setTab("materials") },
-            `教学材料 ${nodeArtifacts.length}`
-          )
-        ),
-        h3(
+          h3(Editor2, {
+            key: openArtifact.id,
+            artifact: openArtifact,
+            definition: definitionOf(openArtifact),
+            mutate
+          })
+        ) : h3(
           "div",
-          {
-            style: {
-              flex: 1,
-              minHeight: 0,
-              overflow: tab === "text" ? "hidden" : "auto",
-              display: tab === "text" ? "flex" : "block",
-              flexDirection: "column"
-            }
-          },
-          tab === "text" ? h3(
+          { style: { display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflow: "hidden" } },
+          h3(RichText, {
+            key: node.id,
+            nodeId: node.id,
+            html: node.contentHtml,
+            plain: node.content,
+            onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } }),
+            onUploadFile,
+            resolveUrl: loadMedia,
+            onImport: onImportFile,
+            onUploadMedia: () => onUploadMedia?.(node),
+            onAddMediaPath: () => onAddMedia?.(node),
+            onExport
+          }),
+          h3(
             "div",
-            { style: { display: "flex", flexDirection: "column", flex: 1, minHeight: 0 } },
-            h3(RichText, {
-              key: node.id,
-              nodeId: node.id,
-              html: node.contentHtml,
-              plain: node.content,
-              onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } }),
-              onUploadFile,
-              resolveUrl: loadMedia,
-              onImport: onImportFile,
-              onUploadMedia: () => onUploadMedia?.(node),
-              onAddMediaPath: () => onAddMedia?.(node),
-              onExport
-            }),
-            h3(
-              "div",
-              { style: { padding: "0 22px 40px" } },
-              h3(MediaSection, {
-                node,
-                media: node.media ?? [],
-                loadMedia,
-                onAdd: onAddMedia,
-                onRemove: onRemoveMedia,
-                onUpload: onUploadMedia
-              })
-            )
-          ) : openArtifact ? h3(
-            "div",
-            null,
-            h3(
-              "div",
-              { style: { display: "flex", alignItems: "center", gap: 8, padding: "10px 22px 0" } },
-              h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenArtifactId(null) }, "← 材料列表")
-            ),
-            h3(Editor2, {
-              key: openArtifact.id,
-              artifact: openArtifact,
-              definition: definitionOf(openArtifact),
-              mutate
+            { style: { padding: "0 22px 40px" } },
+            h3(MediaSection, {
+              node,
+              media: node.media ?? [],
+              loadMedia,
+              onAdd: onAddMedia,
+              onRemove: onRemoveMedia,
+              onUpload: onUploadMedia
             })
-          ) : h3(
-            "div",
-            null,
-            nodeArtifacts.length === 0 ? h3("div", { className: "lw-empty-block" }, "这个节点还没有教学材料") : nodeArtifacts.map(
-              (item) => h3(
-                "div",
-                {
-                  key: item.id,
-                  className: "lw-card",
-                  onClick: () => setOpenArtifactId(item.id)
-                },
-                h3("div", { className: "lw-glyph" }, KIND_GLYPH[item.kind] ?? "·"),
-                h3(
-                  "div",
-                  { className: "lw-card-body" },
-                  h3("div", { className: "lw-card-title" }, item.title || item.kind),
-                  h3(
-                    "div",
-                    { className: "lw-card-meta" },
-                    [relativeTime(item.updatedAt), `${Object.keys(item.values ?? {}).length} 项已填`].filter(Boolean).join(" · ")
-                  )
-                ),
-                h3(
-                  "span",
-                  { className: `lw-pill lw-pill-${(STATUS[item.status] ?? STATUS.empty).tone}` },
-                  (STATUS[item.status] ?? STATUS.empty).label
-                )
-              )
-            ),
-            h3(
-              "div",
-              { className: "lw-actions" },
-              definitions.filter((definition) => !nodeArtifacts.some((item) => item.kind === definition.key)).map(
-                (definition) => h3(
-                  "button",
-                  {
-                    key: definition.key,
-                    className: "lw-btn",
-                    onClick: () => void mutate("artifact", { op: "upsert", kind: definition.key, anchorNodeId: node.id })
-                  },
-                  `+ ${definition.name}`
-                )
-              )
-            )
           )
         )
       );
     }
-    const formatSize = (bytes) => {
-      if (!Number.isFinite(bytes)) return "";
-      if (bytes < 1024) return `${bytes} B`;
-      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-    };
-    const extOf = (name) => {
-      const text = String(name ?? "");
-      const dot = text.lastIndexOf(".");
-      return dot < 0 ? "—" : text.slice(dot + 1).toUpperCase();
-    };
     function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
       const [view, setView] = React.useState("list");
       const [page, setPage] = React.useState(0);
