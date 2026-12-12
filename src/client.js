@@ -974,7 +974,10 @@ export function factory(require) {
                 setNotice(null);
                 return;
               }
-              setNotice(`已导出 ${result.data.chapters} 节：${result.data.path}`);
+              setNotice({
+                text: `已导出 ${result.data.chapters} 节 · ${(result.data.bytes / 1024).toFixed(0)} KB · ${result.data.path}`,
+                path: result.data.path,
+              });
             })();
           },
         });
@@ -1168,9 +1171,6 @@ export function factory(require) {
                 h('div', { className: 'lw-progress-num' }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`),
               )
             : null,
-          course
-            ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openExport() }, '导出')
-            : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => void openCreate() }, TEXT.newCourse),
         ),
@@ -1180,8 +1180,28 @@ export function factory(require) {
           ? h(
               'div',
               { className: 'lw-notice' },
-              h('span', { style: { flex: 1 } }, notice),
-              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setNotice(null) }, '知道了'),
+              h('span', { style: { flex: 1 } }, typeof notice === 'string' ? notice : notice.text),
+              typeof notice === 'object' && notice?.path
+                ? h(
+                    'button',
+                    {
+                      className: 'lw-btn lw-btn-ghost',
+                      onClick: () => void call('reveal', { path: notice.path, mode: 'folder' }),
+                    },
+                    '打开文件夹',
+                  )
+                : null,
+              typeof notice === 'object' && notice?.path
+                ? h(
+                    'button',
+                    {
+                      className: 'lw-btn lw-btn-ghost',
+                      onClick: () => void call('reveal', { path: notice.path, mode: 'file' }),
+                    },
+                    '打开文件',
+                  )
+                : null,
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setNotice(null) }, '关闭'),
             )
           : null,
         !course
@@ -1393,6 +1413,7 @@ export function factory(require) {
                       onUploadMedia: uploadMedia,
                       onUploadFile: uploadFile,
                       onImportFile: convertImport,
+                      onExport: openExport,
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
@@ -2077,7 +2098,7 @@ export function factory(require) {
         .join('');
 
     /** Everything about one skeleton node: its prose and its teaching materials. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport }) {
       const [tab, setTab] = useState('text');
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
@@ -2146,6 +2167,7 @@ export function factory(require) {
                   onImport: onImportFile,
                   onUploadMedia: () => onUploadMedia?.(node),
                   onAddMediaPath: () => onAddMedia?.(node),
+                  onExport,
                 }),
                 h(
                   'div',

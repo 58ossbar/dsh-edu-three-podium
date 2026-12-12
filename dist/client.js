@@ -26503,7 +26503,8 @@ ${prefix}
           { key: "media", label: "上传素材" },
           { key: "mediapath", label: "用路径引用" }
         ]
-      }
+      },
+      { key: "export", label: "导出", title: "导出本章 / 整本教材" }
     ],
     [
       { key: "alignLeft", label: "⬅", title: "左对齐", mark: { textAlign: "left" } },
@@ -26519,7 +26520,7 @@ ${prefix}
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
     const h3 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath }) {
+    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
@@ -26528,6 +26529,7 @@ ${prefix}
       const importRef = useRef(onImport);
       const mediaRef = useRef(onUploadMedia);
       const mediaPathRef = useRef(onAddMediaPath);
+      const exportRef = useRef(onExport);
       const [state, setState] = useState("idle");
       const [openMenu, setOpenMenu] = useState(null);
       const [, setTick] = useState(0);
@@ -26536,6 +26538,7 @@ ${prefix}
       importRef.current = onImport;
       mediaRef.current = onUploadMedia;
       mediaPathRef.current = onAddMediaPath;
+      exportRef.current = onExport;
       const flush = useCallback(() => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -26663,6 +26666,7 @@ ${prefix}
         else if (key === "import") return importDocument();
         else if (key === "media") return mediaRef.current?.();
         else if (key === "mediapath") return mediaPathRef.current?.();
+        else if (key === "export") return exportRef.current?.();
         touch();
       };
       const activeOf = (tool) => {
@@ -29293,7 +29297,10 @@ Please report this to https://github.com/markedjs/marked.`;
                 setNotice(null);
                 return;
               }
-              setNotice(`已导出 ${result.data.chapters} 节：${result.data.path}`);
+              setNotice({
+                text: `已导出 ${result.data.chapters} 节 · ${(result.data.bytes / 1024).toFixed(0)} KB · ${result.data.path}`,
+                path: result.data.path
+              });
             })();
           }
         });
@@ -29463,7 +29470,6 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("div", { className: "lw-track" }, h3("i", { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
             h3("div", { className: "lw-progress-num" }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`)
           ) : null,
-          course ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openExport() }, "导出") : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
@@ -29472,8 +29478,24 @@ Please report this to https://github.com/markedjs/marked.`;
         notice && course ? h3(
           "div",
           { className: "lw-notice" },
-          h3("span", { style: { flex: 1 } }, notice),
-          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setNotice(null) }, "知道了")
+          h3("span", { style: { flex: 1 } }, typeof notice === "string" ? notice : notice.text),
+          typeof notice === "object" && notice?.path ? h3(
+            "button",
+            {
+              className: "lw-btn lw-btn-ghost",
+              onClick: () => void call("reveal", { path: notice.path, mode: "folder" })
+            },
+            "打开文件夹"
+          ) : null,
+          typeof notice === "object" && notice?.path ? h3(
+            "button",
+            {
+              className: "lw-btn lw-btn-ghost",
+              onClick: () => void call("reveal", { path: notice.path, mode: "file" })
+            },
+            "打开文件"
+          ) : null,
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setNotice(null) }, "关闭")
         ) : null,
         !course ? h3(Home, {
           courses: visibleCourses,
@@ -29660,7 +29682,8 @@ Please report this to https://github.com/markedjs/marked.`;
               onRemoveMedia: removeMedia,
               onUploadMedia: uploadMedia,
               onUploadFile: uploadFile,
-              onImportFile: convertImport
+              onImportFile: convertImport,
+              onExport: openExport
             }) : h3("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
           showPortal ? h3(Portal, {
@@ -30260,7 +30283,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport }) {
       const [tab, setTab] = useState("text");
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
@@ -30326,7 +30349,8 @@ Please report this to https://github.com/markedjs/marked.`;
               resolveUrl: loadMedia,
               onImport: onImportFile,
               onUploadMedia: () => onUploadMedia?.(node),
-              onAddMediaPath: () => onAddMedia?.(node)
+              onAddMediaPath: () => onAddMedia?.(node),
+              onExport
             }),
             h3(
               "div",

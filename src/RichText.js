@@ -145,6 +145,7 @@ const GROUPS = [
         { key: 'mediapath', label: '用路径引用' },
       ],
     },
+    { key: 'export', label: '导出', title: '导出本章 / 整本教材' },
   ],
   [
     { key: 'alignLeft', label: '⬅', title: '左对齐', mark: { textAlign: 'left' } },
@@ -166,7 +167,7 @@ export function createRichText(React) {
   const { useCallback, useEffect, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath }) {
+  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
@@ -175,6 +176,7 @@ export function createRichText(React) {
     const importRef = useRef(onImport);
     const mediaRef = useRef(onUploadMedia);
     const mediaPathRef = useRef(onAddMediaPath);
+    const exportRef = useRef(onExport);
     const [state, setState] = useState('idle');
     const [openMenu, setOpenMenu] = useState(null);
     const [, setTick] = useState(0);
@@ -184,6 +186,7 @@ export function createRichText(React) {
     importRef.current = onImport;
     mediaRef.current = onUploadMedia;
     mediaPathRef.current = onAddMediaPath;
+    exportRef.current = onExport;
 
     const flush = useCallback(() => {
       const editor = editorRef.current;
@@ -325,6 +328,7 @@ export function createRichText(React) {
       else if (key === 'import') return importDocument();
       else if (key === 'media') return mediaRef.current?.();
       else if (key === 'mediapath') return mediaPathRef.current?.();
+      else if (key === 'export') return exportRef.current?.();
       touch();
     };
 
