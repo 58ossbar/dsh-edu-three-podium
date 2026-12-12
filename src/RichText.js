@@ -71,36 +71,6 @@ function localImage(resolveUrl) {
   });
 }
 
-const TOOLS = [
-  [{ key: 'bold', label: 'B', title: '加粗 (Ctrl+B)', mark: 'bold' },
-   { key: 'italic', label: 'I', title: '斜体 (Ctrl+I)', mark: 'italic' },
-   { key: 'underline', label: 'U', title: '下划线 (Ctrl+U)', mark: 'underline' },
-   { key: 'strike', label: 'S', title: '删除线', mark: 'strike' },
-   { key: 'highlight', label: '✎', title: '高亮', mark: 'highlight' }],
-  [{ key: 'h1', label: 'H1', title: '标题 1' },
-   { key: 'h2', label: 'H2', title: '标题 2' },
-   { key: 'h3', label: 'H3', title: '标题 3' },
-   { key: 'paragraph', label: '正文', title: '正文' }],
-  [{ key: 'bulletList', label: '• 列表', title: '无序列表', mark: 'bulletList' },
-   { key: 'orderedList', label: '1. 列表', title: '有序列表', mark: 'orderedList' },
-   { key: 'taskList', label: '☑ 待办', title: '待办清单', mark: 'taskList' },
-   { key: 'blockquote', label: '❝', title: '引用', mark: 'blockquote' },
-   { key: 'codeBlock', label: '</>', title: '代码块', mark: 'codeBlock' },
-   { key: 'horizontalRule', label: '—', title: '分隔线' }],
-  [{ key: 'link', label: '🔗', title: '链接' },
-   { key: 'image', label: '🖼', title: '插入图片到正文（上传）' },
-   { key: 'table', label: '▦', title: '插入表格' },
-   { key: 'import', label: '导入', title: '导入 md / txt / html / docx / pptx' }],
-  [{ key: 'media', label: '+ 素材', title: '上传图片 / 视频 / 音频，存到本节素材区' },
-   { key: 'mediapath', label: '路径', title: '用本机路径引用素材' }],
-  [{ key: 'alignLeft', label: '⬅', title: '左对齐', mark: { textAlign: 'left' } },
-   { key: 'alignCenter', label: '↔', title: '居中', mark: { textAlign: 'center' } },
-   { key: 'alignRight', label: '➡', title: '右对齐', mark: { textAlign: 'right' } }],
-  [{ key: 'undo', label: '↺', title: '撤销' },
-   { key: 'redo', label: '↻', title: '重做' },
-   { key: 'clear', label: '⌫', title: '清除格式' }],
-];
-
 const pickFile = () =>
   new Promise((resolve) => {
     const input = document.createElement('input');
@@ -118,6 +88,75 @@ const pickDocument = () =>
     input.onchange = () => resolve((input.files && input.files[0]) || null);
     input.click();
   });
+
+/** Compact toolbar: direct icon buttons plus four drop-down groups. */
+const GROUPS = [
+  [
+    { key: 'bold', label: 'B', title: '加粗 (Ctrl+B)', mark: 'bold', bold: true },
+    { key: 'italic', label: 'I', title: '斜体 (Ctrl+I)', mark: 'italic', italic: true },
+    { key: 'underline', label: 'U', title: '下划线 (Ctrl+U)', mark: 'underline', underline: true },
+    { key: 'strike', label: 'S', title: '删除线', mark: 'strike' },
+    { key: 'highlight', label: '✎', title: '高亮', mark: 'highlight' },
+  ],
+  [
+    {
+      menu: 'heading',
+      label: 'H',
+      title: '标题级别',
+      entries: [
+        { key: 'h1', label: '标题 1' },
+        { key: 'h2', label: '标题 2' },
+        { key: 'h3', label: '标题 3' },
+        { key: 'paragraph', label: '正文' },
+      ],
+    },
+    {
+      menu: 'lists',
+      label: '列表',
+      title: '列表',
+      entries: [
+        { key: 'bulletList', label: '无序列表', mark: 'bulletList' },
+        { key: 'orderedList', label: '有序列表', mark: 'orderedList' },
+        { key: 'taskList', label: '待办清单', mark: 'taskList' },
+      ],
+    },
+    { key: 'blockquote', label: '❝', title: '引用', mark: 'blockquote' },
+    { key: 'codeBlock', label: '</>', title: '代码块', mark: 'codeBlock' },
+    { key: 'horizontalRule', label: '—', title: '分隔线' },
+  ],
+  [
+    {
+      menu: 'insert',
+      label: '插入',
+      title: '插入',
+      entries: [
+        { key: 'link', label: '链接' },
+        { key: 'image', label: '图片（上传）' },
+        { key: 'table', label: '表格' },
+        { key: 'import', label: '导入 md / docx / pptx' },
+      ],
+    },
+    {
+      menu: 'media',
+      label: '素材',
+      title: '本节素材',
+      entries: [
+        { key: 'media', label: '上传素材' },
+        { key: 'mediapath', label: '用路径引用' },
+      ],
+    },
+  ],
+  [
+    { key: 'alignLeft', label: '⬅', title: '左对齐', mark: { textAlign: 'left' } },
+    { key: 'alignCenter', label: '↔', title: '居中', mark: { textAlign: 'center' } },
+    { key: 'alignRight', label: '➡', title: '右对齐', mark: { textAlign: 'right' } },
+  ],
+  [
+    { key: 'undo', label: '↺', title: '撤销' },
+    { key: 'redo', label: '↻', title: '重做' },
+    { key: 'clear', label: '⌫', title: '清除格式' },
+  ],
+];
 
 /**
  * Build the rich-text component against the React the plugin loader handed in.
@@ -137,6 +176,7 @@ export function createRichText(React) {
     const mediaRef = useRef(onUploadMedia);
     const mediaPathRef = useRef(onAddMediaPath);
     const [state, setState] = useState('idle');
+    const [openMenu, setOpenMenu] = useState(null);
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
@@ -203,6 +243,13 @@ export function createRichText(React) {
       [],
     );
 
+    useEffect(() => {
+      if (!openMenu) return undefined;
+      const close = () => setOpenMenu(null);
+      document.addEventListener('mousedown', close);
+      return () => document.removeEventListener('mousedown', close);
+    }, [openMenu]);
+
     const touch = () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(flush, 800);
@@ -236,11 +283,8 @@ export function createRichText(React) {
       const previous = editor.getAttributes('link').href ?? '';
       const url = window.prompt('链接地址', previous);
       if (url === null) return;
-      if (url === '') {
-        editor.chain().focus().unsetLink().run();
-      } else {
-        editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
-      }
+      if (url === '') editor.chain().focus().unsetLink().run();
+      else editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
       touch();
     };
 
@@ -278,8 +322,6 @@ export function createRichText(React) {
       touch();
     };
 
-    const label = state === 'saving' ? '保存中…' : state === 'saved' ? '已保存' : state === 'unsaved' ? '未保存' : '';
-
     const activeOf = (tool) => {
       const editor = editorRef.current;
       if (!editor) return false;
@@ -292,30 +334,76 @@ export function createRichText(React) {
       return false;
     };
 
+    const label = state === 'saving' ? '保存中…' : state === 'saved' ? '已保存' : state === 'unsaved' ? '未保存' : '';
+
+    const buttonStyle = (tool) => ({
+      fontWeight: tool.bold ? 700 : undefined,
+      fontStyle: tool.italic ? 'italic' : undefined,
+      textDecoration: tool.underline ? 'underline' : undefined,
+    });
+
     return h(
       'div',
       { className: 'lw-rich' },
       h(
         'div',
         { className: 'lw-rich-toolbar' },
-        TOOLS.map((group, groupIndex) =>
+        GROUPS.map((group, groupIndex) =>
           h(
             'span',
             { key: `g${groupIndex}`, className: 'lw-tool-group' },
             group.map((tool) =>
-              h(
-                'button',
-                {
-                  key: tool.key,
-                  className: `lw-tool ${activeOf(tool) ? 'lw-tool-on' : ''}`,
-                  title: tool.title,
-                  onMouseDown: (event) => event.preventDefault(),
-                  onClick: () => run(tool.key),
-                },
-                tool.label,
-              ),
+              tool.menu
+                ? h(
+                    'span',
+                    { key: tool.menu, className: 'lw-menu-anchor' },
+                    h(
+                      'button',
+                      {
+                        className: `lw-tool ${openMenu === tool.menu ? 'lw-tool-on' : ''}`,
+                        title: tool.title,
+                        onMouseDown: (event) => event.preventDefault(),
+                        onClick: () => setOpenMenu(openMenu === tool.menu ? null : tool.menu),
+                      },
+                      tool.label,
+                      h('span', { className: 'lw-caret' }, '▾'),
+                    ),
+                    openMenu === tool.menu
+                      ? h(
+                          'span',
+                          { className: 'lw-menu' },
+                          tool.entries.map((entry) =>
+                            h(
+                              'button',
+                              {
+                                key: entry.key,
+                                className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
+                                onMouseDown: (event) => event.preventDefault(),
+                                onClick: () => {
+                                  setOpenMenu(null);
+                                  run(entry.key);
+                                },
+                              },
+                              entry.label,
+                            ),
+                          ),
+                        )
+                      : null,
+                  )
+                : h(
+                    'button',
+                    {
+                      key: tool.key,
+                      className: `lw-tool ${activeOf(tool) ? 'lw-tool-on' : ''}`,
+                      title: tool.title,
+                      style: buttonStyle(tool),
+                      onMouseDown: (event) => event.preventDefault(),
+                      onClick: () => run(tool.key),
+                    },
+                    tool.label,
+                  ),
             ),
-            groupIndex < TOOLS.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
+            groupIndex < GROUPS.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
           ),
         ),
         h('span', { className: 'lw-grow' }),

@@ -85,14 +85,17 @@ export function factory(require) {
 .lw-rule { height:1px; background:var(--lw-line); margin:0 24px; }
 .lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
-.lw-rich { display:flex; flex-direction:column; min-height:0; }
-.lw-rich-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:8px 18px; border-bottom:1px solid var(--lw-line); position:sticky; top:0; z-index:3; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 2px 8px -6px rgba(15,23,42,.35); }
+.lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
+.lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--dsw-alias-bg-primary,#fff); }
 .lw-tool-group { display:flex; align-items:center; gap:2px; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
 .lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-tool-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
 .lw-tool-sep { width:1px; height:16px; background:var(--lw-line); margin:0 6px; flex:none; }
-.lw-rich-host { flex:1; min-height:0; }
+.lw-rich-host { flex:1; min-height:0; overflow:auto; }
+.lw-menu-anchor { position:relative; display:inline-flex; }
+.lw-caret { margin-left:2px; font-size:9px; opacity:.65; }
+.lw-rich .lw-menu { top:calc(100% + 2px); left:0; right:auto; }
 .lw-rich-body table { border-collapse:collapse; width:100%; margin:12px 0; font-size:12.5px; }
 .lw-rich-body th, .lw-rich-body td { border:1px solid var(--lw-line); padding:6px 9px; vertical-align:top; }
 .lw-rich-body th { background:var(--lw-soft); font-weight:600; }
@@ -2188,11 +2191,19 @@ export function factory(require) {
         ),
         h(
           'div',
-          { style: { flex: 1, minHeight: 0, overflow: 'auto' } },
+          {
+            style: {
+              flex: 1,
+              minHeight: 0,
+              overflow: tab === 'text' ? 'hidden' : 'auto',
+              display: tab === 'text' ? 'flex' : 'block',
+              flexDirection: 'column',
+            },
+          },
           tab === 'text'
             ? h(
                 'div',
-                null,
+                { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } },
                 h(RichText, {
                   key: node.id,
                   nodeId: node.id,
