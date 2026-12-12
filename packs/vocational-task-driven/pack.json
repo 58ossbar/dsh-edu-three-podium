@@ -1,0 +1,119 @@
+{
+  "id": "vocational-task-driven",
+  "name": "高职项目化课程",
+  "version": "1.0.0",
+  "description": "以项目、任务、课时推进的任务驱动课程，产出教学实施方案、任务书、教案与案例。",
+  "levels": [
+    { "key": "project", "name": "项目", "plural": "项目", "hours": false, "min": 1 },
+    { "key": "task", "name": "任务", "plural": "任务", "hours": true, "min": 1 },
+    { "key": "lesson", "name": "课时", "plural": "课时", "hours": false, "generated": "from-parent-hours" }
+  ],
+  "courseFields": [
+    { "key": "name", "name": "课程名称", "type": "text", "required": true },
+    { "key": "code", "name": "课程代码", "type": "text" },
+    { "key": "term", "name": "开课学期", "type": "text", "required": true },
+    { "key": "level", "name": "层次", "type": "select", "options": ["中职", "高职", "本科", "其他"] },
+    { "key": "credits", "name": "学分", "type": "text" }
+  ],
+  "obe": { "enabled": true, "objectiveKinds": ["知识", "能力", "素质"], "requireAssessment": true },
+  "hours": { "lessonsPerHour": 1, "rounding": "round" },
+  "artifacts": [
+    {
+      "key": "plan",
+      "name": "教学实施方案",
+      "scope": "course",
+      "count": "one",
+      "sections": [
+        { "key": "basic", "name": "课程基本信息", "type": "auto-kv" },
+        { "key": "goals", "name": "课程目标", "type": "text" },
+        { "key": "design", "name": "课程设计思路", "type": "text" },
+        {
+          "key": "assess",
+          "name": "考核方式与评分",
+          "type": "table",
+          "columns": [
+            { "key": "method", "name": "考核方式" },
+            { "key": "weight", "name": "权重%" },
+            { "key": "objectives", "name": "对应目标" }
+          ]
+        }
+      ],
+      "autoSections": ["学时分配表", "教学进度表"]
+    },
+    {
+      "key": "taskbook",
+      "name": "任务书",
+      "scope": "task",
+      "count": "per-node",
+      "sections": [
+        { "key": "info", "name": "任务信息", "type": "auto-kv" },
+        { "key": "name", "name": "任务名称", "type": "text" },
+        { "key": "background", "name": "任务背景", "type": "text" },
+        { "key": "target", "name": "任务目标", "type": "text" },
+        { "key": "deliverables", "name": "学生任务与交付物", "type": "text" },
+        {
+          "key": "steps",
+          "name": "实施步骤",
+          "type": "table",
+          "columns": [
+            { "key": "step", "name": "步骤" },
+            { "key": "content", "name": "内容" },
+            { "key": "hours", "name": "学时" }
+          ]
+        },
+        {
+          "key": "grading",
+          "name": "考核点与评分标准",
+          "type": "table",
+          "columns": [
+            { "key": "point", "name": "考核点" },
+            { "key": "weight", "name": "分值" },
+            { "key": "criteria", "name": "评分标准" }
+          ]
+        },
+        { "key": "refs", "name": "参考资料", "type": "text" }
+      ]
+    },
+    {
+      "key": "lessonplan",
+      "name": "教案",
+      "scope": "lesson",
+      "count": "per-node",
+      "sections": [
+        { "key": "info", "name": "课时信息", "type": "auto-kv" },
+        { "key": "objectives", "name": "教学目标", "type": "objectives" },
+        { "key": "focus", "name": "教学重点", "type": "text" },
+        { "key": "difficulty", "name": "教学难点", "type": "text" },
+        { "key": "methods", "name": "教学方法与手段", "type": "text" },
+        {
+          "key": "process",
+          "name": "教学过程",
+          "type": "table",
+          "columns": [
+            { "key": "time", "name": "时间" },
+            { "key": "phase", "name": "环节" },
+            { "key": "content", "name": "内容" }
+          ]
+        },
+        { "key": "board", "name": "板书与课件要点", "type": "text" },
+        { "key": "homework", "name": "作业与预习", "type": "text" },
+        { "key": "reflect", "name": "教学反思", "type": "text" }
+      ],
+      "export": { "docx": "templates/lessonplan.docx", "pptx": "templates/lessonplan.pptx" }
+    },
+    {
+      "key": "case",
+      "name": "案例",
+      "scope": "task",
+      "count": "many",
+      "sections": [
+        { "key": "name", "name": "案例名称", "type": "text" },
+        { "key": "background", "name": "案例背景", "type": "text" },
+        { "key": "problem", "name": "问题与任务", "type": "text" },
+        { "key": "solution", "name": "分析与解决方案", "type": "text" },
+        { "key": "insight", "name": "结论与启示", "type": "text" },
+        { "key": "refs", "name": "参考资料", "type": "text" }
+      ]
+    }
+  ]
+}

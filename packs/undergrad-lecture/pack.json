@@ -1,0 +1,85 @@
+{
+  "id": "undergrad-lecture",
+  "name": "本科理论课",
+  "version": "1.0.0",
+  "description": "以章、节、课时推进的理论课程，产出教学实施方案、教案与案例。",
+  "levels": [
+    { "key": "chapter", "name": "章", "plural": "章", "hours": false, "min": 1 },
+    { "key": "section", "name": "节", "plural": "节", "hours": true, "min": 1 },
+    { "key": "lesson", "name": "课时", "plural": "课时", "hours": false, "generated": "from-parent-hours" }
+  ],
+  "courseFields": [
+    { "key": "name", "name": "课程名称", "type": "text", "required": true },
+    { "key": "code", "name": "课程代码", "type": "text" },
+    { "key": "term", "name": "开课学期", "type": "text", "required": true },
+    { "key": "level", "name": "层次", "type": "select", "options": ["本科", "高职", "中职", "其他"] },
+    { "key": "credits", "name": "学分", "type": "text" }
+  ],
+  "obe": { "enabled": true, "objectiveKinds": ["知识", "能力", "素质"], "requireAssessment": true },
+  "hours": { "lessonsPerHour": 1, "rounding": "round" },
+  "artifacts": [
+    {
+      "key": "plan",
+      "name": "教学实施方案",
+      "scope": "course",
+      "count": "one",
+      "sections": [
+        { "key": "basic", "name": "课程基本信息", "type": "auto-kv" },
+        { "key": "goals", "name": "课程目标", "type": "text" },
+        { "key": "design", "name": "课程设计思路", "type": "text" },
+        {
+          "key": "assess",
+          "name": "考核方式与评分",
+          "type": "table",
+          "columns": [
+            { "key": "method", "name": "考核方式" },
+            { "key": "weight", "name": "权重%" },
+            { "key": "objectives", "name": "对应目标" }
+          ]
+        }
+      ],
+      "autoSections": ["学时分配表", "教学进度表"]
+    },
+    {
+      "key": "lessonplan",
+      "name": "教案",
+      "scope": "lesson",
+      "count": "per-node",
+      "sections": [
+        { "key": "info", "name": "课时信息", "type": "auto-kv" },
+        { "key": "objectives", "name": "教学目标", "type": "objectives" },
+        { "key": "focus", "name": "教学重点", "type": "text" },
+        { "key": "difficulty", "name": "教学难点", "type": "text" },
+        { "key": "methods", "name": "教学方法与手段", "type": "text" },
+        {
+          "key": "process",
+          "name": "教学过程",
+          "type": "table",
+          "columns": [
+            { "key": "time", "name": "时间" },
+            { "key": "phase", "name": "环节" },
+            { "key": "content", "name": "内容" }
+          ]
+        },
+        { "key": "board", "name": "板书与课件要点", "type": "text" },
+        { "key": "homework", "name": "作业与预习", "type": "text" },
+        { "key": "reflect", "name": "教学反思", "type": "text" }
+      ],
+      "export": { "docx": "templates/lessonplan.docx", "pptx": "templates/lessonplan.pptx" }
+    },
+    {
+      "key": "case",
+      "name": "案例",
+      "scope": "section",
+      "count": "many",
+      "sections": [
+        { "key": "name", "name": "案例名称", "type": "text" },
+        { "key": "background", "name": "案例背景", "type": "text" },
+        { "key": "problem", "name": "问题与任务", "type": "text" },
+        { "key": "solution", "name": "分析与解决方案", "type": "text" },
+        { "key": "insight", "name": "结论与启示", "type": "text" },
+        { "key": "refs", "name": "参考资料", "type": "text" }
+      ]
+    }
+  ]
+}
