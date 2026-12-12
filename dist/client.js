@@ -30621,6 +30621,163 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
+    const levelLabelOf = (pack, course, anchorNodeId) => {
+      if (!anchorNodeId) return "课程级";
+      const hit = findNode(course?.nodes ?? [], anchorNodeId);
+      const levels = pack?.levels ?? [];
+      const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
+      return index >= 0 ? `${levels[index].name}级` : "节点级";
+    };
+    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode }) {
+      const artifacts = course.artifacts ?? [];
+      const definitions = pack?.artifacts ?? [];
+      const levels = pack?.levels ?? [];
+      const lessonLevel = levels[levels.length - 1]?.key ?? "lesson";
+      const taskLevel = levels[1]?.key ?? "task";
+      const collect = (nodes, key, out = []) => {
+        (nodes ?? []).forEach((node) => {
+          if (node.levelKey === key) out.push(node);
+          collect(node.children, key, out);
+        });
+        return out;
+      };
+      const tasks = collect(course.nodes, taskLevel).length;
+      const lessons = collect(course.nodes, lessonLevel).length;
+      const hours = progress?.totalHours ?? 0;
+      const courseDocOf = (kind) => artifacts.find((item) => item.kind === kind && !item.anchorNodeId) ?? null;
+      const isFilled = (entry) => {
+        if (entry === void 0 || entry === null) return false;
+        const value = entry && typeof entry === "object" ? entry.value : entry;
+        if (value !== void 0 && value !== null && String(value).trim() !== "") return true;
+        const rows = entry && typeof entry === "object" ? entry.rows : null;
+        return Array.isArray(rows) && rows.some((row) => Object.values(row ?? {}).some((cell) => String(cell ?? "").trim() !== ""));
+      };
+      const filledOf = (doc3, definition) => {
+        if (!doc3) return 0;
+        const values = doc3.values ?? {};
+        return (definition.sections ?? []).filter(
+          (section) => isFilled(values[section.key]) || isFilled(values[`${section.key}.value`]) || isFilled(values[`${section.key}.rows`])
+        ).length;
+      };
+      const nodeCountOf = (kind) => artifacts.filter((item) => item.kind === kind && item.anchorNodeId).length;
+      const recent = [...artifacts].sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""))).slice(0, 5);
+      const projectStats = (course.nodes ?? []).map((project) => {
+        const own = collect(project.children ?? [], lessonLevel);
+        const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
+        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0 };
+      });
+      const stats = [tasks ? `${tasks} 任务` : null, `${lessons} 课时`, `${hours} 学时`].filter(Boolean);
+      return h3(
+        "div",
+        { className: "lw-overview" },
+        h3(
+          "div",
+          { className: "lw-ov-head" },
+          h3("div", { className: "lw-mid-title" }, course.fields?.name || "课程"),
+          h3(
+            "div",
+            { className: "lw-count", style: { marginTop: 4 } },
+            [course.fields?.term, ...stats].filter(Boolean).join(" · ")
+          )
+        ),
+        h3("div", { className: "lw-ov-cap" }, "课程文档"),
+        h3(
+          "div",
+          { className: "lw-docgrid" },
+          definitions.map((definition) => {
+            const doc3 = courseDocOf(definition.key);
+            const filled = filledOf(doc3, definition);
+            const total = (definition.sections ?? []).length;
+            const nodeLevel = nodeCountOf(definition.key);
+            return h3(
+              "div",
+              { key: definition.key, className: "lw-doccard" },
+              h3(
+                "div",
+                { className: "lw-doccard-top" },
+                h3("div", { className: "lw-doccard-title" }, definition.name),
+                h3("span", { className: "lw-pill lw-pill-muted" }, "课程级")
+              ),
+              h3(
+                "div",
+                { className: "lw-doccard-body" },
+                doc3 ? h3("span", { className: "lw-doccard-num" }, `${filled}/${total}`) : h3("span", { className: "lw-count" }, "未开始"),
+                doc3 ? h3("span", { className: "lw-count" }, " 段已填写") : null
+              ),
+              h3("div", { className: "lw-count" }, nodeLevel > 0 ? `节点级另有 ${nodeLevel} 份` : "节点级暂无"),
+              h3(
+                "div",
+                { className: "lw-doccard-actions" },
+                doc3 ? h3("button", { className: "lw-btn", onClick: () => onOpenDoc(doc3) }, "打开") : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => onCreateDoc(definition.key) }, "新建")
+              )
+            );
+          })
+        ),
+        h3(
+          "div",
+          { className: "lw-ov-cols" },
+          h3(
+            "div",
+            null,
+            h3("div", { className: "lw-ov-cap" }, "各项目进度"),
+            projectStats.length === 0 ? h3("div", { className: "lw-empty-block" }, "骨架还是空的：先添加项目 / 任务 / 课时。") : projectStats.map(
+              ({ project, total, done, ratio }) => h3(
+                "div",
+                { key: project.id, className: "lw-ov-row", onClick: () => onOpenNode(project.id) },
+                h3("span", { className: "lw-ov-row-title" }, project.title || "未命名"),
+                h3("span", { className: "lw-track lw-ov-track" }, h3("i", { style: { width: `${Math.round(ratio * 100)}%` } })),
+                h3("span", { className: "lw-count" }, `${done}/${total}`)
+              )
+            )
+          ),
+          h3(
+            "div",
+            null,
+            h3("div", { className: "lw-ov-cap" }, "最近编辑"),
+            recent.length === 0 ? h3("div", { className: "lw-count" }, "还没有材料。") : recent.map(
+              (item) => h3(
+                "div",
+                {
+                  key: item.id,
+                  className: "lw-ov-row",
+                  onClick: () => item.anchorNodeId ? onOpenNode(item.anchorNodeId) : onOpenDoc(item)
+                },
+                h3("span", { className: "lw-ov-row-title" }, item.title || item.kind),
+                h3("span", { className: "lw-pill lw-pill-muted" }, levelLabelOf(pack, course, item.anchorNodeId)),
+                h3("span", { className: "lw-count" }, relativeTime(item.updatedAt))
+              )
+            ),
+            h3("div", { className: "lw-ov-hint" }, "课时级明细在左侧骨架里；这里是整门课的文档与进度。")
+          )
+        )
+      );
+    }
+    function CourseDocPanel({ course, artifact, definition, mutate, onBack }) {
+      return h3(
+        "div",
+        { style: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0 } },
+        h3(
+          "div",
+          { className: "lw-node-head" },
+          h3(
+            "div",
+            { className: "lw-crumb" },
+            `${course.fields?.name ?? "课程"} / ${definition?.name ?? artifact.kind}（课程级）`
+          ),
+          h3("div", { className: "lw-mid-title" }, artifact.title || definition?.name || artifact.kind),
+          h3(
+            "div",
+            { style: { display: "flex", gap: 6, marginTop: 10 } },
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: onBack }, "← 总览")
+          )
+        ),
+        h3(
+          "div",
+          { style: { flex: 1, minHeight: 0, overflow: "auto" } },
+          h3(Editor2, { key: artifact.id, artifact, definition, mutate })
+        )
+      );
+    }
     function artifactCard(item, onSelect, selectedId) {
       const tone = STATUS[item.status] ?? STATUS.empty;
       return h3(

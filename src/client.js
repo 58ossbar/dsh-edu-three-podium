@@ -2463,6 +2463,192 @@ export function factory(require) {
       );
     }
 
+    /** "课程级" / "项目级" / "任务级" / "课时级" for any artifact. */
+    const levelLabelOf = (pack, course, anchorNodeId) => {
+      if (!anchorNodeId) return '课程级';
+      const hit = findNode(course?.nodes ?? [], anchorNodeId);
+      const levels = pack?.levels ?? [];
+      const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
+      return index >= 0 ? `${levels[index].name}级` : '节点级';
+    };
+
+    /** Course home: what this course has, how far it got, where to go next. */
+    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode }) {
+      const artifacts = course.artifacts ?? [];
+      const definitions = pack?.artifacts ?? [];
+      const levels = pack?.levels ?? [];
+      const lessonLevel = levels[levels.length - 1]?.key ?? 'lesson';
+      const taskLevel = levels[1]?.key ?? 'task';
+
+      const collect = (nodes, key, out = []) => {
+        (nodes ?? []).forEach((node) => {
+          if (node.levelKey === key) out.push(node);
+          collect(node.children, key, out);
+        });
+        return out;
+      };
+      const tasks = collect(course.nodes, taskLevel).length;
+      const lessons = collect(course.nodes, lessonLevel).length;
+      const hours = progress?.totalHours ?? 0;
+
+      const courseDocOf = (kind) => artifacts.find((item) => item.kind === kind && !item.anchorNodeId) ?? null;
+      // Values are stored with a suffix (`goals.value`, `assess.rows`), so a
+      // section counts as filled when any of its shapes carries content.
+      const isFilled = (entry) => {
+        if (entry === undefined || entry === null) return false;
+        const value = entry && typeof entry === 'object' ? entry.value : entry;
+        if (value !== undefined && value !== null && String(value).trim() !== '') return true;
+        const rows = entry && typeof entry === 'object' ? entry.rows : null;
+        return (
+          Array.isArray(rows) && rows.some((row) => Object.values(row ?? {}).some((cell) => String(cell ?? '').trim() !== ''))
+        );
+      };
+      const filledOf = (doc, definition) => {
+        if (!doc) return 0;
+        const values = doc.values ?? {};
+        return (definition.sections ?? []).filter(
+          (section) =>
+            isFilled(values[section.key]) ||
+            isFilled(values[`${section.key}.value`]) ||
+            isFilled(values[`${section.key}.rows`]),
+        ).length;
+      };
+      const nodeCountOf = (kind) => artifacts.filter((item) => item.kind === kind && item.anchorNodeId).length;
+
+      const recent = [...artifacts]
+        .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
+        .slice(0, 5);
+
+      const projectStats = (course.nodes ?? []).map((project) => {
+        const own = collect(project.children ?? [], lessonLevel);
+        const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
+        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0 };
+      });
+
+      const stats = [tasks ? `${tasks} 任务` : null, `${lessons} 课时`, `${hours} 学时`].filter(Boolean);
+
+      return h(
+        'div',
+        { className: 'lw-overview' },
+        h(
+          'div',
+          { className: 'lw-ov-head' },
+          h('div', { className: 'lw-mid-title' }, course.fields?.name || '课程'),
+          h(
+            'div',
+            { className: 'lw-count', style: { marginTop: 4 } },
+            [course.fields?.term, ...stats].filter(Boolean).join(' · '),
+          ),
+        ),
+        h('div', { className: 'lw-ov-cap' }, '课程文档'),
+        h(
+          'div',
+          { className: 'lw-docgrid' },
+          definitions.map((definition) => {
+            const doc = courseDocOf(definition.key);
+            const filled = filledOf(doc, definition);
+            const total = (definition.sections ?? []).length;
+            const nodeLevel = nodeCountOf(definition.key);
+            return h(
+              'div',
+              { key: definition.key, className: 'lw-doccard' },
+              h(
+                'div',
+                { className: 'lw-doccard-top' },
+                h('div', { className: 'lw-doccard-title' }, definition.name),
+                h('span', { className: 'lw-pill lw-pill-muted' }, '课程级'),
+              ),
+              h(
+                'div',
+                { className: 'lw-doccard-body' },
+                doc
+                  ? h('span', { className: 'lw-doccard-num' }, `${filled}/${total}`)
+                  : h('span', { className: 'lw-count' }, '未开始'),
+                doc ? h('span', { className: 'lw-count' }, ' 段已填写') : null,
+              ),
+              h('div', { className: 'lw-count' }, nodeLevel > 0 ? `节点级另有 ${nodeLevel} 份` : '节点级暂无'),
+              h(
+                'div',
+                { className: 'lw-doccard-actions' },
+                doc
+                  ? h('button', { className: 'lw-btn', onClick: () => onOpenDoc(doc) }, '打开')
+                  : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onCreateDoc(definition.key) }, '新建'),
+              ),
+            );
+          }),
+        ),
+        h(
+          'div',
+          { className: 'lw-ov-cols' },
+          h(
+            'div',
+            null,
+            h('div', { className: 'lw-ov-cap' }, '各项目进度'),
+            projectStats.length === 0
+              ? h('div', { className: 'lw-empty-block' }, '骨架还是空的：先添加项目 / 任务 / 课时。')
+              : projectStats.map(({ project, total, done, ratio }) =>
+                  h(
+                    'div',
+                    { key: project.id, className: 'lw-ov-row', onClick: () => onOpenNode(project.id) },
+                    h('span', { className: 'lw-ov-row-title' }, project.title || '未命名'),
+                    h('span', { className: 'lw-track lw-ov-track' }, h('i', { style: { width: `${Math.round(ratio * 100)}%` } })),
+                    h('span', { className: 'lw-count' }, `${done}/${total}`),
+                  ),
+                ),
+          ),
+          h(
+            'div',
+            null,
+            h('div', { className: 'lw-ov-cap' }, '最近编辑'),
+            recent.length === 0
+              ? h('div', { className: 'lw-count' }, '还没有材料。')
+              : recent.map((item) =>
+                  h(
+                    'div',
+                    {
+                      key: item.id,
+                      className: 'lw-ov-row',
+                      onClick: () => (item.anchorNodeId ? onOpenNode(item.anchorNodeId) : onOpenDoc(item)),
+                    },
+                    h('span', { className: 'lw-ov-row-title' }, item.title || item.kind),
+                    h('span', { className: 'lw-pill lw-pill-muted' }, levelLabelOf(pack, course, item.anchorNodeId)),
+                    h('span', { className: 'lw-count' }, relativeTime(item.updatedAt)),
+                  ),
+                ),
+            h('div', { className: 'lw-ov-hint' }, '课时级明细在左侧骨架里；这里是整门课的文档与进度。'),
+          ),
+        ),
+      );
+    }
+
+    /** A course-level document (no anchor node) edited on its own. */
+    function CourseDocPanel({ course, artifact, definition, mutate, onBack }) {
+      return h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
+        h(
+          'div',
+          { className: 'lw-node-head' },
+          h(
+            'div',
+            { className: 'lw-crumb' },
+            `${course.fields?.name ?? '课程'} / ${definition?.name ?? artifact.kind}（课程级）`,
+          ),
+          h('div', { className: 'lw-mid-title' }, artifact.title || definition?.name || artifact.kind),
+          h(
+            'div',
+            { style: { display: 'flex', gap: 6, marginTop: 10 } },
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBack }, '← 总览'),
+          ),
+        ),
+        h(
+          'div',
+          { style: { flex: 1, minHeight: 0, overflow: 'auto' } },
+          h(Editor, { key: artifact.id, artifact, definition, mutate }),
+        ),
+      );
+    }
+
     function artifactCard(item, onSelect, selectedId) {
       const tone = STATUS[item.status] ?? STATUS.empty;
       return h(
