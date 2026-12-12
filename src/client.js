@@ -430,7 +430,6 @@ export function factory(require) {
       });
       const [query, setQuery] = useState('');
       const [focusMode, setFocusMode] = useState(false);
-      const [bookMode, setBookMode] = useState(false);
       const [notice, setNotice] = useState(null);
       const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
@@ -1133,7 +1132,6 @@ export function factory(require) {
                     setPack(null);
                     setNodeId(null);
                     setArtifactId(null);
-                    setBookMode(false);
                     setProgress(null);
                   },
                 },
@@ -1168,17 +1166,6 @@ export function factory(require) {
                 { className: 'lw-progress' },
                 h('div', { className: 'lw-track' }, h('i', { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
                 h('div', { className: 'lw-progress-num' }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`),
-              )
-            : null,
-          course
-            ? h(
-                'button',
-                {
-                  className: `lw-btn ${bookMode ? 'lw-btn-primary' : 'lw-btn-ghost'}`,
-                  onClick: () => setBookMode((current) => !current),
-                  title: '课程电子书：按项目 / 任务连续书写正文',
-                },
-                '电子书',
               )
             : null,
           course
@@ -1315,7 +1302,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col', style: showPortal || bookMode || node ? { display: 'none' } : undefined },
+                { className: 'lw-col', style: showPortal || node ? { display: 'none' } : undefined },
                 !course
                   ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
                   : !node
@@ -1391,7 +1378,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor', style: showPortal || bookMode || !node ? { display: 'none' } : undefined },
+                { className: 'lw-col lw-col-editor', style: showPortal || !node ? { display: 'none' } : undefined },
                 node && pack
                   ? h(NodePanel, {
                       course,
@@ -1409,20 +1396,6 @@ export function factory(require) {
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
-              bookMode && course
-                ? h(BookView, {
-                    course,
-                    pack,
-                    loadMedia,
-                    onAddMedia: addMedia,
-                    onRemoveMedia: removeMedia,
-                    onSave: (nodeId, content) => void mutate('node', { op: 'update', nodeId, patch: { content } }),
-                    onOpenNode: (id) => {
-                      setBookMode(false);
-                      selectNode(id);
-                    },
-                  })
-                : null,
               showPortal
                 ? h(Portal, {
                     course,
@@ -1559,120 +1532,6 @@ export function factory(require) {
               h('span', { className: 'lw-item-meta', style: { width: 40, textAlign: 'right' } }, `${pct}%`),
             );
           }),
-        ),
-      );
-    }
-
-    /**
-     * The course e-book: one continuous document built from the skeleton, where
-     * each project and task carries its own body text. This is the prose the
-     * lesson plans and task books are written from.
-     */
-    function BookView({ course, pack, onSave, onOpenNode, loadMedia, onAddMedia, onRemoveMedia }) {
-      const [draft, setDraft] = useState(() => {
-        const map = {};
-        const walk = (list) =>
-          (list ?? []).forEach((item) => {
-            map[item.id] = item.content ?? '';
-            walk(item.children);
-          });
-        walk(course.nodes);
-        return map;
-      });
-      const timers = useRef({});
-      const [saved, setSaved] = useState({});
-
-      useEffect(() => {
-        const map = {};
-        const walk = (list) =>
-          (list ?? []).forEach((item) => {
-            map[item.id] = item.content ?? '';
-            walk(item.children);
-          });
-        walk(course.nodes);
-        setDraft((current) => ({ ...map, ...current }));
-      }, [course.id]);
-
-      useEffect(
-        () => () => {
-          for (const timer of Object.values(timers.current)) clearTimeout(timer);
-        },
-        [],
-      );
-
-      const edit = (node, value) => {
-        setDraft((current) => ({ ...current, [node.id]: value }));
-        if (timers.current[node.id]) clearTimeout(timers.current[node.id]);
-        timers.current[node.id] = setTimeout(() => {
-          onSave(node.id, value);
-          setSaved((current) => ({ ...current, [node.id]: true }));
-        }, 900);
-      };
-
-      const taskLevelKey = (pack?.levels ?? [])[1]?.key ?? null;
-
-      return h(
-        'div',
-        { className: 'lw-book' },
-        h('div', { className: 'lw-book-title' }, course.fields?.name || '课程电子书'),
-        h('div', { className: 'lw-book-sub' }, '课程电子书 · 按项目和任务逐节书写，自动保存；这里写正文，教案与任务书从正文里提炼'),
-        (course.nodes ?? []).map((project) =>
-          h(
-            'div',
-            { key: project.id, className: 'lw-book-part' },
-            h(
-              'h2',
-              { className: 'lw-book-h2' },
-              project.title || '（未命名）',
-              h(
-                'button',
-                { className: 'lw-btn lw-btn-ghost', style: { marginLeft: 10 }, onClick: () => onOpenNode(project.id) },
-                '去备课',
-              ),
-            ),
-            h('textarea', {
-              className: 'lw-area',
-              rows: Math.min(14, Math.max(3, Math.ceil((draft[project.id] ?? '').length / 52))),
-              value: draft[project.id] ?? '',
-              placeholder: '这一部分的导语 / 项目说明…',
-              onChange: (event) => edit(project, event.target.value),
-            }),
-            (project.children ?? [])
-              .filter((child) => child.levelKey === taskLevelKey)
-              .map((task) =>
-                h(
-                  'div',
-                  { key: task.id, className: 'lw-book-sec' },
-                  h(
-                    'div',
-                    { className: 'lw-book-h3' },
-                    h('span', null, task.title || '（未命名）'),
-                    task.hours ? h('span', { className: 'lw-chip' }, `${task.hours} 学时`) : null,
-                    saved[task.id] ? h('span', { className: 'lw-count' }, '已保存') : null,
-                    h(
-                      'button',
-                      { className: 'lw-btn lw-btn-ghost', onClick: () => onOpenNode(task.id) },
-                      '去备课',
-                    ),
-                  ),
-                  h('textarea', {
-                    className: 'lw-area',
-                    rows: Math.min(24, Math.max(4, Math.ceil((draft[task.id] ?? '').length / 52))),
-                    value: draft[task.id] ?? '',
-                    placeholder: '这一节的正文：知识点、示例、练习…',
-                    onChange: (event) => edit(task, event.target.value),
-                  }),
-                  h(MediaSection, {
-                    node: task,
-                    media: task.media ?? [],
-                    loadMedia,
-                    onAdd: onAddMedia,
-                    onRemove: onRemoveMedia,
-                    showActions: true,
-                  }),
-                ),
-              ),
-          ),
         ),
       );
     }

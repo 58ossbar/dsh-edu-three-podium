@@ -28807,7 +28807,6 @@ Please report this to https://github.com/markedjs/marked.`;
       });
       const [query, setQuery] = useState("");
       const [focusMode, setFocusMode] = useState(false);
-      const [bookMode, setBookMode] = useState(false);
       const [notice, setNotice] = useState(null);
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
@@ -29436,7 +29435,6 @@ Please report this to https://github.com/markedjs/marked.`;
                 setPack(null);
                 setNodeId(null);
                 setArtifactId(null);
-                setBookMode(false);
                 setProgress(null);
               }
             },
@@ -29464,15 +29462,6 @@ Please report this to https://github.com/markedjs/marked.`;
             { className: "lw-progress" },
             h3("div", { className: "lw-track" }, h3("i", { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
             h3("div", { className: "lw-progress-num" }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`)
-          ) : null,
-          course ? h3(
-            "button",
-            {
-              className: `lw-btn ${bookMode ? "lw-btn-primary" : "lw-btn-ghost"}`,
-              onClick: () => setBookMode((current) => !current),
-              title: "课程电子书：按项目 / 任务连续书写正文"
-            },
-            "电子书"
           ) : null,
           course ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openExport() }, "导出") : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
@@ -29596,7 +29585,7 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col", style: showPortal || bookMode || node ? { display: "none" } : void 0 },
+            { className: "lw-col", style: showPortal || node ? { display: "none" } : void 0 },
             !course ? h3("div", { className: "lw-empty-block" }, TEXT.pickCourse) : !node ? h3(
               "div",
               null,
@@ -29658,7 +29647,7 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col lw-col-editor", style: showPortal || bookMode || !node ? { display: "none" } : void 0 },
+            { className: "lw-col lw-col-editor", style: showPortal || !node ? { display: "none" } : void 0 },
             node && pack ? h3(NodePanel, {
               course,
               node,
@@ -29674,18 +29663,6 @@ Please report this to https://github.com/markedjs/marked.`;
               onImportFile: convertImport
             }) : h3("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
-          bookMode && course ? h3(BookView, {
-            course,
-            pack,
-            loadMedia,
-            onAddMedia: addMedia,
-            onRemoveMedia: removeMedia,
-            onSave: (nodeId2, content) => void mutate("node", { op: "update", nodeId: nodeId2, patch: { content } }),
-            onOpenNode: (id) => {
-              setBookMode(false);
-              selectNode(id);
-            }
-          }) : null,
           showPortal ? h3(Portal, {
             course,
             pack,
@@ -29808,105 +29785,6 @@ Please report this to https://github.com/markedjs/marked.`;
               h3("span", { className: "lw-item-meta", style: { width: 40, textAlign: "right" } }, `${pct}%`)
             );
           })
-        )
-      );
-    }
-    function BookView({ course, pack, onSave, onOpenNode, loadMedia, onAddMedia, onRemoveMedia }) {
-      const [draft, setDraft] = useState(() => {
-        const map2 = {};
-        const walk = (list) => (list ?? []).forEach((item) => {
-          map2[item.id] = item.content ?? "";
-          walk(item.children);
-        });
-        walk(course.nodes);
-        return map2;
-      });
-      const timers = useRef({});
-      const [saved, setSaved] = useState({});
-      useEffect(() => {
-        const map2 = {};
-        const walk = (list) => (list ?? []).forEach((item) => {
-          map2[item.id] = item.content ?? "";
-          walk(item.children);
-        });
-        walk(course.nodes);
-        setDraft((current) => ({ ...map2, ...current }));
-      }, [course.id]);
-      useEffect(
-        () => () => {
-          for (const timer of Object.values(timers.current)) clearTimeout(timer);
-        },
-        []
-      );
-      const edit = (node, value) => {
-        setDraft((current) => ({ ...current, [node.id]: value }));
-        if (timers.current[node.id]) clearTimeout(timers.current[node.id]);
-        timers.current[node.id] = setTimeout(() => {
-          onSave(node.id, value);
-          setSaved((current) => ({ ...current, [node.id]: true }));
-        }, 900);
-      };
-      const taskLevelKey = (pack?.levels ?? [])[1]?.key ?? null;
-      return h3(
-        "div",
-        { className: "lw-book" },
-        h3("div", { className: "lw-book-title" }, course.fields?.name || "课程电子书"),
-        h3("div", { className: "lw-book-sub" }, "课程电子书 · 按项目和任务逐节书写，自动保存；这里写正文，教案与任务书从正文里提炼"),
-        (course.nodes ?? []).map(
-          (project) => h3(
-            "div",
-            { key: project.id, className: "lw-book-part" },
-            h3(
-              "h2",
-              { className: "lw-book-h2" },
-              project.title || "（未命名）",
-              h3(
-                "button",
-                { className: "lw-btn lw-btn-ghost", style: { marginLeft: 10 }, onClick: () => onOpenNode(project.id) },
-                "去备课"
-              )
-            ),
-            h3("textarea", {
-              className: "lw-area",
-              rows: Math.min(14, Math.max(3, Math.ceil((draft[project.id] ?? "").length / 52))),
-              value: draft[project.id] ?? "",
-              placeholder: "这一部分的导语 / 项目说明…",
-              onChange: (event) => edit(project, event.target.value)
-            }),
-            (project.children ?? []).filter((child) => child.levelKey === taskLevelKey).map(
-              (task) => h3(
-                "div",
-                { key: task.id, className: "lw-book-sec" },
-                h3(
-                  "div",
-                  { className: "lw-book-h3" },
-                  h3("span", null, task.title || "（未命名）"),
-                  task.hours ? h3("span", { className: "lw-chip" }, `${task.hours} 学时`) : null,
-                  saved[task.id] ? h3("span", { className: "lw-count" }, "已保存") : null,
-                  h3(
-                    "button",
-                    { className: "lw-btn lw-btn-ghost", onClick: () => onOpenNode(task.id) },
-                    "去备课"
-                  )
-                ),
-                h3("textarea", {
-                  className: "lw-area",
-                  rows: Math.min(24, Math.max(4, Math.ceil((draft[task.id] ?? "").length / 52))),
-                  value: draft[task.id] ?? "",
-                  placeholder: "这一节的正文：知识点、示例、练习…",
-                  onChange: (event) => edit(task, event.target.value)
-                }),
-                h3(MediaSection, {
-                  node: task,
-                  media: task.media ?? [],
-                  loadMedia,
-                  onAdd: onAddMedia,
-                  onRemove: onRemoveMedia,
-                  showActions: true
-                })
-              )
-            )
-          )
         )
       );
     }
