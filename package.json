@@ -7,13 +7,13 @@
   "license": "MIT",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js",
+    "./client": "./dist/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
-    "client.js",
+    "dist",
     "cordis.patch.yml",
     "lib",
     "packs",
@@ -21,6 +21,11 @@
     "docs",
     "icon.svg"
   ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "test": "node --test \"test/*.test.mjs\""
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -28,7 +33,14 @@
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-sidebar-right"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
     }
+  },
+  "devDependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "esbuild": "^0.28.2"
   }
 }

@@ -1,9 +1,15 @@
-window.__ModuleLoader__.load({
-  id: '@local/dsh-lesson-workbench',
-  factory(require) {
+/** Client half of the lesson workbench bundle.
+ *
+ * Built with esbuild into dist/client.js. equire('react') is the module
+ * table's React, handed in by the loader — React is never bundled.
+ */
+import { createRichText } from './RichText.js';
+
+export function factory(require) {
     const React = require('react');
     const h = React.createElement;
     const { useCallback, useEffect, useMemo, useRef, useState } = React;
+    const RichText = createRichText(React);
 
     const PANEL_ID = 'lesson-workbench';
 
@@ -2009,109 +2015,6 @@ window.__ModuleLoader__.load({
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
 
-    /** A contenteditable body with the small set of tools a lesson text needs. */
-    function RichText({ nodeId, html, plain, onSave }) {
-      const ref = useRef(null);
-      const timer = useRef(null);
-      const [state, setState] = useState('idle');
-
-      useEffect(() => {
-        if (!ref.current) return;
-        const initial = html && html.trim().length > 0 ? html : textToHtml(plain);
-        if (ref.current.innerHTML !== initial) ref.current.innerHTML = initial;
-        setState('idle');
-      }, [nodeId]);
-
-      useEffect(
-        () => () => {
-          if (timer.current) clearTimeout(timer.current);
-        },
-        [],
-      );
-
-      const flush = () => {
-        if (!ref.current) return;
-        setState('saving');
-        onSave(ref.current.innerHTML);
-        setState('saved');
-      };
-
-      const schedule = () => {
-        setState('unsaved');
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(flush, 900);
-      };
-
-      const exec = (command, value) => {
-        ref.current?.focus();
-        document.execCommand(command, false, value);
-        schedule();
-      };
-
-      const run = (key) => {
-        if (key === 'h2') return exec('formatBlock', '<h2>');
-        if (key === 'h3') return exec('formatBlock', '<h3>');
-        if (key === 'p') return exec('formatBlock', '<p>');
-        if (key === 'quote') return exec('formatBlock', '<blockquote>');
-        if (key === 'code') return exec('formatBlock', '<pre>');
-        return exec(key);
-      };
-
-      const tools = [
-        ['bold', 'B'],
-        ['italic', 'I'],
-        ['underline', 'U'],
-        ['sep'],
-        ['h2', 'H2'],
-        ['h3', 'H3'],
-        ['p', '正文'],
-        ['sep'],
-        ['insertUnorderedList', '• 列表'],
-        ['insertOrderedList', '1. 列表'],
-        ['quote', '引用'],
-        ['code', '代码'],
-        ['sep'],
-        ['undo', '撤销'],
-        ['redo', '重做'],
-      ];
-      const label = state === 'saving' ? '保存中…' : state === 'saved' ? '已保存' : state === 'unsaved' ? '未保存' : '';
-
-      return h(
-        'div',
-        { className: 'lw-rich' },
-        h(
-          'div',
-          { className: 'lw-rich-toolbar' },
-          tools.map((tool, index) =>
-            tool === 'sep'
-              ? h('span', { key: `sep-${index}`, className: 'lw-tool-sep' })
-              : h(
-                  'button',
-                  {
-                    key: tool[0],
-                    className: 'lw-tool',
-                    title: tool[1],
-                    onMouseDown: (event) => event.preventDefault(),
-                    onClick: () => run(tool[0]),
-                  },
-                  tool[1],
-                ),
-          ),
-          h('span', { className: 'lw-grow' }),
-          h('span', { className: 'lw-count' }, label),
-        ),
-        h('div', {
-          className: 'lw-rich-body',
-          ref,
-          contentEditable: true,
-          suppressContentEditableWarning: true,
-          'data-placeholder': '在这里写这一节的正文：知识点、示例、练习…',
-          onInput: schedule,
-          onBlur: flush,
-        }),
-      );
-    }
-
     /** Everything about one skeleton node: its prose and its teaching materials. */
     function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia }) {
       const [tab, setTab] = useState('text');
@@ -2813,5 +2716,4 @@ window.__ModuleLoader__.load({
         );
       },
     };
-  },
-});
+}

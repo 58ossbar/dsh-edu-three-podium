@@ -60,12 +60,21 @@
 
 ## 开发
 
+Client 半边需要构建（用了 TipTap 富文本，不能直接当单文件加载）：
+
 ```
+pnpm install          # 首次
+node scripts/build.mjs # 生成 dist/client.js
 node --test "test/*.test.mjs"
 ```
 
+- `src/client.js` 是客户端源码，`dist/client.js` 是构建产物（已提交，装插件的人不用自己构建）
+- React 不进包：运行时仍由宿主模块表提供（`require('react')`），只有 TipTap 与 ProseMirror 被打进去
+- Host 半边（`index.js` / `lib/`）仍是纯 ESM，无需构建
+
 设计文档：`docs/superpowers/specs/2026-12-12-lesson-workbench-design.md`
 实现计划：`docs/superpowers/plans/2026-12-12-lesson-workbench-core.md`
+数据与部署：`docs/DATA.md`
 
 ## 许可
 
