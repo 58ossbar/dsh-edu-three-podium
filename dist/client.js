@@ -29142,6 +29142,9 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call, loadAssets]
       );
+      useEffect(() => {
+        if (course?.id) void loadAssets();
+      }, [course?.id]);
       const refreshCourses = useCallback(async () => {
         const result = await call("list", {});
         if (result.ok && Array.isArray(result.data)) setCourses(result.data);

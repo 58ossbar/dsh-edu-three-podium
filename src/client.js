@@ -803,6 +803,12 @@ export function factory(require) {
         [call, loadAssets],
       );
 
+      // The overview shows the material count, so load it as soon as a course opens.
+      useEffect(() => {
+        if (course?.id) void loadAssets();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [course?.id]);
+
       const refreshCourses = useCallback(async () => {
         const result = await call('list', {});
         if (result.ok && Array.isArray(result.data)) setCourses(result.data);
