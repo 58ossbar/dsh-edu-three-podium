@@ -639,26 +639,79 @@ window.__ModuleLoader__.load({
       return h(Workbench, { ctx, info });
     }
 
+    const TAB_ID = '@local/dsh-lesson-workbench';
+    const TAB_KIND = 'lesson-workbench';
+
     return {
-      inject: ['slots', 'sidebarRightTabs', 'remote'],
+      inject: ['slots', 'sidebarRightTabs', 'sidebarRight'],
       apply(ctx) {
-        ctx.effect(() => {
-          const disposeType = ctx.sidebarRightTabs.register({
-            id: '@local/dsh-lesson-workbench',
-            kind: 'lesson-workbench',
-            title: () => TEXT.title,
-            guide: [{ id: 'workbench', title: TEXT.title, description: '按章节与课时推进备课' }],
-          });
-          const Render = () => h(Body, { ctx });
-          const disposeBody = ctx.slots.register(
-            { name: 'sidebar.right.pane.tab', key: '@local/dsh-lesson-workbench' },
-            Render,
+        // Each registration gets its own effect and its own guard: one failing
+        // must not roll back the other, and a failure must be visible in the
+        // console instead of silently taking the whole plugin down.
+        const guard = (label, run) => {
+          try {
+            return run() ?? (() => {});
+          } catch (error) {
+            console.error(`[lesson-workbench] ${label} failed`, error);
+            return () => {};
+          }
+        };
+
+        ctx.effect(
+          () =>
+            guard('tab type', () =>
+              ctx.sidebarRightTabs.register({
+                id: TAB_ID,
+                kind: TAB_KIND,
+                title: () => TEXT.title,
+                guide: [{ id: 'workbench', title: TEXT.title, description: '按章节与课时推进备课' }],
+              }),
+            ),
+          'lesson-workbench: tab type',
+        );
+
+        const Render = () => h(Body, { ctx });
+        ctx.effect(
+          () =>
+            guard('tab body', () =>
+              ctx.slots.inject('sidebar.right.pane.tab', () =>
+                ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB_ID }, Render),
+              ),
+            ),
+          'lesson-workbench: tab body',
+        );
+
+        // A way in from the conversation header: opening the right sidebar and
+        // finding the guide entry is otherwise two clicks the user has to know.
+        const OpenButton = () =>
+          h(
+            'button',
+            {
+              className: 'lw-btn',
+              title: '打开备课工作台',
+              onClick: (event) => {
+                event.preventDefault();
+                try {
+                  ctx.sidebarRight.openTab(TAB_KIND);
+                } catch (error) {
+                  console.error('[lesson-workbench] openTab failed', error);
+                }
+              },
+            },
+            '备课',
           );
-          return () => {
-            disposeBody();
-            disposeType();
-          };
-        });
+        ctx.effect(
+          () =>
+            guard('header button', () =>
+              ctx.slots.inject('conversation.session.header.corner', () =>
+                ctx.slots.register(
+                  { name: 'conversation.session.header.corner', key: 'lesson-workbench-open' },
+                  OpenButton,
+                ),
+              ),
+            ),
+          'lesson-workbench: header button',
+        );
       },
     };
   },
