@@ -1275,7 +1275,7 @@ export function factory(require) {
                       if (!assetsMode) void loadAssets();
                     },
                   },
-                  '资料（云盘）',
+                  '资料库',
                 ),
               )
             : null,
@@ -2307,7 +2307,7 @@ export function factory(require) {
           h(
             'div',
             null,
-            h('div', { className: 'lw-mid-title' }, '资料（云盘）'),
+            h('div', { className: 'lw-mid-title' }, '资料库'),
             h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${assets.length} 个文件 · 任意格式都可以上传`),
           ),
           h('div', { className: 'lw-grow' }),
