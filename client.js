@@ -237,6 +237,15 @@ window.__ModuleLoader__.load({
       return out;
     }
 
+    /** Touching an undeclared sub-service throws; keep the probe guarded. */
+    const hasCommandChannel = (ctx) => {
+      try {
+        return typeof ctx?.remote?.commands?.execute === 'function';
+      } catch {
+        return false;
+      }
+    };
+
     function Workbench({ ctx }) {
       useStyles();
       const [sessionId, setSessionId] = useState(null);
@@ -280,9 +289,17 @@ window.__ModuleLoader__.load({
 
       const call = useCallback(
         async (action, payload) => {
-          const commands = ctx?.remote?.commands;
-          if (!commands?.execute || !sessionId) {
-            return { ok: false, code: 'no-transport', message: '暂时拿不到与后台的连接（会话标识缺失）。' };
+          // `commands` is a declared sub-service of `remote`; touching an
+          // undeclared sub-service throws in the host's service proxy, so the
+          // whole access sits behind a guard as well as the inject list.
+          let commands = null;
+          try {
+            commands = ctx?.remote?.commands ?? null;
+          } catch {
+            commands = null;
+          }
+          if (!commands || typeof commands.execute !== 'function' || !sessionId) {
+            return { ok: false, code: 'no-transport', message: '暂时拿不到与后台的连接（会话标识或命令通道缺失）。' };
           }
           try {
             const execution = await commands.execute(sessionId, `/lesson ${action} ${JSON.stringify(payload ?? {})}`, []);
@@ -408,7 +425,7 @@ window.__ModuleLoader__.load({
           [
             `remote namespaces: ${namespaces || '(none)'}`,
             `sessionId: ${sessionId ?? '(null)'}`,
-            `execute is a function: ${typeof ctx?.remote?.commands?.execute === 'function'}`,
+            `execute is a function: ${hasCommandChannel(ctx)}`,
             `/lesson paths → ${JSON.stringify(result).slice(0, 500)}`,
           ].join('\n'),
         );
@@ -454,7 +471,7 @@ window.__ModuleLoader__.load({
             h(
               'span',
               null,
-              `remote ${ctx?.remote ? '✓' : '✗'} · commands ${typeof ctx?.remote?.commands?.execute === 'function' ? '✓' : '✗'} · session ${sessionId ? '✓' : '✗'}`,
+              `remote ${ctx?.remote ? '✓' : '✗'} · commands ${hasCommandChannel(ctx) ? '✓' : '✗'} · session ${sessionId ? '✓' : '✗'}`,
             ),
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void runDiag() }, '诊断'),
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, '重试'),
@@ -932,7 +949,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'uiSession', 'remote'],
+      inject: ['slots', 'uiSession', 'remote', 'remote.commands'],
       apply(ctx) {
         const guard = (label, run) => {
           try {

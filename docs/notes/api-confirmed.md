@@ -24,6 +24,10 @@
 
 ## 运行时待确认（重启后校）
 
+0. **子服务必须在 `inject` 里声明**：直接读 `ctx.remote.commands` 会抛
+   `cannot get property "remote.commands" without inject` —— 声明 `['remote']` 不够，
+   要写 `'remote.commands'`（同 `'remote.workspaceFiles'` 的写法）。同理 `uiSession` 要单独声明。
+   这条是靠错误边界把异常打到屏幕上才定位到的；在此之前同样的访问抛错被吞掉，表现为「空课程、无报错」。
 1. 面板能否打开、`services` 注入名（`slots` / `sidebarRightTabs` / `remote`）是否齐全。
 2. `ctx.remote.commands.execute(sessionId, line, [])` 的第一个参数：当前实现按「会话 id」传，来源链 `tab.sessionId → panel.sessionId → sidebar.sessionId → tab.session.id → info.sessionId → ctx.session.current().id`。若全落空，面板会显示「拿不到当前会话标识」。
 3. 命令返回值解包：当前按 `execution.result.text`（JSON 字符串）解析，取不到时退回 `execution.text`。
