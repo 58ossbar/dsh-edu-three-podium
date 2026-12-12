@@ -136,6 +136,19 @@ window.__ModuleLoader__.load({
 .lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:34px; text-align:right; }
 .lw-gallery-tools { display:flex; align-items:center; gap:10px; padding:0 26px 16px; }
 .lw-gallery-search { width:260px; }
+.lw-home { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.lw-brand { display:flex; align-items:center; gap:12px; padding:20px 26px 6px; }
+.lw-brand-mark { width:38px; height:38px; flex:none; border-radius:11px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); }
+.lw-brand-name { font-size:17px; font-weight:680; letter-spacing:.02em; }
+.lw-brand-sub { margin-top:3px; font-size:11.5px; color:var(--lw-muted); }
+.lw-tabs { display:flex; gap:26px; padding:10px 26px 0; border-bottom:1px solid var(--lw-line); }
+.lw-tab { position:relative; border:0; background:transparent; font:inherit; font-size:13.5px; font-weight:600; color:var(--lw-muted); padding:8px 0 12px; cursor:pointer; }
+.lw-tab:hover { color:var(--lw-text); }
+.lw-tab-on { color:var(--lw-text); }
+.lw-tab-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2.5px; border-radius:2px; background:var(--lw-accent); }
+.lw-home-body { flex:1; min-height:0; overflow:auto; }
+.lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
+.lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -787,7 +800,7 @@ window.__ModuleLoader__.load({
         { className: 'lw-root' },
         h(
           'div',
-          { className: 'lw-head' },
+          { className: 'lw-head', style: course ? undefined : { display: 'none' } },
           course
             ? h(
                 'button',
@@ -827,8 +840,7 @@ window.__ModuleLoader__.load({
                 placeholder: '搜索课程…',
                 value: galleryQuery,
                 onChange: (event) => setGalleryQuery(event.target.value),
-              }),
-          progress && progress.lessons > 0
+              }),          progress && progress.lessons > 0
             ? h(
                 'div',
                 { className: 'lw-progress' },
@@ -850,12 +862,22 @@ window.__ModuleLoader__.load({
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packList.length === 0 }, TEXT.newCourse),
         ),
-        h('div', { className: 'lw-rule' }),
+        course ? h('div', { className: 'lw-rule' }) : null,
         error ? h('div', { className: 'lw-err' }, error) : null,
         !course
-          ? courseRows.length === 0
-            ? welcome
-            : h(Gallery, { courses: visibleCourses, onOpen: (id) => void openCourse(id) })
+          ? h(Home, {
+              courses: visibleCourses,
+              query: galleryQuery,
+              onQuery: setGalleryQuery,
+              onOpen: (id) => void openCourse(id),
+              onNew: () => setCreating(true),
+              canNew: packList.length > 0,
+              connecting: !sessionId,
+              diag,
+              onDiag: () => void runDiag(),
+              onRetry: () => void bootstrap(),
+              busy,
+            })
           : h(
               'div',
               { className: `lw-cols ${focusMode ? 'lw-cols-focus' : ''}` },
@@ -1519,6 +1541,104 @@ window.__ModuleLoader__.load({
               ),
             );
           }),
+        ),
+      );
+    }
+
+    /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
+    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy }) {
+      const [tab, setTab] = useState('teach');
+      return h(
+        'div',
+        { className: 'lw-home' },
+        h(
+          'div',
+          { className: 'lw-brand' },
+          h('span', { className: 'lw-brand-mark' }, h(PodiumMark, { size: 21 })),
+          h(
+            'div',
+            null,
+            h('div', { className: 'lw-brand-name' }, '三尺讲台'),
+            h('div', { className: 'lw-brand-sub' }, '把一门课的骨架、教材与教学材料放在一起'),
+          ),
+          h('div', { className: 'lw-grow' }),
+          h('input', {
+            className: 'lw-search lw-gallery-search',
+            placeholder: '搜索课程…',
+            value: query,
+            onChange: (event) => onQuery(event.target.value),
+          }),
+          h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程'),
+        ),
+        h(
+          'div',
+          { className: 'lw-tabs' },
+          [
+            ['teach', '我教的课'],
+            ['learn', '我学的课'],
+          ].map(([key, label]) =>
+            h(
+              'button',
+              { key, className: `lw-tab ${tab === key ? 'lw-tab-on' : ''}`, onClick: () => setTab(key) },
+              label,
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'lw-home-body' },
+          tab === 'teach'
+            ? courses.length > 0
+              ? h(Gallery, { courses, onOpen })
+              : h(
+                  'div',
+                  { className: 'lw-gallery' },
+                  h(
+                    'div',
+                    { className: 'lw-learn-empty' },
+                    h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
+                    h('div', { className: 'lw-welcome-title' }, '还没有课程'),
+                    h(
+                      'div',
+                      { className: 'lw-welcome-sub' },
+                      '选一个规范包建课：章节、课时与四类材料都会按它的形状长出来。',
+                    ),
+                    h(
+                      'div',
+                      { style: { marginTop: 18 } },
+                      h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程'),
+                    ),
+                  ),
+                )
+            : h(
+                'div',
+                { className: 'lw-gallery' },
+                h(
+                  'div',
+                  { className: 'lw-learn-empty' },
+                  h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
+                  h('div', { className: 'lw-welcome-title' }, '还没有在学的课'),
+                  h(
+                    'div',
+                    { className: 'lw-welcome-sub' },
+                    '这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。',
+                  ),
+                ),
+              ),
+          connecting
+            ? h('div', { className: 'lw-pick-hint', style: { textAlign: 'center', marginTop: 8 } }, '（正在连接当前会话…）')
+            : null,
+          h(
+            'div',
+            { className: 'lw-diag' },
+            h(
+              'div',
+              { className: 'lw-diag-row' },
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: onDiag }, '诊断'),
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: onRetry, disabled: busy }, '刷新'),
+            ),
+            diag ? h('pre', { className: 'lw-diag-pre' }, diag) : null,
+          ),
         ),
       );
     }
