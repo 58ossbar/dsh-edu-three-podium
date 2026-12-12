@@ -76,7 +76,17 @@ window.__ModuleLoader__.load({
 .lw-track > i { display:block; height:100%; border-radius:3px; background:var(--lw-accent); transition:width .3s ease; }
 .lw-progress-num { font-size:11px; color:var(--lw-muted); font-variant-numeric:tabular-nums; }
 .lw-rule { height:1px; background:var(--lw-line); margin:0 24px; }
-.lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:288px minmax(0,1fr) 440px; }
+.lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
+.lw-cols-focus { grid-template-columns:minmax(0,1fr); }
+.lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
+.lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
+.lw-chev { width:14px; flex:none; display:grid; place-items:center; font-size:9px; color:var(--lw-muted); opacity:.75; border-radius:3px; }
+.lw-chev:hover { background:color-mix(in srgb, var(--lw-muted) 18%, transparent); opacity:1; }
+.lw-spacer-i { width:14px; flex:none; }
+.lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
+.lw-search:focus { outline:none; border-color:var(--lw-accent); }
+.lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
+.lw-count { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; }
 .lw-col { min-height:0; overflow:auto; padding:16px 0; }
 .lw-col + .lw-col { border-left:1px solid var(--lw-line); }
 .lw-cap { display:flex; align-items:center; gap:8px; padding:0 18px 8px; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--lw-muted); }
@@ -260,6 +270,15 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [creating, setCreating] = useState(false);
       const [diag, setDiag] = useState('');
+      const [collapsed, setCollapsed] = useState(() => {
+        try {
+          return JSON.parse(localStorage.getItem('lw.collapsed') ?? '{}') ?? {};
+        } catch {
+          return {};
+        }
+      });
+      const [query, setQuery] = useState('');
+      const [focusMode, setFocusMode] = useState(false);
 
       useEffect(() => {
         // The scope adapter's current binding source carries either a
@@ -410,6 +429,70 @@ window.__ModuleLoader__.load({
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
       const courseRows = Array.isArray(courses) ? courses : [];
       const packList = Array.isArray(packs) ? packs : [];
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('lw.collapsed', JSON.stringify(collapsed));
+        } catch {
+          /* storage is a convenience, never a requirement */
+        }
+      }, [collapsed]);
+
+      // Collapsed branches are skipped while walking; a search overrides the
+      // collapsed state so a match is always visible.
+      const visibleRows = useMemo(() => {
+        if (!course) return [];
+        const needle = query.trim().toLowerCase();
+        if (needle) {
+          return rows.filter(({ node: item }) => (item.title || '').toLowerCase().includes(needle));
+        }
+        const out = [];
+        const walk = (list, depth) => {
+          for (const item of list ?? []) {
+            out.push({ node: item, depth });
+            if (!collapsed[item.id]) walk(item.children, depth + 1);
+          }
+        };
+        walk(course.nodes, 0);
+        return out;
+      }, [course, rows, query, collapsed]);
+
+      const toggleCollapse = useCallback((id) => {
+        setCollapsed((current) => {
+          const next = { ...current };
+          if (next[id]) delete next[id];
+          else next[id] = true;
+          return next;
+        });
+      }, []);
+
+      const selectNode = useCallback(
+        (id) => {
+          setNodeId(id);
+          setArtifactId(null);
+          // Reveal the node: expand every ancestor on the way down.
+          const ancestors = [];
+          const walk = (list, trail) => {
+            for (const item of list ?? []) {
+              if (item.id === id) {
+                ancestors.push(...trail);
+                return true;
+              }
+              if (walk(item.children, [...trail, item.id])) return true;
+            }
+            return false;
+          };
+          walk(course?.nodes ?? [], []);
+          if (ancestors.length > 0) {
+            setCollapsed((current) => {
+              const next = { ...current };
+              for (const ancestor of ancestors) delete next[ancestor];
+              return next;
+            });
+          }
+        },
+        [course],
+      );
       const node = course ? findNode(course.nodes, nodeId) : null;
       const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
@@ -546,7 +629,7 @@ window.__ModuleLoader__.load({
           ? welcome
           : h(
               'div',
-              { className: 'lw-cols' },
+              { className: `lw-cols ${focusMode ? 'lw-cols-focus' : ''}` },
               h(
                 'div',
                 { className: 'lw-col' },
@@ -573,24 +656,73 @@ window.__ModuleLoader__.load({
                         { className: 'lw-cap' },
                         (pack?.levels ?? []).map((level) => level.name).join(' / ') || TEXT.skeleton,
                       ),
-                      rows.map(({ node: row, depth }) =>
+                      h(
+                        'div',
+                        { className: 'lw-toolbar' },
+                        h('input', {
+                          className: 'lw-search',
+                          placeholder: '搜索章节 / 课时…',
+                          value: query,
+                          onChange: (event) => setQuery(event.target.value),
+                        }),
                         h(
+                          'button',
+                          {
+                            className: 'lw-btn lw-btn-ghost',
+                            title: '全部展开',
+                            onClick: () => setCollapsed({}),
+                          },
+                          '展开',
+                        ),
+                        h(
+                          'button',
+                          {
+                            className: 'lw-btn lw-btn-ghost',
+                            title: '全部折叠',
+                            onClick: () => {
+                              const next = {};
+                              for (const item of rows) {
+                                if ((item.node.children ?? []).length > 0) next[item.node.id] = true;
+                              }
+                              setCollapsed(next);
+                            },
+                          },
+                          '折叠',
+                        ),
+                      ),
+                      visibleRows.map(({ node: row, depth }) => {
+                        const children = row.children ?? [];
+                        const open = !collapsed[row.id];
+                        return h(
                           'div',
                           {
                             key: row.id,
                             className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''}`,
                             style: { '--lw-indent': `${10 + depth * 14}px` },
-                            onClick: () => {
-                              setNodeId(row.id);
-                              setArtifactId(null);
-                            },
+                            onClick: () => selectNode(row.id),
                           },
+                          children.length > 0
+                            ? h(
+                                'span',
+                                {
+                                  className: 'lw-chev',
+                                  role: 'button',
+                                  tabIndex: 0,
+                                  title: open ? '收起' : '展开',
+                                  onClick: (event) => {
+                                    event.stopPropagation();
+                                    toggleCollapse(row.id);
+                                  },
+                                },
+                                open ? '▾' : '▸',
+                              )
+                            : h('span', { className: 'lw-spacer-i' }),
                           h('span', { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
                           h('span', { className: 'lw-item-title' }, row.title || '（未命名）'),
                           row.hours ? h('span', { className: 'lw-item-meta' }, `${row.hours} 学时`) : null,
                           row.orphaned ? h('span', { className: 'lw-item-meta' }, TEXT.orphaned) : null,
-                        ),
-                      ),
+                        );
+                      }),
                       h(
                         'div',
                         { style: { padding: '10px 18px 4px' } },
@@ -671,13 +803,15 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col' },
+                { className: 'lw-col lw-col-editor' },
                 artifact && pack
                   ? h(Editor, {
                       key: artifact.id,
                       artifact,
                       definition: (pack.artifacts ?? []).find((entry) => entry.key === artifact.kind),
                       mutate,
+                      focusMode,
+                      onToggleFocus: () => setFocusMode((current) => !current),
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
@@ -702,7 +836,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function Editor({ artifact, definition, mutate }) {
+    function Editor({ artifact, definition, mutate, focusMode, onToggleFocus }) {
       const [draft, setDraft] = useState(() => artifact.values ?? {});
       const [state, setState] = useState('idle');
       const timer = useRef(null);
@@ -739,13 +873,27 @@ window.__ModuleLoader__.load({
       const tone = STATE_TONE(state);
       return h(
         'div',
-        null,
+        {
+          onKeyDown: (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+              event.preventDefault();
+              void flush();
+            }
+          },
+        },
         h(
           'div',
           { className: 'lw-editor-head' },
           h('span', { className: `lw-dot lw-dot-${(STATUS[artifact.status] ?? STATUS.empty).tone}` }),
           h('div', { className: 'lw-editor-title' }, `${definition?.name ?? artifact.kind} · ${artifact.title}`),
           h('span', { className: 'lw-progress-num' }, tone),
+          onToggleFocus
+            ? h(
+                'button',
+                { className: 'lw-btn lw-btn-ghost', title: '放大 / 还原编辑区', onClick: onToggleFocus },
+                focusMode ? '还原' : '放大',
+              )
+            : null,
           h(
             'button',
             {
@@ -763,13 +911,23 @@ window.__ModuleLoader__.load({
           if (section.type === 'text') {
             const key = `${section.key}.value`;
             const value = draft?.[key];
+            const body = value?.value ?? '';
+            // Grow with the content so a long lesson plan is written in one box
+            // instead of a scrolling slot.
+            const rows = Math.min(24, Math.max(3, Math.ceil(body.length / 48)));
             return h(
               'div',
               { key: section.key, className: 'lw-field' },
-              h('div', { className: 'lw-label' }, section.name),
+              h(
+                'div',
+                { className: 'lw-label' },
+                h('span', { style: { flex: 1 } }, section.name),
+                h('span', { className: 'lw-count' }, body.length > 0 ? `${body.length} 字` : ''),
+              ),
               h('textarea', {
                 className: 'lw-area',
-                value: value?.value ?? '',
+                rows,
+                value: body,
                 placeholder: `填写${section.name}…`,
                 onChange: (event) => edit(key, { kind: 'text', value: event.target.value }),
               }),
