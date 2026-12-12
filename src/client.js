@@ -1182,6 +1182,22 @@ export function factory(require) {
         });
       };
 
+      const openEditHours = (target) => {
+        if (!target) return;
+        setDialog({
+          title: '修改学时',
+          hint: '课时数由学时自动生成，改这里就会按规则增删课时。',
+          columns: 1,
+          fields: [{ key: 'hours', label: '学时数', value: String(target.hours ?? 2) }],
+          confirm: '保存',
+          onSubmit: (values) => {
+            const hours = Number(values.hours);
+            if (!Number.isFinite(hours) || hours < 0) return;
+            void mutate('node', { op: 'update', nodeId: target.id, patch: { hours } });
+          },
+        });
+      };
+
       const moveNode = (target, direction) => {
         if (!target) return;
         void mutate('node', { op: 'move', nodeId: target.id, direction });
@@ -1616,19 +1632,7 @@ export function factory(require) {
                       onImportFile: convertImport,
                       onExport: openExport,
                       onAddChild: (target) => openAddNode(target),
-                      onEditHours: (target) =>
-                        setDialog({
-                          title: '修改学时',
-                          hint: '课时数由学时自动生成，改这里就会按规则增删课时。',
-                          columns: 1,
-                          fields: [{ key: 'hours', label: '学时数', value: String(target.hours ?? 2) }],
-                          confirm: '保存',
-                          onSubmit: (values) => {
-                            const hours = Number(values.hours);
-                            if (!Number.isFinite(hours) || hours < 0) return;
-                            void mutate('node', { op: 'update', nodeId: target.id, patch: { hours } });
-                          },
-                        }),
+                      onEditHours: openEditHours,
                       onOpenHomework: () => {
                         setNodeId(null);
                         setArtifactId(null);
@@ -1741,6 +1745,13 @@ export function factory(require) {
                         'button',
                         { className: 'lw-ctx-item', onClick: () => { close(); openAddNode(target); } },
                         `添加${childLevel.name}`,
+                      )
+                    : null,
+                  levels[levelIndex]?.hours
+                    ? h(
+                        'button',
+                        { className: 'lw-ctx-item', onClick: () => { close(); openEditHours(target); } },
+                        `修改学时（当前 ${target.hours ?? 0}）`,
                       )
                     : null,
                   h(
