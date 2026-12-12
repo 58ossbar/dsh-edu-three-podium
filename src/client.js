@@ -3,7 +3,8 @@
  * Built with esbuild into dist/client.js. equire('react') is the module
  * table's React, handed in by the loader — React is never bundled.
  */
-import { createRichText } from './RichText.js';
+import { createRichText, textToHtml } from './RichText.js';
+import { marked } from 'marked';
 
 export function factory(require) {
     const React = require('react');
@@ -650,6 +651,39 @@ export function factory(require) {
           input.click();
         },
         [call, course, mutate],
+      );
+
+      const convertImport = useCallback(
+        async (file) => {
+          const name = file?.name ?? '';
+          const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+          const clean = (html) =>
+            String(html ?? '')
+              .replace(/<script[\s\S]*?<\/script>/gi, '')
+              .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
+              .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
+              .replace(/javascript:/gi, '');
+          try {
+            if (ext === 'md' || ext === 'markdown') return clean(marked.parse(await file.text()));
+            if (ext === 'txt') return textToHtml(await file.text());
+            if (ext === 'html' || ext === 'htm') return clean(await file.text());
+            if (ext === 'docx' || ext === 'pptx') {
+              const base64 = await fileToBase64(file);
+              const result = await call('docimport', { fileName: name, base64 });
+              if (!result.ok) {
+                setError(result.message ?? '文档转换失败');
+                return null;
+              }
+              return clean(result.data.html);
+            }
+            setError(`暂不支持 .${ext}：支持 md / txt / html / docx / pptx`);
+            return null;
+          } catch (failure) {
+            setError(`导入失败：${failure?.message ?? failure}`);
+            return null;
+          }
+        },
+        [call],
       );
 
       const uploadFile = useCallback(
@@ -1308,6 +1342,7 @@ export function factory(require) {
                       onRemoveMedia: removeMedia,
                       onUploadMedia: uploadMedia,
                       onUploadFile: uploadFile,
+                      onImportFile: convertImport,
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
@@ -2106,7 +2141,7 @@ export function factory(require) {
         .join('');
 
     /** Everything about one skeleton node: its prose and its teaching materials. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile }) {
       const [tab, setTab] = useState('text');
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
@@ -2164,6 +2199,7 @@ export function factory(require) {
                   onSave: (value) => void mutate('node', { op: 'update', nodeId: node.id, patch: { contentHtml: value } }),
                   onUploadFile,
                   resolveUrl: loadMedia,
+                  onImport: onImportFile,
                 }),
                 h(
                   'div',

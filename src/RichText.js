@@ -89,7 +89,8 @@ const TOOLS = [
    { key: 'horizontalRule', label: '—', title: '分隔线' }],
   [{ key: 'link', label: '🔗', title: '链接' },
    { key: 'image', label: '🖼', title: '插入图片（上传）' },
-   { key: 'table', label: '▦', title: '插入表格' }],
+   { key: 'table', label: '▦', title: '插入表格' },
+   { key: 'import', label: '导入', title: '导入 md / txt / html / docx / pptx' }],
   [{ key: 'alignLeft', label: '⬅', title: '左对齐', mark: { textAlign: 'left' } },
    { key: 'alignCenter', label: '↔', title: '居中', mark: { textAlign: 'center' } },
    { key: 'alignRight', label: '➡', title: '右对齐', mark: { textAlign: 'right' } }],
@@ -107,6 +108,15 @@ const pickFile = () =>
     input.click();
   });
 
+const pickDocument = () =>
+  new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.md,.markdown,.txt,.html,.htm,.docx,.pptx';
+    input.onchange = () => resolve((input.files && input.files[0]) || null);
+    input.click();
+  });
+
 /**
  * Build the rich-text component against the React the plugin loader handed in.
  * TipTap is bundled; React is not.
@@ -115,17 +125,19 @@ export function createRichText(React) {
   const { useCallback, useEffect, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl }) {
+  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
     const saveRef = useRef(onSave);
     const uploadRef = useRef(onUploadFile);
+    const importRef = useRef(onImport);
     const [state, setState] = useState('idle');
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
     uploadRef.current = onUploadFile;
+    importRef.current = onImport;
 
     const flush = useCallback(() => {
       const editor = editorRef.current;
@@ -201,6 +213,17 @@ export function createRichText(React) {
       touch();
     };
 
+    const importDocument = async () => {
+      const editor = editorRef.current;
+      if (!editor || !importRef.current) return;
+      const file = await pickDocument();
+      if (!file) return;
+      const content = await importRef.current(file);
+      if (!content) return;
+      editor.chain().focus().insertContent(content).run();
+      touch();
+    };
+
     const addLink = () => {
       const editor = editorRef.current;
       if (!editor) return;
@@ -243,6 +266,7 @@ export function createRichText(React) {
       else if (key === 'clear') chain.unsetAllMarks().clearNodes().run();
       else if (key === 'link') return addLink();
       else if (key === 'image') return insertImage();
+      else if (key === 'import') return importDocument();
       touch();
     };
 

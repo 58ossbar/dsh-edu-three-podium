@@ -47,6 +47,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      marked:
+        specifier: ^18.4.1
+        version: 18.4.1
 
 packages:
 
@@ -377,6 +380,11 @@ packages:
   linkifyjs@4.4.0:
     resolution: {integrity: sha512-InTexvtbai+2c+dEVGcc6O6P2DMVIiwD9a/i4zFroazOIYLOS6FSVmAJ7kFeumnCMx6/gQqNAkbUvgMubV4+MA==}
 
+  marked@18.4.1:
+    resolution: {integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
 
@@ -706,6 +714,8 @@ snapshots:
       '@esbuild/win32-x64': 0.28.2
 
   linkifyjs@4.4.0: {}
+
+  marked@18.4.1: {}
 
   orderedmap@2.1.1: {}
 

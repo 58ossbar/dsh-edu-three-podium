@@ -167,10 +167,10 @@ var LWClient = (() => {
       if (!childA.sameMarkup(childB))
         return pos;
       if (childA.isText && childA.text != childB.text) {
-        let tA = childA.text, tB = childB.text, j = 0;
-        for (; tA[j] == tB[j]; j++)
+        let tA = childA.text, tB = childB.text, j2 = 0;
+        for (; tA[j2] == tB[j2]; j2++)
           pos++;
-        if (j && j < tA.length && j < tB.length && surrogateHigh(tA.charCodeAt(j - 1)) && surrogateLow(tA.charCodeAt(j)))
+        if (j2 && j2 < tA.length && j2 < tB.length && surrogateHigh(tA.charCodeAt(j2 - 1)) && surrogateLow(tA.charCodeAt(j2)))
           pos--;
         return pos;
       }
@@ -1738,8 +1738,8 @@ var LWClient = (() => {
     */
     compatible(other) {
       for (let i2 = 0; i2 < this.next.length; i2++)
-        for (let j = 0; j < other.next.length; j++)
-          if (this.next[i2].type == other.next[j].type)
+        for (let j2 = 0; j2 < other.next.length; j2++)
+          if (this.next[i2].type == other.next[j2].type)
             return true;
       return false;
     }
@@ -2062,8 +2062,8 @@ var LWClient = (() => {
   function checkForDeadEnds(match, stream) {
     for (let i2 = 0, work = [match]; i2 < work.length; i2++) {
       let state = work[i2], dead = !state.validEnd, nodes = [];
-      for (let j = 0; j < state.next.length; j++) {
-        let { type, next } = state.next[j];
+      for (let j2 = 0; j2 < state.next.length; j2++) {
+        let { type, next } = state.next[j2];
         nodes.push(type.name);
         if (dead && !(type.isText || type.hasRequiredAttrs()))
           dead = false;
@@ -3035,8 +3035,8 @@ var LWClient = (() => {
       let pos = 0;
       for (let i2 = this.open; i2 >= 0; i2--) {
         let content = this.nodes[i2].content;
-        for (let j = content.length - 1; j >= 0; j--)
-          pos += content[j].nodeSize;
+        for (let j2 = content.length - 1; j2 >= 0; j2--)
+          pos += content[j2].nodeSize;
         if (i2)
           pos++;
       }
@@ -4206,9 +4206,9 @@ var LWClient = (() => {
         let end = Math.min(pos + node.nodeSize, to);
         for (let i2 = 0; i2 < toRemove.length; i2++) {
           let style2 = toRemove[i2], found2;
-          for (let j = 0; j < matched.length; j++) {
-            let m = matched[j];
-            if (m.step == step - 1 && style2.eq(matched[j].style))
+          for (let j2 = 0; j2 < matched.length; j2++) {
+            let m = matched[j2];
+            if (m.step == step - 1 && style2.eq(matched[j2].style))
               found2 = m;
           }
           if (found2) {
@@ -4232,9 +4232,9 @@ var LWClient = (() => {
         replSteps.push(new ReplaceStep(cur, end, Slice.empty));
       } else {
         match = allowed;
-        for (let j = 0; j < child.marks.length; j++)
-          if (!parentType.allowsMarkType(child.marks[j].type))
-            tr2.step(new RemoveMarkStep(cur, end, child.marks[j]));
+        for (let j2 = 0; j2 < child.marks.length; j2++)
+          if (!parentType.allowsMarkType(child.marks[j2].type))
+            tr2.step(new RemoveMarkStep(cur, end, child.marks[j2]));
         if (clearNewlines && child.isText && parentType.whitespace != "pre") {
           let m, newline = /\r?\n|\r/g, slice2;
           while (m = newline.exec(child.text)) {
@@ -4857,8 +4857,8 @@ var LWClient = (() => {
       else if (def || !leftNode.type.isTextblock)
         break;
     }
-    for (let j = slice2.openStart; j >= 0; j--) {
-      let openDepth = (j + preferredDepth + 1) % (slice2.openStart + 1);
+    for (let j2 = slice2.openStart; j2 >= 0; j2--) {
+      let openDepth = (j2 + preferredDepth + 1) % (slice2.openStart + 1);
       let insert = leftNodes[openDepth];
       if (!insert)
         continue;
@@ -5093,7 +5093,7 @@ var LWClient = (() => {
           from2 = map2.map(from2, 1);
           to = map2.map(to, -1);
         }
-        map2.forEach((_f, _t, fromB, toB) => {
+        map2.forEach((_f, _t2, fromB, toB) => {
           from2 = Math.min(from2, fromB);
           to = Math.max(to, toB);
         });
@@ -6060,8 +6060,8 @@ var LWClient = (() => {
               tr2.setMeta("appendedTransaction", rootTr);
               if (!seen) {
                 seen = [];
-                for (let j = 0; j < this.config.plugins.length; j++)
-                  seen.push(j < i2 ? { state: newState, n: trs.length } : { state: this, n: 0 });
+                for (let j2 = 0; j2 < this.config.plugins.length; j2++)
+                  seen.push(j2 < i2 ? { state: newState, n: trs.length } : { state: this, n: 0 });
               }
               trs.push(tr2);
               newState = newState.applyInner(tr2);
@@ -6648,17 +6648,17 @@ var LWClient = (() => {
       return true;
     }
     if (canDelAfter && textblockAt(after, "start", true) && textblockAt(before, "end")) {
-      let at = before, wrap2 = [];
+      let at2 = before, wrap2 = [];
       for (; ; ) {
-        wrap2.push(at);
-        if (at.isTextblock)
+        wrap2.push(at2);
+        if (at2.isTextblock)
           break;
-        at = at.lastChild;
+        at2 = at2.lastChild;
       }
       let afterText = after, afterDepth = 1;
       for (; !afterText.isTextblock; afterText = afterText.firstChild)
         afterDepth++;
-      if (at.canReplace(at.childCount, at.childCount, afterText.content)) {
+      if (at2.canReplace(at2.childCount, at2.childCount, afterText.content)) {
         if (dispatch) {
           let end = Fragment.empty;
           for (let i2 = wrap2.length - 1; i2 >= 0; i2--)
@@ -7035,17 +7035,17 @@ var LWClient = (() => {
       elt = elt.shadowRoot.activeElement;
     return elt;
   }
-  function caretFromPoint(doc3, x, y) {
+  function caretFromPoint(doc3, x2, y2) {
     if (doc3.caretPositionFromPoint) {
       try {
-        let pos = doc3.caretPositionFromPoint(x, y);
+        let pos = doc3.caretPositionFromPoint(x2, y2);
         if (pos)
           return { node: pos.offsetNode, offset: Math.min(nodeSize(pos.offsetNode), pos.offset) };
       } catch (_) {
       }
     }
     if (doc3.caretRangeFromPoint) {
-      let range = doc3.caretRangeFromPoint(x, y);
+      let range = doc3.caretRangeFromPoint(x2, y2);
       if (range)
         return { node: range.startContainer, offset: Math.min(nodeSize(range.startContainer), range.startOffset) };
     }
@@ -7162,8 +7162,8 @@ var LWClient = (() => {
   function storeScrollPos(view) {
     let rect = view.dom.getBoundingClientRect(), startY = Math.max(0, rect.top);
     let refDOM, refTop;
-    for (let x = (rect.left + rect.right) / 2, y = startY + 1; y < Math.min(innerHeight, rect.bottom); y += 5) {
-      let dom = view.root.elementFromPoint(x, y);
+    for (let x2 = (rect.left + rect.right) / 2, y2 = startY + 1; y2 < Math.min(innerHeight, rect.bottom); y2 += 5) {
+      let dom = view.root.elementFromPoint(x2, y2);
       if (!dom || dom == view.dom || !view.dom.contains(dom))
         continue;
       let localRect = dom.getBoundingClientRect();
@@ -7298,8 +7298,8 @@ var LWClient = (() => {
     }
     return { pos: view.docView.posFromDOM(node, offset, bias), affinity: affinityFromCoords(node, offset, coords) };
   }
-  function horizDist(x, rect) {
-    return x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
+  function horizDist(x2, rect) {
+    return x2 < rect.left ? rect.left - x2 : x2 > rect.right ? x2 - rect.right : 0;
   }
   function affinityFromCoords(node, offset, coords) {
     let before = rectNextTo(node, offset, -1), after = rectNextTo(node, offset, 1);
@@ -7342,8 +7342,8 @@ var LWClient = (() => {
         let child = element.childNodes[i2];
         if (isElt(child)) {
           let rects = child.getClientRects();
-          for (let j = 0; j < rects.length; j++) {
-            let rect = rects[j];
+          for (let j2 = 0; j2 < rects.length; j2++) {
+            let rect = rects[j2];
             if (inRect(coords, rect))
               return elementFromPoint(child, coords, rect);
           }
@@ -7477,14 +7477,14 @@ var LWClient = (() => {
   function flattenV(rect, left) {
     if (rect.width == 0)
       return rect;
-    let x = left ? rect.left : rect.right;
-    return { top: rect.top, bottom: rect.bottom, left: x, right: x };
+    let x2 = left ? rect.left : rect.right;
+    return { top: rect.top, bottom: rect.bottom, left: x2, right: x2 };
   }
   function flattenH(rect, top) {
     if (rect.height == 0)
       return rect;
-    let y = top ? rect.top : rect.bottom;
-    return { top: y, bottom: y, left: rect.left, right: rect.right };
+    let y2 = top ? rect.top : rect.bottom;
+    return { top: y2, bottom: y2, left: rect.left, right: rect.right };
   }
   function withFlushedState(view, state, f) {
     let viewState = view.state, active = view.root.activeElement;
@@ -7802,8 +7802,8 @@ var LWClient = (() => {
           if (from2 >= childBase && to <= end - child.border && child.node && child.contentDOM && this.contentDOM.contains(child.contentDOM))
             return child.parseRange(from2, to, childBase);
           from2 = offset;
-          for (let j = i2; j > 0; j--) {
-            let prev = this.children[j - 1];
+          for (let j2 = i2; j2 > 0; j2--) {
+            let prev = this.children[j2 - 1];
             if (prev.size && prev.dom.parentNode == this.contentDOM && !prev.emptyChildAt(1)) {
               fromOffset = domIndex(prev.dom) + 1;
               break;
@@ -7815,8 +7815,8 @@ var LWClient = (() => {
         }
         if (fromOffset > -1 && (end > to || i2 == this.children.length - 1)) {
           to = end;
-          for (let j = i2 + 1; j < this.children.length; j++) {
-            let next = this.children[j];
+          for (let j2 = i2 + 1; j2 < this.children.length; j2++) {
+            let next = this.children[j2];
             if (next.size && next.dom.parentNode == this.contentDOM && !next.emptyChildAt(-1)) {
               toOffset = domIndex(next.dom);
               break;
@@ -9360,8 +9360,8 @@ var LWClient = (() => {
         elt = elt.querySelector(wrap2[i2]) || elt;
     for (let i2 = 0; i2 < doc3.styleSheets.length; i2++) {
       let style2 = doc3.styleSheets[i2];
-      for (let j = 0; j < style2.rules.length; j++) {
-        let rule = style2.rules[j];
+      for (let j2 = 0; j2 < style2.rules.length; j2++) {
+        let rule = style2.rules[j2];
         if (rule instanceof CSSStyleRule) {
           let matches2 = elt.querySelectorAll(rule.selectorText);
           for (let k = 0; k < matches2.length; k++)
@@ -10994,10 +10994,10 @@ var LWClient = (() => {
       for (let i2 = 0; i2 < children.length; i2 += 3) {
         let found2;
         let from2 = children[i2] + offset, to = children[i2 + 1] + offset;
-        for (let j = 0, span; j < decorations.length; j++)
-          if (span = decorations[j]) {
+        for (let j2 = 0, span; j2 < decorations.length; j2++)
+          if (span = decorations[j2]) {
             if (span.from > from2 && span.to < to) {
-              decorations[j] = null;
+              decorations[j2] = null;
               (found2 || (found2 = [])).push(span);
             }
           }
@@ -11016,11 +11016,11 @@ var LWClient = (() => {
       if (local.length) {
         for (let i2 = 0, span; i2 < decorations.length; i2++)
           if (span = decorations[i2]) {
-            for (let j = 0; j < local.length; j++)
-              if (local[j].eq(span, offset)) {
+            for (let j2 = 0; j2 < local.length; j2++)
+              if (local[j2].eq(span, offset)) {
                 if (local == this.local)
                   local = this.local.slice();
-                local.splice(j--, 1);
+                local.splice(j2--, 1);
               }
           }
       }
@@ -11149,8 +11149,8 @@ var LWClient = (() => {
             result = result.slice();
             sorted = false;
           }
-          for (let j = 0; j < locals.length; j++)
-            result.push(locals[j]);
+          for (let j2 = 0; j2 < locals.length; j2++)
+            result.push(locals[j2]);
         }
       }
       return result ? removeOverlap(sorted ? result : result.sort(byPos)) : none;
@@ -11233,11 +11233,11 @@ var LWClient = (() => {
           children.splice(i2, 3);
           i2 -= 3;
         }
-      for (let i2 = 0, j = 0; i2 < built.children.length; i2 += 3) {
+      for (let i2 = 0, j2 = 0; i2 < built.children.length; i2 += 3) {
         let from2 = built.children[i2];
-        while (j < children.length && children[j] < from2)
-          j += 3;
-        children.splice(j, 0, built.children[i2], built.children[i2 + 1], built.children[i2 + 2]);
+        while (j2 < children.length && children[j2] < from2)
+          j2 += 3;
+        children.splice(j2, 0, built.children[i2], built.children[i2 + 1], built.children[i2 + 2]);
       }
     }
     return new DecorationSet(newLocal.sort(byPos), children);
@@ -11319,14 +11319,14 @@ var LWClient = (() => {
     for (let i2 = 0; i2 < working.length - 1; i2++) {
       let span = working[i2];
       if (span.from != span.to)
-        for (let j = i2 + 1; j < working.length; j++) {
-          let next = working[j];
+        for (let j2 = i2 + 1; j2 < working.length; j2++) {
+          let next = working[j2];
           if (next.from == span.from) {
             if (next.to != span.to) {
               if (working == spans)
                 working = spans.slice();
-              working[j] = next.copy(next.from, span.to);
-              insertAhead(working, j + 1, next.copy(span.to, next.to));
+              working[j2] = next.copy(next.from, span.to);
+              insertAhead(working, j2 + 1, next.copy(span.to, next.to));
             }
             continue;
           } else {
@@ -11334,7 +11334,7 @@ var LWClient = (() => {
               if (working == spans)
                 working = spans.slice();
               working[i2] = span.copy(span.from, next.from);
-              insertAhead(working, j, span.copy(next.from, span.to));
+              insertAhead(working, j2, span.copy(next.from, span.to));
             }
             break;
           }
@@ -13360,8 +13360,8 @@ var LWClient = (() => {
     });
     return true;
   };
-  var command = (fn) => (props) => {
-    return fn(props);
+  var command = (fn2) => (props) => {
+    return fn2(props);
   };
   var createParagraphNear$1 = () => ({ state, dispatch }) => {
     return createParagraphNear(state, dispatch);
@@ -13597,8 +13597,8 @@ var LWClient = (() => {
     }
     return true;
   };
-  var forEach2 = (items, fn) => (props) => {
-    return items.every((item, index) => fn(item, {
+  var forEach2 = (items, fn2) => (props) => {
+    return items.every((item, index) => fn2(item, {
       ...props,
       index
     }));
@@ -15328,7 +15328,7 @@ var LWClient = (() => {
         if (dispatch) {
           const tr2 = state.tr;
           const toUndo = undoable.transform;
-          for (let j = toUndo.steps.length - 1; j >= 0; j -= 1) tr2.step(toUndo.steps[j].invert(toUndo.docs[j]));
+          for (let j2 = toUndo.steps.length - 1; j2 >= 0; j2 -= 1) tr2.step(toUndo.steps[j2].invert(toUndo.docs[j2]));
           if (undoable.text) {
             const marks = tr2.doc.resolve(undoable.from).marks();
             tr2.replaceWith(undoable.from, undoable.to, state.schema.text(undoable.text, marks));
@@ -15566,9 +15566,9 @@ var LWClient = (() => {
     constructor() {
       this.callbacks = {};
     }
-    on(event, fn) {
+    on(event, fn2) {
       if (!this.callbacks[event]) this.callbacks[event] = [];
-      this.callbacks[event].push(fn);
+      this.callbacks[event].push(fn2);
       return this;
     }
     emit(event, ...args) {
@@ -15576,18 +15576,18 @@ var LWClient = (() => {
       if (callbacks) callbacks.forEach((callback) => callback.apply(this, args));
       return this;
     }
-    off(event, fn) {
+    off(event, fn2) {
       const callbacks = this.callbacks[event];
       if (callbacks) {
-        if (fn) this.callbacks[event] = callbacks.filter((callback) => callback !== fn);
+        if (fn2) this.callbacks[event] = callbacks.filter((callback) => callback !== fn2);
         else delete this.callbacks[event];
       }
       return this;
     }
-    once(event, fn) {
+    once(event, fn2) {
       const onceFn = (...args) => {
         this.off(event, onceFn);
-        fn.apply(this, args);
+        fn2.apply(this, args);
       };
       return this.on(event, onceFn);
     }
@@ -16144,7 +16144,7 @@ ${line}
         const nextLine = lines[i2];
         if (nextLine.trim() === "") {
           var _nextNonEmpty$match;
-          const nextNonEmptyIndex = lines.slice(i2 + 1).findIndex((l) => l.trim() !== "");
+          const nextNonEmptyIndex = lines.slice(i2 + 1).findIndex((l3) => l3.trim() !== "");
           if (nextNonEmptyIndex === -1) break;
           if ((((_nextNonEmpty$match = lines[i2 + 1 + nextNonEmptyIndex].match(/^(\s*)/)) === null || _nextNonEmpty$match === void 0 || (_nextNonEmpty$match = _nextNonEmpty$match[1]) === null || _nextNonEmpty$match === void 0 ? void 0 : _nextNonEmpty$match.length) || 0) > indentLevel) {
             itemContent.push(nextLine);
@@ -16187,19 +16187,19 @@ ${line}
     for (const character of text) width = character === "	" ? width + TAB_STOP - width % TAB_STOP : width + 1;
     return width;
   }
-  function renderNestedMarkdownContent(node, h2, prefixOrGenerator, ctx, options) {
+  function renderNestedMarkdownContent(node, h3, prefixOrGenerator, ctx, options) {
     if (!node || !Array.isArray(node.content)) return "";
     const prefix = typeof prefixOrGenerator === "function" ? prefixOrGenerator(ctx) : prefixOrGenerator;
     const [content, ...children] = node.content;
-    const mainContent = h2.renderChildren([content]);
-    let output = `${prefix}${(options === null || options === void 0 ? void 0 : options.indentMainContent) ? mainContent.split("\n").map((line, index) => index === 0 ? line : h2.indent(line)).join("\n") : mainContent}`;
+    const mainContent = h3.renderChildren([content]);
+    let output = `${prefix}${(options === null || options === void 0 ? void 0 : options.indentMainContent) ? mainContent.split("\n").map((line, index) => index === 0 ? line : h3.indent(line)).join("\n") : mainContent}`;
     if (children && children.length > 0) children.forEach((child, index) => {
       var _h$renderChild, _h$renderChild2;
-      const childContent = (_h$renderChild = (_h$renderChild2 = h2.renderChild) === null || _h$renderChild2 === void 0 ? void 0 : _h$renderChild2.call(h2, child, index + 1)) !== null && _h$renderChild !== void 0 ? _h$renderChild : h2.renderChildren([child]);
+      const childContent = (_h$renderChild = (_h$renderChild2 = h3.renderChild) === null || _h$renderChild2 === void 0 ? void 0 : _h$renderChild2.call(h3, child, index + 1)) !== null && _h$renderChild !== void 0 ? _h$renderChild : h3.renderChildren([child]);
       if (childContent !== void 0 && childContent !== null) {
         const indentLine = (line) => {
-          if (!(options === null || options === void 0 ? void 0 : options.alignNestedToPrefix)) return h2.indent(line);
-          const configured = h2.indent("");
+          if (!(options === null || options === void 0 ? void 0 : options.alignNestedToPrefix)) return h3.indent(line);
+          const configured = h3.indent("");
           const prefixWidth = columnWidth(prefix);
           return (columnWidth(configured) >= prefixWidth ? configured : " ".repeat(prefixWidth)) + line;
         };
@@ -17981,9 +17981,9 @@ img.ProseMirror-separator {
     prependClass() {
       this.view.dom.className = `${this.className} ${this.view.dom.className}`;
     }
-    captureTransaction(fn) {
+    captureTransaction(fn2) {
       this.isCapturingTransaction = true;
-      fn();
+      fn2();
       this.isCapturingTransaction = false;
       const tr2 = this.capturedTransaction;
       this.capturedTransaction = null;
@@ -18825,13 +18825,13 @@ img.ProseMirror-separator {
       const parseBlockChildren = (_helpers$parseBlockCh = helpers.parseBlockChildren) !== null && _helpers$parseBlockCh !== void 0 ? _helpers$parseBlockCh : helpers.parseChildren;
       return helpers.createNode("blockquote", void 0, parseBlockChildren(token.tokens || []));
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       if (!node.content) return "";
       const prefix = ">";
       const result = [];
       node.content.forEach((child, index) => {
         var _h$renderChild, _h$renderChild2;
-        const linesWithPrefix = ((_h$renderChild = (_h$renderChild2 = h2.renderChild) === null || _h$renderChild2 === void 0 ? void 0 : _h$renderChild2.call(h2, child, index)) !== null && _h$renderChild !== void 0 ? _h$renderChild : h2.renderChildren([child])).split("\n").map((line) => {
+        const linesWithPrefix = ((_h$renderChild = (_h$renderChild2 = h3.renderChild) === null || _h$renderChild2 === void 0 ? void 0 : _h$renderChild2.call(h3, child, index)) !== null && _h$renderChild !== void 0 ? _h$renderChild : h3.renderChildren([child])).split("\n").map((line) => {
           if (line.trim() === "") return prefix;
           return `${prefix} ${line}`;
         });
@@ -18909,8 +18909,8 @@ ${prefix}
       open: "<strong>",
       close: "</strong>"
     } },
-    renderMarkdown: (node, h2) => {
-      return `**${h2.renderChildren(node)}**`;
+    renderMarkdown: (node, h3) => {
+      return `**${h3.renderChildren(node)}**`;
     },
     addCommands() {
       return {
@@ -19007,13 +19007,13 @@ ${prefix}
         text: token.text || ""
       }]);
     },
-    renderMarkdown: (node, h2, context) => {
+    renderMarkdown: (node, h3, context) => {
       var _context$meta;
       if (!node.content) return "";
       const markText = typeof (context === null || context === void 0 || (_context$meta = context.meta) === null || _context$meta === void 0 ? void 0 : _context$meta.markText) === "string" ? context.meta.markText : "";
       const fence = "`".repeat(shortestUnusedBacktickRun(markText));
       const padding = markText.startsWith("`") || markText.endsWith("`") ? " " : "";
-      return `${fence}${padding}${h2.renderChildren(node.content)}${padding}${fence}`;
+      return `${fence}${padding}${h3.renderChildren(node.content)}${padding}${fence}`;
     },
     addCommands() {
       return {
@@ -19105,7 +19105,7 @@ ${prefix}
       if (((_token$raw = token.raw) === null || _token$raw === void 0 ? void 0 : _token$raw.startsWith("```")) === false && ((_token$raw2 = token.raw) === null || _token$raw2 === void 0 ? void 0 : _token$raw2.startsWith("~~~")) === false && token.codeBlockStyle !== "indented") return [];
       return helpers.createNode("codeBlock", { language: token.lang || null }, token.text ? [helpers.createTextNode(token.text)] : []);
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       var _node$attrs;
       let output = "";
       const language = ((_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.language) || "";
@@ -19114,7 +19114,7 @@ ${prefix}
 \`\`\``;
       else output = [
         `\`\`\`${language}`,
-        h2.renderChildren(node.content),
+        h3.renderChildren(node.content),
         "```"
       ].join("\n");
       return output;
@@ -19282,9 +19282,9 @@ ${prefix}
     name: "doc",
     topNode: true,
     content: "block+",
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       if (!node.content) return "";
-      return h2.renderChildren(node.content, "\n\n");
+      return h3.renderChildren(node.content, "\n\n");
     }
   });
 
@@ -19385,12 +19385,12 @@ ${prefix}
       if (!this.options.levels.includes(level)) return helpers.createNode("paragraph", void 0, helpers.parseInline(token.tokens || []));
       return helpers.createNode("heading", { level }, helpers.parseInline(token.tokens || []));
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       var _node$attrs;
       const level = ((_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.level) ? parseInt(node.attrs.level, 10) : 1;
       const headingChars = "#".repeat(level);
       if (!node.content) return "";
-      return `${headingChars} ${h2.renderChildren(node.content)}`;
+      return `${headingChars} ${h3.renderChildren(node.content)}`;
     },
     addCommands() {
       return {
@@ -19535,8 +19535,8 @@ ${prefix}
       open: "<em>",
       close: "</em>"
     } },
-    renderMarkdown: (node, h2) => {
-      return `*${h2.renderChildren(node)}*`;
+    renderMarkdown: (node, h3) => {
+      return `*${h3.renderChildren(node)}*`;
     },
     addKeyboardShortcuts() {
       return {
@@ -21124,11 +21124,11 @@ ${prefix}
         title: token.title || null
       });
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       var _node$attrs$href, _node$attrs, _node$attrs$title, _node$attrs2;
       const href = (_node$attrs$href = (_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.href) !== null && _node$attrs$href !== void 0 ? _node$attrs$href : "";
       const title = (_node$attrs$title = (_node$attrs2 = node.attrs) === null || _node$attrs2 === void 0 ? void 0 : _node$attrs2.title) !== null && _node$attrs$title !== void 0 ? _node$attrs$title : "";
-      const text = h2.renderChildren(node);
+      const text = h3.renderChildren(node);
       return title ? `[${text}](${href} "${title}")` : `[${text}](${href})`;
     },
     addCommands() {
@@ -21271,9 +21271,9 @@ ${prefix}
         content: token.items ? helpers.parseChildren(token.items) : []
       };
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       if (!node.content) return "";
-      return h2.renderChildren(node.content, "\n");
+      return h3.renderChildren(node.content, "\n");
     },
     markdownOptions: { indentsContent: true },
     addCommands() {
@@ -21609,7 +21609,7 @@ ${prefix}
         content: ensureLeadingParagraph(content)
       };
     },
-    renderMarkdown: (node, h2, ctx) => {
+    renderMarkdown: (node, h3, ctx) => {
       const getPrefix = (context) => {
         if (context.parentType === "bulletList") return "- ";
         if (context.parentType === "orderedList") {
@@ -21619,7 +21619,7 @@ ${prefix}
         }
         return "- ";
       };
-      const output = renderNestedMarkdownContent(node, h2, getPrefix, ctx, { alignNestedToPrefix: (ctx === null || ctx === void 0 ? void 0 : ctx.parentType) === "orderedList" });
+      const output = renderNestedMarkdownContent(node, h3, getPrefix, ctx, { alignNestedToPrefix: (ctx === null || ctx === void 0 ? void 0 : ctx.parentType) === "orderedList" });
       if (!hasEmptyLeadingParagraph(node) || !isNested(ctx)) return output;
       const prefix = getPrefix(ctx);
       return `${prefix}${EMPTY_ITEM_TEXT}${output.slice(prefix.length)}`;
@@ -21909,7 +21909,7 @@ ${prefix}
   }
   var PLAIN_TEXT_ORDERED_LIST_LINE_REGEX = new RegExp(`^(${ORDERED_LIST_MARKER_PATTERN})([.)])\\s+(.+)$`);
   function parsePlainTextOrderedListPaste(text) {
-    const lines = text.split("\n").filter((l) => l.trim().length > 0);
+    const lines = text.split("\n").filter((l3) => l3.trim().length > 0);
     if (lines.length === 0) return null;
     const parsedItems = [];
     for (const line of lines) {
@@ -22140,9 +22140,9 @@ ${prefix}
         content
       };
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       if (!node.content) return "";
-      return h2.renderChildren(node.content, "\n");
+      return h3.renderChildren(node.content, "\n");
     },
     markdownTokenizer: {
       name: "orderedList",
@@ -22274,21 +22274,21 @@ ${prefix}
         ["div", 0]
       ];
     },
-    parseMarkdown: (token, h2) => {
+    parseMarkdown: (token, h3) => {
       const content = [];
-      if (token.tokens && token.tokens.length > 0) content.push(h2.createNode("paragraph", {}, h2.parseInline(token.tokens)));
-      else if (token.text) content.push(h2.createNode("paragraph", {}, [h2.createNode("text", { text: token.text })]));
-      else content.push(h2.createNode("paragraph", {}, []));
+      if (token.tokens && token.tokens.length > 0) content.push(h3.createNode("paragraph", {}, h3.parseInline(token.tokens)));
+      else if (token.text) content.push(h3.createNode("paragraph", {}, [h3.createNode("text", { text: token.text })]));
+      else content.push(h3.createNode("paragraph", {}, []));
       if (token.nestedTokens && token.nestedTokens.length > 0) {
-        const nestedContent = h2.parseChildren(token.nestedTokens);
+        const nestedContent = h3.parseChildren(token.nestedTokens);
         content.push(...nestedContent);
       }
-      return h2.createNode("taskItem", { checked: token.checked || false }, content);
+      return h3.createNode("taskItem", { checked: token.checked || false }, content);
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       var _node$attrs;
       const prefix = `- [${((_node$attrs = node.attrs) === null || _node$attrs === void 0 ? void 0 : _node$attrs.checked) ? "x" : " "}] `;
-      return renderNestedMarkdownContent(node, h2, prefix, void 0, { indentMainContent: true });
+      return renderNestedMarkdownContent(node, h3, prefix, void 0, { indentMainContent: true });
     },
     addExtensions() {
       if (!this.options.nested) return [];
@@ -22416,12 +22416,12 @@ ${prefix}
         0
       ];
     },
-    parseMarkdown: (token, h2) => {
-      return h2.createNode("taskList", {}, h2.parseChildren(token.items || []));
+    parseMarkdown: (token, h3) => {
+      return h3.createNode("taskList", {}, h3.parseChildren(token.items || []));
     },
-    renderMarkdown: (node, h2) => {
+    renderMarkdown: (node, h3) => {
       if (!node.content) return "";
-      return h2.renderChildren(node.content, "\n");
+      return h3.renderChildren(node.content, "\n");
     },
     markdownTokenizer: {
       name: "taskList",
@@ -22543,7 +22543,7 @@ ${prefix}
       if (tokens.length === 1 && tokens[0].type === "text" && (tokens[0].raw === EMPTY_PARAGRAPH_MARKDOWN || tokens[0].text === EMPTY_PARAGRAPH_MARKDOWN || tokens[0].raw === NBSP_CHAR || tokens[0].text === NBSP_CHAR) && content.length === 1 && content[0].type === "text" && (content[0].text === EMPTY_PARAGRAPH_MARKDOWN || content[0].text === NBSP_CHAR)) return helpers.createNode("paragraph", void 0, []);
       return helpers.createNode("paragraph", void 0, content);
     },
-    renderMarkdown: (node, h2, ctx) => {
+    renderMarkdown: (node, h3, ctx) => {
       if (!node) return "";
       const content = Array.isArray(node.content) ? node.content : [];
       if (content.length === 0) {
@@ -22551,7 +22551,7 @@ ${prefix}
         const previousContent = Array.isArray(ctx === null || ctx === void 0 || (_ctx$previousNode = ctx.previousNode) === null || _ctx$previousNode === void 0 ? void 0 : _ctx$previousNode.content) ? ctx.previousNode.content : [];
         return (ctx === null || ctx === void 0 || (_ctx$previousNode2 = ctx.previousNode) === null || _ctx$previousNode2 === void 0 ? void 0 : _ctx$previousNode2.type) === "paragraph" && previousContent.length === 0 ? EMPTY_PARAGRAPH_MARKDOWN : "";
       }
-      return h2.renderChildren(content);
+      return h3.renderChildren(content);
     },
     addCommands() {
       return { setParagraph: () => ({ commands }) => {
@@ -22594,8 +22594,8 @@ ${prefix}
     parseMarkdown: (token, helpers) => {
       return helpers.applyMark("strike", helpers.parseInline(token.tokens || []));
     },
-    renderMarkdown: (node, h2) => {
-      return `~~${h2.renderChildren(node)}~~`;
+    renderMarkdown: (node, h3) => {
+      return `~~${h3.renderChildren(node)}~~`;
     },
     addCommands() {
       return {
@@ -23848,8 +23848,8 @@ ${prefix}
         const top = i2 / this.width | 0;
         let right = left + 1;
         let bottom = top + 1;
-        for (let j = 1; right < this.width && this.map[i2 + j] == curPos; j++) right++;
-        for (let j = 1; bottom < this.height && this.map[i2 + this.width * j] == curPos; j++) bottom++;
+        for (let j2 = 1; right < this.width && this.map[i2 + j2] == curPos; j2++) right++;
+        for (let j2 = 1; bottom < this.height && this.map[i2 + this.width * j2] == curPos; j2++) bottom++;
         return {
           left,
           top,
@@ -23928,16 +23928,16 @@ ${prefix}
         if (i2 == rowNode.childCount) break;
         const cellNode = rowNode.child(i2);
         const { colspan, rowspan, colwidth } = cellNode.attrs;
-        for (let h2 = 0; h2 < rowspan; h2++) {
-          if (h2 + row >= height) {
+        for (let h3 = 0; h3 < rowspan; h3++) {
+          if (h3 + row >= height) {
             (problems || (problems = [])).push({
               type: "overlong_rowspan",
               pos,
-              n: rowspan - h2
+              n: rowspan - h3
             });
             break;
           }
-          const start = mapPos + h2 * width;
+          const start = mapPos + h3 * width;
           for (let w = 0; w < colspan; w++) {
             if (map2[start + w] == 0) map2[start + w] = pos;
             else (problems || (problems = [])).push({
@@ -23982,11 +23982,11 @@ ${prefix}
     for (let row = 0; row < table.childCount; row++) {
       const rowNode = table.child(row);
       let rowWidth = 0;
-      if (hasRowSpan) for (let j = 0; j < row; j++) {
-        const prevRow = table.child(j);
+      if (hasRowSpan) for (let j2 = 0; j2 < row; j2++) {
+        const prevRow = table.child(j2);
         for (let i2 = 0; i2 < prevRow.childCount; i2++) {
           const cell = prevRow.child(i2);
-          if (j + cell.attrs.rowspan > row) rowWidth += cell.attrs.colspan;
+          if (j2 + cell.attrs.rowspan > row) rowWidth += cell.attrs.colspan;
         }
       }
       for (let i2 = 0; i2 < rowNode.childCount; i2++) {
@@ -24010,9 +24010,9 @@ ${prefix}
       if (!node) throw new RangeError(`No cell with offset ${pos} found`);
       let updated = null;
       const attrs = node.attrs;
-      for (let j = 0; j < attrs.colspan; j++) {
-        const colWidth = colWidths[(i2 + j) % map2.width * 2];
-        if (colWidth != null && (!attrs.colwidth || attrs.colwidth[j] != colWidth)) (updated || (updated = freshColWidth(attrs)))[j] = colWidth;
+      for (let j2 = 0; j2 < attrs.colspan; j2++) {
+        const colWidth = colWidths[(i2 + j2) % map2.width * 2];
+        if (colWidth != null && (!attrs.colwidth || attrs.colwidth[j2] != colWidth)) (updated || (updated = freshColWidth(attrs)))[j2] = colWidth;
       }
       if (updated) map2.problems.unshift({
         type: "colwidth mismatch",
@@ -24355,15 +24355,15 @@ ${prefix}
   var fixTablesKey = new PluginKey("fix-tables");
   function changedDescendants(old, cur, offset, f) {
     const oldSize = old.childCount, curSize = cur.childCount;
-    outer: for (let i2 = 0, j = 0; i2 < curSize; i2++) {
+    outer: for (let i2 = 0, j2 = 0; i2 < curSize; i2++) {
       const child = cur.child(i2);
-      for (let scan = j, e = Math.min(oldSize, i2 + 3); scan < e; scan++) if (old.child(scan) == child) {
-        j = scan + 1;
+      for (let scan = j2, e = Math.min(oldSize, i2 + 3); scan < e; scan++) if (old.child(scan) == child) {
+        j2 = scan + 1;
         offset += child.nodeSize;
         continue outer;
       }
       f(child, offset);
-      if (j < oldSize && old.child(j).sameMarkup(child)) changedDescendants(old.child(j), child, offset + 1, f);
+      if (j2 < oldSize && old.child(j2).sameMarkup(child)) changedDescendants(old.child(j2), child, offset + 1, f);
       else child.nodesBetween(0, child.content.size, f, offset + 1);
       offset += child.nodeSize;
     }
@@ -24389,7 +24389,7 @@ ${prefix}
         const cell = table.nodeAt(prob.pos);
         if (!cell) continue;
         const attrs = cell.attrs;
-        for (let j = 0; j < attrs.rowspan; j++) mustAdd[prob.row + j] += prob.n;
+        for (let j2 = 0; j2 < attrs.rowspan; j2++) mustAdd[prob.row + j2] += prob.n;
         tr2.setNodeMarkup(tr2.mapping.map(tablePos + 1 + prob.pos), null, removeColSpan(attrs, attrs.colspan - prob.n, prob.n));
       } else if (prob.type == "missing") mustAdd[prob.row] += prob.n;
       else if (prob.type == "overlong_rowspan") {
@@ -24424,7 +24424,7 @@ ${prefix}
         let role = "cell";
         if (row.firstChild) role = row.firstChild.type.spec.tableRole;
         const nodes = [];
-        for (let j = 0; j < add; j++) {
+        for (let j2 = 0; j2 < add; j2++) {
           const node = tableNodeTypes(state.schema)[role].createAndFill();
           if (node) nodes.push(node);
         }
@@ -24907,8 +24907,8 @@ ${prefix}
     const widths = [];
     for (let i2 = 0; i2 < rows.length; i2++) {
       const row = rows[i2];
-      for (let j = row.childCount - 1; j >= 0; j--) {
-        const { rowspan, colspan } = row.child(j).attrs;
+      for (let j2 = row.childCount - 1; j2 >= 0; j2--) {
+        const { rowspan, colspan } = row.child(j2).attrs;
         for (let r = i2; r < i2 + rowspan; r++) widths[r] = (widths[r] || 0) + colspan;
       }
     }
@@ -24944,7 +24944,7 @@ ${prefix}
           if (col + cell.attrs.colspan > newWidth) cell = cell.type.createChecked(removeColSpan(cell.attrs, cell.attrs.colspan, col + cell.attrs.colspan - newWidth), cell.content);
           cells.push(cell);
           col += cell.attrs.colspan;
-          for (let j = 1; j < cell.attrs.rowspan; j++) added[row + j] = (added[row + j] || 0) + cell.attrs.colspan;
+          for (let j2 = 1; j2 < cell.attrs.rowspan; j2++) added[row + j2] = (added[row + j2] || 0) + cell.attrs.colspan;
         }
         newRows.push(Fragment.from(cells));
       }
@@ -24955,8 +24955,8 @@ ${prefix}
       const newRows = [];
       for (let row = 0, i2 = 0; row < newHeight; row++, i2++) {
         const cells = [], source = rows[i2 % height];
-        for (let j = 0; j < source.childCount; j++) {
-          let cell = source.child(j);
+        for (let j2 = 0; j2 < source.childCount; j2++) {
+          let cell = source.child(j2);
           if (row + cell.attrs.rowspan > newHeight) cell = cell.type.create({
             ...cell.attrs,
             rowspan: Math.max(1, newHeight - cell.attrs.rowspan)
@@ -25254,8 +25254,8 @@ ${prefix}
     if (!row) return;
     for (let i2 = 0, col = 0; i2 < row.childCount; i2++) {
       const { colspan, colwidth } = row.child(i2).attrs;
-      for (let j = 0; j < colspan; j++, col++) {
-        const hasWidth = overrideCol == col ? overrideValue : colwidth && colwidth[j];
+      for (let j2 = 0; j2 < colspan; j2++, col++) {
+        const hasWidth = overrideCol == col ? overrideValue : colwidth && colwidth[j2];
         const cssWidth = hasWidth ? hasWidth + "px" : "";
         totalWidth += hasWidth || defaultCellMinWidth;
         if (!hasWidth) fixedWidth = false;
@@ -25691,8 +25691,8 @@ ${prefix}
     const row = node.firstChild;
     if (row !== null) for (let i2 = 0, col = 0; i2 < row.childCount; i2 += 1) {
       const { colspan, colwidth } = row.child(i2).attrs;
-      for (let j = 0; j < colspan; j += 1, col += 1) {
-        const hasWidth = overrideCol === col ? overrideValue : colwidth && colwidth[j];
+      for (let j2 = 0; j2 < colspan; j2 += 1, col += 1) {
+        const hasWidth = overrideCol === col ? overrideValue : colwidth && colwidth[j2];
         const cssWidth = hasWidth ? `${hasWidth}px` : "";
         totalWidth += hasWidth || cellMinWidth;
         if (!hasWidth) fixedWidth = false;
@@ -25765,8 +25765,8 @@ ${prefix}
     if (!row) return {};
     for (let i2 = 0, col = 0; i2 < row.childCount; i2 += 1) {
       const { colspan, colwidth } = row.child(i2).attrs;
-      for (let j = 0; j < colspan; j += 1, col += 1) {
-        const hasWidth = overrideCol === col ? overrideValue : colwidth && colwidth[j];
+      for (let j2 = 0; j2 < colspan; j2 += 1, col += 1) {
+        const hasWidth = overrideCol === col ? overrideValue : colwidth && colwidth[j2];
         totalWidth += hasWidth || cellMinWidth;
         if (!hasWidth) fixedWidth = false;
         const [property, value] = getColStyleDeclaration(cellMinWidth, hasWidth);
@@ -25857,23 +25857,23 @@ ${prefix}
       }
       let runLen = 0;
       while (i2 + runLen < line.length && line[i2 + runLen] === "`") runLen += 1;
-      let j = i2 + runLen;
+      let j2 = i2 + runLen;
       let found2 = false;
-      while (j < line.length) {
-        if (line[j] !== "`") {
-          j += 1;
+      while (j2 < line.length) {
+        if (line[j2] !== "`") {
+          j2 += 1;
           continue;
         }
         let closeLen = 0;
-        while (j + closeLen < line.length && line[j + closeLen] === "`") closeLen += 1;
+        while (j2 + closeLen < line.length && line[j2 + closeLen] === "`") closeLen += 1;
         if (closeLen === runLen) {
-          const spanContent = line.slice(i2 + runLen, j);
-          result += line.slice(i2, i2 + runLen) + spanContent.replace(/\\\||\|/g, (match) => match === "|" ? "\\|" : match) + line.slice(j, j + runLen);
-          i2 = j + runLen;
+          const spanContent = line.slice(i2 + runLen, j2);
+          result += line.slice(i2, i2 + runLen) + spanContent.replace(/\\\||\|/g, (match) => match === "|" ? "\\|" : match) + line.slice(j2, j2 + runLen);
+          i2 = j2 + runLen;
           found2 = true;
           break;
         }
-        j += closeLen;
+        j2 += closeLen;
       }
       if (!found2) {
         result += line.slice(i2, i2 + runLen);
@@ -25898,15 +25898,15 @@ ${prefix}
   function escapePipesInCellText(text) {
     return text.replace(/\\.|\|/g, (match) => match === "|" ? "\\|" : match);
   }
-  function renderTableToMarkdown(node, h2, options = {}) {
+  function renderTableToMarkdown(node, h3, options = {}) {
     if (!node || !node.content || node.content.length === 0) return "";
     const rows = [];
     node.content.forEach((rowNode) => {
       const cells = [];
       if (rowNode.content) rowNode.content.forEach((cellNode) => {
         let raw = "";
-        if (cellNode.content && Array.isArray(cellNode.content) && cellNode.content.length > 1) raw = cellNode.content.map((child) => replaceCellLineSeparator(h2.renderChildren(child), options.cellLineSeparator)).join("\n");
-        else raw = replaceCellLineSeparator(cellNode.content ? h2.renderChildren(cellNode.content) : "", options.cellLineSeparator);
+        if (cellNode.content && Array.isArray(cellNode.content) && cellNode.content.length > 1) raw = cellNode.content.map((child) => replaceCellLineSeparator(h3.renderChildren(child), options.cellLineSeparator)).join("\n");
+        else raw = replaceCellLineSeparator(cellNode.content ? h3.renderChildren(cellNode.content) : "", options.cellLineSeparator);
         const text = escapePipesInCellText(collapseWhitespace(raw.replace(/[ \t]*\r?\n[ \t]*/g, "<br>")));
         const isHeader = cellNode.type === "tableHeader";
         const align = normalizeTableCellAlignFromAttributes(cellNode.attrs);
@@ -26033,7 +26033,7 @@ ${prefix}
         table
       ] : table;
     },
-    parseMarkdown: (token, h2) => {
+    parseMarkdown: (token, h3) => {
       const rows = [];
       const alignments = Array.isArray(token.align) ? token.align : [];
       if (token.header) {
@@ -26042,12 +26042,12 @@ ${prefix}
           var _alignments$index;
           const align = normalizeTableCellAlign((_alignments$index = alignments[index]) !== null && _alignments$index !== void 0 ? _alignments$index : cell.align);
           const attrs = align ? { align } : {};
-          headerCells.push(h2.createNode("tableHeader", attrs, [{
+          headerCells.push(h3.createNode("tableHeader", attrs, [{
             type: "paragraph",
-            content: h2.parseInline(cell.tokens)
+            content: h3.parseInline(cell.tokens)
           }]));
         });
-        rows.push(h2.createNode("tableRow", {}, headerCells));
+        rows.push(h3.createNode("tableRow", {}, headerCells));
       }
       if (token.rows) token.rows.forEach((row) => {
         const bodyCells = [];
@@ -26055,17 +26055,17 @@ ${prefix}
           var _alignments$index2;
           const align = normalizeTableCellAlign((_alignments$index2 = alignments[index]) !== null && _alignments$index2 !== void 0 ? _alignments$index2 : cell.align);
           const attrs = align ? { align } : {};
-          bodyCells.push(h2.createNode("tableCell", attrs, [{
+          bodyCells.push(h3.createNode("tableCell", attrs, [{
             type: "paragraph",
-            content: h2.parseInline(cell.tokens)
+            content: h3.parseInline(cell.tokens)
           }]));
         });
-        rows.push(h2.createNode("tableRow", {}, bodyCells));
+        rows.push(h3.createNode("tableRow", {}, bodyCells));
       });
-      return h2.createNode("table", void 0, rows);
+      return h3.createNode("table", void 0, rows);
     },
-    renderMarkdown: (node, h2) => {
-      return renderTableToMarkdown(node, h2);
+    renderMarkdown: (node, h3) => {
+      return renderTableToMarkdown(node, h3);
     },
     markdownTokenizer: {
       name: "table",
@@ -26267,21 +26267,21 @@ ${prefix}
         0
       ];
     },
-    renderMarkdown: (node, h2) => {
-      return `==${h2.renderChildren(node)}==`;
+    renderMarkdown: (node, h3) => {
+      return `==${h3.renderChildren(node)}==`;
     },
-    parseMarkdown: (token, h2) => {
-      return h2.applyMark("highlight", h2.parseInline(token.tokens || []));
+    parseMarkdown: (token, h3) => {
+      return h3.applyMark("highlight", h3.parseInline(token.tokens || []));
     },
     markdownTokenizer: {
       name: "highlight",
       level: "inline",
       start: (src) => src.indexOf("=="),
-      tokenize(src, _, h2) {
+      tokenize(src, _, h3) {
         const match = /^(==)(?!\s)([^=]*[^=\s])(==)/.exec(src);
         if (match) {
           const innerContent = match[2].trim();
-          const children = h2.inlineTokens(innerContent);
+          const children = h3.inlineTokens(innerContent);
           return {
             type: "highlight",
             raw: match[0],
@@ -26460,7 +26460,8 @@ ${prefix}
     [
       { key: "link", label: "🔗", title: "链接" },
       { key: "image", label: "🖼", title: "插入图片（上传）" },
-      { key: "table", label: "▦", title: "插入表格" }
+      { key: "table", label: "▦", title: "插入表格" },
+      { key: "import", label: "导入", title: "导入 md / txt / html / docx / pptx" }
     ],
     [
       { key: "alignLeft", label: "⬅", title: "左对齐", mark: { textAlign: "left" } },
@@ -26480,19 +26481,28 @@ ${prefix}
     input.onchange = () => resolve(input.files && input.files[0] || null);
     input.click();
   });
+  var pickDocument = () => new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".md,.markdown,.txt,.html,.htm,.docx,.pptx";
+    input.onchange = () => resolve(input.files && input.files[0] || null);
+    input.click();
+  });
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
-    const h2 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl }) {
+    const h3 = React.createElement;
+    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
       const saveRef = useRef(onSave);
       const uploadRef = useRef(onUploadFile);
+      const importRef = useRef(onImport);
       const [state, setState] = useState("idle");
       const [, setTick] = useState(0);
       saveRef.current = onSave;
       uploadRef.current = onUploadFile;
+      importRef.current = onImport;
       const flush = useCallback(() => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -26559,6 +26569,16 @@ ${prefix}
         editor.chain().focus().setImage({ src: stored, alt: file.name }).run();
         touch();
       };
+      const importDocument = async () => {
+        const editor = editorRef.current;
+        if (!editor || !importRef.current) return;
+        const file = await pickDocument();
+        if (!file) return;
+        const content = await importRef.current(file);
+        if (!content) return;
+        editor.chain().focus().insertContent(content).run();
+        touch();
+      };
       const addLink = () => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -26600,6 +26620,7 @@ ${prefix}
         else if (key === "clear") chain.unsetAllMarks().clearNodes().run();
         else if (key === "link") return addLink();
         else if (key === "image") return insertImage();
+        else if (key === "import") return importDocument();
         touch();
       };
       const label = state === "saving" ? "保存中…" : state === "saved" ? "已保存" : state === "unsaved" ? "未保存" : "";
@@ -26614,18 +26635,18 @@ ${prefix}
         if (tool.key === "paragraph") return editor.isActive("paragraph");
         return false;
       };
-      return h2(
+      return h3(
         "div",
         { className: "lw-rich" },
-        h2(
+        h3(
           "div",
           { className: "lw-rich-toolbar" },
           TOOLS.map(
-            (group, groupIndex) => h2(
+            (group, groupIndex) => h3(
               "span",
               { key: `g${groupIndex}`, className: "lw-tool-group" },
               group.map(
-                (tool) => h2(
+                (tool) => h3(
                   "button",
                   {
                     key: tool.key,
@@ -26637,22 +26658,1668 @@ ${prefix}
                   tool.label
                 )
               ),
-              groupIndex < TOOLS.length - 1 ? h2("span", { className: "lw-tool-sep" }) : null
+              groupIndex < TOOLS.length - 1 ? h3("span", { className: "lw-tool-sep" }) : null
             )
           ),
-          h2("span", { className: "lw-grow" }),
-          h2("span", { className: "lw-count" }, label)
+          h3("span", { className: "lw-grow" }),
+          h3("span", { className: "lw-count" }, label)
         ),
-        h2("div", { ref: hostRef, className: "lw-rich-host" })
+        h3("div", { ref: hostRef, className: "lw-rich-host" })
       );
     }
     return RichText;
   }
 
+  // node_modules/.pnpm/marked@18.4.1/node_modules/marked/lib/marked.esm.js
+  function X() {
+    return { async: false, breaks: false, extensions: null, gfm: true, hooks: null, pedantic: false, renderer: null, silent: false, tokenizer: null, walkTokens: null };
+  }
+  var $ = X();
+  function Oe(l3) {
+    $ = l3;
+  }
+  var W = { exec: () => null };
+  function Q(l3) {
+    let e = [];
+    return (t) => {
+      let n = Math.max(0, Math.min(3, t - 1)), r = e[n];
+      return r || (r = l3(n), e[n] = r), r;
+    };
+  }
+  function h2(l3, e = "") {
+    let t = typeof l3 == "string" ? l3 : l3.source, n = { replace: (r, s) => {
+      let i2 = typeof s == "string" ? s : s.source;
+      return i2 = i2.replace(x.caret, "$1"), t = t.replace(r, i2), n;
+    }, getRegex: () => new RegExp(t, e) };
+    return n;
+  }
+  var Te = ((l3 = "") => {
+    try {
+      return !!new RegExp("(?<=1)(?<!1)" + l3);
+    } catch {
+      return false;
+    }
+  })();
+  var Ge = "^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)";
+  var x = { codeRemoveIndent: /^(?: {0,3}\t| {1,4})/gm, listInterruptsParagraph: /^ {0,3}(?:[*+-]|0{0,8}1[.)])[ \t]+[^ \t\n]/, outputLinkReplace: /\\([\[\]])/g, indentCodeCompensation: /^( {1,3})(?:`{3}|~{3})/, beginningSpace: /^[ \t]{1,3}/, endingHash: /#$/, startingSpaceChar: /^ /, endingSpaceChar: / $/, endingSpaceTabChar: /[ \t]$/, nonSpaceChar: /[^ ]/, newLineCharGlobal: /\n/g, tabCharGlobal: /\t/g, leadingSpaceTab: /^[ \t]+/, multipleSpaceGlobal: /\s+/g, multipleSpaceTabGlobal: /[ \t\r\n]+/g, blankLine: /^[ \t]*$/, doubleBlankLine: /\n[ \t]*\n[ \t]*$/, textIndentedContinuation: /^(?:\n(?: {4}| {0,3}\t)[ \t]*[^ \t\n][^\n]*)+/, blockquoteStart: /^ {0,3}>/, blockquoteSetextReplace: /\n {0,3}((?:=+|-+)[ \t]*)(?=\n|$)/g, blockquoteSetextReplace2: /^ {0,3}>[ \t]?/gm, blockquoteMarkerWhitespace: /^( {0,3}>)(\t[ \t]*)/gm, blockquoteFenceOpen: /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/, blockquoteFenceClose: /^ {0,3}(`{3,}|~{3,})[ \t]*$/, blockquoteListItemStart: /^ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|$)/, nestedBlockMarker: /^ {0,3}(?:(?:[*+-]|\d{1,9}[.)])(?: |$)|> ?)/, listSetextUnderline: /^ {0,3}(?:=+|-+)[ \t]*$/, listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g, listIsTask: /^\[[ xX]\][ \t]+\S/, listReplaceTask: /^\[[ xX]\][ \t]+/, listTaskCheckbox: /\[[ xX]\]/, anyLine: /\n.*\n/, hrefBrackets: /^<(.*)>$/, tableHeader: new RegExp(Ge + "(?:\\n|$)"), tableDelimiter: /[:|]/, tableContent: /[^ \t\r\n]/, tableAlignChars: /^\||\| *$/g, tableRowBlankLine: /\n[ \t]*$/, tableAlignRight: /^ *-+: *$/, tableAlignCenter: /^ *:-+: *$/, tableAlignLeft: /^ *:-+ *$/, startATag: /^<a /i, endATag: /^<\/a>/i, startPreScriptTag: /^<(pre|code|kbd|script)(\s|>)/i, endPreScriptTag: /^<\/(pre|code|kbd|script)(\s|>)/i, startAngleBracket: /^</, endAngleBracket: />$/, pedanticHrefTitle: /^([^'"]*[^\s])\s+(['"])(.*)\2/, unicodeAlphaNumeric: /[\p{L}\p{N}]/u, numericCharacterReference: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/, numericCharacterReferenceOrAmpersand: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g, escapeTest: /[&<>"']/, escapeReplace: /[&<>"']/g, escapeTestNoEncode: /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/, escapeReplaceNoEncode: /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g, caret: /(^|[^\[])\^/g, percentDecode: /%25/g, findPipe: /\|/g, splitPipe: / \|/, slashPipe: /\\\|/g, carriageReturn: /\r\n|\r/g, spaceLine: /^ +$/gm, notSpaceStart: /^\S*/, endingNewline: /\n$/, listItemRegex: (l3) => new RegExp(`^( {0,3}${l3})((?:[	 ][^\\n]*)?(?:\\n|$))`), nextBulletRegex: Q((l3) => new RegExp(`^ {0,${l3}}(?:[*+-]|\\d{1,9}[.)])((?:[ 	][^\\n]*)?(?:\\n|$))`)), hrRegex: Q((l3) => new RegExp(`^ {0,${l3}}((?:-[ 	]*){3,}|(?:_[ 	]*){3,}|(?:\\*[ 	]*){3,})(?:\\n+|$)`)), fencesBeginRegex: Q((l3) => new RegExp(`^ {0,${l3}}(?:\`{3,}(?=[^\`\\n]*(?:\\n|$))|~~~)`)), headingBeginRegex: Q((l3) => new RegExp(`^ {0,${l3}}#{1,6}(?:[ \\t\\n]|$)`)), pedanticHeadingBeginRegex: Q((l3) => new RegExp(`^ {0,${l3}}#`)), htmlBeginRegex: Q((l3) => new RegExp(`^ {0,${l3}}(?:</?(?:${ye})(?:[ \\t]+|\\n|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)`, "i")), blockquoteBeginRegex: Q((l3) => new RegExp(`^ {0,${l3}}>`)), nestedContainerMarkers: /^(?: {0,3}(?:(?:[*+-]|\d{1,9}[.)])[ \t]+|>[ \t]?))+/, listTextInterrupt: /^(?:[><]|#{1,6}(?:[ \t]|$)|```|~~~|(?:[*+-]|\d{1,9}[.)])(?:[ \t]|$)|(?:=+|-+)[ \t]*$|(?:[-*_][ \t]*){3,}$)|\|/ };
+  var ct = /^(?:[ \t]*(?:\n|$))+/;
+  var ht = /^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+/;
+  var dt = /^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}(?:(?=`)\1`*|(?=~)\1~*)[ \t]*(?=\n|$)|$)/;
+  var ie2 = /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/;
+  var gt = /^ {0,3}(#{1,6})(?=[ \t\n]|$)(.*)(?:\n+|$)/;
+  var oe = / {0,3}#{1,6}(?:[ \t\n]|$)/;
+  var Pe = / {0,3}(?:[*+-]|\d{1,9}[.)])/;
+  var ye = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
+  var ae = h2(" {0,3}(?:</?(?:tag)(?:[ \\t]+|\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)").replace("tag", ye).getRegex();
+  var Qe = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\n(?![ \t]*\n|bull |fences|blockquote|heading|hr|html|table))+?)\n {0,3}(=+|-+)[ \t]*(?:\n+|$)/;
+  var We = (l3) => h2(Qe).replace(/bull/g, Pe).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, l3).replace(/hr/g, / {0,3}(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/).replace(/\|table/g, "").replace(/html/g, ae).getRegex();
+  var ve = We(oe);
+  var je = h2(Qe).replace(/bull/g, Pe).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, oe).replace(/hr/g, / {0,3}(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/).replace(/table/g, / {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n/).replace(/html/g, ae).getRegex();
+  var Se = /^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \t]+\n)[^\n]+)*)/;
+  var kt = /^[^\n]+/;
+  var _e = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\\n]|\n(?![ \t]*\n))+/;
+  var ft = h2(/^ {0,3}\[(label)\]: *(?:\n[ \t]*)?([^<\s][^\s]*|<(?:\\.|[^\n<>\\])*>)(?:(?: +(?:\n[ \t]*)?| *\n[ \t]*)(title))? *(?:\n+|$)/).replace("label", _e).replace("title", /(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\\n]|\n(?!\n))*'|\((?:\\[\s\S]|[^()\\])*\))/).getRegex();
+  var xt = h2(/^(bull)([ \t][^\n]*?)?(?:\n|$)/).replace(/bull/g, Pe).getRegex();
+  var Ce = /<!--(?:-?>|[\s\S]*?(?:-->|$))/;
+  var mt = h2("^ {0,3}(?:<(script|pre|style|textarea)(?:[\\s>]|$)[\\s\\S]*?(?:</\\1>[^\\n]*\\n*|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>[^\\n]*\\n*|$)|<![A-Z][\\s\\S]*?(?:>[^\\n]*\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>[^\\n]*\\n*|$)|</?(tag)(?:[ \\t]+|\\n|/?>|$)[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*?[ \\t]*/?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|</[a-z][a-z0-9-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$))", "i").replace("comment", Ce).replace("tag", ye).replace("attribute", /[ \t]+[a-zA-Z:_][\w.:-]*(?:[ \t]*=[ \t]*"[^"\n]*"|[ \t]*=[ \t]*'[^'\n]*'|[ \t]*=[ \t]*[^\s"'=<>`]+)?/).getRegex();
+  var $e = (l3, e = oe) => h2(Se).replace("hr", ie2).replace("heading", e).replace("|lheading", "").replace("|table", "").replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list", l3).replace("html", ae).getRegex();
+  var bt = $e(x.listInterruptsParagraph);
+  var Ue = / {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|\n|$)/;
+  var Rt = $e(Ue);
+  var Ze = / {0,3}> ?(?:(?!blank)(paragraph)|[^\n]*)(?:\n|$)/;
+  var Ke = (l3) => h2(/^(first)(?:next)*/).replace("first", h2(Ze).replace("blank", /[ \t]*(?:\n|$)| {4}/).getRegex()).replace("next", h2(Ze).replace("blank", /[ \t]*(?:\n|$)/).getRegex()).replace(/paragraph/g, l3).getRegex();
+  var Ot = Ke(Rt);
+  var Ie = { blockquote: Ot, code: ht, def: ft, fences: dt, heading: gt, hr: ie2, html: mt, lheading: ve, lheadingAfterDef: h2(ve).replace("(?: {4}| {0,3}\\t)|", "").getRegex(), list: xt, newline: ct, paragraph: bt, table: W, text: kt };
+  var Tt = h2(Ge + "(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr", ie2).replace("heading", oe).replace("blockquote", " {0,3}>").replace("code", "(?: {4}| {0,3}	)[^\\n]").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list", " {0,3}(?:[*+-]|0{0,8}1[.)])[ \\t]").replace("html", ae).getRegex();
+  var wt = { ...Ie, lheading: je, lheadingAfterDef: h2(je).replace("(?: {4}| {0,3}\\t)|", "").getRegex(), table: Tt, paragraph: h2(Se).replace("hr", ie2).replace("heading", oe).replace("|lheading", "").replace("table", x.tableHeader).replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list", x.listInterruptsParagraph).replace("html", ae).getRegex() };
+  var Xe = / {0,3}#{1,6}(?:\s|$)/;
+  var Pt = We(Xe);
+  var yt = { ...Ie, blockquote: Ke($e(Ue, Xe)), html: h2(`^ *(?:comment(?: *\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1>(?: *\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?>(?: *\\n{2,}|\\s*$))`).replace("comment", Ce).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(), def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/, heading: /^(#{1,6})(.*)(?:\n+|$)/, fences: W, lheading: /^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/, paragraph: h2(Se).replace("hr", ie2).replace("heading", ` *#{1,6} *[^
+]`).replace("|table", "").replace("blockquote", " {0,3}>").replace("|fences", "").replace("|list", "").replace("|html", "").replace("|tag", "").replace("lheading", Pt).getRegex() };
+  var St = /^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/;
+  var _t = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/;
+  var Ve = /^( {2,}|\\)\n(?!\s*$)[ \t]*/;
+  var Ct = /^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/;
+  var M = /[\p{P}\p{S}]/u;
+  var V = /[\s\p{P}\p{S}]/u;
+  var J = /[^\s\p{P}\p{S}]/u;
+  var $t = h2(/^((?![*_])punctSpace)/, "u").replace(/punctSpace/g, V).getRegex();
+  var It = /[\p{Pi}\p{Ps}"']/u;
+  var Je = /(?!~)[\p{P}\p{S}]/u;
+  var Lt = /(?!~)[\s\p{P}\p{S}]/u;
+  var At = /(?:[^\s\p{P}\p{S}]|~)/u;
+  var Et = h2(/link|precode-code|html/, "g").replace("link", /\[(?:[^\[\]`]|(?<a>`+)[^`]+\k<a>(?!`))*?\]\((?:\\[\s\S]|[^\\\(\)]|\((?:\\[\s\S]|[^\\\(\)])*\))*\)/).replace("precode-", Te ? "(?<!`)()" : "(^^|[^`])").replace("code", /(?<b>`+)[^`]+\k<b>(?!`)/).replace("html", /<(?! )[^<>]*?>/).getRegex();
+  var Ye = /^(?:\*+(?:((?!\*)punct)|([^\s*]))?)|^_+(?:((?!_)punct)|([^\s_]))?/;
+  var zt = h2(Ye, "u").replace(/punct/g, M).getRegex();
+  var Mt = h2(Ye, "u").replace(/punct/g, Je).getRegex();
+  var Bt = /^(?:\*+(?:((?!\*)(?!openQuote)punct)|([^\s*]))?)|^_+(?:((?!_)(?!openQuote)punct)|([^\s_]))?/;
+  var Dt = h2(Bt, "u").replace(/openQuote/g, It).replace(/punct/g, M).getRegex();
+  var et = "^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)punctSpace(\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|notPunctSpace(\\*+)(?=notPunctSpace)";
+  var qt = h2(et, "gu").replace(/notPunctSpace/g, J).replace(/punctSpace/g, V).replace(/punct/g, M).getRegex();
+  var Ht = h2(et, "gu").replace(/\(\?=\[\\s\]\|\$\)/g, "(?=~*(?:[\\s]|$))").replace(/\(\?=punctSpace\|\$\)/g, "(?=~*(?:punctSpace|$))").replace(/\(\?=notPunctSpace\)/g, `(?=~*${J.source})`).replace(/\(\?=punct\)/g, "(?=~*punct)").replace(/notPunctSpace/g, At).replace(/punctSpace/g, Lt).replace(/punct/g, Je).getRegex();
+  var vt = "^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)[\\s](\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|(?:(?!\\*)punct|notPunctSpace)(\\*+)(?!\\*)(?=notPunctSpace)";
+  var jt = h2(vt, "gu").replace(/notPunctSpace/g, J).replace(/punctSpace/g, V).replace(/punct/g, M).getRegex();
+  var Zt = h2("^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)punctSpace(_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)", "gu").replace(/notPunctSpace/g, J).replace(/punctSpace/g, V).replace(/punct/g, M).getRegex();
+  var Nt = "^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)[\\s](_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)|(?:(?!_)punct|notPunctSpace)(_+)(?!_)(?=notPunctSpace)";
+  var Ft = h2(Nt, "gu").replace(/notPunctSpace/g, J).replace(/punctSpace/g, V).replace(/punct/g, M).getRegex();
+  var Gt = h2(/^~~?(?:((?!~)punct)|[^\s~])/, "u").replace(/punct/g, M).getRegex();
+  var Qt = "^[^~]+(?=[^~])|(?!~)punct(~~?)(?=[\\s]|$)|notPunctSpace(~~?)(?!~)(?=punctSpace|$)|(?!~)punctSpace(~~?)(?=notPunctSpace)|[\\s](~~?)(?!~)(?=punct)|(?!~)punct(~~?)(?!~)(?=punct)|notPunctSpace(~~?)(?=notPunctSpace)";
+  var Wt = h2(Qt, "gu").replace(/notPunctSpace/g, J).replace(/punctSpace/g, V).replace(/punct/g, M).getRegex();
+  var Ut = h2(/\\(punct)/, "gu").replace(/punct/g, M).getRegex();
+  var Kt = h2(/(`+)(?:[^`]|[^`][\s\S]*?[^`])\1(?!`)|`+|\\(punct)/, "gu").replace(/punct/g, M).getRegex();
+  var Xt = h2(/^<(scheme:[^ \x00-\x1f<>]*|email)>/).replace("scheme", /[a-zA-Z][a-zA-Z0-9+.-]{1,31}/).replace("email", /[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/).getRegex();
+  var Vt = h2(Ce).replace("(?:-->|$)", "-->").getRegex();
+  var Jt = h2("^comment|^</[a-zA-Z][a-zA-Z0-9-]*\\s*>|^<[a-zA-Z][a-zA-Z0-9-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>").replace("comment", Vt).replace("attribute", /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex();
+  var tt2 = /\[(?:\\[\s\S]|[^\[\]\\])*\]/;
+  var de = h2(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\])|[^\[\]\\`])*?/).replace("brackets", tt2).getRegex();
+  var ge = /\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]/;
+  var Yt = h2(/\((?:char)*\)/).replace("char", ge).getRegex();
+  var en = h2(/\((?:char|p1)*\)/).replace("char", ge).replace("p1", Yt).getRegex();
+  var tn = h2(/\((?:char|p2)*\)/).replace("char", ge).replace("p2", en).getRegex();
+  var nn = h2(/(?!<)(?:char|p3)+/).replace("char", ge).replace("p3", tn).getRegex();
+  var rn = h2(/^!?\[(label)\]\([ \t\n]*(href)(?:(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)(title))?[ \t\n]*\)/).replace("label", de).replace("href", h2(/<(?:\\.|[^\n<>\\])*>|bareHref|(?=\))/).replace("bareHref", nn).getRegex()).replace("title", /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)/).getRegex();
+  var sn = h2(/^!?\[(label)\]\[(ref)\]/).replace("label", de).replace("ref", _e).getRegex();
+  var on = h2(/^!?\[(ref)\](?:\[\])?/).replace("ref", _e).getRegex();
+  var Ne = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/;
+  var an = h2(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\]))){0,999}?[^\[\]\\`]*?/).replace("brackets", tt2).getRegex();
+  var ln = h2("reflink|nolink(?!\\()", "g").replace("reflink", h2(/^!?\[(label)\]\[(ref)\]/).replace("label", an).replace("ref", Ne).getRegex()).replace("nolink", h2(/^!?\[(ref)\](?:\[\])?/).replace("ref", Ne).getRegex()).getRegex();
+  var Fe = /[hH][tT][tT][pP][sS]?|[fF][tT][pP]/;
+  var un = /[A-Za-z0-9._+-]+@[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/;
+  var pn = h2(/(?:mailto:email|xmpp:email(?:\/[A-Za-z0-9@.]+)?)/).replace(/email/g, un).getRegex();
+  var Le = { _backpedal: W, anyPunctuation: Ut, anyPunctuationOutsideCode: Kt, autolink: Xt, blockSkip: Et, br: Ve, code: _t, del: W, delLDelim: W, delRDelim: W, emStrongLDelim: zt, emStrongRDelimAst: qt, emStrongRDelimUnd: Zt, escape: St, link: rn, nolink: on, punctuation: $t, reflink: sn, reflinkSearch: ln, tag: Jt, text: Ct, url: W };
+  var cn = { ...Le, emStrongLDelim: Dt, emStrongRDelimAst: jt, emStrongRDelimUnd: Ft, link: h2(/^!?\[(label)\]\((.*?)\)/).replace("label", de).getRegex(), reflink: h2(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label", de).getRegex() };
+  var we = { ...Le, emStrongRDelimAst: Ht, emStrongLDelim: Mt, delLDelim: Gt, delRDelim: Wt, url: h2(/^emailProtocol|^((?:protocol):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/).replace("emailProtocol", pn).replace("protocol", Fe).replace("email", /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/).getRegex(), _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/, del: /^(~~?)(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))\1(?=[^~]|$)/, text: h2(/^(?:[A-Za-z0-9.+-]+(?=@)|[^a-zA-Z0-9](?=emailProtocol)|(`+|~+|[^`~])(?:(?=[`~])|(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|protocolStart(?:protocol):\/\/|wwwStart|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9](?=emailProtocol)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@))))/).replace("protocolStart", Te ? "(?<![a-zA-Z])" : "").replace("protocol", Fe).replace(/emailProtocol/g, /(?:mailto|xmpp):/).replace("wwwStart", Te ? "(?<![^\\s*_~(])www\\." : "www\\.").getRegex() };
+  var hn = { ...we, br: h2(Ve).replace("{2,}", "*").getRegex(), text: h2(we.text).replace("\\b_", "\\b_| {2,}\\n").replace(/\{2,\}/g, "*").getRegex() };
+  var le = { normal: Ie, gfm: wt, pedantic: yt };
+  var Y = { normal: Le, gfm: we, breaks: hn, pedantic: cn };
+  var dn = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var nt = (l3) => dn[l3];
+  function P(l3, e) {
+    if (e) {
+      if (x.escapeTest.test(l3)) return l3.replace(x.escapeReplace, nt);
+    } else if (x.escapeTestNoEncode.test(l3)) return l3.replace(x.escapeReplaceNoEncode, nt);
+    return l3;
+  }
+  function st(l3) {
+    return x.numericCharacterReference.test(l3) ? l3.replace(x.numericCharacterReferenceOrAmpersand, (e, t, n) => {
+      if (t === void 0 && n === void 0) return "&amp;";
+      let r = t === void 0 ? Number.parseInt(n, 16) : Number.parseInt(t, 10);
+      return r === 0 || r > 1114111 || r >= 55296 && r <= 57343 ? "�" : r === 38 ? "&amp;" : String.fromCodePoint(r);
+    }) : l3;
+  }
+  function Ae(l3) {
+    try {
+      l3 = encodeURI(l3).replace(x.percentDecode, "%");
+    } catch {
+      return null;
+    }
+    return l3;
+  }
+  function ke(l3, e) {
+    let t = l3.replace(x.findPipe, (s, i2, o) => {
+      let a = false, p = i2;
+      for (; --p >= 0 && o[p] === "\\"; ) a = !a;
+      return a ? "|" : " |";
+    }), n = t.split(x.splitPipe), r = 0;
+    if (x.tableContent.test(n[0]) || n.shift(), n.length > 0 && !x.tableContent.test(n[n.length - 1]) && n.pop(), e) if (n.length > e) n.splice(e);
+    else for (; n.length < e; ) n.push("");
+    for (; r < n.length; r++) {
+      let s = n[r], i2 = s.search(x.tableContent);
+      if (i2 === -1) {
+        n[r] = "";
+        continue;
+      }
+      let o = s.length;
+      for (; !x.tableContent.test(s[o - 1]); ) o--;
+      n[r] = s.slice(i2, o).replace(x.slashPipe, "|");
+    }
+    return n;
+  }
+  function B(l3, e, t) {
+    let n = l3.length;
+    if (n === 0) return "";
+    let r = 0;
+    for (; r < n; ) {
+      let s = l3.charAt(n - r - 1);
+      if (s === e && !t) r++;
+      else if (s !== e && t) r++;
+      else break;
+    }
+    return l3.slice(0, n - r);
+  }
+  function Ee(l3) {
+    let e = l3.split(`
+`), t = e.length - 1;
+    for (; t >= 0 && x.blankLine.test(e[t]); ) t--;
+    return e.length - t <= 2 ? l3 : e.slice(0, t + 1).join(`
+`);
+  }
+  function te(l3, e = false) {
+    let t = e ? x.multipleSpaceGlobal : x.multipleSpaceTabGlobal;
+    return l3.trim().replace(t, " ").toLowerCase().toUpperCase().toLowerCase();
+  }
+  function ze(l3, e) {
+    if (l3.indexOf(e[0]) === -1 && l3.indexOf(e[1]) === -1) return -1;
+    let t = 0;
+    for (let n = 0; n < l3.length; n++) if (l3[n] === "\\") n++;
+    else if (l3[n] === e[0]) t++;
+    else if (l3[n] === e[1] && (t--, t < 0)) return n;
+    return t > 0 ? -2 : -1;
+  }
+  var ee = /* @__PURE__ */ new WeakMap();
+  function Me(l3) {
+    let e = { "*": -1, _: -1 }, t = -1, n = l3.length;
+    for (let r = 0; r < n; r++) {
+      let s = l3[r];
+      if (s !== "*" && s !== "_" && s !== "~") continue;
+      let i2 = r === 0 ? `
+` : l3[r - 1], o = r + 1;
+      for (; o < n && l3[o] === s; ) o++;
+      i2 !== " " && i2 !== "	" && i2 !== `
+` && i2 !== "\r" && i2 !== "\f" && (s === "~" ? t = r : e[s] = r), r = o - 1;
+    }
+    return { maskedSrc: l3, lastPossibleEmStrongCloserIndex: e, lastPossibleDelCloserIndex: t };
+  }
+  function it(l3, e) {
+    let t = Me(e), n = ee.get(l3);
+    n ? n.push(t) : ee.set(l3, [t]);
+  }
+  function ot(l3) {
+    let e = ee.get(l3);
+    e && (e.pop(), e.length === 0 && ee.delete(l3));
+  }
+  function fe(l3, e, t) {
+    let n = ee.get(l3)?.at(-1);
+    return n && n.maskedSrc === e ? n.lastPossibleEmStrongCloserIndex[t] : Me(e).lastPossibleEmStrongCloserIndex[t];
+  }
+  function xe(l3, e) {
+    let t = ee.get(l3)?.at(-1);
+    return t && t.maskedSrc === e ? t.lastPossibleDelCloserIndex : Me(e).lastPossibleDelCloserIndex;
+  }
+  function ne(l3, e = 0) {
+    let t = e, n = "";
+    for (let r of l3) if (r === "	") {
+      let s = 4 - t % 4;
+      n += " ".repeat(s), t += s;
+    } else n += r, t++;
+    return n;
+  }
+  function at(l3) {
+    let e, t = false;
+    return l3.map((n) => {
+      if (t) return n;
+      let { depth: r, expanded: s, keptIndent: i2, content: o } = gn(n, e?.depth ?? 1 / 0);
+      if (e?.depth !== r && (e = void 0), e) {
+        let p = x.blockquoteFenceClose.exec(o)?.[1];
+        return !p || p[0] !== e.marker[0] || p.length < e.marker.length ? i2 : (e = void 0, s);
+      }
+      if (t = x.blockquoteListItemStart.test(o), t) return n;
+      let a = x.blockquoteFenceOpen.exec(o)?.[1];
+      return a && (e = { marker: a, depth: r }), s;
+    }).join(`
+`);
+  }
+  function gn(l3, e) {
+    let t = 0, n = 0, r = 0, s = 0, i2 = "";
+    for (; r < e; ) {
+      let u = t, d = n;
+      for (; l3[u] === " " || l3[u] === "	"; ) d += rt(l3[u], d), u++;
+      if (l3[u] !== ">" || d - s > 3) break;
+      i2 += " ".repeat(d - n) + ">", r++, t = u + 1, n = d + 1, s = l3[t] === " " || l3[t] === "	" ? n + 1 : n;
+    }
+    if (r === 0) return { depth: r, expanded: l3, keptIndent: l3, content: l3 };
+    let o = "", a = "";
+    for (; (l3[t] === " " || l3[t] === "	") && n < s + 4; ) {
+      let u = rt(l3[t], n);
+      o += " ".repeat(u), a += n < s && u > 1 ? " ".repeat(u) : l3[t], n += u, t++;
+    }
+    let p = l3.slice(t);
+    return { depth: r, expanded: i2 + o + p, keptIndent: i2 + a + p, content: " ".repeat(Math.max(0, n - s)) + p };
+  }
+  function rt(l3, e) {
+    return l3 === "	" ? 4 - e % 4 : 1;
+  }
+  function kn(l3, e) {
+    let t = "";
+    for (let n = 0; n < l3.length; n++) {
+      if (l3[n] === "`") {
+        let r = e.inline.code.exec(l3.slice(n));
+        if (r) {
+          t += r[0], n += r[0].length - 1;
+          continue;
+        }
+      }
+      if (l3[n] === "\\" && (l3[n + 1] === "[" || l3[n + 1] === "]")) {
+        t += l3[n + 1], n++;
+        continue;
+      }
+      t += l3[n];
+    }
+    return t;
+  }
+  function lt(l3, e, t, n, r) {
+    let s = e.href, i2 = e.title || null, o = kn(l3[1], r), a = l3[0].charAt(0) === "!", p = n.state.inLink, u = n.state.linkEmitted, d = n.state.inRawBlock;
+    n.state.inLink = true, n.state.linkEmitted = false;
+    let k = n.inlineTokens(o), g = n.state.linkEmitted;
+    if (n.state.linkEmitted = u, n.state.inLink = p, !a) {
+      if (g) {
+        n.state.inRawBlock = d;
+        return;
+      }
+      n.state.linkEmitted = true;
+    }
+    return { type: a ? "image" : "link", raw: t, href: s, title: i2, text: o, tokens: k };
+  }
+  function fn(l3, e, t, n) {
+    let r = l3.match(t.other.indentCodeCompensation);
+    if (r === null) return e;
+    let s = r[1].length;
+    return e.split(`
+`).map((i2) => {
+      let o = i2.match(t.other.beginningSpace);
+      if (o === null) return i2;
+      let [a] = o, p = a.indexOf("	");
+      if (p !== -1 && p < s) {
+        if (n) return " ".repeat(4 - s) + i2.slice(p + 1);
+        if (l3[s] === "~") return i2;
+      }
+      return i2.slice(Math.min(a.length, s));
+    }).join(`
+`);
+  }
+  function ut(l3, e, t) {
+    let n = l3, r;
+    for (; !e.test(n) && (r = t.other.nestedBlockMarker.exec(n)); ) n = n.slice(r[0].length);
+    return n;
+  }
+  function pt(l3, e, t, n) {
+    if (!e.includes("<")) return false;
+    for (let r = 0; r < e.length; r++) {
+      if (e[r] === "\\") {
+        r++;
+        continue;
+      }
+      if (e[r] === "`") {
+        let o = n.inline.code.exec(e.slice(r));
+        if (o) {
+          r += o[0].length - 1;
+          continue;
+        }
+      }
+      if (e[r] !== "<") continue;
+      let s = l3.slice(t + r), i2 = n.inline.tag.exec(s) || n.inline.autolink.exec(s);
+      if (i2) {
+        if (i2[0].length > e.length - r) return true;
+        r += i2[0].length - 1;
+      }
+    }
+    return false;
+  }
+  var I = class {
+    options;
+    rules;
+    lexer;
+    constructor(e) {
+      this.options = e || $;
+    }
+    space(e) {
+      let t = this.rules.block.newline.exec(e);
+      if (t && t[0].length > 0) return { type: "space", raw: t[0] };
+    }
+    code(e) {
+      if (!this.options.pedantic && this.lexer?.state.lastToken?.type === "def") return;
+      let t = this.rules.block.code.exec(e);
+      if (t) {
+        let n = this.options.pedantic ? t[0] : Ee(t[0]), r = n.replace(this.rules.other.codeRemoveIndent, "");
+        return { type: "code", raw: n, codeBlockStyle: "indented", text: r };
+      }
+    }
+    fences(e) {
+      let t = this.rules.block.fences.exec(e);
+      if (t) {
+        let n = t[0], r = fn(n, t[3] || "", this.rules, this.lexer.state.top && !this.lexer.state.inBlockquote);
+        t[3] !== void 0 && (r === "" || r.endsWith(`
+`)) && (r += `
+`);
+        let s = t[2];
+        if (s) {
+          let i2 = 0, o = s.length;
+          for (; i2 < o && (s[i2] === " " || s[i2] === "	"); ) i2++;
+          for (; o > i2 && (s[o - 1] === " " || s[o - 1] === "	"); ) o--;
+          s = s.slice(i2, o).replace(this.rules.inline.anyPunctuation, "$1");
+        }
+        return { type: "code", raw: n, lang: s, text: r };
+      }
+    }
+    heading(e) {
+      let t = this.rules.block.heading.exec(e);
+      if (t) {
+        let n = t[2].trim();
+        if (this.rules.other.endingHash.test(n)) {
+          let r = B(n, "#");
+          (this.options.pedantic || !r || this.rules.other.endingSpaceTabChar.test(r)) && (n = r.trim());
+        }
+        return { type: "heading", raw: B(t[0], `
+`), depth: t[1].length, text: n, tokens: this.lexer.inline(n) };
+      }
+    }
+    hr(e) {
+      let t = this.rules.block.hr.exec(e);
+      if (t) return { type: "hr", raw: B(t[0], `
+`) };
+    }
+    blockquote(e) {
+      let t = this.rules.block.blockquote.exec(e);
+      if (t) {
+        let n = B(t[0], `
+`).split(`
+`), r = "", s = "", i2 = [];
+        for (; n.length > 0; ) {
+          let o = false, a = [], p;
+          for (p = 0; p < n.length; p++) if (this.rules.other.blockquoteStart.test(n[p])) a.push(n[p]), o = true;
+          else if (!o) a.push(n[p]);
+          else break;
+          n = n.slice(p);
+          let u = a.join(`
+`), k = (this.lexer.state.top && !this.lexer.state.inBlockquote && u.includes("	") ? at(a) : u).replace(this.rules.other.blockquoteMarkerWhitespace, (R, _, b) => b.startsWith(" ") ? _ + " " + b.slice(1) : _ + ne(b, _.length)).replace(this.rules.other.blockquoteSetextReplace, `
+    $1`).replace(this.rules.other.blockquoteSetextReplace2, "");
+          r = r ? `${r}
+${u}` : u, s = s ? `${s}
+${k}` : k;
+          let g = this.lexer.state.top, c = this.lexer.state.inBlockquote, O = this.lexer.state.lastToken;
+          if (this.lexer.state.top = true, this.lexer.state.inBlockquote = true, this.lexer.blockTokens(k, i2, true), this.lexer.state.top = g, this.lexer.state.inBlockquote = c, n.length === 0) break;
+          let m = i2.length - 1;
+          for (; !this.options.pedantic && m >= 0 && i2[m].type === "space"; ) m--;
+          let w = i2[m], f = i2.slice(m + 1).map((R) => R.raw).join("");
+          if (w?.type === "code" || w?.type === "heading" || w?.type === "hr" || w?.type === "html" || w?.type === "table") break;
+          if (w?.type === "blockquote") {
+            let R = w, _ = n.join(`
+`), b = R.raw + f + `
+` + _.replace(this.rules.other.blockquoteSetextReplace2, "");
+            this.lexer.state.inBlockquote = true, this.lexer.state.lastToken = i2[m - 1];
+            let L = this.blockquote(b);
+            this.lexer.state.inBlockquote = c, this.lexer.state.lastToken = O, i2.splice(m, i2.length - m, L);
+            let A = b.substring(L.raw.length).replace(/^\n/, ""), E = A ? A.split(`
+`).length : 0, Z = E ? n.slice(0, -E) : n;
+            if (Z.length > 0 && (r = `${r}
+${Z.join(`
+`)}`), s = s.substring(0, s.length - f.length - R.text.length) + L.text, n = n.slice(Z.length), n.length > 0 && this.rules.other.blockquoteStart.test(n[0])) continue;
+            break;
+          } else if (w?.type === "list") {
+            let R = w, _ = R.raw + f + `
+` + n.join(`
+`);
+            this.lexer.state.inBlockquote = true, this.lexer.state.lastToken = i2[m - 1];
+            let b = this.list(_);
+            this.lexer.state.top = g, this.lexer.state.inBlockquote = c, this.lexer.state.lastToken = O, i2.splice(m, i2.length - m, b);
+            let L = R.raw.length + f.length, A = b.raw.length > L ? _.slice(L + 1, b.raw.length).split(`
+`).length : 0;
+            if (A > 0) {
+              let E = n.slice(0, A).join(`
+`);
+              r = `${r}
+${E}`, s = `${s}
+${E}`;
+            }
+            if (n = n.slice(A), n.length > 0 && !this.rules.other.blockquoteStart.test(n[0])) break;
+            continue;
+          }
+        }
+        return { type: "blockquote", raw: r, tokens: i2, text: s };
+      }
+    }
+    list(e) {
+      let t = this.rules.block.list.exec(e);
+      if (t) {
+        if (!this.options.pedantic && this.lexer.state.lastToken?.type === "text" && !this.rules.other.listInterruptsParagraph.test(e)) return;
+        let n = e, r = () => n.length - e.length, s = t[1].trim(), i2 = s.length > 1, o = { type: "list", raw: "", ordered: i2, start: i2 ? +s.slice(0, -1) : "", loose: false, items: [] };
+        s = i2 ? `\\d{1,9}\\${s.slice(-1)}` : `\\${s}`, this.options.pedantic && (s = i2 ? s : "[*+-]");
+        let a = this.rules.other.listItemRegex(s), p = false;
+        for (; e; ) {
+          let g = false, c = "";
+          if (!(t = a.exec(e)) || this.rules.block.hr.test(e)) break;
+          let O = r();
+          e = e.substring(t[0].length);
+          let m = t[2].split(`
+`, 1)[0], w = t[1].length, f = this.options.pedantic ? ne(m, w) : m.replace(this.rules.other.leadingSpaceTab, (A) => ne(A, w)), R = e.split(`
+`, 1)[0], _ = !f.trim(), b = 0;
+          if (this.options.pedantic ? (b = 2, c = f.trimStart()) : _ ? b = w + 1 : (b = f.search(this.rules.other.nonSpaceChar), b = b > 4 ? 1 : b, c = f.slice(b), f = c, b += w), _ && this.rules.other.blankLine.test(R) && (e = e.substring(R.length + 1), g = true), !g) {
+            let A = this.rules.other.nextBulletRegex(b), E = this.rules.other.hrRegex(b), Z = this.rules.other.fencesBeginRegex(b), G = this.options.pedantic ? this.rules.other.pedanticHeadingBeginRegex(b) : this.rules.other.headingBeginRegex(b), re = this.rules.other.htmlBeginRegex(b), pe = this.rules.other.blockquoteBeginRegex(b), ce = false, N = this.options.pedantic ? -2 : -1, De = 0, he = 0;
+            for (; e; ) {
+              let qe = e.split(`
+`, 1)[0], q;
+              if (R = qe, this.options.pedantic ? (R = R.replace(this.rules.other.listReplaceNesting, "  "), q = R) : q = R.replace(this.rules.other.leadingSpaceTab, (H) => ne(H)), Z.test(R) || G.test(R) || re.test(R) || pe.test(R) || A.test(R) || E.test(R)) break;
+              if (q.search(this.rules.other.nonSpaceChar) >= b || !R.trim()) c += `
+` + q.slice(b), ce = false;
+              else {
+                if (_) break;
+                if (N > -2 && he <= c.length) {
+                  for (let C of c.slice(he).split(`
+`)) {
+                    let K = C.search(this.rules.other.nonSpaceChar);
+                    if (N >= 0 && K >= 0 && (K >= N + 4 || !this.rules.other.listTextInterrupt.test(C.slice(K)))) continue;
+                    N = -1;
+                    let v = C.includes("	") ? C : ut(C, E, this.rules), se = v.search(this.rules.other.nonSpaceChar);
+                    if (se < 0 || se > 3) continue;
+                    let Re = v.slice(se);
+                    if (!this.rules.other.listTextInterrupt.test(Re)) N = C.length - Re.length, De = v === C ? N + 4 : 0;
+                    else if ("`~<".includes(Re[0])) {
+                      N = -2;
+                      break;
+                    }
+                  }
+                  he = c.length + 1;
+                }
+                let H = f;
+                if (!this.options.pedantic && !c.includes(`
+`) && !f.includes("	") && (H = ut(f, E, this.rules), !H.trim())) break;
+                let me = H.replace(this.rules.other.tabCharGlobal, "    ").search(this.rules.other.nonSpaceChar) >= 4;
+                if (me && N < 0 || Z.test(H) || G.test(H) || re.test(H) || E.test(H)) break;
+                if (!this.options.pedantic && !ce) {
+                  let C = f.replace(this.rules.other.nestedContainerMarkers, "");
+                  if (this.rules.block.fences.test(C) || this.rules.block.heading.test(C) || this.rules.block.hr.test(C)) break;
+                }
+                let He = !this.options.pedantic && this.rules.other.listSetextUnderline.test(R) && (me || !R.includes("	") && this.rules.block.lheading.test(`${f}
+${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedantic && !ce && q.startsWith("    ") ? this.rules.block.list.exec(f) : null;
+                if (be?.[2]) {
+                  let C = be[1].length, K = be[2].replace(this.rules.other.leadingSpaceTab, (se) => ne(se, C)), v = K.search(this.rules.other.nonSpaceChar);
+                  v > 0 && v <= 4 && !this.rules.other.nestedBlockMarker.test(K.slice(v)) && q.search(this.rules.other.nonSpaceChar) >= C + v && this.rules.other.listInterruptsParagraph.test(q.slice(C + v)) && (He = `    ${q}`);
+                }
+                c += `
+` + He, he = c.length + 1, ce = true;
+              }
+              _ = !R.trim(), e = e.substring(qe.length + 1), f = q.slice(b);
+            }
+          }
+          let L = n.slice(O, r());
+          o.loose || (p ? o.loose = true : this.rules.other.doubleBlankLine.test(L) && (p = true)), o.items.push({ type: "list_item", raw: L, task: !!this.options.gfm && this.rules.other.listIsTask.test(c), loose: false, text: c, tokens: [] });
+        }
+        let u = o.items.at(-1);
+        if (u) u.raw = u.raw.trimEnd(), u.text = u.text.trimEnd();
+        else return;
+        o.raw = n.slice(0, r()).trimEnd();
+        let d = [], k = this.lexer.state.top;
+        for (let g of o.items) if (this.lexer.state.top = false, d.push(this.lexer.inlineQueue.length), g.tokens = this.lexer.blockTokens(g.text, []), !o.loose) {
+          let c = g.tokens.filter((m) => m.type === "space"), O = c.length > 0 && c.some((m) => this.rules.other.anyLine.test(m.raw));
+          o.loose = O;
+        }
+        this.lexer.state.top = k;
+        for (let g = 0; g < o.items.length; g++) {
+          let c = o.items[g], O = c.tokens[0];
+          if (c.task && (O?.type === "text" || O?.type === "paragraph")) {
+            c.text = c.text.replace(this.rules.other.listReplaceTask, ""), O.raw = O.raw.replace(this.rules.other.listReplaceTask, ""), O.text = O.text.replace(this.rules.other.listReplaceTask, "");
+            let m = this.lexer.inlineQueue;
+            for (let f = d[g]; f < m.length; f++) if (m[f].tokens === O.tokens) {
+              m[f].src = m[f].src.replace(this.rules.other.listReplaceTask, "");
+              break;
+            }
+            let w = this.rules.other.listTaskCheckbox.exec(c.raw);
+            if (w) {
+              let f = { type: "checkbox", raw: w[0] + " ", checked: w[0] !== "[ ]" };
+              c.checked = f.checked, o.loose ? c.tokens[0] && ["paragraph", "text"].includes(c.tokens[0].type) && "tokens" in c.tokens[0] && c.tokens[0].tokens ? (c.tokens[0].raw = f.raw + c.tokens[0].raw, c.tokens[0].text = f.raw + c.tokens[0].text, c.tokens[0].tokens.unshift(f)) : c.tokens.unshift({ type: "paragraph", raw: f.raw, text: f.raw, tokens: [f] }) : c.tokens.unshift(f);
+            }
+          } else c.task && (c.task = false);
+        }
+        if (o.loose) for (let g of o.items) {
+          g.loose = true;
+          for (let c of g.tokens) c.type === "text" && (c.type = "paragraph");
+        }
+        return o;
+      }
+    }
+    html(e) {
+      let t = this.rules.block.html.exec(e);
+      if (t) {
+        let n = this.lexer.state.lastToken?.type;
+        if (!this.options.pedantic && (n === "paragraph" || n === "text") && !this.rules.other.htmlBeginRegex(4).test(e)) return;
+        let r = Ee(t[0]);
+        return { type: "html", block: true, raw: r, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: r };
+      }
+    }
+    def(e) {
+      let t = this.rules.block.def.exec(e);
+      if (t) {
+        if (!this.rules.other.startAngleBracket.test(t[2]) && ze(t[2], "()") !== -1) return;
+        let n = te(t[1], this.options.pedantic), r = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", s = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
+        return { type: "def", tag: n, raw: B(t[0], `
+`), href: r, title: s };
+      }
+    }
+    table(e) {
+      let t, n;
+      if (this.options.gfm && !this.options.pedantic) {
+        let o = this.rules.other.tableHeader.exec(e);
+        if (!o || !this.rules.other.tableDelimiter.test(o[2]) || (t = ke(o[1]), n = o[2].replace(this.rules.other.tableAlignChars, "").split("|"), t.length !== n.length)) return;
+      }
+      let r = this.rules.block.table.exec(e);
+      if (!r || !this.rules.other.tableDelimiter.test(r[2])) return;
+      t ??= ke(r[1]), n ??= r[2].replace(this.rules.other.tableAlignChars, "").split("|");
+      let s = this.rules.other.tableContent.test(r[3] ?? "") ? r[3].replace(this.rules.other.tableRowBlankLine, "").split(`
+`) : [], i2 = { type: "table", raw: B(r[0], `
+`), header: [], align: [], rows: [] };
+      if (t.length === n.length) {
+        for (let o of n) this.rules.other.tableAlignRight.test(o) ? i2.align.push("right") : this.rules.other.tableAlignCenter.test(o) ? i2.align.push("center") : this.rules.other.tableAlignLeft.test(o) ? i2.align.push("left") : i2.align.push(null);
+        for (let o = 0; o < t.length; o++) i2.header.push({ text: t[o], tokens: this.lexer.inline(t[o]), header: true, align: i2.align[o] });
+        for (let o of s) i2.rows.push(ke(o, i2.header.length).map((a, p) => ({ text: a, tokens: this.lexer.inline(a), header: false, align: i2.align[p] })));
+        return i2;
+      }
+    }
+    lheading(e) {
+      let n = (!this.options.pedantic && this.lexer?.state.lastToken?.type === "def" ? this.rules.block.lheadingAfterDef : this.rules.block.lheading).exec(e);
+      if (n) {
+        let r = n[1].trim();
+        return { type: "heading", raw: B(n[0], `
+`), depth: n[2].charAt(0) === "=" ? 1 : 2, text: r, tokens: this.lexer.inline(r) };
+      }
+    }
+    paragraph(e) {
+      let t = this.rules.block.paragraph.exec(e);
+      if (t) {
+        let n = t[1].charAt(t[1].length - 1) === `
+` ? t[1].slice(0, -1) : t[1];
+        return { type: "paragraph", raw: t[0], text: n, tokens: this.lexer.inline(n) };
+      }
+    }
+    text(e) {
+      let t = this.rules.block.text.exec(e);
+      if (t) {
+        let n = t[0], r = t[0], s = this.rules.other.textIndentedContinuation.exec(e.slice(n.length));
+        return s && (n += s[0], r += s[0].replace(this.rules.other.codeRemoveIndent, "")), { type: "text", raw: n, text: r, tokens: this.lexer.inline(r) };
+      }
+    }
+    escape(e) {
+      if (e.charCodeAt(0) !== 92) return;
+      let t = this.rules.inline.escape.exec(e);
+      if (t) return { type: "escape", raw: t[0], text: t[1] };
+    }
+    tag(e) {
+      if (e.charCodeAt(0) !== 60) return;
+      let t = this.rules.inline.tag.exec(e);
+      if (t) return !this.lexer.state.inLink && this.rules.other.startATag.test(t[0]) ? this.lexer.state.inLink = true : this.lexer.state.inLink && this.rules.other.endATag.test(t[0]) && (this.lexer.state.inLink = false), !this.lexer.state.inRawBlock && this.rules.other.startPreScriptTag.test(t[0]) ? this.lexer.state.inRawBlock = true : this.lexer.state.inRawBlock && this.rules.other.endPreScriptTag.test(t[0]) && (this.lexer.state.inRawBlock = false), { type: "html", raw: t[0], inLink: this.lexer.state.inLink, inRawBlock: this.lexer.state.inRawBlock, block: false, text: t[0] };
+    }
+    link(e) {
+      if (this.lexer.state.linkParenPossible === false) return;
+      let t = e.charCodeAt(0);
+      if (t !== 91 && t !== 33) return;
+      let n = this.rules.inline.link.exec(e);
+      if (n) {
+        let r = n[0].charAt(0) === "!" ? 2 : 1;
+        if (!this.options.pedantic && pt(e, n[1], r, this.rules)) return;
+        let s = n[2].trim();
+        if (!this.options.pedantic && this.rules.other.startAngleBracket.test(s)) {
+          if (!this.rules.other.endAngleBracket.test(s)) return;
+          let p = B(s.slice(0, -1), "\\");
+          if ((s.length - p.length) % 2 === 0) return;
+        } else {
+          let p = ze(n[2], "()");
+          if (p === -2) return;
+          if (p > -1) {
+            let d = (n[0].indexOf("!") === 0 ? 5 : 4) + n[1].length + p;
+            n[2] = n[2].substring(0, p), n[0] = n[0].substring(0, d).trim(), n[3] = "";
+          }
+        }
+        let i2 = B(n[0].slice(0, -1), "\\");
+        if ((n[0].length - i2.length) % 2 === 0) return;
+        let o = n[2], a = "";
+        if (this.options.pedantic) {
+          let p = this.rules.other.pedanticHrefTitle.exec(o);
+          p && (o = p[1], a = p[3]);
+        } else a = n[3] ? n[3].slice(1, -1) : "";
+        return this.options.pedantic && (o = o.trim()), this.rules.other.startAngleBracket.test(o) && (this.options.pedantic && !this.rules.other.endAngleBracket.test(s) ? o = o.slice(1) : o = o.slice(1, -1)), lt(n, { href: o && o.replace(this.rules.inline.anyPunctuation, "$1"), title: a && a.replace(this.rules.inline.anyPunctuation, "$1") }, n[0], this.lexer, this.rules);
+      }
+    }
+    reflink(e, t) {
+      let n = e.charCodeAt(0);
+      if (n !== 91 && n !== 33) return;
+      let r;
+      if ((r = this.rules.inline.reflink.exec(e)) || (r = this.rules.inline.nolink.exec(e))) {
+        let s = r[0].charAt(0) === "!" ? 2 : 1;
+        if (!this.options.pedantic && pt(e, r[1], s, this.rules)) return;
+        let i2 = t[te(r[2] || r[1], this.options.pedantic)];
+        if (!i2) {
+          let o = r[0].charAt(0);
+          return { type: "text", raw: o, text: o };
+        }
+        return lt(r, i2, r[0], this.lexer, this.rules);
+      }
+    }
+    emStrong(e, t, n = "") {
+      let r = this.rules.inline.emStrongLDelim.exec(e);
+      if (!r || !r[1] && !r[2] && !r[3] && !r[4]) return;
+      let s = r[0][0], i2 = n === s, o = t.length - e.length, a = o;
+      for (; !this.options.pedantic && a > 0 && t[a - 1] === s; ) a--;
+      let p = [...t.slice(Math.max(0, a - 2), a)].at(-1) ?? "", u = p === "*" || p === "_" || !!this.rules.inline.punctuation.exec(p);
+      a < o && (n = p);
+      let d = a < o ? u : n === "*" || n === "_" || !!this.rules.inline.punctuation.exec(n);
+      if (r[4] && n.match(this.rules.other.unicodeAlphaNumeric)) return;
+      let k = r[1] || r[3] || "";
+      if (!k || !n || d) {
+        let g = [...r[0]].length - 1, c, O, m = g, w = 0, f = o - a + g, R = !this.options.pedantic && !!p.trim() && (!!k || s === "*" && !u);
+        if (s !== "*" && s !== "_") return;
+        let _ = s === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd, b = fe(this, t, s), L = t.length - e.length + g;
+        if (b < L) return;
+        t = t.slice(-1 * e.length + g);
+        let A = b - L;
+        for (_.lastIndex = 0; (r = _.exec(t)) !== null && !(r.index > A); ) {
+          if (c = r[1] || r[2] || r[3] || r[4] || r[5] || r[6], !c) continue;
+          O = [...c].length;
+          let E = O > m - g;
+          if (r[3] || r[4]) {
+            m += O;
+            continue;
+          } else if ((r[5] || r[6] || R && E) && f % 3 && !((f + O) % 3)) {
+            if (i2 && (r[5] || r[6])) break;
+            w += O;
+            continue;
+          }
+          if (m -= O, m > 0) continue;
+          O = Math.min(O, O + m + w);
+          let Z = [...r[0]][0].length, G = e.slice(0, g + r.index + Z + O);
+          if (Math.min(g, O) % 2) {
+            let pe = G.slice(1, -1);
+            return { type: "em", raw: G, text: pe, tokens: this.lexer.inlineTokens(pe) };
+          }
+          let re = G.slice(2, -2);
+          return { type: "strong", raw: G, text: re, tokens: this.lexer.inlineTokens(re) };
+        }
+      }
+    }
+    codespan(e) {
+      if (e.charCodeAt(0) !== 96) return;
+      let t = this.rules.inline.code.exec(e);
+      if (t) {
+        let n = t[2].replace(this.rules.other.newLineCharGlobal, " "), r = this.rules.other.nonSpaceChar.test(n), s = this.rules.other.startingSpaceChar.test(n) && this.rules.other.endingSpaceChar.test(n);
+        return r && s && (n = n.substring(1, n.length - 1)), { type: "codespan", raw: t[0], text: n };
+      }
+    }
+    br(e) {
+      let t = e.charCodeAt(0);
+      if (t !== 32 && t !== 92 && t !== 10) return;
+      let n = this.rules.inline.br.exec(e);
+      if (n) return { type: "br", raw: n[0] };
+    }
+    del(e, t, n = "") {
+      if (e.charCodeAt(0) !== 126) return;
+      let r = this.rules.inline.delLDelim.exec(e);
+      if (!r) return;
+      if (!(r[1] || "") || !n || this.rules.inline.punctuation.exec(n)) {
+        let i2 = [...r[0]].length - 1, o, a, p = i2, u = this.rules.inline.delRDelim, d = xe(this, t), k = t.length - e.length + i2;
+        if (d < k) return;
+        t = t.slice(-1 * e.length + i2);
+        let g = d - k;
+        for (u.lastIndex = 0; (r = u.exec(t)) !== null && !(r.index > g); ) {
+          if (o = r[1] || r[2] || r[3] || r[4] || r[5] || r[6], !o || (a = [...o].length, a !== i2)) continue;
+          if (r[3] || r[4]) {
+            p += a;
+            continue;
+          }
+          if (p -= a, p > 0) continue;
+          a = Math.min(a, a + p);
+          let c = [...r[0]][0].length, O = e.slice(0, i2 + r.index + c + a), m = O.slice(i2, -i2);
+          return { type: "del", raw: O, text: m, tokens: this.lexer.inlineTokens(m) };
+        }
+      }
+    }
+    autolink(e) {
+      if (e.charCodeAt(0) !== 60) return;
+      let t = this.rules.inline.autolink.exec(e);
+      if (t) {
+        let n, r;
+        return t[2] === "@" ? (n = t[1], r = "mailto:" + n) : (n = t[1], r = n), { type: "link", raw: t[0], text: n, href: r, autolink: true, tokens: [{ type: "text", raw: n, text: n }] };
+      }
+    }
+    url(e) {
+      let t;
+      if (t = this.rules.inline.url.exec(e)) {
+        let n, r;
+        if (t[2] === "@") n = t[0], r = "mailto:" + n;
+        else {
+          let s;
+          do
+            s = t[0], t[0] = this.rules.inline._backpedal.exec(t[0])?.[0] ?? "";
+          while (s !== t[0]);
+          n = t[0], t[1] === "www." ? r = "http://" + t[0] : r = t[0];
+        }
+        return { type: "link", raw: t[0], text: n, href: r, autolink: true, tokens: [{ type: "text", raw: n, text: n }] };
+      }
+    }
+    inlineText(e) {
+      let t = this.rules.inline.text.exec(e);
+      if (t) {
+        let n = this.lexer.state.inRawBlock;
+        return { type: "text", raw: t[0], text: n ? t[0] : st(t[0]), escaped: n };
+      }
+    }
+  };
+  var y = class l {
+    tokens;
+    options;
+    state;
+    inlineQueue;
+    tokenizer;
+    constructor(e) {
+      this.tokens = [], this.tokens.links = /* @__PURE__ */ Object.create(null), this.options = e || $, this.options.tokenizer = this.options.tokenizer || new I(), this.tokenizer = this.options.tokenizer, this.tokenizer.options = this.options, this.tokenizer.lexer = this, this.inlineQueue = [], this.state = { inLink: false, inRawBlock: false, linkEmitted: false, linkParenPossible: true, top: true, inBlockquote: false };
+      let t = { other: x, block: le.normal, inline: Y.normal };
+      this.options.pedantic ? (t.block = le.pedantic, t.inline = Y.pedantic) : this.options.gfm && (t.block = le.gfm, this.options.breaks ? t.inline = Y.breaks : t.inline = Y.gfm), this.tokenizer.rules = t;
+    }
+    static get rules() {
+      return { block: le, inline: Y };
+    }
+    static lex(e, t) {
+      return new l(t).lex(e);
+    }
+    static lexInline(e, t) {
+      let n = new l(t);
+      return e.includes("\r") && (e = e.replace(x.carriageReturn, `
+`)), n.inlineTokens(e);
+    }
+    lex(e) {
+      e = e.replace(x.carriageReturn, `
+`), this.blockTokens(e, this.tokens);
+      for (let t = 0; t < this.inlineQueue.length; t++) {
+        let n = this.inlineQueue[t];
+        this.state.inRawBlock = false, this.inlineTokens(n.src, n.tokens);
+      }
+      return this.inlineQueue = [], this.tokens;
+    }
+    blockTokens(e, t = [], n = false) {
+      this.tokenizer.lexer = this;
+      let r = this.state.lastToken;
+      this.options.pedantic && (e = e.replace(x.tabCharGlobal, "    ").replace(x.spaceLine, ""));
+      let s = 1 / 0, i2, o = this.options.gfm && !this.options.pedantic && this.tokenizer.paragraph === I.prototype.paragraph;
+      for (; e; ) {
+        if (e.length < s) s = e.length;
+        else {
+          this.infiniteLoopError(e.charCodeAt(0));
+          break;
+        }
+        this.state.lastToken = t.at(-1);
+        let a;
+        if (this.options.extensions?.block?.some((u) => (a = u.call({ lexer: this }, e, t)) ? (e = e.substring(a.raw.length), t.push(a), true) : false)) continue;
+        if (a = this.tokenizer.space(e)) {
+          e = e.substring(a.raw.length);
+          let u = t.at(-1);
+          a.raw.length === 1 && u !== void 0 ? u.raw += `
+` : t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.code(e)) {
+          e = e.substring(a.raw.length);
+          let u = t.at(-1);
+          u?.type === "paragraph" || u?.type === "text" ? (u.raw += (u.raw.endsWith(`
+`) ? "" : `
+`) + a.raw, u.text += `
+` + a.text, this.inlineQueue.at(-1).src = u.text) : t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.fences(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.heading(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.hr(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.blockquote(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.list(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.html(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.def(e)) {
+          e = e.substring(a.raw.length);
+          let u = t.at(-1);
+          u?.type === "paragraph" || u?.type === "text" ? (u.raw += (u.raw.endsWith(`
+`) ? "" : `
+`) + a.raw, u.text += `
+` + a.raw, this.inlineQueue.at(-1).src = u.text) : (this.tokens.links[a.tag] || (this.tokens.links[a.tag] = { href: a.href, title: a.title }), t.push(a));
+          continue;
+        }
+        if (a = this.tokenizer.table(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        if (a = this.tokenizer.lheading(e)) {
+          e = e.substring(a.raw.length), t.push(a);
+          continue;
+        }
+        let p = e;
+        if (this.options.extensions?.startBlock) {
+          let u = 1 / 0, d = e.slice(1), k;
+          this.options.extensions.startBlock.forEach((g) => {
+            k = g.call({ lexer: this }, d), typeof k == "number" && k >= 0 && (u = Math.min(u, k));
+          }), u < 1 / 0 && u >= 0 && (p = e.substring(0, u + 1));
+        }
+        if (this.state.top && (a = this.tokenizer.paragraph(p))) {
+          let u = t.at(-1);
+          (n || u === i2 && o) && u?.type === "paragraph" ? (u.raw += (u.raw.endsWith(`
+`) ? "" : `
+`) + a.raw, u.text += `
+` + a.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = u.text, i2 = u) : (t.push(a), i2 = a), n = p.length !== e.length, e = e.substring(a.raw.length);
+          continue;
+        }
+        if (a = this.tokenizer.text(e)) {
+          e = e.substring(a.raw.length);
+          let u = t.at(-1);
+          u?.type === "text" ? (u.raw += (u.raw.endsWith(`
+`) ? "" : `
+`) + a.raw, u.text += `
+` + a.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = u.text) : t.push(a);
+          continue;
+        }
+        if (e) {
+          this.infiniteLoopError(e.charCodeAt(0));
+          break;
+        }
+      }
+      return this.state.top = true, this.state.lastToken = r, t;
+    }
+    inline(e, t = []) {
+      return this.inlineQueue.push({ src: e, tokens: t }), t;
+    }
+    linkInText(e) {
+      if (!e.includes("[")) return false;
+      let t = this.tokenizer.rules.inline.link;
+      for (let n of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n[0]) && e.charAt(n.index - 1) !== "!") return true;
+      for (let n of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
+        let r = n[0], s = r.lastIndexOf("[");
+        if (!(r.charAt(0) === "!" || !Object.hasOwn(this.tokens.links, te(r.slice(s + 1, -1), this.options.pedantic))) && !(s > 1 && this.linkInText(r.slice(1, s - 1)))) return true;
+      }
+      return false;
+    }
+    inlineTokens(e, t = []) {
+      this.tokenizer.lexer = this;
+      let n = this.state.linkParenPossible;
+      this.state.linkParenPossible = e.includes(")");
+      try {
+        return this.#t(e, t);
+      } finally {
+        this.state.linkParenPossible = n;
+      }
+    }
+    #t(e, t) {
+      let n = e.includes("*") || e.includes("_") || e.includes("~"), r = n || this.options.hooks?.emStrongMask || this.tokenizer.emStrong !== I.prototype.emStrong || this.tokenizer.del !== I.prototype.del ? this.#r(e) : e;
+      if (!n) return this.#e(e, r, t);
+      it(this.tokenizer, r);
+      try {
+        return this.#e(e, r, t);
+      } finally {
+        ot(this.tokenizer);
+      }
+    }
+    #e(e, t, n) {
+      let r = false, s = "", i2 = 1 / 0;
+      for (; e; ) {
+        if (e.length < i2) i2 = e.length;
+        else {
+          this.infiniteLoopError(e.charCodeAt(0));
+          break;
+        }
+        r || (s = ""), r = false;
+        let o;
+        if (this.options.extensions?.inline?.some((u) => (o = u.call({ lexer: this }, e, n)) ? (e = e.substring(o.raw.length), n.push(o), true) : false)) continue;
+        if (o = this.tokenizer.escape(e)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.tag(e)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.link(e)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.reflink(e, this.tokens.links)) {
+          e = e.substring(o.raw.length);
+          let u = n.at(-1);
+          o.type === "text" && u?.type === "text" ? (u.raw += o.raw, u.text += o.text) : n.push(o);
+          continue;
+        }
+        let a = e[0];
+        if (a === "*" || a === "_") {
+          let u = t.length - e.length;
+          if (fe(this.tokenizer, t, a) <= u) {
+            let k = 1;
+            for (; k < e.length && e.charCodeAt(k) === a.charCodeAt(0); ) k++;
+            let g = e.substring(0, k), c = n.at(-1);
+            c?.type === "text" && !!c.escaped === this.state.inRawBlock ? (c.raw += g, c.text += g) : n.push({ type: "text", raw: g, text: g, escaped: this.state.inRawBlock }), e = e.substring(k), s = a, r = true;
+            continue;
+          }
+        } else if (a === "~") {
+          let u = t.length - e.length;
+          if (xe(this.tokenizer, t) <= u) {
+            let k = 1;
+            for (; k < e.length && e.charCodeAt(k) === 126; ) k++;
+            let g = e.substring(0, k), c = n.at(-1);
+            c?.type === "text" && !!c.escaped === this.state.inRawBlock ? (c.raw += g, c.text += g) : n.push({ type: "text", raw: g, text: g, escaped: this.state.inRawBlock }), e = e.substring(k), s = a, r = true;
+            continue;
+          }
+        }
+        if (o = this.tokenizer.emStrong(e, t, s)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.codespan(e)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.br(e)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.del(e, t, s)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (o = this.tokenizer.autolink(e)) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        if (!this.state.inLink && (o = this.tokenizer.url(e))) {
+          e = e.substring(o.raw.length), n.push(o);
+          continue;
+        }
+        let p = e;
+        if (this.options.extensions?.startInline) {
+          let u = 1 / 0, d = e.slice(1), k;
+          this.options.extensions.startInline.forEach((g) => {
+            k = g.call({ lexer: this }, d), typeof k == "number" && k >= 0 && (u = Math.min(u, k));
+          }), u < 1 / 0 && u >= 0 && (p = e.substring(0, u + 1));
+        }
+        if (o = this.tokenizer.inlineText(p)) {
+          e = e.substring(o.raw.length), o.raw.slice(-1) !== "_" && (s = o.raw.slice(-1)), r = true;
+          let u = n.at(-1);
+          u?.type === "text" ? (u.raw += o.raw, u.text += o.text) : n.push(o);
+          continue;
+        }
+        if (e) {
+          this.infiniteLoopError(e.charCodeAt(0));
+          break;
+        }
+      }
+      return n;
+    }
+    #n(e, t) {
+      let { blockSkip: n, tag: r, autolink: s } = this.tokenizer.rules.inline, i2 = "", o = 0, a;
+      for (n.lastIndex = 0; a = n.exec(e); ) {
+        let p = a.index + (a[2] ? a[2].length : 0), u = a.index + a[0].length;
+        if (e.charAt(p) === "<") {
+          let d = t.slice(p), k = r.exec(d) || s.exec(d);
+          if (!k) {
+            n.lastIndex = p + 1;
+            continue;
+          }
+          u = p + k[0].length, n.lastIndex = u;
+        }
+        i2 += e.slice(o, p) + "[" + "a".repeat(u - p - 2) + "]", o = u;
+      }
+      return i2 + e.slice(o);
+    }
+    #r(e) {
+      let t = e;
+      if (this.tokens.links && e.includes("[")) {
+        let n = this.tokenizer.rules.inline.reflinkSearch, r = (s) => {
+          let i2 = s.lastIndexOf("[");
+          if (!Object.hasOwn(this.tokens.links, te(s.slice(i2 + 1, -1), this.options.pedantic))) return s;
+          if (i2 > 1 && s.charAt(0) !== "!") {
+            let o = s.slice(1, i2 - 1);
+            if (this.linkInText(o)) return "[" + o.replace(n, r) + "][" + "a".repeat(s.length - i2 - 2) + "]";
+          }
+          return "[" + "a".repeat(s.length - 2) + "]";
+        };
+        t = t.replace(n, r);
+      }
+      return t = t.replace(this.tokenizer.rules.inline.anyPunctuationOutsideCode, (n, r, s) => s ? "+".repeat(n.length) : r ? r + n.slice(r.length, -r.length).replace(/`/g, "+") + r : n), t = this.#n(t, e), t = this.options.hooks?.emStrongMask?.call({ lexer: this }, t) ?? t, t;
+    }
+    infiniteLoopError(e) {
+      let t = "Infinite loop on byte: " + e;
+      if (this.options.silent) console.error(t);
+      else throw new Error(t);
+    }
+  };
+  function Be(l3, e = false) {
+    let t;
+    for (let n = 0; n < l3.length; n++) {
+      let r = l3[n], s = r;
+      if (r.type === "codespan" || r.type === "escape" || e && r.type === "text") {
+        let i2 = P(r.text, true);
+        i2 !== r.text && (s = { ...r, text: i2 });
+      } else if (r.type === "link" && r.autolink) {
+        let i2 = P(r.text, true), o = r.tokens, a = o && (o.length === 1 && o[0].type === "text" && o[0].text === r.text ? i2 !== r.text ? [{ ...o[0], text: i2 }] : o : Be(o, true));
+        (i2 !== r.text || a !== o) && (s = a !== o ? { ...r, text: i2, tokens: a } : { ...r, text: i2 });
+      } else if ("tokens" in r && r.tokens) {
+        let i2 = Be(r.tokens, e);
+        i2 !== r.tokens && (s = { ...r, tokens: i2 });
+      }
+      s !== r ? (t || (t = l3.slice(0, n)), t.push(s)) : t && t.push(r);
+    }
+    return t || l3;
+  }
+  var D = class {
+    options;
+    parser;
+    constructor(e) {
+      this.options = e || $;
+    }
+    space(e) {
+      return "";
+    }
+    code({ text: e, lang: t, escaped: n }) {
+      let r = (t || "").trim().match(x.notSpaceStart)?.[0], s = e ? e.replace(x.endingNewline, "") + `
+` : "";
+      return r ? '<pre><code class="language-' + P(r) + '">' + (n ? s : P(s, true)) + `</code></pre>
+` : "<pre><code>" + (n ? s : P(s, true)) + `</code></pre>
+`;
+    }
+    blockquote({ tokens: e }) {
+      return `<blockquote>
+${this.parser.parse(e)}</blockquote>
+`;
+    }
+    html({ text: e }) {
+      return e;
+    }
+    def(e) {
+      return "";
+    }
+    heading({ tokens: e, depth: t }) {
+      return `<h${t}>${this.parser.parseInline(e)}</h${t}>
+`;
+    }
+    hr(e) {
+      return `<hr>
+`;
+    }
+    list(e) {
+      let t = e.ordered, n = e.start, r = "";
+      for (let o = 0; o < e.items.length; o++) {
+        let a = e.items[o];
+        r += this.listitem(a);
+      }
+      let s = t ? "ol" : "ul", i2 = t && n !== 1 ? ' start="' + n + '"' : "";
+      return "<" + s + i2 + `>
+` + r + "</" + s + `>
+`;
+    }
+    listitem(e) {
+      return `<li>${this.parser.parse(e.tokens)}</li>
+`;
+    }
+    checkbox({ checked: e }) {
+      return "<input " + (e ? 'checked="" ' : "") + 'disabled="" type="checkbox"> ';
+    }
+    paragraph({ tokens: e }) {
+      return `<p>${this.parser.parseInline(e)}</p>
+`;
+    }
+    table(e) {
+      let t = "", n = "";
+      for (let s = 0; s < e.header.length; s++) n += this.tablecell(e.header[s]);
+      t += this.tablerow({ text: n });
+      let r = "";
+      for (let s = 0; s < e.rows.length; s++) {
+        let i2 = e.rows[s];
+        n = "";
+        for (let o = 0; o < i2.length; o++) n += this.tablecell(i2[o]);
+        r += this.tablerow({ text: n });
+      }
+      return r && (r = `<tbody>${r}</tbody>`), `<table>
+<thead>
+` + t + `</thead>
+` + r + `</table>
+`;
+    }
+    tablerow({ text: e }) {
+      return `<tr>
+${e}</tr>
+`;
+    }
+    tablecell(e) {
+      let t = this.parser.parseInline(e.tokens), n = e.header ? "th" : "td";
+      return (e.align ? `<${n} align="${e.align}">` : `<${n}>`) + t + `</${n}>
+`;
+    }
+    strong({ tokens: e }) {
+      return `<strong>${this.parser.parseInline(e)}</strong>`;
+    }
+    em({ tokens: e }) {
+      return `<em>${this.parser.parseInline(e)}</em>`;
+    }
+    codespan({ text: e }) {
+      return `<code>${P(e, true)}</code>`;
+    }
+    br(e) {
+      return "<br>";
+    }
+    del({ tokens: e }) {
+      return `<del>${this.parser.parseInline(e)}</del>`;
+    }
+    link({ href: e, title: t, text: n, tokens: r, autolink: s }) {
+      let i2 = s ? P(n, true) : this.parser.parseInline(r), o = Ae(e);
+      if (o === null) return i2;
+      e = P(o, s);
+      let a = '<a href="' + e + '"';
+      return t && (a += ' title="' + P(t) + '"'), a += ">" + i2 + "</a>", a;
+    }
+    image({ href: e, title: t, text: n, tokens: r }) {
+      r && (n = this.parser.parseInline(Be(r), this.parser.textRenderer));
+      let s = Ae(e);
+      if (s === null) return P(n);
+      e = s;
+      let i2 = `<img src="${P(e)}" alt="${P(n)}"`;
+      return t && (i2 += ` title="${P(t)}"`), i2 += ">", i2;
+    }
+    text(e) {
+      return "tokens" in e && e.tokens ? this.parser.parseInline(e.tokens) : "escaped" in e && e.escaped ? e.text : P(e.text);
+    }
+  };
+  var j = class {
+    parser;
+    strong({ text: e, tokens: t }) {
+      return t ? this.parser.parseInline(t, this) : e;
+    }
+    em({ text: e, tokens: t }) {
+      return t ? this.parser.parseInline(t, this) : e;
+    }
+    codespan({ text: e }) {
+      return e;
+    }
+    del({ text: e, tokens: t }) {
+      return t ? this.parser.parseInline(t, this) : e;
+    }
+    html({ text: e }) {
+      return e;
+    }
+    text({ text: e }) {
+      return e;
+    }
+    link({ text: e, tokens: t }) {
+      return t ? this.parser.parseInline(t, this) : e;
+    }
+    image({ text: e, tokens: t }) {
+      return t ? this.parser.parseInline(t, this) : e;
+    }
+    br() {
+      return `
+`;
+    }
+    checkbox({ raw: e }) {
+      return e;
+    }
+  };
+  var S = class l2 {
+    options;
+    renderer;
+    textRenderer;
+    constructor(e) {
+      this.options = e || $, this.options.renderer = this.options.renderer || new D(), this.renderer = this.options.renderer, this.renderer.options = this.options, this.renderer.parser = this, this.textRenderer = new j(), this.textRenderer.parser = this;
+    }
+    static parse(e, t) {
+      return new l2(t).parse(e);
+    }
+    static parseInline(e, t) {
+      return new l2(t).parseInline(e);
+    }
+    parse(e) {
+      this.renderer.parser = this;
+      let t = "";
+      for (let n = 0; n < e.length; n++) {
+        let r = e[n], s = this.options.extensions?.renderers;
+        if (s && Object.hasOwn(s, r.type) && s[r.type]) {
+          let o = r, a = s[o.type].call({ parser: this }, o);
+          if (a !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "checkbox", "html", "def", "paragraph", "text"].includes(o.type)) {
+            t += a === false ? "" : a ?? "";
+            continue;
+          }
+        }
+        let i2 = r;
+        switch (i2.type) {
+          case "space": {
+            t += this.renderer.space(i2);
+            break;
+          }
+          case "hr": {
+            t += this.renderer.hr(i2);
+            break;
+          }
+          case "heading": {
+            t += this.renderer.heading(i2);
+            break;
+          }
+          case "code": {
+            t += this.renderer.code(i2);
+            break;
+          }
+          case "table": {
+            t += this.renderer.table(i2);
+            break;
+          }
+          case "blockquote": {
+            t += this.renderer.blockquote(i2);
+            break;
+          }
+          case "list": {
+            t += this.renderer.list(i2);
+            break;
+          }
+          case "checkbox": {
+            t += this.renderer.checkbox(i2);
+            break;
+          }
+          case "html": {
+            t += this.renderer.html(i2);
+            break;
+          }
+          case "def": {
+            t += this.renderer.def(i2);
+            break;
+          }
+          case "paragraph": {
+            t += this.renderer.paragraph(i2);
+            break;
+          }
+          case "text": {
+            t += this.renderer.text(i2);
+            break;
+          }
+          default: {
+            let o = 'Token with "' + i2.type + '" type was not found.';
+            if (this.options.silent) return console.error(o), "";
+            throw new Error(o);
+          }
+        }
+      }
+      return t;
+    }
+    parseInline(e, t = this.renderer) {
+      t.parser = this;
+      let n = "";
+      for (let r = 0; r < e.length; r++) {
+        let s = e[r], i2 = this.options.extensions?.renderers;
+        if (i2 && Object.hasOwn(i2, s.type) && i2[s.type]) {
+          let a = i2[s.type].call({ parser: this }, s);
+          if (a !== false || !["escape", "html", "link", "image", "checkbox", "strong", "em", "codespan", "br", "del", "text"].includes(s.type)) {
+            n += a === false ? "" : a ?? "";
+            continue;
+          }
+        }
+        let o = s;
+        switch (o.type) {
+          case "escape": {
+            n += t.text(o);
+            break;
+          }
+          case "html": {
+            n += t.html(o);
+            break;
+          }
+          case "link": {
+            n += t.link(o);
+            break;
+          }
+          case "image": {
+            n += t.image(o);
+            break;
+          }
+          case "checkbox": {
+            n += t.checkbox(o);
+            break;
+          }
+          case "strong": {
+            n += t.strong(o);
+            break;
+          }
+          case "em": {
+            n += t.em(o);
+            break;
+          }
+          case "codespan": {
+            n += t.codespan(o);
+            break;
+          }
+          case "br": {
+            n += t.br(o);
+            break;
+          }
+          case "del": {
+            n += t.del(o);
+            break;
+          }
+          case "text": {
+            n += t.text(o);
+            break;
+          }
+          default: {
+            let a = 'Token with "' + o.type + '" type was not found.';
+            if (this.options.silent) return console.error(a), "";
+            throw new Error(a);
+          }
+        }
+      }
+      return n;
+    }
+  };
+  var z = class {
+    options;
+    block;
+    constructor(e) {
+      this.options = e || $;
+    }
+    static passThroughHooks = /* @__PURE__ */ new Set(["preprocess", "postprocess", "processAllTokens", "emStrongMask"]);
+    static passThroughHooksRespectAsync = /* @__PURE__ */ new Set(["preprocess", "postprocess", "processAllTokens"]);
+    preprocess(e) {
+      return e;
+    }
+    postprocess(e) {
+      return e;
+    }
+    processAllTokens(e) {
+      return e;
+    }
+    emStrongMask(e) {
+      return e;
+    }
+    provideLexer(e = this.block) {
+      return e ? y.lex : y.lexInline;
+    }
+    provideParser(e = this.block) {
+      return e ? S.parse : S.parseInline;
+    }
+  };
+  function F(l3, e) {
+    if (Array.isArray(e)) for (let t = 0; t < e.length; t++) l3.push(e[t]);
+    else l3.push(e);
+  }
+  var ue = class {
+    defaults = X();
+    options = this.setOptions;
+    parse = this.parseMarkdown(true);
+    parseInline = this.parseMarkdown(false);
+    Parser = S;
+    Renderer = D;
+    TextRenderer = j;
+    Lexer = y;
+    Tokenizer = I;
+    Hooks = z;
+    constructor(...e) {
+      this.use(...e);
+    }
+    walkTokens(e, t) {
+      let n = [];
+      for (let r of e) switch (F(n, t.call(this, r)), r.type) {
+        case "table": {
+          let s = r;
+          for (let i2 of s.header) F(n, this.walkTokens(i2.tokens, t));
+          for (let i2 of s.rows) for (let o of i2) F(n, this.walkTokens(o.tokens, t));
+          break;
+        }
+        case "list": {
+          let s = r;
+          F(n, this.walkTokens(s.items, t));
+          break;
+        }
+        default: {
+          let s = r;
+          this.defaults.extensions?.childTokens?.[s.type] ? this.defaults.extensions.childTokens[s.type].forEach((i2) => {
+            if (s[i2]) {
+              let o = s[i2].flat(1 / 0);
+              F(n, this.walkTokens(o, t));
+            }
+          }) : s.tokens && F(n, this.walkTokens(s.tokens, t));
+        }
+      }
+      return n;
+    }
+    use(...e) {
+      let t = this.defaults.extensions || { renderers: /* @__PURE__ */ Object.create(null), childTokens: /* @__PURE__ */ Object.create(null) };
+      return e.forEach((n) => {
+        let r = { ...n };
+        if (r.async = this.defaults.async || r.async || false, n.extensions && (n.extensions.forEach((s) => {
+          if (!s.name) throw new Error("extension name required");
+          if ("renderer" in s && s.renderer) {
+            let i2 = s.renderer, o = t.renderers[s.name];
+            o ? t.renderers[s.name] = function(...a) {
+              let p = i2.apply(this, a);
+              return p === false && (p = o.apply(this, a)), p;
+            } : t.renderers[s.name] = i2;
+          }
+          if ("tokenizer" in s && s.tokenizer) {
+            if (!s.level || s.level !== "block" && s.level !== "inline") throw new Error("extension level must be 'block' or 'inline'");
+            let i2 = t[s.level];
+            i2 ? i2.unshift(s.tokenizer) : t[s.level] = [s.tokenizer], s.start && (s.level === "block" ? t.startBlock ? t.startBlock.push(s.start) : t.startBlock = [s.start] : s.level === "inline" && (t.startInline ? t.startInline.push(s.start) : t.startInline = [s.start]));
+          }
+          "childTokens" in s && s.childTokens && (t.childTokens[s.name] = s.childTokens);
+        }), r.extensions = t), n.renderer) {
+          let s = this.defaults.renderer || new D(this.defaults);
+          for (let i2 in n.renderer) {
+            if (!(i2 in s)) throw new Error(`renderer '${i2}' does not exist`);
+            if (["options", "parser"].includes(i2)) continue;
+            let o = i2, a = n.renderer[o];
+            if (a === void 0) continue;
+            let p = s[o];
+            s[o] = (...u) => {
+              let d = a.apply(s, u);
+              return d === false && (d = p.apply(s, u)), d === false ? "" : d ?? "";
+            };
+          }
+          r.renderer = s;
+        }
+        if (n.tokenizer) {
+          let s = this.defaults.tokenizer || new I(this.defaults);
+          for (let i2 in n.tokenizer) {
+            if (!(i2 in s)) throw new Error(`tokenizer '${i2}' does not exist`);
+            if (["options", "rules", "lexer"].includes(i2)) continue;
+            let o = i2, a = n.tokenizer[o];
+            if (a === void 0) continue;
+            let p = s[o];
+            s[o] = (...u) => {
+              let d = a.apply(s, u);
+              return d === false && (d = p.apply(s, u)), d;
+            };
+          }
+          r.tokenizer = s;
+        }
+        if (n.hooks) {
+          let s = this.defaults.hooks || new z();
+          for (let i2 in n.hooks) {
+            if (!(i2 in s)) throw new Error(`hook '${i2}' does not exist`);
+            if (["options", "block"].includes(i2)) continue;
+            let o = i2, a = n.hooks[o];
+            if (a === void 0) continue;
+            let p = s[o];
+            if (z.passThroughHooks.has(i2)) {
+              let u = z.passThroughHooksRespectAsync.has(i2);
+              s[o] = function(d) {
+                let k = (this && typeof this == "object" ? "options" in this && this.options ? this : "lexer" in this ? this.lexer?.options?.hooks : void 0 : void 0) ?? s;
+                if (u && k.options.async) return (async () => {
+                  let c = await a.call(k, d);
+                  return p.call(k, c);
+                })();
+                let g = a.call(k, d);
+                return p.call(k, g);
+              };
+            } else s[o] = function(...u) {
+              let d = this && typeof this == "object" && this.options ? this : s;
+              if (d.options.async) return (async () => {
+                let g = await a.apply(d, u);
+                return g === false && (g = await p.apply(d, u)), g;
+              })();
+              let k = a.apply(d, u);
+              return k === false && (k = p.apply(d, u)), k;
+            };
+          }
+          r.hooks = s;
+        }
+        if (n.walkTokens) {
+          let s = this.defaults.walkTokens, i2 = n.walkTokens;
+          r.walkTokens = function(o) {
+            let a = [];
+            return F(a, i2.call(this, o)), s && F(a, s.call(this, o)), a;
+          };
+        }
+        this.defaults = { ...this.defaults, ...r };
+      }), this;
+    }
+    setOptions(e) {
+      return this.defaults = { ...this.defaults, ...e }, this;
+    }
+    lexer(e, t) {
+      return y.lex(e, t ?? this.defaults);
+    }
+    parser(e, t) {
+      return S.parse(e, t ?? this.defaults);
+    }
+    parseMarkdown(e) {
+      return (n, r) => {
+        let s = { ...r }, i2 = { ...this.defaults, ...s }, o = this.onError(!!i2.silent, !!i2.async);
+        if (this.defaults.async === true && s.async === false) return o(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
+        if (typeof n > "u" || n === null) return o(new Error("marked(): input parameter is undefined or null"));
+        if (typeof n != "string") return o(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n) + ", string expected"));
+        if (i2.hooks && ((i2.async || i2.hooks !== this.defaults.hooks) && Object.getPrototypeOf(i2.hooks) === z.prototype && (i2.hooks = Object.assign(Object.create(z.prototype), i2.hooks)), i2.hooks.options = i2, i2.hooks.block = e), i2.async) return (async () => {
+          let a = i2.hooks ? await i2.hooks.preprocess(n) : n, u = await (i2.hooks ? await i2.hooks.provideLexer(e) : e ? y.lex : y.lexInline)(a, i2), d = i2.hooks ? await i2.hooks.processAllTokens(u) : u;
+          i2.walkTokens && await Promise.all(this.walkTokens(d, i2.walkTokens));
+          let g = await (i2.hooks ? await i2.hooks.provideParser(e) : e ? S.parse : S.parseInline)(d, i2);
+          return i2.hooks ? await i2.hooks.postprocess(g) : g;
+        })().catch(o);
+        try {
+          i2.hooks && (n = i2.hooks.preprocess(n));
+          let p = (i2.hooks ? i2.hooks.provideLexer(e) : e ? y.lex : y.lexInline)(n, i2);
+          i2.hooks && (p = i2.hooks.processAllTokens(p)), i2.walkTokens && this.walkTokens(p, i2.walkTokens);
+          let d = (i2.hooks ? i2.hooks.provideParser(e) : e ? S.parse : S.parseInline)(p, i2);
+          return i2.hooks && (d = i2.hooks.postprocess(d)), d;
+        } catch (a) {
+          return o(a);
+        }
+      };
+    }
+    onError(e, t) {
+      return (n) => {
+        let r = n instanceof Error ? n : new Error(String(n)), s = r.message + `
+Please report this to https://github.com/markedjs/marked.`;
+        if (e) {
+          let i2 = "<p>An error occurred:</p><pre>" + P(s, true) + "</pre>";
+          return t ? Promise.resolve(i2) : i2;
+        }
+        try {
+          r.message = s;
+        } catch {
+        }
+        if (t) return Promise.reject(r);
+        throw r;
+      };
+    }
+  };
+  var U = new ue();
+  function T(l3, e) {
+    return U.parse(l3, e);
+  }
+  function xn(l3, e) {
+    return U.parseInline(l3, e);
+  }
+  T.options = T.setOptions = function(l3) {
+    return U.setOptions(l3), T.defaults = U.defaults, Oe(T.defaults), T;
+  };
+  T.getDefaults = X;
+  T.defaults = $;
+  function mn(...l3) {
+    return U.use(...l3), T.defaults = U.defaults, Oe(T.defaults), T;
+  }
+  T.use = mn;
+  T.walkTokens = function(l3, e) {
+    return U.walkTokens(l3, e);
+  };
+  T.parseInline = xn;
+  T.Parser = S;
+  T.parser = S.parse;
+  T.Renderer = D;
+  T.TextRenderer = j;
+  T.Lexer = y;
+  T.lexer = y.lex;
+  T.Tokenizer = I;
+  T.Hooks = z;
+  T.parse = T;
+  var lr = T.options;
+  var ur = T.setOptions;
+  var pr = T.walkTokens;
+  var cr = T.parseInline;
+  var dr = S.parse;
+  var gr = y.lex;
+
   // src/client.js
   function factory(require2) {
     const React = require2("react");
-    const h2 = React.createElement;
+    const h3 = React.createElement;
     const { useCallback, useEffect, useMemo, useRef, useState } = React;
     const RichText = createRichText(React);
     const PANEL_ID = "lesson-workbench";
@@ -27003,19 +28670,19 @@ ${prefix}
       return `${Math.floor(hours / 24)} 天前`;
     };
     function PodiumMark({ size = 26 }) {
-      return h2(
+      return h3(
         "svg",
         { viewBox: "0 0 24 24", width: size, height: size, "aria-hidden": true },
-        h2("path", {
+        h3("path", {
           d: "M4 6h16l-1.2 5.2H5.2L4 6Z",
           fill: "none",
           stroke: "currentColor",
           strokeWidth: 1.5,
           strokeLinejoin: "round"
         }),
-        h2("path", { d: "M12 11.2V18", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }),
-        h2("path", { d: "M8.2 19.4h7.6", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }),
-        h2("path", { d: "M8.8 9.1h6.4", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", opacity: 0.5 })
+        h3("path", { d: "M12 11.2V18", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }),
+        h3("path", { d: "M8.2 19.4h7.6", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }),
+        h3("path", { d: "M8.8 9.1h6.4", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", opacity: 0.5 })
       );
     }
     function buildTreeRows(nodes, out = [], depth = 0) {
@@ -27255,6 +28922,33 @@ ${prefix}
         },
         [call, course, mutate]
       );
+      const convertImport = useCallback(
+        async (file) => {
+          const name = file?.name ?? "";
+          const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+          const clean = (html) => String(html ?? "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+\s*=\s*"[^"]*"/gi, "").replace(/\son\w+\s*=\s*'[^']*'/gi, "").replace(/javascript:/gi, "");
+          try {
+            if (ext === "md" || ext === "markdown") return clean(T.parse(await file.text()));
+            if (ext === "txt") return textToHtml2(await file.text());
+            if (ext === "html" || ext === "htm") return clean(await file.text());
+            if (ext === "docx" || ext === "pptx") {
+              const base64 = await fileToBase64(file);
+              const result = await call("docimport", { fileName: name, base64 });
+              if (!result.ok) {
+                setError(result.message ?? "文档转换失败");
+                return null;
+              }
+              return clean(result.data.html);
+            }
+            setError(`暂不支持 .${ext}：支持 md / txt / html / docx / pptx`);
+            return null;
+          } catch (failure) {
+            setError(`导入失败：${failure?.message ?? failure}`);
+            return null;
+          }
+        },
+        [call]
+      );
       const uploadFile = useCallback(
         async (file) => {
           try {
@@ -27476,7 +29170,7 @@ ${prefix}
       const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
-      const levelIndex = node ? (pack?.levels ?? []).findIndex((l) => l.key === node.levelKey) : -1;
+      const levelIndex = node ? (pack?.levels ?? []).findIndex((l3) => l3.key === node.levelKey) : -1;
       const nextLevel = pack ? pack.levels[levelIndex + 1] ?? pack.levels[0] : null;
       const showPortal = Boolean(course && !node && !artifact);
       const addNode2 = () => {
@@ -27549,59 +29243,59 @@ ${prefix}
           ].join("\n")
         );
       }, [call, ctx, sessionId]);
-      const welcome = h2(
+      const welcome = h3(
         "div",
         { className: "lw-welcome" },
-        h2("div", { className: "lw-welcome-mark" }, h2(PodiumMark, { size: 30 })),
-        h2("div", { className: "lw-welcome-title" }, TEXT.welcome),
-        h2("div", { className: "lw-welcome-sub" }, TEXT.welcomeHint),
-        sessionId ? null : h2("div", { className: "lw-pick-hint", style: { marginTop: 12 } }, "（正在连接当前会话…）"),
-        h2(
+        h3("div", { className: "lw-welcome-mark" }, h3(PodiumMark, { size: 30 })),
+        h3("div", { className: "lw-welcome-title" }, TEXT.welcome),
+        h3("div", { className: "lw-welcome-sub" }, TEXT.welcomeHint),
+        sessionId ? null : h3("div", { className: "lw-pick-hint", style: { marginTop: 12 } }, "（正在连接当前会话…）"),
+        h3(
           "div",
           { className: "lw-cards3" },
-          h2(
+          h3(
             "button",
             { className: "lw-pick lw-pick-on", onClick: () => setCreating(true) },
-            h2("div", { className: "lw-pick-title" }, TEXT.startFromPack),
-            h2("div", { className: "lw-pick-hint" }, TEXT.startFromPackHint)
+            h3("div", { className: "lw-pick-title" }, TEXT.startFromPack),
+            h3("div", { className: "lw-pick-hint" }, TEXT.startFromPackHint)
           ),
-          h2(
+          h3(
             "button",
             { className: "lw-pick", disabled: true },
-            h2("div", { className: "lw-pick-title" }, TEXT.pasteOutline),
-            h2("div", { className: "lw-pick-hint" }, TEXT.pasteOutlineHint)
+            h3("div", { className: "lw-pick-title" }, TEXT.pasteOutline),
+            h3("div", { className: "lw-pick-hint" }, TEXT.pasteOutlineHint)
           ),
-          h2(
+          h3(
             "button",
             { className: "lw-pick", disabled: true },
-            h2("div", { className: "lw-pick-title" }, TEXT.openExisting),
-            h2("div", { className: "lw-pick-hint" }, TEXT.openExistingHint)
+            h3("div", { className: "lw-pick-title" }, TEXT.openExisting),
+            h3("div", { className: "lw-pick-hint" }, TEXT.openExistingHint)
           )
         ),
-        h2(
+        h3(
           "div",
           { className: "lw-diag" },
-          h2(
+          h3(
             "div",
             { className: "lw-diag-row" },
-            h2(
+            h3(
               "span",
               null,
               `remote ${ctx?.remote ? "✓" : "✗"} · commands ${hasCommandChannel(ctx) ? "✓" : "✗"} · session ${sessionId ? "✓" : "✗"}`
             ),
-            h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => void runDiag() }, "诊断"),
-            h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, "重试")
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void runDiag() }, "诊断"),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, "重试")
           ),
-          diag ? h2("pre", { className: "lw-diag-pre" }, diag) : null
+          diag ? h3("pre", { className: "lw-diag-pre" }, diag) : null
         )
       );
-      return h2(
+      return h3(
         "div",
         { className: "lw-root" },
-        h2(
+        h3(
           "div",
           { className: "lw-head", style: course ? void 0 : { display: "none" } },
-          course ? h2(
+          course ? h3(
             "button",
             {
               className: "lw-btn lw-btn-ghost",
@@ -27616,30 +29310,30 @@ ${prefix}
             },
             "← 课程"
           ) : null,
-          h2(
+          h3(
             "div",
             null,
-            h2("div", { className: "lw-head-title" }, course?.fields?.name || "活教材"),
-            h2(
+            h3("div", { className: "lw-head-title" }, course?.fields?.name || "活教材"),
+            h3(
               "div",
               { className: "lw-head-sub" },
               course ? [pack?.name, course.fields?.term, `${progress?.totalHours ?? 0} 学时`].filter(Boolean).join(" · ") : courseRows.length > 0 ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课` : "从课程标准到每一课时"
             )
           ),
-          h2("div", { className: "lw-grow" }),
-          course ? null : h2("input", {
+          h3("div", { className: "lw-grow" }),
+          course ? null : h3("input", {
             className: "lw-search lw-gallery-search",
             placeholder: "搜索课程…",
             value: galleryQuery,
             onChange: (event) => setGalleryQuery(event.target.value)
           }),
-          progress && progress.lessons > 0 ? h2(
+          progress && progress.lessons > 0 ? h3(
             "div",
             { className: "lw-progress" },
-            h2("div", { className: "lw-track" }, h2("i", { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
-            h2("div", { className: "lw-progress-num" }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`)
+            h3("div", { className: "lw-track" }, h3("i", { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
+            h3("div", { className: "lw-progress-num" }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`)
           ) : null,
-          course ? h2(
+          course ? h3(
             "button",
             {
               className: `lw-btn ${bookMode ? "lw-btn-primary" : "lw-btn-ghost"}`,
@@ -27648,12 +29342,12 @@ ${prefix}
             },
             "电子书"
           ) : null,
-          h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
-          h2("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
+          h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
-        course ? h2("div", { className: "lw-rule" }) : null,
-        error ? h2("div", { className: "lw-err" }, error) : null,
-        !course ? h2(Home, {
+        course ? h3("div", { className: "lw-rule" }) : null,
+        error ? h3("div", { className: "lw-err" }, error) : null,
+        !course ? h3(Home, {
           courses: visibleCourses,
           query: galleryQuery,
           onQuery: setGalleryQuery,
@@ -27668,30 +29362,30 @@ ${prefix}
           onDiag: () => void runDiag(),
           onRetry: () => void bootstrap(),
           busy
-        }) : h2(
+        }) : h3(
           "div",
           { className: `lw-cols lw-cols-2 ${focusMode ? "lw-cols-focus" : ""}` },
-          h2(
+          h3(
             "div",
             { className: "lw-col" },
-            course ? h2(
+            course ? h3(
               "div",
               { style: { marginTop: 14 } },
-              h2(
+              h3(
                 "div",
                 { className: "lw-cap" },
                 (pack?.levels ?? []).map((level) => level.name).join(" / ") || TEXT.skeleton
               ),
-              h2(
+              h3(
                 "div",
                 { className: "lw-toolbar" },
-                h2("input", {
+                h3("input", {
                   className: "lw-search",
                   placeholder: "搜索章节 / 课时…",
                   value: query,
                   onChange: (event) => setQuery(event.target.value)
                 }),
-                h2(
+                h3(
                   "button",
                   {
                     className: "lw-btn lw-btn-ghost",
@@ -27700,7 +29394,7 @@ ${prefix}
                   },
                   "展开"
                 ),
-                h2(
+                h3(
                   "button",
                   {
                     className: "lw-btn lw-btn-ghost",
@@ -27721,7 +29415,7 @@ ${prefix}
                 const open = !collapsed[row.id];
                 const c = completion[row.id] ?? { done: 0, total: 0 };
                 const pct = c.total > 0 ? Math.round(c.done / c.total * 100) : null;
-                return h2(
+                return h3(
                   "div",
                   {
                     key: row.id,
@@ -27729,7 +29423,7 @@ ${prefix}
                     style: { "--lw-indent": `${10 + depth * 14}px` },
                     onClick: () => selectNode(row.id)
                   },
-                  children.length > 0 ? h2(
+                  children.length > 0 ? h3(
                     "span",
                     {
                       className: "lw-chev",
@@ -27742,38 +29436,38 @@ ${prefix}
                       }
                     },
                     open ? "▾" : "▸"
-                  ) : h2("span", { className: "lw-spacer-i" }),
-                  h2("span", { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
-                  h2("span", { className: "lw-item-title" }, row.title || "（未命名）"),
-                  pct === null ? null : h2(
+                  ) : h3("span", { className: "lw-spacer-i" }),
+                  h3("span", { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
+                  h3("span", { className: "lw-item-title" }, row.title || "（未命名）"),
+                  pct === null ? null : h3(
                     "span",
                     { className: `lw-pct ${pct === 100 ? "lw-pct-full" : ""}`, title: `${c.done}/${c.total} 已审` },
                     `${pct}%`
                   ),
-                  row.hours ? h2("span", { className: "lw-item-meta" }, `${row.hours} 学时`) : null,
-                  row.orphaned ? h2("span", { className: "lw-item-meta" }, TEXT.orphaned) : null
+                  row.hours ? h3("span", { className: "lw-item-meta" }, `${row.hours} 学时`) : null,
+                  row.orphaned ? h3("span", { className: "lw-item-meta" }, TEXT.orphaned) : null
                 );
               }),
-              h2(
+              h3(
                 "div",
                 { style: { padding: "10px 18px 4px" } },
-                h2("button", { className: "lw-btn", onClick: addNode2 }, `+ 添加${nextLevel?.name ?? "节点"}`)
+                h3("button", { className: "lw-btn", onClick: addNode2 }, `+ 添加${nextLevel?.name ?? "节点"}`)
               )
             ) : null
           ),
-          h2(
+          h3(
             "div",
             { className: "lw-col", style: showPortal || bookMode || node ? { display: "none" } : void 0 },
-            !course ? h2("div", { className: "lw-empty-block" }, TEXT.pickCourse) : !node ? h2(
+            !course ? h3("div", { className: "lw-empty-block" }, TEXT.pickCourse) : !node ? h3(
               "div",
               null,
-              h2("div", { className: "lw-mid-head" }, h2("div", { className: "lw-mid-title" }, TEXT.freeArtifacts)),
-              freeArtifacts.length === 0 ? h2("div", { className: "lw-empty-block" }, "课程级产出会出现在这里，比如整门课的教学实施方案。") : freeArtifacts.map((item) => artifactCard(item, setArtifactId, artifactId)),
-              h2(
+              h3("div", { className: "lw-mid-head" }, h3("div", { className: "lw-mid-title" }, TEXT.freeArtifacts)),
+              freeArtifacts.length === 0 ? h3("div", { className: "lw-empty-block" }, "课程级产出会出现在这里，比如整门课的教学实施方案。") : freeArtifacts.map((item) => artifactCard(item, setArtifactId, artifactId)),
+              h3(
                 "div",
                 { className: "lw-actions" },
                 (pack?.artifacts ?? []).filter((definition) => definition.scope === "course").filter((definition) => !freeArtifacts.some((item) => item.kind === definition.key)).map(
-                  (definition) => h2(
+                  (definition) => h3(
                     "button",
                     {
                       key: definition.key,
@@ -27784,33 +29478,33 @@ ${prefix}
                   )
                 )
               )
-            ) : h2(
+            ) : h3(
               "div",
               null,
-              h2(
+              h3(
                 "div",
                 { className: "lw-mid-head" },
-                h2("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
-                h2("div", { className: "lw-mid-title" }, node.title || "（未命名）"),
-                h2(
+                h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
+                h3("div", { className: "lw-mid-title" }, node.title || "（未命名）"),
+                h3(
                   "div",
                   { className: "lw-chips" },
-                  node.hours ? h2("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
-                  h2("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份产出`)
+                  node.hours ? h3("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
+                  h3("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份产出`)
                 ),
-                h2(
+                h3(
                   "div",
                   { style: { display: "flex", gap: 6, marginTop: 10 } },
-                  h2("button", { className: "lw-btn", onClick: renameNode }, "重命名"),
-                  h2("button", { className: "lw-btn lw-btn-ghost", onClick: removeNode }, "删除")
+                  h3("button", { className: "lw-btn", onClick: renameNode }, "重命名"),
+                  h3("button", { className: "lw-btn lw-btn-ghost", onClick: removeNode }, "删除")
                 )
               ),
-              nodeArtifacts.length === 0 ? h2("div", { className: "lw-empty-block" }, TEXT.noArtifacts, h2("div", null, TEXT.noArtifactsHint)) : nodeArtifacts.map((item) => artifactCard(item, setArtifactId, artifactId)),
-              h2(
+              nodeArtifacts.length === 0 ? h3("div", { className: "lw-empty-block" }, TEXT.noArtifacts, h3("div", null, TEXT.noArtifactsHint)) : nodeArtifacts.map((item) => artifactCard(item, setArtifactId, artifactId)),
+              h3(
                 "div",
                 { className: "lw-actions" },
                 (pack?.artifacts ?? []).filter((definition) => definition.scope === node.levelKey).filter((definition) => !nodeArtifacts.some((item) => item.kind === definition.key)).map(
-                  (definition) => h2(
+                  (definition) => h3(
                     "button",
                     {
                       key: definition.key,
@@ -27823,10 +29517,10 @@ ${prefix}
               )
             )
           ),
-          h2(
+          h3(
             "div",
             { className: "lw-col lw-col-editor", style: showPortal || bookMode || !node ? { display: "none" } : void 0 },
-            node && pack ? h2(NodePanel, {
+            node && pack ? h3(NodePanel, {
               course,
               node,
               pack,
@@ -27837,10 +29531,11 @@ ${prefix}
               onAddMedia: addMedia,
               onRemoveMedia: removeMedia,
               onUploadMedia: uploadMedia,
-              onUploadFile: uploadFile
-            }) : h2("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
+              onUploadFile: uploadFile,
+              onImportFile: convertImport
+            }) : h3("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
-          bookMode && course ? h2(BookView, {
+          bookMode && course ? h3(BookView, {
             course,
             pack,
             loadMedia,
@@ -27852,7 +29547,7 @@ ${prefix}
               selectNode(id);
             }
           }) : null,
-          showPortal ? h2(Portal, {
+          showPortal ? h3(Portal, {
             course,
             pack,
             progress,
@@ -27871,7 +29566,7 @@ ${prefix}
             }
           }) : null
         ),
-        creating ? h2(CreateDialog, {
+        creating ? h3(CreateDialog, {
           packs: packList,
           onCancel: () => setCreating(false),
           onCreate: createCourse,
@@ -27881,7 +29576,7 @@ ${prefix}
             return result.ok ? result.data : null;
           }
         }) : null,
-        dialog ? h2(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
+        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
       );
     }
     function Portal({ course, pack, progress, completion, rows, onOpenNode, onQuickCreate }) {
@@ -27900,10 +29595,10 @@ ${prefix}
         const done = list.filter((item) => item.status === "reviewed" || item.status === "exported").length;
         return { definition, count: list.length, done };
       });
-      return h2(
+      return h3(
         "div",
         { className: "lw-portal" },
-        h2(
+        h3(
           "div",
           { className: "lw-stat-row" },
           [
@@ -27912,66 +29607,66 @@ ${prefix}
             { num: progress?.lessons ?? lessonCount, label: "课时" },
             { num: progress?.totalHours ?? 0, label: "学时" }
           ].map(
-            (stat) => h2(
+            (stat) => h3(
               "div",
               { key: stat.label, className: "lw-stat" },
-              h2("div", { className: "lw-stat-num" }, String(stat.num)),
-              h2("div", { className: "lw-stat-label" }, stat.label)
+              h3("div", { className: "lw-stat-num" }, String(stat.num)),
+              h3("div", { className: "lw-stat-label" }, stat.label)
             )
           )
         ),
-        firstUnfinished ? h2(
+        firstUnfinished ? h3(
           "div",
           { className: "lw-portal-sec" },
-          h2("div", { className: "lw-portal-h" }, "继续备课", h2("span", null, "从这里接着往下写")),
-          h2(
+          h3("div", { className: "lw-portal-h" }, "继续备课", h3("span", null, "从这里接着往下写")),
+          h3(
             "div",
             { className: "lw-continue", onClick: () => onOpenNode(firstUnfinished.node.id) },
-            h2("span", { className: "lw-dot lw-dot-draft" }),
-            h2(
+            h3("span", { className: "lw-dot lw-dot-draft" }),
+            h3(
               "div",
               { style: { flex: 1, minWidth: 0 } },
-              h2("div", { style: { fontSize: 12.5, fontWeight: 600 } }, firstUnfinished.node.title || "（未命名）"),
-              h2("div", { className: "lw-quick-hint" }, pathTitles(course.nodes, firstUnfinished.node.id))
+              h3("div", { style: { fontSize: 12.5, fontWeight: 600 } }, firstUnfinished.node.title || "（未命名）"),
+              h3("div", { className: "lw-quick-hint" }, pathTitles(course.nodes, firstUnfinished.node.id))
             ),
-            h2("span", { className: "lw-pill lw-pill-idle" }, "未完成")
+            h3("span", { className: "lw-pill lw-pill-idle" }, "未完成")
           )
         ) : null,
-        h2(
+        h3(
           "div",
           { className: "lw-portal-sec" },
-          h2("div", { className: "lw-portal-h" }, "开始写", h2("span", null, "点一种产出，直接进入编辑")),
-          h2(
+          h3("div", { className: "lw-portal-h" }, "开始写", h3("span", null, "点一种产出，直接进入编辑")),
+          h3(
             "div",
             { className: "lw-quick" },
             artifactStats.map(
-              ({ definition, count, done }) => h2(
+              ({ definition, count, done }) => h3(
                 "button",
                 { key: definition.key, className: "lw-quick-card", onClick: () => onQuickCreate(definition.key) },
-                h2(
+                h3(
                   "div",
                   { className: "lw-quick-title" },
-                  h2("span", { className: "lw-glyph", style: { width: 22, height: 22, fontSize: 11 } }, KIND_GLYPH[definition.key] ?? "·"),
+                  h3("span", { className: "lw-glyph", style: { width: 22, height: 22, fontSize: 11 } }, KIND_GLYPH[definition.key] ?? "·"),
                   definition.name
                 ),
-                h2("div", { className: "lw-quick-hint" }, count === 0 ? "还没有" : `${count} 份 · ${done} 份已审`)
+                h3("div", { className: "lw-quick-hint" }, count === 0 ? "还没有" : `${count} 份 · ${done} 份已审`)
               )
             )
           )
         ),
-        h2(
+        h3(
           "div",
           { className: "lw-portal-sec" },
-          h2("div", { className: "lw-portal-h" }, "各部分进度", h2("span", null, "按已审产出计算")),
+          h3("div", { className: "lw-portal-h" }, "各部分进度", h3("span", null, "按已审产出计算")),
           projects.map((project) => {
             const c = completion?.[project.id] ?? { done: 0, total: 0 };
             const pct = c.total > 0 ? Math.round(c.done / c.total * 100) : 0;
-            return h2(
+            return h3(
               "div",
               { key: project.id, className: "lw-project-row", onClick: () => onOpenNode(project.id) },
-              h2("span", { className: "lw-project-name" }, project.title || "（未命名）"),
-              h2("div", { className: "lw-mini-track" }, h2("i", { style: { width: `${pct}%` } })),
-              h2("span", { className: "lw-item-meta", style: { width: 40, textAlign: "right" } }, `${pct}%`)
+              h3("span", { className: "lw-project-name" }, project.title || "（未命名）"),
+              h3("div", { className: "lw-mini-track" }, h3("i", { style: { width: `${pct}%` } })),
+              h3("span", { className: "lw-item-meta", style: { width: 40, textAlign: "right" } }, `${pct}%`)
             );
           })
         )
@@ -28013,26 +29708,26 @@ ${prefix}
         }, 900);
       };
       const taskLevelKey = (pack?.levels ?? [])[1]?.key ?? null;
-      return h2(
+      return h3(
         "div",
         { className: "lw-book" },
-        h2("div", { className: "lw-book-title" }, course.fields?.name || "课程电子书"),
-        h2("div", { className: "lw-book-sub" }, "课程电子书 · 按项目和任务逐节书写，自动保存；这里写正文，教案与任务书从正文里提炼"),
+        h3("div", { className: "lw-book-title" }, course.fields?.name || "课程电子书"),
+        h3("div", { className: "lw-book-sub" }, "课程电子书 · 按项目和任务逐节书写，自动保存；这里写正文，教案与任务书从正文里提炼"),
         (course.nodes ?? []).map(
-          (project) => h2(
+          (project) => h3(
             "div",
             { key: project.id, className: "lw-book-part" },
-            h2(
+            h3(
               "h2",
               { className: "lw-book-h2" },
               project.title || "（未命名）",
-              h2(
+              h3(
                 "button",
                 { className: "lw-btn lw-btn-ghost", style: { marginLeft: 10 }, onClick: () => onOpenNode(project.id) },
                 "去备课"
               )
             ),
-            h2("textarea", {
+            h3("textarea", {
               className: "lw-area",
               rows: Math.min(14, Math.max(3, Math.ceil((draft[project.id] ?? "").length / 52))),
               value: draft[project.id] ?? "",
@@ -28040,29 +29735,29 @@ ${prefix}
               onChange: (event) => edit(project, event.target.value)
             }),
             (project.children ?? []).filter((child) => child.levelKey === taskLevelKey).map(
-              (task) => h2(
+              (task) => h3(
                 "div",
                 { key: task.id, className: "lw-book-sec" },
-                h2(
+                h3(
                   "div",
                   { className: "lw-book-h3" },
-                  h2("span", null, task.title || "（未命名）"),
-                  task.hours ? h2("span", { className: "lw-chip" }, `${task.hours} 学时`) : null,
-                  saved[task.id] ? h2("span", { className: "lw-count" }, "已保存") : null,
-                  h2(
+                  h3("span", null, task.title || "（未命名）"),
+                  task.hours ? h3("span", { className: "lw-chip" }, `${task.hours} 学时`) : null,
+                  saved[task.id] ? h3("span", { className: "lw-count" }, "已保存") : null,
+                  h3(
                     "button",
                     { className: "lw-btn lw-btn-ghost", onClick: () => onOpenNode(task.id) },
                     "去备课"
                   )
                 ),
-                h2("textarea", {
+                h3("textarea", {
                   className: "lw-area",
                   rows: Math.min(24, Math.max(4, Math.ceil((draft[task.id] ?? "").length / 52))),
                   value: draft[task.id] ?? "",
                   placeholder: "这一节的正文：知识点、示例、练习…",
                   onChange: (event) => edit(task, event.target.value)
                 }),
-                h2(MediaSection, {
+                h3(MediaSection, {
                   node: task,
                   media: task.media ?? [],
                   loadMedia,
@@ -28083,32 +29778,32 @@ ${prefix}
         dialog.onSubmit?.(values);
         onClose();
       };
-      return h2(
+      return h3(
         "div",
         { className: "lw-mask" },
-        h2(
+        h3(
           "div",
           { className: "lw-modal", onClick: (event) => event.stopPropagation() },
-          h2(
+          h3(
             "div",
             { className: "lw-modal-head" },
-            h2(
+            h3(
               "div",
               { style: { flex: 1, minWidth: 0 } },
-              h2("h3", null, dialog.title),
-              dialog.hint ? h2("div", { className: "lw-modal-sub" }, dialog.hint) : null
+              h3("h3", null, dialog.title),
+              dialog.hint ? h3("div", { className: "lw-modal-sub" }, dialog.hint) : null
             ),
-            h2("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
           ),
-          h2(
+          h3(
             "div",
             { className: "lw-modal-body" },
             dialog.coverPreview ? (() => {
               const hue = hueOf(values.name || "课");
-              return h2(
+              return h3(
                 "div",
                 { className: "lw-cover-preview", style: { marginTop: 0, paddingTop: 0, borderTop: 0, marginBottom: 16 } },
-                h2(
+                h3(
                   "div",
                   {
                     className: "lw-cover lw-cover-sm",
@@ -28116,41 +29811,41 @@ ${prefix}
                       background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
                     }
                   },
-                  h2("span", null, (values.name || "课").trim().slice(0, 1)),
-                  h2("span", { className: "lw-cover-badge" }, "教")
+                  h3("span", null, (values.name || "课").trim().slice(0, 1)),
+                  h3("span", { className: "lw-cover-badge" }, "教")
                 ),
-                h2(
+                h3(
                   "div",
                   null,
-                  h2("div", { className: "lw-pick-title" }, "课程封面"),
-                  h2("div", { className: "lw-pick-hint" }, "按课程名自动生成，改名后颜色会跟着变。")
+                  h3("div", { className: "lw-pick-title" }, "课程封面"),
+                  h3("div", { className: "lw-pick-hint" }, "按课程名自动生成，改名后颜色会跟着变。")
                 )
               );
             })() : null,
-            (dialog.fields ?? []).length === 0 ? null : h2(
+            (dialog.fields ?? []).length === 0 ? null : h3(
               "div",
               {
                 className: dialog.columns === 2 ? "lw-form" : void 0,
                 style: dialog.columns === 2 ? { marginTop: 0 } : void 0
               },
               (dialog.fields ?? []).map(
-                (field) => h2(
+                (field) => h3(
                   "div",
                   {
                     key: field.key,
                     className: dialog.columns === 2 ? `lw-form-item ${field.wide ? "lw-form-item-wide" : ""}` : "lw-field",
                     style: dialog.columns === 2 ? void 0 : { padding: "10px 0 0" }
                   },
-                  h2("div", { className: "lw-label" }, field.label),
-                  Array.isArray(field.options) ? h2(
+                  h3("div", { className: "lw-label" }, field.label),
+                  Array.isArray(field.options) ? h3(
                     "select",
                     {
                       className: "lw-input",
                       value: values[field.key] ?? "",
                       onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))
                     },
-                    field.options.map((option) => h2("option", { key: option, value: option }, option))
-                  ) : h2("input", {
+                    field.options.map((option) => h3("option", { key: option, value: option }, option))
+                  ) : h3("input", {
                     className: "lw-input",
                     autoFocus: true,
                     value: values[field.key] ?? "",
@@ -28167,12 +29862,12 @@ ${prefix}
               )
             )
           ),
-          h2(
+          h3(
             "div",
             { className: "lw-modal-foot" },
-            h2("div", { className: "lw-grow" }),
-            h2("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
-            h2(
+            h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
+            h3(
               "button",
               {
                 className: "lw-btn lw-btn-solid lw-btn-lg",
@@ -28246,27 +29941,27 @@ ${prefix}
           alive = false;
         };
       }, [media, loadMedia]);
-      return h2(
+      return h3(
         "div",
         { className: "lw-media" },
         media.map(
-          (item, index) => h2(
+          (item, index) => h3(
             "div",
             { key: `${item.path}-${index}`, className: "lw-media-item" },
-            h2(
+            h3(
               "div",
               { className: "lw-media-head" },
-              h2("span", { className: "lw-media-kind" }, { image: "图", video: "视频", audio: "音频", file: "文件" }[item.kind ?? mediaKind(item.path)] ?? "文件"),
-              h2("span", { className: "lw-media-name", title: item.path }, item.caption || item.path.split(/[\\/]/).pop()),
-              h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.(node, index) }, "移除")
+              h3("span", { className: "lw-media-kind" }, { image: "图", video: "视频", audio: "音频", file: "文件" }[item.kind ?? mediaKind(item.path)] ?? "文件"),
+              h3("span", { className: "lw-media-name", title: item.path }, item.caption || item.path.split(/[\\/]/).pop()),
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.(node, index) }, "移除")
             ),
-            urls[item.path] ? mediaKind(item.path) === "image" ? h2("img", { className: "lw-media-img", src: urls[item.path], alt: item.caption ?? "" }) : mediaKind(item.path) === "video" ? h2("video", { className: "lw-media-video", src: urls[item.path], controls: true }) : mediaKind(item.path) === "audio" ? h2("audio", { className: "lw-media-audio", src: urls[item.path], controls: true }) : h2("div", { className: "lw-media-miss" }, item.path) : failed[item.path] ? h2("div", { className: "lw-media-miss" }, `无法读取：${item.path}`) : h2("div", { className: "lw-media-miss" }, "读取中…")
+            urls[item.path] ? mediaKind(item.path) === "image" ? h3("img", { className: "lw-media-img", src: urls[item.path], alt: item.caption ?? "" }) : mediaKind(item.path) === "video" ? h3("video", { className: "lw-media-video", src: urls[item.path], controls: true }) : mediaKind(item.path) === "audio" ? h3("audio", { className: "lw-media-audio", src: urls[item.path], controls: true }) : h3("div", { className: "lw-media-miss" }, item.path) : failed[item.path] ? h3("div", { className: "lw-media-miss" }, `无法读取：${item.path}`) : h3("div", { className: "lw-media-miss" }, "读取中…")
           )
         ),
-        h2(
+        h3(
           "div",
           { style: { display: "flex", gap: 6, marginTop: 6 } },
-          h2(
+          h3(
             "button",
             {
               className: "lw-btn lw-btn-primary",
@@ -28275,7 +29970,7 @@ ${prefix}
             },
             "+ 上传图片 / 视频 / 音频"
           ),
-          h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => onAdd?.(node) }, "用路径引用")
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onAdd?.(node) }, "用路径引用")
         )
       );
     }
@@ -28339,13 +30034,13 @@ ${prefix}
     function Gallery({ courses, onOpen, onPin, onEdit, onDelete }) {
       const [menuId, setMenuId] = useState(null);
       if (courses.length === 0) {
-        return h2("div", { className: "lw-gallery" }, h2("div", { className: "lw-empty-block" }, "没有匹配的课程"));
+        return h3("div", { className: "lw-gallery" }, h3("div", { className: "lw-empty-block" }, "没有匹配的课程"));
       }
-      return h2(
+      return h3(
         "div",
         { className: "lw-gallery" },
-        menuId ? h2("div", { className: "lw-menu-mask", onClick: () => setMenuId(null) }) : null,
-        h2(
+        menuId ? h3("div", { className: "lw-menu-mask", onClick: () => setMenuId(null) }) : null,
+        h3(
           "div",
           { className: "lw-gallery-grid" },
           courses.map((entry) => {
@@ -28354,10 +30049,10 @@ ${prefix}
             const total = entry.artifacts ?? 0;
             const done = entry.finished ?? 0;
             const ratio = total > 0 ? done / total : 0;
-            return h2(
+            return h3(
               "div",
               { key: entry.id, className: `lw-course ${menuId === entry.id ? "lw-course-menu-open" : ""}` },
-              h2(
+              h3(
                 "div",
                 {
                   className: "lw-cover",
@@ -28366,20 +30061,20 @@ ${prefix}
                     background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
                   }
                 },
-                h2("span", null, initial),
-                h2("span", { className: "lw-cover-badge" }, entry.pinned ? "教 · 置顶" : "教")
+                h3("span", null, initial),
+                h3("span", { className: "lw-cover-badge" }, entry.pinned ? "教 · 置顶" : "教")
               ),
-              h2(
+              h3(
                 "div",
                 { className: "lw-course-body", onClick: () => onOpen(entry.id) },
-                h2(
+                h3(
                   "div",
                   { className: "lw-course-titlerow" },
-                  h2("div", { className: "lw-course-name" }, entry.name || entry.id),
-                  h2(
+                  h3("div", { className: "lw-course-name" }, entry.name || entry.id),
+                  h3(
                     "div",
                     { className: "lw-menu-wrap", onClick: (event) => event.stopPropagation() },
-                    h2(
+                    h3(
                       "button",
                       {
                         className: "lw-more",
@@ -28389,10 +30084,10 @@ ${prefix}
                       },
                       "⋯"
                     ),
-                    menuId === entry.id ? h2(
+                    menuId === entry.id ? h3(
                       "div",
                       { className: "lw-menu" },
-                      h2(
+                      h3(
                         "button",
                         {
                           className: "lw-menu-item",
@@ -28403,7 +30098,7 @@ ${prefix}
                         },
                         entry.pinned ? "取消置顶" : "置顶到最前"
                       ),
-                      h2(
+                      h3(
                         "button",
                         {
                           className: "lw-menu-item",
@@ -28414,7 +30109,7 @@ ${prefix}
                         },
                         "编辑信息"
                       ),
-                      h2(
+                      h3(
                         "button",
                         {
                           className: "lw-menu-item lw-menu-danger",
@@ -28428,19 +30123,19 @@ ${prefix}
                     ) : null
                   )
                 ),
-                h2(
+                h3(
                   "div",
                   { className: "lw-course-chips" },
-                  h2("span", { className: "lw-chip" }, entry.term || "未定学期"),
-                  h2("span", { className: "lw-chip" }, `${entry.units ?? 0} 单元`),
-                  h2("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`),
-                  h2("span", { className: "lw-chip" }, `${total} 份材料`)
+                  h3("span", { className: "lw-chip" }, entry.term || "未定学期"),
+                  h3("span", { className: "lw-chip" }, `${entry.units ?? 0} 单元`),
+                  h3("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`),
+                  h3("span", { className: "lw-chip" }, `${total} 份材料`)
                 ),
-                h2(
+                h3(
                   "div",
                   { className: "lw-course-foot" },
-                  h2("div", { className: "lw-mini-track" }, h2("i", { style: { width: `${Math.round(ratio * 100)}%` } })),
-                  h2("span", { className: "lw-course-pct" }, `${Math.round(ratio * 100)}%`)
+                  h3("div", { className: "lw-mini-track" }, h3("i", { style: { width: `${Math.round(ratio * 100)}%` } })),
+                  h3("span", { className: "lw-course-pct" }, `${Math.round(ratio * 100)}%`)
                 )
               )
             );
@@ -28450,157 +30145,158 @@ ${prefix}
     }
     function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
       const [tab, setTab] = useState("teach");
-      return h2(
+      return h3(
         "div",
         { className: "lw-home" },
-        h2(
+        h3(
           "div",
           { className: "lw-brand" },
-          h2("span", { className: "lw-brand-mark" }, h2(PodiumMark, { size: 21 })),
-          h2(
+          h3("span", { className: "lw-brand-mark" }, h3(PodiumMark, { size: 21 })),
+          h3(
             "div",
             null,
-            h2("div", { className: "lw-brand-name" }, "三尺讲台"),
-            h2("div", { className: "lw-brand-sub" }, "从课程标准到每一课时 · 教学设计与教材同源")
+            h3("div", { className: "lw-brand-name" }, "三尺讲台"),
+            h3("div", { className: "lw-brand-sub" }, "从课程标准到每一课时 · 教学设计与教材同源")
           ),
-          h2("div", { className: "lw-grow" }),
-          h2("input", {
+          h3("div", { className: "lw-grow" }),
+          h3("input", {
             className: "lw-search lw-gallery-search",
             placeholder: "搜索课程…",
             value: query,
             onChange: (event) => onQuery(event.target.value)
           }),
-          h2("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
+          h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
         ),
-        h2(
+        h3(
           "div",
           { className: "lw-tabs" },
           [
             ["teach", "我教的课"],
             ["learn", "我学的课"]
           ].map(
-            ([key, label]) => h2(
+            ([key, label]) => h3(
               "button",
               { key, className: `lw-tab ${tab === key ? "lw-tab-on" : ""}`, onClick: () => setTab(key) },
               label
             )
           )
         ),
-        h2(
+        h3(
           "div",
           { className: "lw-home-body" },
-          tab === "teach" ? courses.length > 0 ? h2(Gallery, { courses, onOpen, onPin, onEdit, onDelete }) : h2(
+          tab === "teach" ? courses.length > 0 ? h3(Gallery, { courses, onOpen, onPin, onEdit, onDelete }) : h3(
             "div",
             { className: "lw-gallery" },
-            h2(
+            h3(
               "div",
               { className: "lw-learn-empty" },
-              h2("div", { className: "lw-welcome-mark" }, h2(PodiumMark, { size: 26 })),
-              h2("div", { className: "lw-welcome-title" }, "还没有课程"),
-              h2(
+              h3("div", { className: "lw-welcome-mark" }, h3(PodiumMark, { size: 26 })),
+              h3("div", { className: "lw-welcome-title" }, "还没有课程"),
+              h3(
                 "div",
                 { className: "lw-welcome-sub" },
                 "选一个规范包建课：章节、课时与四类材料都会按它的形状长出来。"
               ),
-              h2(
+              h3(
                 "div",
                 { style: { marginTop: 18 } },
-                h2("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
+                h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
               )
             )
-          ) : h2(
+          ) : h3(
             "div",
             { className: "lw-gallery" },
-            h2(
+            h3(
               "div",
               { className: "lw-learn-empty" },
-              h2("div", { className: "lw-welcome-mark" }, h2(PodiumMark, { size: 26 })),
-              h2("div", { className: "lw-welcome-title" }, "还没有在学的课"),
-              h2(
+              h3("div", { className: "lw-welcome-mark" }, h3(PodiumMark, { size: 26 })),
+              h3("div", { className: "lw-welcome-title" }, "还没有在学的课"),
+              h3(
                 "div",
                 { className: "lw-welcome-sub" },
                 "这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。"
               )
             )
           ),
-          connecting ? h2("div", { className: "lw-pick-hint", style: { textAlign: "center", marginTop: 8 } }, "（正在连接当前会话…）") : null,
-          h2(
+          connecting ? h3("div", { className: "lw-pick-hint", style: { textAlign: "center", marginTop: 8 } }, "（正在连接当前会话…）") : null,
+          h3(
             "div",
             { className: "lw-diag" },
-            h2(
+            h3(
               "div",
               { className: "lw-diag-row" },
-              h2("button", { className: "lw-btn lw-btn-ghost", onClick: onDiag }, "诊断"),
-              h2("button", { className: "lw-btn lw-btn-ghost", onClick: onRetry, disabled: busy }, "刷新")
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onDiag }, "诊断"),
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRetry, disabled: busy }, "刷新")
             ),
-            diag ? h2("pre", { className: "lw-diag-pre" }, diag) : null
+            diag ? h3("pre", { className: "lw-diag-pre" }, diag) : null
           )
         )
       );
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile }) {
       const [tab, setTab] = useState("text");
       const [openArtifactId, setOpenArtifactId] = useState(null);
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
       const definitions = (pack?.artifacts ?? []).filter((definition) => definition.scope === node.levelKey);
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
       const definitionOf = (artifact) => (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
-      return h2(
+      return h3(
         "div",
         { style: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0 } },
-        h2(
+        h3(
           "div",
           { className: "lw-node-head" },
-          h2("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
-          h2("div", { className: "lw-mid-title" }, node.title || "（未命名）"),
-          h2(
+          h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
+          h3("div", { className: "lw-mid-title" }, node.title || "（未命名）"),
+          h3(
             "div",
             { className: "lw-chips" },
-            node.hours ? h2("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
-            h2("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份材料`)
+            node.hours ? h3("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
+            h3("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份材料`)
           ),
-          h2(
+          h3(
             "div",
             { style: { display: "flex", gap: 6, marginTop: 10 } },
-            h2("button", { className: "lw-btn", onClick: onRename }, "重命名"),
-            h2("button", { className: "lw-btn lw-btn-ghost", onClick: onRemove }, "删除")
+            h3("button", { className: "lw-btn", onClick: onRename }, "重命名"),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRemove }, "删除")
           )
         ),
-        h2(
+        h3(
           "div",
           { className: "lw-tabs2" },
-          h2(
+          h3(
             "button",
             { className: `lw-tab2 ${tab === "text" ? "lw-tab2-on" : ""}`, onClick: () => setTab("text") },
             "教材正文"
           ),
-          h2(
+          h3(
             "button",
             { className: `lw-tab2 ${tab === "materials" ? "lw-tab2-on" : ""}`, onClick: () => setTab("materials") },
             `教学材料 ${nodeArtifacts.length}`
           )
         ),
-        h2(
+        h3(
           "div",
           { style: { flex: 1, minHeight: 0, overflow: "auto" } },
-          tab === "text" ? h2(
+          tab === "text" ? h3(
             "div",
             null,
-            h2(RichText, {
+            h3(RichText, {
               key: node.id,
               nodeId: node.id,
               html: node.contentHtml,
               plain: node.content,
               onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } }),
               onUploadFile,
-              resolveUrl: loadMedia
+              resolveUrl: loadMedia,
+              onImport: onImportFile
             }),
-            h2(
+            h3(
               "div",
               { style: { padding: "0 22px 40px" } },
-              h2(MediaSection, {
+              h3(MediaSection, {
                 node,
                 media: node.media ?? [],
                 loadMedia,
@@ -28609,54 +30305,54 @@ ${prefix}
                 onUpload: onUploadMedia
               })
             )
-          ) : openArtifact ? h2(
+          ) : openArtifact ? h3(
             "div",
             null,
-            h2(
+            h3(
               "div",
               { style: { display: "flex", alignItems: "center", gap: 8, padding: "10px 22px 0" } },
-              h2("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenArtifactId(null) }, "← 材料列表")
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenArtifactId(null) }, "← 材料列表")
             ),
-            h2(Editor2, {
+            h3(Editor2, {
               key: openArtifact.id,
               artifact: openArtifact,
               definition: definitionOf(openArtifact),
               mutate
             })
-          ) : h2(
+          ) : h3(
             "div",
             null,
-            nodeArtifacts.length === 0 ? h2("div", { className: "lw-empty-block" }, "这个节点还没有教学材料") : nodeArtifacts.map(
-              (item) => h2(
+            nodeArtifacts.length === 0 ? h3("div", { className: "lw-empty-block" }, "这个节点还没有教学材料") : nodeArtifacts.map(
+              (item) => h3(
                 "div",
                 {
                   key: item.id,
                   className: "lw-card",
                   onClick: () => setOpenArtifactId(item.id)
                 },
-                h2("div", { className: "lw-glyph" }, KIND_GLYPH[item.kind] ?? "·"),
-                h2(
+                h3("div", { className: "lw-glyph" }, KIND_GLYPH[item.kind] ?? "·"),
+                h3(
                   "div",
                   { className: "lw-card-body" },
-                  h2("div", { className: "lw-card-title" }, item.title || item.kind),
-                  h2(
+                  h3("div", { className: "lw-card-title" }, item.title || item.kind),
+                  h3(
                     "div",
                     { className: "lw-card-meta" },
                     [relativeTime(item.updatedAt), `${Object.keys(item.values ?? {}).length} 项已填`].filter(Boolean).join(" · ")
                   )
                 ),
-                h2(
+                h3(
                   "span",
                   { className: `lw-pill lw-pill-${(STATUS[item.status] ?? STATUS.empty).tone}` },
                   (STATUS[item.status] ?? STATUS.empty).label
                 )
               )
             ),
-            h2(
+            h3(
               "div",
               { className: "lw-actions" },
               definitions.filter((definition) => !nodeArtifacts.some((item) => item.kind === definition.key)).map(
-                (definition) => h2(
+                (definition) => h3(
                   "button",
                   {
                     key: definition.key,
@@ -28673,17 +30369,17 @@ ${prefix}
     }
     function artifactCard(item, onSelect, selectedId) {
       const tone = STATUS[item.status] ?? STATUS.empty;
-      return h2(
+      return h3(
         "div",
         { key: item.id, className: `lw-card ${item.id === selectedId ? "lw-card-on" : ""}`, onClick: () => onSelect(item.id) },
-        h2("div", { className: "lw-glyph" }, KIND_GLYPH[item.kind] ?? "·"),
-        h2(
+        h3("div", { className: "lw-glyph" }, KIND_GLYPH[item.kind] ?? "·"),
+        h3(
           "div",
           { className: "lw-card-body" },
-          h2("div", { className: "lw-card-title" }, item.title || item.kind),
-          h2("div", { className: "lw-card-meta" }, [relativeTime(item.updatedAt), `${Object.keys(item.values ?? {}).length} 项已填`].filter(Boolean).join(" · "))
+          h3("div", { className: "lw-card-title" }, item.title || item.kind),
+          h3("div", { className: "lw-card-meta" }, [relativeTime(item.updatedAt), `${Object.keys(item.values ?? {}).length} 项已填`].filter(Boolean).join(" · "))
         ),
-        h2("span", { className: `lw-pill lw-pill-${tone.tone}` }, tone.label)
+        h3("span", { className: `lw-pill lw-pill-${tone.tone}` }, tone.label)
       );
     }
     function Editor2({ artifact, definition, mutate, focusMode, onToggleFocus }) {
@@ -28716,7 +30412,7 @@ ${prefix}
       );
       useEffect(() => () => timer.current && clearTimeout(timer.current), []);
       const tone = STATE_TONE(state);
-      return h2(
+      return h3(
         "div",
         {
           onKeyDown: (event) => {
@@ -28726,18 +30422,18 @@ ${prefix}
             }
           }
         },
-        h2(
+        h3(
           "div",
           { className: "lw-editor-head" },
-          h2("span", { className: `lw-dot lw-dot-${(STATUS[artifact.status] ?? STATUS.empty).tone}` }),
-          h2("div", { className: "lw-editor-title" }, `${definition?.name ?? artifact.kind} · ${artifact.title}`),
-          h2("span", { className: "lw-progress-num" }, tone),
-          onToggleFocus ? h2(
+          h3("span", { className: `lw-dot lw-dot-${(STATUS[artifact.status] ?? STATUS.empty).tone}` }),
+          h3("div", { className: "lw-editor-title" }, `${definition?.name ?? artifact.kind} · ${artifact.title}`),
+          h3("span", { className: "lw-progress-num" }, tone),
+          onToggleFocus ? h3(
             "button",
             { className: "lw-btn lw-btn-ghost", title: "放大 / 还原编辑区", onClick: onToggleFocus },
             focusMode ? "还原" : "放大"
           ) : null,
-          h2(
+          h3(
             "button",
             {
               className: "lw-btn lw-btn-ghost",
@@ -28756,16 +30452,16 @@ ${prefix}
             const value = draft?.[key];
             const body = value?.value ?? "";
             const rows = Math.min(24, Math.max(3, Math.ceil(body.length / 48)));
-            return h2(
+            return h3(
               "div",
               { key: section.key, className: "lw-field" },
-              h2(
+              h3(
                 "div",
                 { className: "lw-label" },
-                h2("span", { style: { flex: 1 } }, section.name),
-                h2("span", { className: "lw-count" }, body.length > 0 ? `${body.length} 字` : "")
+                h3("span", { style: { flex: 1 } }, section.name),
+                h3("span", { className: "lw-count" }, body.length > 0 ? `${body.length} 字` : "")
               ),
-              h2("textarea", {
+              h3("textarea", {
                 className: "lw-area",
                 rows,
                 value: body,
@@ -28779,35 +30475,35 @@ ${prefix}
             const rows = draft?.[key]?.rows ?? [];
             const columns = section.columns ?? [];
             const setRows = (next) => edit(key, { kind: "table", rows: next });
-            return h2(
+            return h3(
               "div",
               { key: section.key, className: "lw-field" },
-              h2("div", { className: "lw-label" }, section.name),
-              rows.length === 0 ? h2("div", { className: "lw-note" }, "还没有内容。") : h2(
+              h3("div", { className: "lw-label" }, section.name),
+              rows.length === 0 ? h3("div", { className: "lw-note" }, "还没有内容。") : h3(
                 "table",
                 { className: "lw-table" },
-                h2(
+                h3(
                   "thead",
                   null,
-                  h2(
+                  h3(
                     "tr",
                     null,
-                    columns.map((column) => h2("th", { key: column.key }, column.name)),
-                    h2("th", { style: { width: 30 } })
+                    columns.map((column) => h3("th", { key: column.key }, column.name)),
+                    h3("th", { style: { width: 30 } })
                   )
                 ),
-                h2(
+                h3(
                   "tbody",
                   null,
                   rows.map(
-                    (row, index) => h2(
+                    (row, index) => h3(
                       "tr",
                       { key: index },
                       columns.map(
-                        (column) => h2(
+                        (column) => h3(
                           "td",
                           { key: column.key },
-                          h2("input", {
+                          h3("input", {
                             value: row[column.key] ?? "",
                             onChange: (event) => setRows(
                               rows.map(
@@ -28817,10 +30513,10 @@ ${prefix}
                           })
                         )
                       ),
-                      h2(
+                      h3(
                         "td",
                         null,
-                        h2(
+                        h3(
                           "button",
                           {
                             className: "lw-row-del",
@@ -28834,7 +30530,7 @@ ${prefix}
                   )
                 )
               ),
-              h2(
+              h3(
                 "button",
                 {
                   className: "lw-btn",
@@ -28845,11 +30541,11 @@ ${prefix}
               )
             );
           }
-          return h2(
+          return h3(
             "div",
             { key: section.key, className: "lw-field" },
-            h2("div", { className: "lw-label" }, section.name),
-            h2("div", { className: "lw-auto" }, TEXT.auto)
+            h3("div", { className: "lw-label" }, section.name),
+            h3("div", { className: "lw-auto" }, TEXT.auto)
           );
         })
       );
@@ -28875,18 +30571,18 @@ ${prefix}
         { key: "credits", name: "学分", type: "text" }
       ] : pack?.courseFields ?? [];
       if (packs.length === 0) {
-        return h2(
+        return h3(
           "div",
           { className: "lw-mask" },
-          h2(
+          h3(
             "div",
             { className: "lw-modal", onClick: (event) => event.stopPropagation() },
-            h2("h3", null, TEXT.newCourse),
-            h2("div", { className: "lw-note", style: { marginTop: 10 } }, "没有读到任何规范包。检查插件目录下的 packs/ 是否完整，或点「刷新」重试。"),
-            h2(
+            h3("h3", null, TEXT.newCourse),
+            h3("div", { className: "lw-note", style: { marginTop: 10 } }, "没有读到任何规范包。检查插件目录下的 packs/ 是否完整，或点「刷新」重试。"),
+            h3(
               "div",
               { className: "lw-modal-actions" },
-              h2("button", { className: "lw-btn lw-btn-ghost", onClick: onCancel }, "关闭")
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: onCancel }, "关闭")
             )
           )
         );
@@ -28912,92 +30608,92 @@ ${prefix}
       const invalidCustom = isCustom && customLevels.filter((level) => level.trim()).length < 2;
       const control = (field) => {
         if (field.key === "term") {
-          return h2(
+          return h3(
             "select",
             { className: "lw-input", value: termValue, onChange: (event) => setField("term", event.target.value) },
-            terms.map((term) => h2("option", { key: term, value: term }, term))
+            terms.map((term) => h3("option", { key: term, value: term }, term))
           );
         }
         if (field.type === "select") {
-          return h2(
+          return h3(
             "select",
             { className: "lw-input", value: fields[field.key] ?? "", onChange: (event) => setField(field.key, event.target.value) },
-            h2("option", { value: "" }, "—"),
-            (field.options ?? []).map((option) => h2("option", { key: option, value: option }, option))
+            h3("option", { value: "" }, "—"),
+            (field.options ?? []).map((option) => h3("option", { key: option, value: option }, option))
           );
         }
-        return h2("input", {
+        return h3("input", {
           className: "lw-input",
           value: fields[field.key] ?? "",
           placeholder: field.key === "name" ? "例如 C语言程序设计" : field.key === "code" ? "教务口径，如 32754" : "",
           onChange: (event) => setField(field.key, event.target.value)
         });
       };
-      return h2(
+      return h3(
         "div",
         { className: "lw-mask" },
-        h2(
+        h3(
           "div",
           { className: "lw-modal lw-modal-wide", onClick: (event) => event.stopPropagation() },
-          h2(
+          h3(
             "div",
             { className: "lw-modal-head" },
-            h2(
+            h3(
               "div",
               { style: { flex: 1, minWidth: 0 } },
-              h2("h3", null, TEXT.newCourse),
-              h2("div", { className: "lw-modal-sub" }, "选一套规范，骨架决定章节叫什么、产出有哪些。")
+              h3("h3", null, TEXT.newCourse),
+              h3("div", { className: "lw-modal-sub" }, "选一套规范，骨架决定章节叫什么、产出有哪些。")
             ),
-            h2("button", { className: "lw-modal-close", title: "关闭", onClick: onCancel }, "×")
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onCancel }, "×")
           ),
-          h2(
+          h3(
             "div",
             { className: "lw-modal-body" },
-            h2(
+            h3(
               "div",
               { className: "lw-packlist" },
               packs.map(
-                (entry) => h2(
+                (entry) => h3(
                   "div",
                   {
                     key: entry.id,
                     className: `lw-pack ${entry.id === packId ? "lw-pack-on" : ""}`,
                     onClick: () => setPackId(entry.id)
                   },
-                  h2("span", { className: `lw-dot ${entry.id === packId ? "lw-dot-done" : "lw-dot-idle"}` }),
-                  h2(
+                  h3("span", { className: `lw-dot ${entry.id === packId ? "lw-dot-done" : "lw-dot-idle"}` }),
+                  h3(
                     "div",
                     { style: { flex: 1, minWidth: 0 } },
-                    h2("div", { className: "lw-pick-title", style: { marginBottom: 2 } }, entry.name),
-                    h2("div", { className: "lw-pick-hint" }, entry.levels.join(" → "))
+                    h3("div", { className: "lw-pick-title", style: { marginBottom: 2 } }, entry.name),
+                    h3("div", { className: "lw-pick-hint" }, entry.levels.join(" → "))
                   )
                 )
               ),
-              h2(
+              h3(
                 "div",
                 {
                   className: `lw-pack ${isCustom ? "lw-pack-on" : ""}`,
                   onClick: () => setPackId(CUSTOM)
                 },
-                h2("span", { className: `lw-dot ${isCustom ? "lw-dot-done" : "lw-dot-idle"}` }),
-                h2(
+                h3("span", { className: `lw-dot ${isCustom ? "lw-dot-done" : "lw-dot-idle"}` }),
+                h3(
                   "div",
                   { style: { flex: 1, minWidth: 0 } },
-                  h2("div", { className: "lw-pick-title", style: { marginBottom: 2 } }, "自定义（空白结构）"),
-                  h2("div", { className: "lw-pick-hint" }, "自定义层级名称")
+                  h3("div", { className: "lw-pick-title", style: { marginBottom: 2 } }, "自定义（空白结构）"),
+                  h3("div", { className: "lw-pick-hint" }, "自定义层级名称")
                 )
               )
             ),
-            isCustom ? h2(
+            isCustom ? h3(
               "div",
               { className: "lw-levels" },
-              h2("div", { className: "lw-label" }, "层级（从大到小，最后一层是课时）"),
+              h3("div", { className: "lw-label" }, "层级（从大到小，最后一层是课时）"),
               customLevels.map(
-                (value, index) => h2(
+                (value, index) => h3(
                   "div",
                   { key: index, className: "lw-level-row" },
-                  h2("span", { className: "lw-count" }, String(index + 1)),
-                  h2("input", {
+                  h3("span", { className: "lw-count" }, String(index + 1)),
+                  h3("input", {
                     className: "lw-input",
                     value,
                     placeholder: "层级名称",
@@ -29005,7 +30701,7 @@ ${prefix}
                       (current) => current.map((entry, position) => position === index ? event.target.value : entry)
                     )
                   }),
-                  h2(
+                  h3(
                     "button",
                     {
                       className: "lw-btn lw-btn-ghost",
@@ -29017,10 +30713,10 @@ ${prefix}
                   )
                 )
               ),
-              h2(
+              h3(
                 "div",
                 { style: { display: "flex", gap: 6, marginTop: 4 } },
-                h2(
+                h3(
                   "button",
                   {
                     className: "lw-btn",
@@ -29034,29 +30730,29 @@ ${prefix}
                   "+ 添加层级"
                 )
               ),
-              h2("div", { className: "lw-pick-hint", style: { marginTop: 6 } }, "倒数第二层填学时，最后一层按学时自动生成。")
+              h3("div", { className: "lw-pick-hint", style: { marginTop: 6 } }, "倒数第二层填学时，最后一层按学时自动生成。")
             ) : null,
-            h2(
+            h3(
               "div",
               { className: "lw-form" },
               fieldDefs.map(
-                (field) => h2(
+                (field) => h3(
                   "div",
                   { key: field.key, className: `lw-form-item ${field.key === "name" ? "lw-form-item-wide" : ""}` },
-                  h2(
+                  h3(
                     "div",
                     { className: "lw-label" },
                     field.name,
-                    field.required ? h2("span", { className: "lw-req" }, "*") : null
+                    field.required ? h3("span", { className: "lw-req" }, "*") : null
                   ),
                   control(field)
                 )
               )
             ),
-            h2(
+            h3(
               "div",
               { className: "lw-cover-preview" },
-              h2(
+              h3(
                 "div",
                 {
                   className: "lw-cover lw-cover-sm",
@@ -29064,23 +30760,23 @@ ${prefix}
                     background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
                   }
                 },
-                h2("span", null, initial),
-                h2("span", { className: "lw-cover-badge" }, "教")
+                h3("span", null, initial),
+                h3("span", { className: "lw-cover-badge" }, "教")
               ),
-              h2(
+              h3(
                 "div",
                 null,
-                h2("div", { className: "lw-pick-title" }, "课程封面"),
-                h2("div", { className: "lw-pick-hint" }, "按课程名自动生成，建好后可换图。")
+                h3("div", { className: "lw-pick-title" }, "课程封面"),
+                h3("div", { className: "lw-pick-hint" }, "按课程名自动生成，建好后可换图。")
               )
             )
           ),
-          h2(
+          h3(
             "div",
             { className: "lw-modal-foot" },
-            dialogError ? h2("div", { className: "lw-err", style: { margin: 0, padding: "4px 10px" } }, dialogError) : h2("div", { className: "lw-grow" }),
-            h2("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onCancel }, TEXT.cancel),
-            h2(
+            dialogError ? h3("div", { className: "lw-err", style: { margin: 0, padding: "4px 10px" } }, dialogError) : h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onCancel }, TEXT.cancel),
+            h3(
               "button",
               {
                 className: "lw-btn lw-btn-solid lw-btn-lg",
@@ -29131,30 +30827,30 @@ ${prefix}
       render() {
         if (this.state.error) {
           const detail = String(this.state.error?.stack ?? this.state.error ?? "未知错误").slice(0, 1200);
-          return h2(
+          return h3(
             "div",
             { className: "lw-root", style: { padding: 24, overflow: "auto" } },
-            h2("div", { className: "lw-head-title" }, "三尺讲台：界面出错了"),
-            h2("div", { className: "lw-note", style: { marginTop: 8 } }, "把下面这段发给我，我能直接定位。"),
-            h2("pre", { className: "lw-diag-pre", style: { marginTop: 12 } }, detail)
+            h3("div", { className: "lw-head-title" }, "三尺讲台：界面出错了"),
+            h3("div", { className: "lw-note", style: { marginTop: 8 } }, "把下面这段发给我，我能直接定位。"),
+            h3("pre", { className: "lw-diag-pre", style: { marginTop: 12 } }, detail)
           );
         }
         return this.props.children;
       }
     }
     function PodiumIcon() {
-      return h2(
+      return h3(
         "svg",
         { viewBox: "0 0 24 24", width: 18, height: 18, "aria-hidden": true, style: { display: "block" } },
-        h2("path", {
+        h3("path", {
           d: "M4 6h16l-1.2 5.2H5.2L4 6Z",
           fill: "none",
           stroke: "currentColor",
           strokeWidth: 1.5,
           strokeLinejoin: "round"
         }),
-        h2("path", { d: "M12 11.2V18", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }),
-        h2("path", { d: "M8.2 19.4h7.6", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
+        h3("path", { d: "M12 11.2V18", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }),
+        h3("path", { d: "M8.2 19.4h7.6", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
       );
     }
     return {
@@ -29170,7 +30866,7 @@ ${prefix}
             };
           }
         };
-        const Render = () => h2(PanelBoundary, null, h2(Workbench, { ctx }));
+        const Render = () => h3(PanelBoundary, null, h3(Workbench, { ctx }));
         ctx.effect(
           () => guard("main panel", () => ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL_ID }, Render))),
           "lesson-workbench: main panel"

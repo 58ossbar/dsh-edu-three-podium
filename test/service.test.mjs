@@ -64,6 +64,16 @@ test('savePack rejects an unusable structure', async () => {
   assert.equal(saved.code, 'invalid-pack');
 });
 
+test('docImport refuses unsupported formats and empty payloads', async () => {
+  const { service } = await freshService();
+  const wrongFormat = await service.docImport({ fileName: 'a.pdf', base64: 'AAAA' });
+  assert.equal(wrongFormat.ok, false);
+  assert.equal(wrongFormat.code, 'unsupported');
+  const empty = await service.docImport({});
+  assert.equal(empty.ok, false);
+  assert.equal(empty.code, 'invalid-input');
+});
+
 test('listPacks exposes the three builtin packs', async () => {  const { service } = await freshService();
   const { data: packs } = await service.listPacks();
   assert.deepEqual(packs.map((pack) => pack.id), ['practical-training', 'undergrad-lecture', 'vocational-task-driven']);
