@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
 
     const TEXT = {
       brand: '三尺讲台',
-      tagline: '按章节与课时推进备课，一份骨架长出全部材料',
+      tagline: '从课程标准到每一课时',
       newCourse: '新建课程',
       refresh: '刷新',
       welcome: '还没有课程',
@@ -829,7 +829,7 @@ window.__ModuleLoader__.load({
                 ? [pack?.name, course.fields?.term, `${progress?.totalHours ?? 0} 学时`].filter(Boolean).join(' · ')
                 : courseRows.length > 0
                   ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课`
-                  : '把一门课的骨架、教材和教学材料放在一起',
+                  : '从课程标准到每一课时',
             ),
           ),
           h('div', { className: 'lw-grow' }),
@@ -1559,7 +1559,7 @@ window.__ModuleLoader__.load({
             'div',
             null,
             h('div', { className: 'lw-brand-name' }, '三尺讲台'),
-            h('div', { className: 'lw-brand-sub' }, '把一门课的骨架、教材与教学材料放在一起'),
+            h('div', { className: 'lw-brand-sub' }, '从课程标准到每一课时 · 教学设计与教材同源'),
           ),
           h('div', { className: 'lw-grow' }),
           h('input', {
