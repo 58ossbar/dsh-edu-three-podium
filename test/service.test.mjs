@@ -165,6 +165,23 @@ test('homework: a five-type assignment is stored, assigned relatively and export
   assert.ok(teacherText.includes('评分点'));
 });
 
+test('moveNode swaps siblings, renumbers order and refuses the edges', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const first = await service.addNode({ courseId: course.id, parentId: null, levelKey: 'chapter', title: '第一章', baseRevision: course.revision });
+  const withSecond = await service.addNode({ courseId: course.id, parentId: null, levelKey: 'chapter', title: '第二章', baseRevision: first.data.revision });
+  const [a, b] = withSecond.data.nodes;
+
+  const moved = await service.moveNode({ courseId: course.id, nodeId: b.id, direction: 'up', baseRevision: withSecond.data.revision });
+  assert.equal(moved.ok, true);
+  assert.deepEqual(moved.data.nodes.map((node) => node.title), ['第二章', '第一章']);
+  assert.deepEqual(moved.data.nodes.map((node) => node.order), [1, 2]);
+
+  const edge = await service.moveNode({ courseId: course.id, nodeId: b.id, direction: 'up', baseRevision: moved.data.revision });
+  assert.equal(edge.ok, true, 'moving past the edge is a no-op, not an error');
+  assert.deepEqual(edge.data.nodes.map((node) => node.title), ['第二章', '第一章']);
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();

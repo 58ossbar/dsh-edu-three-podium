@@ -348,6 +348,13 @@ export function factory(require) {
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:130px; padding:4px 8px; font-size:12px; }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-ctx-mask { position:fixed; inset:0; z-index:60; }
+.lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
+.lw-ctx-item { text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px; cursor:pointer; color:inherit; }
+.lw-ctx-item:hover:not(:disabled) { background:var(--lw-soft); }
+.lw-ctx-item:disabled { opacity:.38; cursor:default; }
+.lw-ctx-danger { color:#dc2626; }
+.lw-ctx-sep { height:1px; background:var(--lw-line); margin:4px 2px; }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -500,6 +507,7 @@ export function factory(require) {
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
+      const [nodeMenu, setNodeMenu] = useState(null);
       const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
@@ -1111,21 +1119,24 @@ export function factory(require) {
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
-      const addNode = () => {
+      const openAddNode = (parent = node) => {
         if (!pack) return;
-        const level = nextLevel ?? pack.levels[0];
-        const fields = [{ key: 'title', label: `${level?.name ?? '节点'}名称`, placeholder: `例如 项目${(course?.nodes?.length ?? 0) + 1} 认识C语言` }];
+        const parentIndex = parent == null ? -1 : (pack.levels ?? []).findIndex((level) => level.key === parent.levelKey);
+        const level = (pack.levels ?? [])[parentIndex + 1] ?? pack.levels?.[0];
+        const fields = [
+          { key: 'title', label: `${level?.name ?? '节点'}名称`, placeholder: `例如 ${level?.name ?? '项目'}1 认识C语言` },
+        ];
         if (level?.hours) fields.push({ key: 'hours', label: '学时数', placeholder: '留空表示暂无' });
         setDialog({
           title: `新增${level?.name ?? '节点'}`,
-          hint: node ? `将添加在「${node.title}」下` : '将添加为顶层节点',
+          hint: parent ? `将添加在「${parent.title}」下` : '将添加为顶层节点',
           fields,
           confirm: '创建',
           onSubmit: (values) => {
             const hours = values.hours ? Number(values.hours) : undefined;
             void mutate('node', {
               op: 'add',
-              parentId: node ? node.id : null,
+              parentId: parent ? parent.id : null,
               title: values.title,
               ...(Number.isFinite(hours) ? { hours } : {}),
             });
@@ -1133,29 +1144,34 @@ export function factory(require) {
         });
       };
 
-      const renameNode = () => {
-        if (!node) return;
+      const openRenameNode = (target = node) => {
+        if (!target) return;
         setDialog({
           title: '重命名节点',
-          fields: [{ key: 'title', label: '名称', value: node.title ?? '' }],
+          fields: [{ key: 'title', label: '名称', value: target.title ?? '' }],
           confirm: '保存',
           onSubmit: (values) => {
             if (!values.title?.trim()) return;
-            void mutate('node', { op: 'update', nodeId: node.id, patch: { title: values.title } });
+            void mutate('node', { op: 'update', nodeId: target.id, patch: { title: values.title } });
           },
         });
       };
 
-      const removeNode = () => {
-        if (!node) return;
+      const openRemoveNode = (target = node) => {
+        if (!target) return;
         setDialog({
           title: '删除节点',
-          hint: `将删除「${node.title}」及其下所有课时；挂在它上面的产出会保留为自由文档。`,
+          hint: `将删除「${target.title}」及其下所有课时；挂在它上面的产出会保留为自由文档。`,
           fields: [],
           confirm: '删除',
           danger: true,
-          onSubmit: () => void mutate('node', { op: 'remove', nodeId: node.id }),
+          onSubmit: () => void mutate('node', { op: 'remove', nodeId: target.id }),
         });
+      };
+
+      const moveNode = (target, direction) => {
+        if (!target) return;
+        void mutate('node', { op: 'move', nodeId: target.id, direction });
       };
 
       const runDiag = useCallback(async () => {
@@ -1444,6 +1460,10 @@ export function factory(require) {
                             className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''}`,
                             style: { '--lw-indent': `${10 + depth * 14}px` },
                             onClick: () => selectNode(row.id),
+                            onContextMenu: (event) => {
+                              event.preventDefault();
+                              setNodeMenu({ nodeId: row.id, x: event.clientX, y: event.clientY });
+                            },
                           },
                           children.length > 0
                             ? h(
@@ -1477,7 +1497,7 @@ export function factory(require) {
                       h(
                         'div',
                         { style: { padding: '10px 18px 4px' } },
-                        h('button', { className: 'lw-btn', onClick: addNode }, `+ 添加${nextLevel?.name ?? '节点'}`),
+                        h('button', { className: 'lw-btn', onClick: () => openAddNode(null) }, `+ 添加${nextLevel?.name ?? '节点'}`),
                       ),
                     )
                   : null,
@@ -1531,8 +1551,8 @@ export function factory(require) {
                           h(
                             'div',
                             { style: { display: 'flex', gap: 6, marginTop: 10 } },
-                            h('button', { className: 'lw-btn', onClick: renameNode }, '重命名'),
-                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: removeNode }, '删除'),
+                            h('button', { className: 'lw-btn', onClick: () => openRenameNode() }, '重命名'),
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openRemoveNode() }, '删除'),
                           ),
                         ),
                         nodeArtifacts.length === 0
@@ -1567,8 +1587,8 @@ export function factory(require) {
                       node,
                       pack,
                       mutate,
-                      onRename: renameNode,
-                      onRemove: removeNode,
+                      onRename: () => openRenameNode(),
+                      onRemove: () => openRemoveNode(),
                       loadMedia,
                       onAddMedia: addMedia,
                       onRemoveMedia: removeMedia,
@@ -1650,6 +1670,69 @@ export function factory(require) {
                   })
                 : null,
             ),
+        nodeMenu && course
+          ? (() => {
+              const target = findNode(course.nodes ?? [], nodeMenu.nodeId);
+              if (!target) return null;
+              const levels = pack?.levels ?? [];
+              const levelIndex = levels.findIndex((level) => level.key === target.levelKey);
+              const childLevel = levels[levelIndex + 1];
+              const walk = (list) => {
+                if ((list ?? []).some((item) => item.id === target.id)) return list;
+                for (const item of list ?? []) {
+                  const found = walk(item.children ?? []);
+                  if (found) return found;
+                }
+                return null;
+              };
+              const siblings = walk(course.nodes ?? []) ?? [];
+              const at = siblings.findIndex((item) => item.id === target.id);
+              const close = () => setNodeMenu(null);
+              return h(
+                'div',
+                { className: 'lw-ctx-mask', onMouseDown: close },
+                h(
+                  'div',
+                  {
+                    className: 'lw-ctx',
+                    style: {
+                      left: Math.max(8, Math.min(nodeMenu.x, (window.innerWidth || 900) - 210)),
+                      top: Math.max(8, Math.min(nodeMenu.y, (window.innerHeight || 700) - 250)),
+                    },
+                    onMouseDown: (event) => event.stopPropagation(),
+                  },
+                  h('button', { className: 'lw-ctx-item', onClick: () => { close(); openRenameNode(target); } }, '重命名'),
+                  childLevel
+                    ? h(
+                        'button',
+                        { className: 'lw-ctx-item', onClick: () => { close(); openAddNode(target); } },
+                        `添加${childLevel.name}`,
+                      )
+                    : null,
+                  h(
+                    'button',
+                    { className: 'lw-ctx-item', disabled: at <= 0, onClick: () => { close(); moveNode(target, 'up'); } },
+                    '上移',
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'lw-ctx-item',
+                      disabled: at < 0 || at >= siblings.length - 1,
+                      onClick: () => { close(); moveNode(target, 'down'); },
+                    },
+                    '下移',
+                  ),
+                  h('div', { className: 'lw-ctx-sep' }),
+                  h(
+                    'button',
+                    { className: 'lw-ctx-item lw-ctx-danger', onClick: () => { close(); openRemoveNode(target); } },
+                    '删除',
+                  ),
+                ),
+              );
+            })()
+          : null,
         creating
           ? h(CreateDialog, {
               packs: packList,
