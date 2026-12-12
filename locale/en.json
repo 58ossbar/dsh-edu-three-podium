@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "title": "Lesson prep workbench",
+    "description": "Advance lesson preparation by chapter and class hour: spec-pack driven skeleton with teaching plans, task books, lesson plans and case studies.",
+    "detail": "docs/DETAIL.md"
+  },
+  "lessonWorkbench": {
+    "panelTitle": "Lesson prep workbench",
+    "emptyHint": "The skeleton is in place; courses and class hours come next."
+  }
+}

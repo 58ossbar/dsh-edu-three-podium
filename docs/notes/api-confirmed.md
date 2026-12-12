@@ -1,0 +1,31 @@
+# 宿主 API 确认记录
+
+安装：`plugin_manager install_bundle` → `application: "applied"`（2026-12-12）。
+
+本机限制（影响验证方式，后续每次都要记住）：
+
+- 桌面输入不能指向 DSH 宿主窗口：`HOST_INPUT_DENIED: desktop input cannot target a DSH host executable window`。
+- 浏览器通道不能开宿主地址：`WCU_POLICY_DENIED: this address belongs to the DSH host`。
+- 直接 HTTP 取 GUI：`401 未经授权`（需要浏览器信任令牌）。
+
+所以 **UI 只能由人看**（我可以截图），Host 侧靠单测与假 ctx 集成测试。
+
+## 已在源码里确认（非猜测）
+
+| 事实 | 来源 |
+|---|---|
+| 侧栏 tab 两段式注册：`ctx.sidebarRightTabs.register({ id, kind, patterns?, priority?, canOpen?, title, guide?, keepMounted? })` 返回 disposer；body 用 `ctx.slots.register({ name: 'sidebar.right.pane.tab', key: definition.id }, Body)` | `dsh-client-ui-sidebar-right/README.md` §extension-seats |
+| 命令注册：`ctx.commands.register({ definitionId?, name, description, input?, handler })`；`handler(invocation)`，`invocation.rawInput` 是命令名之后的原文，返回 `{ kind: 'success' \| 'error', text }` | `dsh-command-compact/src/index.ts:87-107` |
+| `commands/execute` remote：`scope.context = 'agent'`，线字段 `agentId`，参数 `(agent: SessionId, line: string, submittedAttachments: array)` | `dsh-commands/lib/typert.remote-client.js:64-135` |
+| `ctx.tools.register` 要求 `output: { schema, render(args, value) → ContentBlock[] }`，缺了直接 `TypeError` | `dsh-tools/src/index.ts:128-153` |
+| `@deepseek-ai/dsh-tools` 在 profile 里解析不到（`node_modules/@deepseek-ai` 里没有），bundle 又无 dependencies → **不能 import**，工具定义只能手写 | profile 目录实查 |
+| `workspaceFiles` 只读：`read` / `readBytes` / `stat` / `list` / `search` / `changes`，**没有写** | `dsh-api-workspace-files/README.md` |
+| `changes` 对**目录**要求在工作区内，对**具体文件**不要求 | 同上 |
+
+## 运行时待确认（重启后校）
+
+1. 面板能否打开、`services` 注入名（`slots` / `sidebarRightTabs` / `remote`）是否齐全。
+2. `ctx.remote.commands.execute(sessionId, line, [])` 的第一个参数：当前实现按「会话 id」传，来源链 `tab.sessionId → panel.sessionId → sidebar.sessionId → tab.session.id → info.sessionId → ctx.session.current().id`。若全落空，面板会显示「拿不到当前会话标识」。
+3. 命令返回值解包：当前按 `execution.result.text`（JSON 字符串）解析，取不到时退回 `execution.text`。
+4. `useTabInfo` 是以 props 注入还是模块内导入：`Body` 先看 `props.useTabInfo`，没有就用 `props.tabInfo ?? {}`，两者都没有也不崩。
+5. 自动刷新：`workspaceFiles.changes` 暂未接（签名与流形态未确认），改为「挂载时 + 每次写完 + 手动刷新」。这是与规格的已知差距，见 `verification.md`。
