@@ -123,6 +123,19 @@ window.__ModuleLoader__.load({
 .lw-media-video { max-width:100%; border-radius:7px; display:block; }
 .lw-media-audio { width:100%; }
 .lw-media-miss { font-size:11px; color:var(--lw-muted); word-break:break-all; }
+.lw-gallery { flex:1; min-height:0; overflow:auto; padding:22px 26px 48px; }
+.lw-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(268px, 1fr)); gap:18px; }
+.lw-course { border:1px solid var(--lw-line); border-radius:12px; overflow:hidden; cursor:pointer; background:transparent; text-align:left; padding:0; font:inherit; color:inherit; transition:border-color .14s ease, box-shadow .14s ease, transform .14s ease; }
+.lw-course:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); box-shadow:0 8px 24px rgba(15,23,42,.09); transform:translateY(-2px); }
+.lw-cover { position:relative; height:132px; display:grid; place-items:center; color:#fff; font-size:32px; font-weight:650; letter-spacing:.04em; }
+.lw-cover-badge { position:absolute; top:0; left:16px; background:rgba(255,255,255,.92); color:#1f2328; font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:0 0 6px 6px; letter-spacing:.06em; }
+.lw-course-body { padding:14px 16px 16px; }
+.lw-course-name { font-size:14px; font-weight:620; line-height:1.4; }
+.lw-course-meta { margin-top:7px; font-size:11px; color:var(--lw-muted); line-height:1.7; }
+.lw-course-foot { display:flex; align-items:center; gap:8px; margin-top:12px; }
+.lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:34px; text-align:right; }
+.lw-gallery-tools { display:flex; align-items:center; gap:10px; padding:0 26px 16px; }
+.lw-gallery-search { width:260px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -319,6 +332,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('');
       const [focusMode, setFocusMode] = useState(false);
       const [bookMode, setBookMode] = useState(false);
+      const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
 
       useEffect(() => {
@@ -429,8 +443,7 @@ window.__ModuleLoader__.load({
           setDiag(`list 返回异常：${JSON.stringify(courseList).slice(0, 400)}`);
         }
         setBusy(false);
-        if (list.length > 0) await openCourse(list[0].id);
-      }, [call, openCourse]);
+      }, [call]);
 
       useEffect(() => {
         if (sessionId) void bootstrap();
@@ -538,6 +551,12 @@ window.__ModuleLoader__.load({
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
       const courseRows = Array.isArray(courses) ? courses : [];
       const packList = Array.isArray(packs) ? packs : [];
+
+      const visibleCourses = useMemo(() => {
+        const needle = galleryQuery.trim().toLowerCase();
+        if (!needle) return courseRows;
+        return courseRows.filter((entry) => `${entry.name ?? ''} ${entry.term ?? ''}`.toLowerCase().includes(needle));
+      }, [courseRows, galleryQuery]);
 
       useEffect(() => {
         try {
@@ -769,19 +788,46 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'lw-head' },
+          course
+            ? h(
+                'button',
+                {
+                  className: 'lw-btn lw-btn-ghost',
+                  onClick: () => {
+                    setCourse(null);
+                    setPack(null);
+                    setNodeId(null);
+                    setArtifactId(null);
+                    setBookMode(false);
+                    setProgress(null);
+                  },
+                },
+                '← 课程',
+              )
+            : null,
           h(
             'div',
             null,
-            h('div', { className: 'lw-head-title' }, course?.fields?.name || TEXT.brand),
+            h('div', { className: 'lw-head-title' }, course?.fields?.name || '活教材'),
             h(
               'div',
               { className: 'lw-head-sub' },
               course
                 ? [pack?.name, course.fields?.term, `${progress?.totalHours ?? 0} 学时`].filter(Boolean).join(' · ')
-                : TEXT.tagline,
+                : courseRows.length > 0
+                  ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课`
+                  : '把一门课的骨架、教材和教学材料放在一起',
             ),
           ),
           h('div', { className: 'lw-grow' }),
+          course
+            ? null
+            : h('input', {
+                className: 'lw-search lw-gallery-search',
+                placeholder: '搜索课程…',
+                value: galleryQuery,
+                onChange: (event) => setGalleryQuery(event.target.value),
+              }),
           progress && progress.lessons > 0
             ? h(
                 'div',
@@ -790,23 +836,26 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'lw-progress-num' }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`),
               )
             : null,
-          h(
-            'button',
-            {
-              className: `lw-btn ${bookMode ? 'lw-btn-primary' : 'lw-btn-ghost'}`,
-              onClick: () => setBookMode((current) => !current),
-              disabled: !course,
-              title: '课程电子书：按项目 / 任务连续书写正文',
-            },
-            '电子书',
-          ),
+          course
+            ? h(
+                'button',
+                {
+                  className: `lw-btn ${bookMode ? 'lw-btn-primary' : 'lw-btn-ghost'}`,
+                  onClick: () => setBookMode((current) => !current),
+                  title: '课程电子书：按项目 / 任务连续书写正文',
+                },
+                '电子书',
+              )
+            : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packList.length === 0 }, TEXT.newCourse),
         ),
         h('div', { className: 'lw-rule' }),
         error ? h('div', { className: 'lw-err' }, error) : null,
-        courseRows.length === 0
-          ? welcome
+        !course
+          ? courseRows.length === 0
+            ? welcome
+            : h(Gallery, { courses: visibleCourses, onOpen: (id) => void openCourse(id) })
           : h(
               'div',
               { className: `lw-cols ${focusMode ? 'lw-cols-focus' : ''}` },
@@ -1407,6 +1456,70 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('button', { className: 'lw-btn lw-btn-ghost', style: { marginTop: 6 }, onClick: () => onAdd?.(node) }, '+ 插入图片 / 视频 / 音频'),
+      );
+    }
+
+    const hueOf = (text) => {
+      let hash = 0;
+      for (const char of String(text ?? '')) hash = (hash * 31 + char.codePointAt(0)) % 360;
+      return hash;
+    };
+
+    /** The 活教材 landing view: one card per course, the way an LMS shows 我教的课. */
+    function Gallery({ courses, onOpen }) {
+      if (courses.length === 0) {
+        return h('div', { className: 'lw-gallery' }, h('div', { className: 'lw-empty-block' }, '没有匹配的课程'));
+      }
+      return h(
+        'div',
+        { className: 'lw-gallery' },
+        h(
+          'div',
+          { className: 'lw-gallery-grid' },
+          courses.map((entry) => {
+            const hue = hueOf(entry.name);
+            const initial = (entry.name || '课').trim().slice(0, 1);
+            const total = entry.artifacts ?? 0;
+            const done = entry.finished ?? 0;
+            const ratio = total > 0 ? done / total : 0;
+            return h(
+              'button',
+              { key: entry.id, className: 'lw-course', onClick: () => onOpen(entry.id) },
+              h(
+                'div',
+                {
+                  className: 'lw-cover',
+                  style: {
+                    background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`,
+                  },
+                },
+                h('span', null, initial),
+                h('span', { className: 'lw-cover-badge' }, '教'),
+              ),
+              h(
+                'div',
+                { className: 'lw-course-body' },
+                h('div', { className: 'lw-course-name' }, entry.name || entry.id),
+                h(
+                  'div',
+                  { className: 'lw-course-meta' },
+                  [
+                    entry.term || '未填开课学期',
+                    `${entry.units ?? 0} 个单元`,
+                    `${entry.lessons ?? 0} 课时`,
+                    `${total} 份材料`,
+                  ].join(' · '),
+                ),
+                h(
+                  'div',
+                  { className: 'lw-course-foot' },
+                  h('div', { className: 'lw-mini-track' }, h('i', { style: { width: `${Math.round(ratio * 100)}%` } })),
+                  h('span', { className: 'lw-course-pct' }, `${Math.round(ratio * 100)}%`),
+                ),
+              ),
+            );
+          }),
+        ),
       );
     }
 
