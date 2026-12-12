@@ -281,6 +281,11 @@ export function factory(require) {
 .lw-note { font-size:12px; line-height:1.8; color:var(--lw-muted); }
 .lw-err { margin:0 24px 12px; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, #dc2626 9%, transparent); color:#b91c1c; white-space:pre-wrap; word-break:break-word; }
 .lw-notice { display:flex; align-items:center; gap:10px; margin:0 24px 12px; padding:9px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, var(--lw-accent) 9%, transparent); color:var(--lw-accent); word-break:break-all; }
+.lw-seg { display:inline-flex; padding:3px; gap:2px; border-radius:9px; background:var(--lw-soft); border:1px solid var(--lw-line); }
+.lw-seg-item { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; font-weight:600; padding:5px 14px; border-radius:7px; cursor:pointer; transition:background .12s ease,color .12s ease; }
+.lw-seg-item:hover { color:var(--lw-text); }
+.lw-seg-on { background:var(--dsw-alias-bg-primary,#fff); color:var(--lw-text); box-shadow:0 1px 3px rgba(15,23,42,.10); }
+.lw-ov-hint { margin-top:14px; font-size:11.5px; color:var(--lw-muted); }
 .lw-overview { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-ov-head { margin-bottom:14px; }
 .lw-ov-cap { font-size:11px; letter-spacing:.06em; color:var(--lw-muted); margin:18px 0 10px; }
@@ -1247,30 +1252,31 @@ export function factory(require) {
             : null,
           course
             ? h(
-                'button',
-                {
-                  className: 'lw-btn lw-btn-ghost',
-                  onClick: () => {
-                    setNodeId(null);
-                    setArtifactId(null);
-                    setAssetsMode(false);
+                'div',
+                { className: 'lw-seg' },
+                h(
+                  'button',
+                  {
+                    className: `lw-seg-item ${!assetsMode && showPortal ? 'lw-seg-on' : ''}`,
+                    onClick: () => {
+                      setNodeId(null);
+                      setArtifactId(null);
+                      setAssetsMode(false);
+                    },
                   },
-                },
-                '总览',
-              )
-            : null,
-          course
-            ? h(
-                'button',
-                {
-                  className: `lw-btn ${assetsMode ? 'lw-btn-primary' : 'lw-btn-ghost'}`,
-                  onClick: () => {
-                    const next = !assetsMode;
-                    setAssetsMode(next);
-                    if (next) void loadAssets();
+                  '总览',
+                ),
+                h(
+                  'button',
+                  {
+                    className: `lw-seg-item ${assetsMode ? 'lw-seg-on' : ''}`,
+                    onClick: () => {
+                      setAssetsMode(!assetsMode);
+                      if (!assetsMode) void loadAssets();
+                    },
                   },
-                },
-                '资料',
+                  '资料（云盘）',
+                ),
               )
             : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
@@ -2301,7 +2307,7 @@ export function factory(require) {
           h(
             'div',
             null,
-            h('div', { className: 'lw-mid-title' }, '教学资料'),
+            h('div', { className: 'lw-mid-title' }, '资料（云盘）'),
             h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${assets.length} 个文件 · 任意格式都可以上传`),
           ),
           h('div', { className: 'lw-grow' }),
@@ -2388,14 +2394,21 @@ export function factory(require) {
       const hours = progress?.totalHours ?? 0;
 
       const courseDocOf = (kind) => artifacts.find((item) => item.kind === kind && !item.anchorNodeId) ?? null;
+      // Values are stored with a suffix (`goals.value`, `assess.rows`), so a
+      // section counts as filled when any of its shapes carries content.
+      const isFilled = (entry) => {
+        if (entry === undefined || entry === null) return false;
+        const value = entry && typeof entry === 'object' ? entry.value : entry;
+        if (value !== undefined && value !== null && String(value).trim() !== '') return true;
+        const rows = entry && typeof entry === 'object' ? entry.rows : null;
+        return Array.isArray(rows) && rows.some((row) => Object.values(row ?? {}).some((cell) => String(cell ?? '').trim() !== ''));
+      };
       const filledOf = (doc, definition) => {
         if (!doc) return 0;
         const values = doc.values ?? {};
-        return (definition.sections ?? []).filter((section) => {
-          const entry = values[section.key];
-          const value = entry && typeof entry === 'object' ? entry.value : entry;
-          return value !== undefined && value !== null && String(value).trim() !== '';
-        }).length;
+        return (definition.sections ?? []).filter(
+          (section) => isFilled(values[section.key]) || isFilled(values[`${section.key}.value`]) || isFilled(values[`${section.key}.rows`]),
+        ).length;
       };
       const nodeCountOf = (kind) => artifacts.filter((item) => item.kind === kind && item.anchorNodeId).length;
 
@@ -2409,9 +2422,7 @@ export function factory(require) {
         return { project, total: own.length, done, ratio: own.length ? done / own.length : 0 };
       });
 
-      const stats = [tasks ? `${tasks} 任务` : null, `${lessons} 课时`, `${hours} 学时`, `${assetsCount} 份资料`].filter(
-        Boolean,
-      );
+      const stats = [tasks ? `${tasks} 任务` : null, `${lessons} 课时`, `${hours} 学时`].filter(Boolean);
 
       return h(
         'div',
@@ -2497,8 +2508,8 @@ export function factory(require) {
                 ),
             h(
               'div',
-              { style: { marginTop: 10 } },
-              h('button', { className: 'lw-btn lw-btn-ghost', onClick: onOpenAssets }, `资料（${assetsCount}）`),
+              { className: 'lw-ov-hint' },
+              '课时级明细在左侧骨架里；这里是整门课的文档与进度。',
             ),
           ),
         ),
