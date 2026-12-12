@@ -882,6 +882,39 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /**
+     * Anything that throws while rendering the panel would otherwise blank the
+     * slot with no visible reason. This surfaces the failure as text instead.
+     */
+    class PanelBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { error: null };
+      }
+
+      static getDerivedStateFromError(error) {
+        return { error };
+      }
+
+      componentDidCatch(error) {
+        console.error('[lesson-workbench] panel render failed', error);
+      }
+
+      render() {
+        if (this.state.error) {
+          const detail = String(this.state.error?.stack ?? this.state.error ?? '未知错误').slice(0, 1200);
+          return h(
+            'div',
+            { className: 'lw-root', style: { padding: 24, overflow: 'auto' } },
+            h('div', { className: 'lw-head-title' }, '三尺讲台：界面出错了'),
+            h('div', { className: 'lw-note', style: { marginTop: 8 } }, '把下面这段发给我，我能直接定位。'),
+            h('pre', { className: 'lw-diag-pre', style: { marginTop: 12 } }, detail),
+          );
+        }
+        return this.props.children;
+      }
+    }
+
     function PodiumIcon() {
       return h(
         'svg',
@@ -909,7 +942,7 @@ window.__ModuleLoader__.load({
             return () => {};
           }
         };
-        const Render = () => h(Workbench, { ctx });
+        const Render = () => h(PanelBoundary, null, h(Workbench, { ctx }));
         ctx.effect(
           () => guard('main panel', () => ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, Render))),
           'lesson-workbench: main panel',
