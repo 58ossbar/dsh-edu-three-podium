@@ -1456,7 +1456,7 @@ window.__ModuleLoader__.load({
       };
       return h(
         'div',
-        { className: 'lw-mask', onClick: onClose },
+        { className: 'lw-mask' },
         h(
           'div',
           { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
@@ -1668,6 +1668,7 @@ window.__ModuleLoader__.load({
           { key: 'teacher', name: '课程教师', type: 'text' },
           { key: 'school', name: '所属单位', type: 'text' },
           { key: 'department', name: '所属院系', type: 'text' },
+          { key: 'level', name: '面向层次', type: 'select', options: ['本科', '高职', '中职', '研究生', '企业'] },
           { key: 'term', name: '选择学期', type: 'text', required: true },
         ],
         obe: { enabled: true, objectiveKinds: ['知识', '能力', '素质'], requireAssessment: true },
@@ -2079,6 +2080,7 @@ window.__ModuleLoader__.load({
             { key: 'teacher', name: '课程教师', type: 'text' },
             { key: 'school', name: '所属单位', type: 'text' },
             { key: 'department', name: '所属院系', type: 'text' },
+            { key: 'level', name: '面向层次', type: 'select', options: ['本科', '高职', '中职', '研究生', '企业'] },
             { key: 'term', name: '选择学期', type: 'text', required: true },
           ]
         : pack?.courseFields ?? [];
@@ -2086,7 +2088,7 @@ window.__ModuleLoader__.load({
       if (packs.length === 0) {
         return h(
           'div',
-          { className: 'lw-mask', onClick: onCancel },
+          { className: 'lw-mask' },
           h(
             'div',
             { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
@@ -2152,7 +2154,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'lw-mask', onClick: onCancel },
+        { className: 'lw-mask' },
         h(
           'div',
           { className: 'lw-modal lw-modal-wide', onClick: (event) => event.stopPropagation() },
