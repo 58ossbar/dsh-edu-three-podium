@@ -47,6 +47,10 @@ test('savePack persists a user-defined structure that then resolves like a built
   };
   const saved = await service.savePack({ pack });
   assert.equal(saved.ok, true);
+  const list = await service.listPacks();
+  const custom = list.data.find((entry) => entry.id === 'custom-module-unit');
+  assert.equal(custom?.custom, true);
+  assert.deepEqual(custom?.levels, ['模块', '单元', '课时']);
   const loaded = await service.getPack({ packId: 'custom-module-unit' });
   assert.equal(loaded.ok, true);
   assert.equal(loaded.data.levels.map((level) => level.name).join('>'), '模块>单元>课时');
