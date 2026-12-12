@@ -30437,6 +30437,17 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
+    const formatSize = (bytes) => {
+      if (!Number.isFinite(bytes)) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    };
+    const extOf = (name) => {
+      const text = String(name ?? "");
+      const dot = text.lastIndexOf(".");
+      return dot < 0 ? "—" : text.slice(dot + 1).toUpperCase();
+    };
     function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
       const [view, setView] = React.useState("list");
       const [page, setPage] = React.useState(0);
