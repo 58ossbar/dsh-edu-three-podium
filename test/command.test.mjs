@@ -61,6 +61,15 @@ test('command wraps the result as JSON text for the panel', async () => {
   assert.deepEqual(JSON.parse(out.text), { ok: true, data: [{ id: 'c1' }] });
 });
 
+test('the command declares its input as a descriptor, not a bare string', () => {
+  const command = createLessonCommand({ service: {} });
+  assert.equal(typeof command.input, 'object');
+  assert.equal(typeof command.input.hint, 'string');
+  assert.ok(command.input.hint.length > 0);
+  assert.equal(command.name, 'lesson');
+  assert.equal(typeof command.handler, 'function');
+});
+
 test('a bad command line becomes an error result, not a throw', async () => {
   const out = await runLessonLine({}, '/lesson');
   assert.equal(out.kind, 'error');
