@@ -104,6 +104,16 @@ window.__ModuleLoader__.load({
 .lw-project-name { width:280px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-mini-track { flex:1; height:5px; border-radius:3px; background:var(--lw-soft); overflow:hidden; }
 .lw-mini-track > i { display:block; height:100%; background:var(--lw-accent); border-radius:3px; }
+.lw-book { grid-column:2 / 4; overflow:auto; padding:24px 34px 60px; }
+.lw-book-title { font-size:18px; font-weight:650; }
+.lw-book-sub { margin-top:6px; font-size:11.5px; color:var(--lw-muted); }
+.lw-book-part { margin-top:30px; }
+.lw-book-h2 { font-size:15px; font-weight:620; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--lw-line); }
+.lw-book-sec { margin-top:20px; }
+.lw-book-h3 { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-bottom:7px; }
+.lw-book-h3 .lw-btn { opacity:0; }
+.lw-book-sec:hover .lw-book-h3 .lw-btn { opacity:1; }
+.lw-book textarea { min-height:120px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -299,6 +309,8 @@ window.__ModuleLoader__.load({
       });
       const [query, setQuery] = useState('');
       const [focusMode, setFocusMode] = useState(false);
+      const [bookMode, setBookMode] = useState(false);
+      const [dialog, setDialog] = useState(null);
 
       useEffect(() => {
         // The scope adapter's current binding source carries either a
@@ -374,10 +386,15 @@ window.__ModuleLoader__.load({
             setError(result.message ?? '读取课程失败');
             return;
           }
-          setCourse(result.data.course);
+          const next = result.data.course;
+          setCourse(next);
           setPack(result.data.pack);
-          setArtifactId(null);
-          setNodeId(null);
+          // Reloading after a write must not yank the reader out of the field
+          // they were typing in: a selection survives as long as it still exists.
+          setNodeId((current) => (current && findNode(next.nodes ?? [], current) ? current : null));
+          setArtifactId((current) =>
+            current && (next.artifacts ?? []).some((item) => item.id === current) ? current : null,
+          );
           const done = await call('progress', { courseId });
           setProgress(done.ok ? done.data : null);
         },
@@ -546,17 +563,52 @@ window.__ModuleLoader__.load({
       // what the course owes, what is done, and where to continue.
       const showPortal = Boolean(course && !node && !artifact);
 
+      // Electron does not implement window.prompt, so every new name goes
+      // through the panel's own dialog.
       const addNode = () => {
         if (!pack) return;
-        const name = window.prompt(`新${nextLevel?.name ?? '节点'}的名称`);
-        if (!name) return;
-        const raw = nextLevel?.hours ? window.prompt('学时数（可留空）') : null;
-        const hours = raw ? Number(raw) : undefined;
-        void mutate('node', {
-          op: 'add',
-          parentId: node ? node.id : null,
-          title: name,
-          ...(Number.isFinite(hours) ? { hours } : {}),
+        const level = nextLevel ?? pack.levels[0];
+        const fields = [{ key: 'title', label: `${level?.name ?? '节点'}名称`, placeholder: `例如 项目${(course?.nodes?.length ?? 0) + 1} 认识C语言` }];
+        if (level?.hours) fields.push({ key: 'hours', label: '学时数', placeholder: '留空表示暂无' });
+        setDialog({
+          title: `新增${level?.name ?? '节点'}`,
+          hint: node ? `将添加在「${node.title}」下` : '将添加为顶层节点',
+          fields,
+          confirm: '创建',
+          onSubmit: (values) => {
+            const hours = values.hours ? Number(values.hours) : undefined;
+            void mutate('node', {
+              op: 'add',
+              parentId: node ? node.id : null,
+              title: values.title,
+              ...(Number.isFinite(hours) ? { hours } : {}),
+            });
+          },
+        });
+      };
+
+      const renameNode = () => {
+        if (!node) return;
+        setDialog({
+          title: '重命名节点',
+          fields: [{ key: 'title', label: '名称', value: node.title ?? '' }],
+          confirm: '保存',
+          onSubmit: (values) => {
+            if (!values.title?.trim()) return;
+            void mutate('node', { op: 'update', nodeId: node.id, patch: { title: values.title } });
+          },
+        });
+      };
+
+      const removeNode = () => {
+        if (!node) return;
+        setDialog({
+          title: '删除节点',
+          hint: `将删除「${node.title}」及其下所有课时；挂在它上面的产出会保留为自由文档。`,
+          fields: [],
+          confirm: '删除',
+          danger: true,
+          onSubmit: () => void mutate('node', { op: 'remove', nodeId: node.id }),
         });
       };
 
@@ -666,6 +718,16 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'lw-progress-num' }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`),
               )
             : null,
+          h(
+            'button',
+            {
+              className: `lw-btn ${bookMode ? 'lw-btn-primary' : 'lw-btn-ghost'}`,
+              onClick: () => setBookMode((current) => !current),
+              disabled: !course,
+              title: '课程电子书：按项目 / 任务连续书写正文',
+            },
+            '电子书',
+          ),
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: () => setCreating(true), disabled: packList.length === 0 }, TEXT.newCourse),
         ),
@@ -788,7 +850,7 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col', style: showPortal ? { display: 'none' } : undefined },
+                { className: 'lw-col', style: showPortal || bookMode ? { display: 'none' } : undefined },
                 !course
                   ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
                   : !node
@@ -832,6 +894,12 @@ window.__ModuleLoader__.load({
                             node.hours ? h('span', { className: 'lw-chip' }, `${node.hours} 学时`) : null,
                             h('span', { className: 'lw-chip' }, `${nodeArtifacts.length} 份产出`),
                           ),
+                          h(
+                            'div',
+                            { style: { display: 'flex', gap: 6, marginTop: 10 } },
+                            h('button', { className: 'lw-btn', onClick: renameNode }, '重命名'),
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: removeNode }, '删除'),
+                          ),
                         ),
                         nodeArtifacts.length === 0
                           ? h('div', { className: 'lw-empty-block' }, TEXT.noArtifacts, h('div', null, TEXT.noArtifactsHint))
@@ -858,7 +926,7 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor', style: showPortal ? { display: 'none' } : undefined },
+                { className: 'lw-col lw-col-editor', style: showPortal || bookMode ? { display: 'none' } : undefined },
                 artifact && pack
                   ? h(Editor, {
                       key: artifact.id,
@@ -870,6 +938,17 @@ window.__ModuleLoader__.load({
                     })
                   : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
+              bookMode && course
+                ? h(BookView, {
+                    course,
+                    pack,
+                    onSave: (nodeId, content) => void mutate('node', { op: 'update', nodeId, patch: { content } }),
+                    onOpenNode: (id) => {
+                      setBookMode(false);
+                      selectNode(id);
+                    },
+                  })
+                : null,
               showPortal
                 ? h(Portal, {
                     course,
@@ -892,6 +971,7 @@ window.__ModuleLoader__.load({
                 : null,
             ),
         creating ? h(CreateDialog, { packs: packList, onCancel: () => setCreating(false), onCreate: createCourse }) : null,
+        dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
       );
     }
 
@@ -994,6 +1074,166 @@ window.__ModuleLoader__.load({
               h('span', { className: 'lw-item-meta', style: { width: 40, textAlign: 'right' } }, `${pct}%`),
             );
           }),
+        ),
+      );
+    }
+
+    /**
+     * The course e-book: one continuous document built from the skeleton, where
+     * each project and task carries its own body text. This is the prose the
+     * lesson plans and task books are written from.
+     */
+    function BookView({ course, pack, onSave, onOpenNode }) {
+      const [draft, setDraft] = useState(() => {
+        const map = {};
+        const walk = (list) =>
+          (list ?? []).forEach((item) => {
+            map[item.id] = item.content ?? '';
+            walk(item.children);
+          });
+        walk(course.nodes);
+        return map;
+      });
+      const timers = useRef({});
+      const [saved, setSaved] = useState({});
+
+      useEffect(() => {
+        const map = {};
+        const walk = (list) =>
+          (list ?? []).forEach((item) => {
+            map[item.id] = item.content ?? '';
+            walk(item.children);
+          });
+        walk(course.nodes);
+        setDraft((current) => ({ ...map, ...current }));
+      }, [course.id]);
+
+      useEffect(
+        () => () => {
+          for (const timer of Object.values(timers.current)) clearTimeout(timer);
+        },
+        [],
+      );
+
+      const edit = (node, value) => {
+        setDraft((current) => ({ ...current, [node.id]: value }));
+        if (timers.current[node.id]) clearTimeout(timers.current[node.id]);
+        timers.current[node.id] = setTimeout(() => {
+          onSave(node.id, value);
+          setSaved((current) => ({ ...current, [node.id]: true }));
+        }, 900);
+      };
+
+      const taskLevelKey = (pack?.levels ?? [])[1]?.key ?? null;
+
+      return h(
+        'div',
+        { className: 'lw-book' },
+        h('div', { className: 'lw-book-title' }, course.fields?.name || '课程电子书'),
+        h('div', { className: 'lw-book-sub' }, '课程电子书 · 按项目和任务逐节书写，自动保存；这里写正文，教案与任务书从正文里提炼'),
+        (course.nodes ?? []).map((project) =>
+          h(
+            'div',
+            { key: project.id, className: 'lw-book-part' },
+            h(
+              'h2',
+              { className: 'lw-book-h2' },
+              project.title || '（未命名）',
+              h(
+                'button',
+                { className: 'lw-btn lw-btn-ghost', style: { marginLeft: 10 }, onClick: () => onOpenNode(project.id) },
+                '去备课',
+              ),
+            ),
+            h('textarea', {
+              className: 'lw-area',
+              rows: Math.min(14, Math.max(3, Math.ceil((draft[project.id] ?? '').length / 52))),
+              value: draft[project.id] ?? '',
+              placeholder: '这一部分的导语 / 项目说明…',
+              onChange: (event) => edit(project, event.target.value),
+            }),
+            (project.children ?? [])
+              .filter((child) => child.levelKey === taskLevelKey)
+              .map((task) =>
+                h(
+                  'div',
+                  { key: task.id, className: 'lw-book-sec' },
+                  h(
+                    'div',
+                    { className: 'lw-book-h3' },
+                    h('span', null, task.title || '（未命名）'),
+                    task.hours ? h('span', { className: 'lw-chip' }, `${task.hours} 学时`) : null,
+                    saved[task.id] ? h('span', { className: 'lw-count' }, '已保存') : null,
+                    h(
+                      'button',
+                      { className: 'lw-btn lw-btn-ghost', onClick: () => onOpenNode(task.id) },
+                      '去备课',
+                    ),
+                  ),
+                  h('textarea', {
+                    className: 'lw-area',
+                    rows: Math.min(24, Math.max(4, Math.ceil((draft[task.id] ?? '').length / 52))),
+                    value: draft[task.id] ?? '',
+                    placeholder: '这一节的正文：知识点、示例、练习…',
+                    onChange: (event) => edit(task, event.target.value),
+                  }),
+                ),
+              ),
+          ),
+        ),
+      );
+    }
+
+    function PromptDialog({ dialog, onClose }) {
+      const [values, setValues] = useState(() =>
+        Object.fromEntries((dialog.fields ?? []).map((field) => [field.key, field.value ?? ''])),
+      );
+      const submit = () => {
+        dialog.onSubmit?.(values);
+        onClose();
+      };
+      return h(
+        'div',
+        { className: 'lw-mask', onClick: onClose },
+        h(
+          'div',
+          { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
+          h('h3', null, dialog.title),
+          dialog.hint ? h('div', { className: 'lw-modal-sub' }, dialog.hint) : null,
+          (dialog.fields ?? []).map((field) =>
+            h(
+              'div',
+              { key: field.key, className: 'lw-field', style: { padding: '10px 0 0' } },
+              h('div', { className: 'lw-label' }, field.label),
+              h('input', {
+                className: 'lw-input',
+                autoFocus: true,
+                value: values[field.key] ?? '',
+                placeholder: field.placeholder ?? '',
+                onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value })),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    submit();
+                  }
+                },
+              }),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-actions' },
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, '取消'),
+            h(
+              'button',
+              {
+                className: 'lw-btn lw-btn-primary',
+                style: dialog.danger ? { borderColor: '#dc2626', color: '#dc2626' } : undefined,
+                onClick: submit,
+              },
+              dialog.confirm ?? '确定',
+            ),
+          ),
         ),
       );
     }
