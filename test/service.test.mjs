@@ -1,0 +1,183 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Store } from '../lib/store.js';
+import { LessonService } from '../lib/service.js';
+
+const bundleDir = fileURLToPath(new URL('..', import.meta.url));
+
+async function freshService() {
+  const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-svc-'));
+  const store = new Store({ dataRoot });
+  const service = new LessonService({ store, bundleDir, dataRoot });
+  await service.init();
+  return { service, dataRoot };
+}
+
+async function seedCourse(service) {
+  const { data: course } = await service.createCourse({
+    packId: 'undergrad-lecture',
+    fields: { name: 'C语言程序设计', term: '2026-2027-1' },
+  });
+  return course;
+}
+
+test('createCourse rejects a missing required field', async () => {
+  const { service } = await freshService();
+  const result = await service.createCourse({ packId: 'undergrad-lecture', fields: { name: '只有名字' } });
+  assert.equal(result.ok, false);
+  assert.match(result.message, /开课学期/);
+});
+
+test('listPacks exposes the three builtin packs', async () => {
+  const { service } = await freshService();
+  const { data: packs } = await service.listPacks();
+  assert.deepEqual(packs.map((pack) => pack.id), ['practical-training', 'undergrad-lecture', 'vocational-task-driven']);
+});
+
+test('addNode persists and returns the updated course', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const r = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章 概述',
+    baseRevision: course.revision,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.data.nodes.length, 1);
+  assert.equal(r.data.revision, course.revision + 1);
+  assert.equal(r.data.nodes[0].title, '第1章 概述');
+});
+
+test('addNode refuses to hand-build a generated level', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const { data: withSection } = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章',
+    baseRevision: course.revision,
+  });
+  const chapterId = withSection.nodes[0].id;
+  const { data: withLesson } = await service.addNode({
+    courseId: course.id,
+    parentId: chapterId,
+    title: '1.1 概述',
+    baseRevision: withSection.revision,
+  });
+  const sectionId = withLesson.nodes[0].children[0].id;
+  const tooDeep = await service.addNode({
+    courseId: course.id,
+    parentId: sectionId,
+    title: '再来一层',
+    baseRevision: withLesson.revision,
+  });
+  assert.equal(tooDeep.ok, false);
+  assert.equal(tooDeep.code, 'generated-level');
+});
+
+test('stale baseRevision returns conflict with current data', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  await service.addNode({ courseId: course.id, parentId: null, title: '第1章', baseRevision: course.revision });
+  const r = await service.addNode({ courseId: course.id, parentId: null, title: '第2章', baseRevision: course.revision });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 'revision-conflict');
+  assert.equal(r.data.revision, course.revision + 1);
+});
+
+test('unknown value keys survive a patch from an older pack', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const { data: withNode } = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章',
+    baseRevision: course.revision,
+  });
+  const { data: withArtifact } = await service.upsertArtifact({
+    courseId: course.id,
+    kind: 'case',
+    anchorNodeId: withNode.nodes[0].id,
+    baseRevision: withNode.revision,
+  });
+  const artifactId = withArtifact.artifacts[0].id;
+
+  const file = path.join(dataRoot, 'courses', `${course.id}.json`);
+  const stored = JSON.parse(await fs.readFile(file, 'utf8'));
+  stored.artifacts[0].values = { 'legacy.field': { kind: 'text', value: '旧字段' } };
+  await fs.writeFile(file, JSON.stringify(stored, null, 2), 'utf8');
+
+  const patched = await service.patchArtifactValues({
+    courseId: course.id,
+    artifactId,
+    values: { 'focus.value': { kind: 'text', value: '新内容' } },
+    baseRevision: stored.revision,
+  });
+  assert.equal(patched.ok, true);
+  const after = JSON.parse(await fs.readFile(file, 'utf8'));
+  assert.equal(after.artifacts[0].values['legacy.field'].value, '旧字段');
+  assert.equal(after.artifacts[0].values['focus.value'].value, '新内容');
+});
+
+test('removing a node keeps its artifacts as free documents', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const { data: withNode } = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章',
+    baseRevision: course.revision,
+  });
+  const nodeId = withNode.nodes[0].id;
+  const { data: withArtifact } = await service.upsertArtifact({
+    courseId: course.id,
+    kind: 'case',
+    anchorNodeId: nodeId,
+    baseRevision: withNode.revision,
+  });
+  const removed = await service.removeNode({ courseId: course.id, nodeId, baseRevision: withArtifact.revision });
+  assert.equal(removed.ok, true);
+  assert.equal(removed.data.nodes.length, 0);
+  assert.equal(removed.data.artifacts.length, 1);
+  assert.equal(removed.data.artifacts[0].anchorNodeId, null);
+});
+
+test('changing section hours regenerates lessons and reports progress', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const { data: withChapter } = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章',
+    baseRevision: course.revision,
+  });
+  const chapterId = withChapter.nodes[0].id;
+  const { data: withSection } = await service.addNode({
+    courseId: course.id,
+    parentId: chapterId,
+    title: '1.1 概述',
+    hours: 2,
+    baseRevision: withChapter.revision,
+  });
+  const section = withSection.nodes[0].children[0];
+  assert.equal(section.hours, 2);
+  assert.equal(section.children.length, 2);
+
+  const { data: progress } = await service.progress({ courseId: course.id });
+  assert.equal(progress.lessons, 2);
+  assert.equal(progress.done, 0);
+});
+
+test('getCourse returns the course with its pack and total hours', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const { data } = await service.getCourse({ courseId: course.id });
+  assert.equal(data.course.id, course.id);
+  assert.equal(data.pack.id, 'undergrad-lecture');
+  assert.equal(data.totalHours, 0);
+});
