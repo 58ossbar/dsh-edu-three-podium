@@ -547,9 +547,12 @@ window.__ModuleLoader__.load({
       );
       // The new-course entry stays clickable even before packs load: it fetches
       // them on demand and explains the failure instead of sitting greyed out.
+      // It reads the state itself — `packList` is derived further down this
+      // component and would be in its temporal dead zone here.
       const openCreate = useCallback(async () => {
         setError(null);
-        if (packList.length > 0) {
+        const loaded = Array.isArray(packs) ? packs : [];
+        if (loaded.length > 0) {
           setCreating(true);
           return;
         }
@@ -560,7 +563,7 @@ window.__ModuleLoader__.load({
           return;
         }
         setError(`读取规范包失败：${result.message ?? result.code ?? '未知原因'}`);
-      }, [call, packList.length]);
+      }, [call, packs]);
 
       const createCourse = useCallback(
         async (packId, fields) => {
