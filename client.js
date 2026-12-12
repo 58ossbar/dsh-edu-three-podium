@@ -243,7 +243,7 @@ window.__ModuleLoader__.load({
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
 .lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
 .lw-btn-solid:hover { background:color-mix(in srgb, var(--lw-accent) 88%, #000); border-color:color-mix(in srgb, var(--lw-accent) 88%, #000); }
-.lw-btn-solid:disabled { opacity:.45; }
+.lw-btn-solid:disabled { opacity:.55; }
 .lw-modal h3 { margin:0 0 4px; font-size:14px; }
 .lw-modal-sub { font-size:11.5px; color:var(--lw-muted); margin-bottom:16px; }
 .lw-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
@@ -2287,7 +2287,7 @@ window.__ModuleLoader__.load({
               'div',
               null,
               h('div', { className: 'lw-pick-title' }, '课程封面'),
-              h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，每门课颜色不同；建好之后可以换成自己的图。'),
+              h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，建好后可换图。'),
             ),
           ),
           ),
