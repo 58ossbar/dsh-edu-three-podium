@@ -67,11 +67,6 @@
       "required": true
     },
     {
-      "key": "startDate",
-      "name": "开学日期",
-      "type": "text"
-    },
-    {
       "key": "credits",
       "name": "学分",
       "type": "text"

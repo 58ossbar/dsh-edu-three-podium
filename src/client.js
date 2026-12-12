@@ -218,7 +218,7 @@ export function factory(require) {
 .lw-level-row { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; gap:8px; }
 .lw-req { color:#dc2626; margin-left:3px; }
 .lw-cover-preview { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--lw-line); }
-.lw-cover-sm { width:64px; aspect-ratio:16 / 9; border-radius:6px; font-size:12px; flex:none; }
+.lw-cover-sm { width:104px; aspect-ratio:16 / 9; border-radius:7px; font-size:15px; flex:none; }
 .lw-cover-sm .lw-cover-badge { left:10px; font-size:9.5px; padding:2px 7px; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
@@ -2812,8 +2812,7 @@ export function factory(require) {
     }
 
     /** Assignment library: author papers here, then assign them onto a lesson. */
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
-      const library = course.assignmentLibrary ?? [];
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {      const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
@@ -2900,6 +2899,26 @@ export function factory(require) {
             null,
             h('div', { className: 'lw-mid-title' }, '作业库'),
             h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${library.length} 份作业 · 已布置 ${homework.length} 次`),
+          ),
+          h(
+            'button',
+            {
+              className: 'lw-btn lw-btn-ghost',
+              title: '开学日期用于把「第 N 周」换算成具体截止日期',
+              onClick: () =>
+                setDialog({
+                  title: '开学日期',
+                  hint: '截止时间 = 开学日期 + 周次 + 星期 + 附加天数。换学期只改这里，所有布置的截止时间自动重排。',
+                  columns: 1,
+                  fields: [{ key: 'startDate', label: '开学日期（如 2026-09-01）', value: course.fields?.startDate ?? '' }],
+                  confirm: '保存',
+                  onSubmit: (values) =>
+                    void mutate('update', {
+                      patch: { fields: { ...(course.fields ?? {}), startDate: values.startDate } },
+                    }),
+                }),
+            },
+            course.fields?.startDate ? `开学日期 ${course.fields.startDate}` : '设置开学日期',
           ),
           h('div', { className: 'lw-grow' }),
           current ? null : h('button', {
