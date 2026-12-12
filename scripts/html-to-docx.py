@@ -2,12 +2,13 @@
 
 Usage: python scripts/html-to-docx.py <input.html> <output.docx> <title>
 """
+import os
 import sys
 from html.parser import HTMLParser
 
 import docx
 from docx.oxml.ns import qn
-from docx.shared import Pt
+from docx.shared import Cm, Pt
 
 BODY_FONT = "宋体"
 HEAD_FONT = "黑体"
@@ -22,6 +23,7 @@ class Converter(HTMLParser):
         self.italic = 0
         self.underline = 0
         self.list_style = None
+        self.li_depth = 0
         self.pre = 0
         self.rows = None
         self.row = None
@@ -51,6 +53,10 @@ class Converter(HTMLParser):
             self._flush()
             self.para = self.doc.add_heading("", level=int(tag[1]))
         elif tag == "p":
+            # TipTap wraps list text in <li><p>…</p></li>; that inner paragraph
+            # belongs to the list item, not to a new body paragraph.
+            if self.li_depth > 0:
+                return
             self._flush()
             self.para = self.doc.add_paragraph()
         elif tag == "ul":
@@ -60,6 +66,11 @@ class Converter(HTMLParser):
         elif tag == "li":
             self._flush()
             self.para = self.doc.add_paragraph(style=self.list_style or "List Bullet")
+            self.li_depth += 1
+            if dict(attrs).get("data-checked") in ("true", "false"):
+                self._add_run("☑ " if dict(attrs)["data-checked"] == "true" else "☐ ")
+        elif tag == "img":
+            self._add_image(dict(attrs).get("src") or "")
         elif tag == "blockquote":
             self._flush()
             self.para = self.doc.add_paragraph()
@@ -98,6 +109,10 @@ class Converter(HTMLParser):
         elif tag in ("pre", "code"):
             self.pre = max(0, self.pre - 1)
         elif tag in ("h1", "h2", "h3", "h4", "p", "li", "blockquote"):
+            if tag == "p" and self.li_depth > 0:
+                return
+            if tag == "li":
+                self.li_depth = max(0, self.li_depth - 1)
             self._flush()
         elif tag in ("td", "th"):
             if self.row is not None and self.cell is not None:
@@ -117,7 +132,24 @@ class Converter(HTMLParser):
         if self.cell is not None:
             self.cell.append(data)
             return
+        # Indentation between tags is not content; inline spaces still are.
+        if not self.pre and not data.strip() and ("\n" in data or "\t" in data):
+            return
         self._add_run(data)
+
+    def _add_image(self, src):
+        """Embed a local image; remote or data URLs are left out of the document."""
+        if not src or src.startswith(("http://", "https://", "data:")):
+            return
+        try:
+            path = src[8:] if src.startswith("file:///") else src
+            if not os.path.exists(path):
+                return
+            if not self.para:
+                self.para = self.doc.add_paragraph()
+            self.para.add_run().add_picture(path, width=Cm(14))
+        except Exception:  # noqa: BLE001 - a broken image must not fail the export
+            return
 
     def _write_table(self):
         rows = [row for row in (self.rows or []) if any(cell for cell in row)]
@@ -149,7 +181,7 @@ def tune_styles(document):
 
 def main():
     source, target, title = sys.argv[1], sys.argv[2], sys.argv[3]
-    with open(source, encoding="utf-8") as handle:
+    with open(source, encoding="utf-8-sig") as handle:
         html = handle.read()
 
     document = docx.Document()
