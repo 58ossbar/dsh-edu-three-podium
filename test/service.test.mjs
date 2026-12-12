@@ -29,7 +29,7 @@ test('createCourse rejects a missing required field', async () => {
   const { service } = await freshService();
   const result = await service.createCourse({ packId: 'undergrad-lecture', fields: { name: '只有名字' } });
   assert.equal(result.ok, false);
-  assert.match(result.message, /开课学期/);
+  assert.match(result.message, /选择学期/);
 });
 
 test('listPacks exposes the three builtin packs', async () => {

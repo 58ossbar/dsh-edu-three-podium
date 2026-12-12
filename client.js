@@ -148,9 +148,13 @@ window.__ModuleLoader__.load({
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
-.lw-modal-wide { width:620px; }
-.lw-form { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-top:16px; }
-.lw-form-item { min-width:0; }
+.lw-modal-wide { width:600px; }
+.lw-form { display:grid; grid-template-columns:1fr; gap:13px; margin-top:16px; }
+.lw-form-item { display:grid; grid-template-columns:84px minmax(0,1fr); align-items:center; gap:14px; }
+.lw-cover-actions { position:absolute; top:8px; right:8px; display:flex; gap:6px; opacity:0; transition:opacity .12s ease; }
+.lw-course:hover .lw-cover-actions { opacity:1; }
+.lw-cover-btn { border:0; border-radius:6px; padding:3px 8px; font:inherit; font-size:10.5px; cursor:pointer; color:#1f2328; background:rgba(255,255,255,.94); }
+.lw-cover-btn:hover { background:#fff; }
 .lw-req { color:#dc2626; margin-left:3px; }
 .lw-cover-preview { display:flex; align-items:center; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid var(--lw-line); }
 .lw-cover-sm { width:132px; aspect-ratio:16 / 9; border-radius:9px; font-size:20px; flex:none; }
@@ -572,6 +576,58 @@ window.__ModuleLoader__.load({
         setError(`读取规范包失败：${result.message ?? result.code ?? '未知原因'}`);
       }, [call, packs]);
 
+      const refreshCourses = useCallback(async () => {
+        const result = await call('list', {});
+        if (result.ok && Array.isArray(result.data)) setCourses(result.data);
+      }, [call]);
+
+      const togglePin = useCallback(
+        async (entry) => {
+          const result = await call('update', {
+            courseId: entry.id,
+            patch: { pinned: !entry.pinned },
+            baseRevision: entry.revision,
+          });
+          if (!result.ok) {
+            setError(result.message ?? '置顶失败');
+            return;
+          }
+          await refreshCourses();
+        },
+        [call, refreshCourses],
+      );
+
+      const openEdit = useCallback(
+        (entry) => {
+          setDialog({
+            title: '编辑课程',
+            fields: [
+              { key: 'name', label: '课程名称', value: entry.name ?? '' },
+              { key: 'teacher', label: '课程教师', value: entry.teacher ?? '' },
+              { key: 'school', label: '所属单位', value: entry.school ?? '' },
+              { key: 'department', label: '所属院系', value: entry.department ?? '' },
+              { key: 'term', label: '选择学期', value: entry.term ?? '', options: semesterOptions() },
+            ],
+            confirm: '保存',
+            onSubmit: (values) => {
+              void (async () => {
+                const result = await call('update', {
+                  courseId: entry.id,
+                  patch: { fields: values },
+                  baseRevision: entry.revision,
+                });
+                if (!result.ok) {
+                  setError(result.message ?? '保存失败');
+                  return;
+                }
+                await refreshCourses();
+              })();
+            },
+          });
+        },
+        [call, refreshCourses],
+      );
+
       const createCourse = useCallback(
         async (packId, fields) => {
           setCreating(false);
@@ -896,6 +952,8 @@ window.__ModuleLoader__.load({
               query: galleryQuery,
               onQuery: setGalleryQuery,
               onOpen: (id) => void openCourse(id),
+              onPin: (entry) => void togglePin(entry),
+              onEdit: (entry) => openEdit(entry),
               onNew: () => void openCreate(),
               canNew: true,
               connecting: !sessionId,
@@ -1384,19 +1442,29 @@ window.__ModuleLoader__.load({
               'div',
               { key: field.key, className: 'lw-field', style: { padding: '10px 0 0' } },
               h('div', { className: 'lw-label' }, field.label),
-              h('input', {
-                className: 'lw-input',
-                autoFocus: true,
-                value: values[field.key] ?? '',
-                placeholder: field.placeholder ?? '',
-                onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value })),
-                onKeyDown: (event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    submit();
-                  }
-                },
-              }),
+              Array.isArray(field.options)
+                ? h(
+                    'select',
+                    {
+                      className: 'lw-input',
+                      value: values[field.key] ?? '',
+                      onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value })),
+                    },
+                    field.options.map((option) => h('option', { key: option, value: option }, option)),
+                  )
+                : h('input', {
+                    className: 'lw-input',
+                    autoFocus: true,
+                    value: values[field.key] ?? '',
+                    placeholder: field.placeholder ?? '',
+                    onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value })),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        submit();
+                      }
+                    },
+                  }),
             ),
           ),
           h(
@@ -1513,8 +1581,23 @@ window.__ModuleLoader__.load({
       return hash;
     };
 
-    /** The 活教材 landing view: one card per course, the way an LMS shows 我教的课. */
-    function Gallery({ courses, onOpen }) {
+    /**
+     * Semesters are derived from the clock, not a fixed list: a course offered in
+     * 2028 shows 2028-2029 entries because that year has arrived, and the list
+     * always starts at the current academic year.
+     */
+    const semesterOptions = () => {
+      const now = new Date();
+      const current = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+      const list = [];
+      for (let offset = -2; offset <= 2; offset += 1) {
+        const year = current + offset;
+        list.push(`${year}-${year + 1}第一学期`, `${year}-${year + 1}第二学期`);
+      }
+      return list;
+    };
+
+    function Gallery({ courses, onOpen, onPin, onEdit }) {
       if (courses.length === 0) {
         return h('div', { className: 'lw-gallery' }, h('div', { className: 'lw-empty-block' }, '没有匹配的课程'));
       }
@@ -1531,22 +1614,51 @@ window.__ModuleLoader__.load({
             const done = entry.finished ?? 0;
             const ratio = total > 0 ? done / total : 0;
             return h(
-              'button',
-              { key: entry.id, className: 'lw-course', onClick: () => onOpen(entry.id) },
+              'div',
+              { key: entry.id, className: 'lw-course' },
               h(
                 'div',
                 {
                   className: 'lw-cover',
+                  onClick: () => onOpen(entry.id),
                   style: {
                     background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`,
                   },
                 },
                 h('span', null, initial),
-                h('span', { className: 'lw-cover-badge' }, '教'),
+                h('span', { className: 'lw-cover-badge' }, entry.pinned ? '教 · 置顶' : '教'),
+                h(
+                  'div',
+                  { className: 'lw-cover-actions' },
+                  h(
+                    'button',
+                    {
+                      className: 'lw-cover-btn',
+                      title: entry.pinned ? '取消置顶' : '置顶这门课',
+                      onClick: (event) => {
+                        event.stopPropagation();
+                        onPin?.(entry);
+                      },
+                    },
+                    entry.pinned ? '取消置顶' : '置顶',
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'lw-cover-btn',
+                      title: '编辑课程信息',
+                      onClick: (event) => {
+                        event.stopPropagation();
+                        onEdit?.(entry);
+                      },
+                    },
+                    '编辑',
+                  ),
+                ),
               ),
               h(
                 'div',
-                { className: 'lw-course-body' },
+                { className: 'lw-course-body', onClick: () => onOpen(entry.id) },
                 h('div', { className: 'lw-course-name' }, entry.name || entry.id),
                 h(
                   'div',
@@ -1570,7 +1682,7 @@ window.__ModuleLoader__.load({
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit }) {
       const [tab, setTab] = useState('teach');
       return h(
         'div',
@@ -1613,7 +1725,7 @@ window.__ModuleLoader__.load({
           { className: 'lw-home-body' },
           tab === 'teach'
             ? courses.length > 0
-              ? h(Gallery, { courses, onOpen })
+              ? h(Gallery, { courses, onOpen, onPin, onEdit })
               : h(
                   'div',
                   { className: 'lw-gallery' },
