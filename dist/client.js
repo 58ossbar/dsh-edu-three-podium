@@ -26590,7 +26590,11 @@ ${prefix}
       );
       useEffect(() => {
         if (!openMenu) return void 0;
-        const close2 = () => setOpenMenu(null);
+        const close2 = (event) => {
+          const target = event.target;
+          if (target && typeof target.closest === "function" && target.closest(".lw-rich-toolbar")) return;
+          setOpenMenu(null);
+        };
         document.addEventListener("mousedown", close2);
         return () => document.removeEventListener("mousedown", close2);
       }, [openMenu]);

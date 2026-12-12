@@ -245,7 +245,13 @@ export function createRichText(React) {
 
     useEffect(() => {
       if (!openMenu) return undefined;
-      const close = () => setOpenMenu(null);
+      // Clicks inside the toolbar must not dismiss the menu: mousedown on an
+      // item would unmount it before its click handler could run.
+      const close = (event) => {
+        const target = event.target;
+        if (target && typeof target.closest === 'function' && target.closest('.lw-rich-toolbar')) return;
+        setOpenMenu(null);
+      };
       document.addEventListener('mousedown', close);
       return () => document.removeEventListener('mousedown', close);
     }, [openMenu]);
