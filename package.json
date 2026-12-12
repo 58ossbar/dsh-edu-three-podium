@@ -1,9 +1,9 @@
 {
-  "name": "@local/dsh-lesson-workbench",
+  "name": "dsh-edu-three-podium",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Teacher lesson-preparation workbench: spec-pack driven skeleton, artifacts and exports.",
+  "description": "三尺讲台：面向高校教师的三尺讲台备课工作台（规范包骨架、教材正文、课程文档、作业库）。",
   "license": "MIT",
   "exports": {
     ".": "./index.js",
@@ -53,5 +53,18 @@
     "@tiptap/starter-kit": "^3.35.2",
     "esbuild": "^0.28.2",
     "marked": "^18.4.1"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ossbar/dsh-edu-three-podium.git"
+  },
+  "homepage": "https://github.com/ossbar/dsh-edu-three-podium",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "education",
+    "lesson-prep",
+    "三尺讲台"
+  ],
+  "author": "ossbar"
 }

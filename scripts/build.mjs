@@ -24,7 +24,7 @@ const options = {
   legalComments: 'none',
   logLevel: 'info',
   footer: {
-    js: "window.__ModuleLoader__.load({ id: '@local/dsh-lesson-workbench', factory(require) { return LWClient.factory(require); } });",
+    js: "window.__ModuleLoader__.load({ id: 'dsh-edu-three-podium', factory(require) { return LWClient.factory(require); } });",
   },
 };
 

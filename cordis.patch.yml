@@ -1,4 +1,4 @@
 - insert:
     - id: lesson-workbench
-      name: '@local/dsh-lesson-workbench'
+      name: 'dsh-edu-three-podium'
       config: {}

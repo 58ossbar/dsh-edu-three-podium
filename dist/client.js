@@ -32352,4 +32352,4 @@ Please report this to https://github.com/markedjs/marked.`;
   }
   return __toCommonJS(client_exports);
 })();
-window.__ModuleLoader__.load({ id: '@local/dsh-lesson-workbench', factory(require) { return LWClient.factory(require); } });
+window.__ModuleLoader__.load({ id: 'dsh-edu-three-podium', factory(require) { return LWClient.factory(require); } });

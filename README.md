@@ -1,81 +1,85 @@
-# 备课工作台 · Lesson Prep Workbench
+# 三尺讲台 · DSH Edu Three Podium
 
-一个跑在 DeepSeek Harness 里的教师备课工作台：把一学期的备课放在「章节/项目 → 课时」的骨架上推进，产出教学实施方案、任务书、教案、案例，并让 Agent 直接读写同一份数据。
+> 面向高校教师的三尺讲台备课工作台，以 DeepSeek Harness 插件形式运行。
+> 一份数据，同时供给教材正文、课程文档、作业库与导出。
 
-> 状态：v0.1，覆盖骨架与产出编辑。OBE 对齐检查、docx/pptx 导出、粘贴大纲导入、AI 起草按钮在后续版本。
+- 包名：`dsh-edu-three-podium`
+- 插件面板：三尺讲台（`sidebar.panellist` + `main`）
+- 许可证：MIT
 
-## 它解决什么
+## 它是什么
 
-- 四份文档不再互相抄：它们都挂在同一根骨架上，改课时不会不同步。
-- 骨架不写死：层级叫什么由**规范包**声明 —— 本科理论课是「章 → 节 → 课时」，高职项目化是「项目 → 任务 → 课时」，实训课是「实训项目 → 单元 → 课时」。学校可以放自己的包。
-- 两个入口：右侧栏面板里点，或者在聊天里让 Agent 直接写。
-- 数据是你的：纯 JSON，可备份、可同步、可进 Git。
+把一学期的备课放在「章/项目 → 节/任务 → 课时」的骨架上推进：
+
+- **骨架不写死**：层级叫什么由**规范包**声明。本科理论课是「章 → 节 → 课时」，高职项目化是「项目 → 任务 → 课时」，实训课是「实训项目 → 单元 → 课时」；也可以自建空白结构。
+- **课时由学时生成**：手工只加章节/单元，课时按学时的规则自动长出来，改学时即增删课时。
+- **四类课程文档**：教学实施方案、任务书、教案、课件（PPT）、案例，每类都能有「课程级」母版，也能挂在具体课时上做明细；文档名字可以按课程改。
+- **教材正文**：TipTap 富文本（标题/列表/表格/图片/对齐/高亮/代码块），支持导入 `md / txt / html / docx / pptx`，导出 `docx / md / html`。
+- **作业库**：选择题、判断题、填空题、简答题、复合题；截止时间用「开学日期 + 第 N 周 + 星期 + 附加天数」表达，换学期只改开学日期；导出学生版与教师版。
+- **资料库**：任意格式上传，列表/图标两种视图，分页，可在资源管理器中定位。
+- **回收站**：删除的课程保留 30 天，到期自动清理，也可立即彻底删除。
+- **给 Agent 用**：同一套能力同时暴露为会话命令 `/lesson` 与 Agent 工具 `lesson_workbench`，Agent 能直接读写同一份数据。
 
 ## 安装
 
-需要 DeepSeek Harness（桌面版或 web 版均可）。
+插件按 DSH bundle 方式安装（`dsh.bundle.patch` + `dsh.client`）：
 
-1. 打开 **插件** 页面，选择 **添加插件** → 选择本地目录，指到本仓库根目录。
-2. 插件会以 `@local/dsh-lesson-workbench` 出现在列表里，启用它。
-3. **重启 DeepSeek Harness**，让 Host 侧代码加载。
-4. 重启后打开右侧边栏，选「备课工作台」。
-
-首次激活会在 `文档/备课工作台/` 下建立数据目录。
-
-## 用法
-
-1. **新建课程**：选一个规范包（本科理论课 / 高职项目化课程 / 实训实践课），填课程名称与开课学期。
-2. **铺骨架**：按层级添加章/项目、节/任务，给最末业务层填学时 —— 课时会按学时自动生成，改小学时不会删掉已写的课时，只会标「超出学时」。
-3. **写产出**：点某个课时 → 「+ 教案」→ 在右栏填教学目标、重难点、教学过程（表格可加行）。
-4. **让 Agent 写**：在聊天里说「给第 3 章第 2 课时写教案」，它会调用 `lesson_workbench` 直接落盘，你点面板上的「刷新」就能看到。
-
-也在聊天里可以直接用命令：
-
-```
-/lesson list
-/lesson get {"courseId":"c-xxxx"}
+```bash
+# 在 profile 目录下
+pnpm add link:/path/to/dsh-edu-three-podium
 ```
 
-## 数据放在哪
+或在 DSH 的插件管理里以本地包方式引入，`cordis.patch.yml` 会注册面板与主视图。
+
+要求：DSH 桌面版（Web 客户端形态的宿主）。富文本依赖已打进 `dist/client.js`，安装后无需自行构建。
+
+## 数据在哪
+
+默认 `~/Documents/备课工作台/`：
 
 ```
-文档/备课工作台/
-  index.json              课程列表
-  courses/<课程>.json      一门课的全部数据
-  specs/<规范包>/          你自己的规范包（覆盖内置同名包）
-  exports/                导出的 Office 文件（后续版本）
+index.json              课程索引（列表页读它）
+courses/<id>.json       单门课程全量数据（骨架、正文、文档、作业库、布置记录）
+specs/<packId>/         用户自定义规范包
+media/<courseId>/       上传的图片、音视频、任意资料
+exports/<课程名>/        导出的 docx / md / html
+trash/<courseId>.json   回收站（保留 30 天）
 ```
 
-想换位置：在 `cordis.patch.yml` 里给这一行加 `config: { workspaceDir: "D:\\课程数据" }`。
-
-## 自定义规范包
-
-在 `文档/备课工作台/specs/<你的包 id>/pack.json` 放一份和内置包同构的文件（参考 `packs/undergrad-lecture/pack.json`），同名会覆盖内置包。字段含义见设计文档 §8。
-
-## 已知限制
-
-- 面板不会自动刷新：Agent 写完要手动点「刷新」。
-- 模式切换（文档为中心 ↔ 骨架为中心）数据层已支持，界面开关未做。
-- 单人本地使用，不做协作、权限、云同步。
+纯 JSON，可备份、可同步、可进 Git。导出的文件不在数据目录之外落地。
 
 ## 开发
 
-Client 半边需要构建（用了 TipTap 富文本，不能直接当单文件加载）：
-
-```
-pnpm install          # 首次
-node scripts/build.mjs # 生成 dist/client.js
+```bash
+pnpm install
+node scripts/build.mjs        # 生成 dist/client.js
 node --test "test/*.test.mjs"
+node scripts/check-components.mjs   # 防止"引用了被删的组件"
 ```
 
-- `src/client.js` 是客户端源码，`dist/client.js` 是构建产物（已提交，装插件的人不用自己构建）
-- React 不进包：运行时仍由宿主模块表提供（`require('react')`），只有 TipTap 与 ProseMirror 被打进去
-- Host 半边（`index.js` / `lib/`）仍是纯 ESM，无需构建
+- `src/client.js`（含 `src/RichText.js`）是客户端源码，`dist/client.js` 是构建产物，已提交，安装者不需要构建。
+- React 不走打包，运行时由宿主模块表提供（`require('react')`）；TipTap 与 ProseMirror 打进包里。
+- Host 侧（`index.js` / `lib/`）是纯 ESM，不需要构建。
+- 改 Host 代码后需要让模块重新导入（在插件管理里关掉再打开），**重启窗口不会重载 Host 模块**。
 
-设计文档：`docs/superpowers/specs/2026-12-12-lesson-workbench-design.md`
-实现计划：`docs/superpowers/plans/2026-12-12-lesson-workbench-core.md`
-数据与部署：`docs/DATA.md`
+## 目录结构
+
+```
+index.js                 Host 入口（命令、工具、服务装配）
+lib/                     store / model / hours / service / actions / command / tool / outline / html-to-md
+src/                     客户端源码（TipTap 编辑器 + 面板）
+packs/                   内置规范包（章节式 / 项目式 / 实训式）
+scripts/                 构建、导入、导出、检查脚本
+test/                    node:test 套件
+docs/                    设计、计划、数据说明
+dist/                    客户端构建产物
+```
+
+## 状态
+
+v0.1：骨架、富文本、课程文档、作业库、资料库、回收站、导入导出均已可用。
+尚未做：拖拽排序、学生端提交与批改、PPT 直接生成、跨课程作业复用。
 
 ## 许可
 
-MIT
+MIT，见 [LICENSE](LICENSE)。
