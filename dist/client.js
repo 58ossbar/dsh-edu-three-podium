@@ -28663,6 +28663,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-auto { font-size:11.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:8px; padding:9px 11px; }
 .lw-note { font-size:12px; line-height:1.8; color:var(--lw-muted); }
 .lw-err { margin:0 24px 12px; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, #dc2626 9%, transparent); color:#b91c1c; white-space:pre-wrap; word-break:break-word; }
+.lw-notice { display:flex; align-items:center; gap:10px; margin:0 24px 12px; padding:9px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, var(--lw-accent) 9%, transparent); color:var(--lw-accent); word-break:break-all; }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -28803,6 +28804,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [query, setQuery] = useState("");
       const [focusMode, setFocusMode] = useState(false);
       const [bookMode, setBookMode] = useState(false);
+      const [notice, setNotice] = useState(null);
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
       useEffect(() => {
@@ -29247,6 +29249,52 @@ Please report this to https://github.com/markedjs/marked.`;
         [course]
       );
       const node = course ? findNode(course.nodes, nodeId) : null;
+      const openExport = useCallback(() => {
+        if (!course) return;
+        setDialog({
+          title: "导出",
+          hint: "导出的是「教材正文」的内容：当前章节只含这一节，整本按骨架顺序合并。",
+          columns: 2,
+          fields: [
+            {
+              key: "scope",
+              label: "范围",
+              value: node ? "node" : "course",
+              choices: [
+                { value: "node", label: "当前章节" },
+                { value: "course", label: "整本教材" }
+              ]
+            },
+            {
+              key: "format",
+              label: "格式",
+              value: "docx",
+              choices: [
+                { value: "docx", label: "Word (.docx)" },
+                { value: "md", label: "Markdown (.md)" },
+                { value: "html", label: "HTML（可打印成 PDF）" }
+              ]
+            }
+          ],
+          confirm: "导出",
+          onSubmit: (values) => {
+            void (async () => {
+              const result = await call("export", {
+                courseId: course.id,
+                scope: values.scope,
+                nodeId: node?.id ?? nodeId,
+                format: values.format
+              });
+              if (!result.ok) {
+                setError(result.message ?? "导出失败");
+                setNotice(null);
+                return;
+              }
+              setNotice(`已导出 ${result.data.chapters} 节：${result.data.path}`);
+            })();
+          }
+        });
+      }, [call, course, node, nodeId]);
       const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
@@ -29422,11 +29470,18 @@ Please report this to https://github.com/markedjs/marked.`;
             },
             "电子书"
           ) : null,
+          course ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openExport() }, "导出") : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
-          h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
+          course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
         course ? h3("div", { className: "lw-rule" }) : null,
         error ? h3("div", { className: "lw-err" }, error) : null,
+        notice && course ? h3(
+          "div",
+          { className: "lw-notice" },
+          h3("span", { style: { flex: 1 } }, notice),
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setNotice(null) }, "知道了")
+        ) : null,
         !course ? h3(Home, {
           courses: visibleCourses,
           query: galleryQuery,
@@ -29918,7 +29973,17 @@ Please report this to https://github.com/markedjs/marked.`;
                     style: dialog.columns === 2 ? void 0 : { padding: "10px 0 0" }
                   },
                   h3("div", { className: "lw-label" }, field.label),
-                  Array.isArray(field.options) ? h3(
+                  Array.isArray(field.choices) ? h3(
+                    "select",
+                    {
+                      className: "lw-input",
+                      value: values[field.key] ?? "",
+                      onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))
+                    },
+                    field.choices.map(
+                      (choice) => h3("option", { key: choice.value, value: choice.value }, choice.label)
+                    )
+                  ) : Array.isArray(field.options) ? h3(
                     "select",
                     {
                       className: "lw-input",
