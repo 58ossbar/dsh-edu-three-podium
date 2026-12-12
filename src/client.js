@@ -323,6 +323,7 @@ export function factory(require) {
 .lw-page { border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; min-width:26px; height:26px; border-radius:6px; cursor:pointer; }
 .lw-page:hover { color:var(--lw-text); }
 .lw-page-on { border-color:var(--lw-accent); color:var(--lw-accent); font-weight:600; }
+.lw-pagesize { width:62px; padding:2px 6px; font-size:11.5px; text-align:center; }
 .lw-welcome { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 56px; text-align:center; }
 .lw-welcome-mark { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); margin-bottom:20px; }
 .lw-welcome-title { font-size:20px; font-weight:650; letter-spacing:.01em; }
@@ -2313,19 +2314,50 @@ export function factory(require) {
     function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
       const [view, setView] = React.useState('list');
       const [page, setPage] = React.useState(0);
-      const perPage = view === 'grid' ? 12 : 10;
+      const [sizeText, setSizeText] = React.useState('30');
+      const pageSize = Math.min(500, Math.max(1, Math.round(Number(sizeText) || 30)));
+      const perPage = pageSize;
       const totalPages = Math.max(1, Math.ceil(assets.length / perPage));
       const current = Math.min(page, totalPages - 1);
       const slice = assets.slice(current * perPage, current * perPage + perPage);
       const label = (asset) => asset.name.replace(/^[a-z0-9]+-/, '');
 
-      const pager = (position) => {
+      const pager = () => {
         if (assets.length === 0) return null;
         return h(
           'div',
-          { className: `lw-pager ${position}` },
+          { className: 'lw-pager' },
           h('span', { className: 'lw-count' }, `共 ${assets.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
           h('span', { className: 'lw-grow' }),
+          h('span', { className: 'lw-count' }, '每页'),
+          h('input', {
+            className: 'lw-input lw-pagesize',
+            type: 'number',
+            min: 1,
+            max: 500,
+            value: sizeText,
+            onChange: (event) => {
+              setSizeText(event.target.value);
+              setPage(0);
+            },
+          }),
+          h('span', { className: 'lw-count' }, '条'),
+          [30, 50, 100]
+            .map((size) =>
+              h(
+                'button',
+                {
+                  key: size,
+                  className: `lw-page ${pageSize === size ? 'lw-page-on' : ''}`,
+                  onClick: () => {
+                    setSizeText(String(size));
+                    setPage(0);
+                  },
+                },
+                String(size),
+              ),
+            ),
+          h('span', { className: 'lw-tool-sep' }),
           h(
             'button',
             { className: 'lw-btn lw-btn-ghost', disabled: current === 0, onClick: () => setPage(current - 1) },
@@ -2390,7 +2422,7 @@ export function factory(require) {
           : h(
               'div',
               null,
-              pager('lw-pager-top'),
+              pager(),
               view === 'grid'
                 ? h(
                     'div',
@@ -2458,7 +2490,6 @@ export function factory(require) {
                       ),
                     ),
                   ),
-              pager('lw-pager-bottom'),
             ),
       );
     }
