@@ -29050,6 +29050,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
+      const [exportTarget, setExportTarget] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -29644,6 +29645,45 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call]
       );
+      const doHomeworkExport = (assignment2, mode, format = "docx", record2 = null, targetDir = "", withBytes = false) => void (async () => {
+        const result = await call("homeworkexport", {
+          courseId: course.id,
+          libraryId: assignment2.id,
+          homeworkId: record2?.id ?? void 0,
+          mode,
+          format,
+          targetDir: String(targetDir || "").trim() || void 0,
+          withBytes
+        });
+        if (!result.ok) {
+          const reason = result.message ?? "导出失败";
+          setError(reason);
+          setNotice({ text: `导出失败：${reason}` });
+          return;
+        }
+        const label = format === "docx" ? "Word" : format === "md" ? "Markdown" : "HTML";
+        if (result.data.base64 && result.data.fileName) {
+          const binary = atob(result.data.base64);
+          const buffer = new Uint8Array(binary.length);
+          for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+          const url = URL.createObjectURL(new Blob([buffer], { type: "application/octet-stream" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = result.data.fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4e3);
+          setNotice({
+            text: `已生成${mode === "teacher" ? "教师版" : "学生版"}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`
+          });
+          return;
+        }
+        setNotice({
+          text: `已导出${mode === "teacher" ? "教师版" : "学生版"}（${label}）：${result.data.path}`,
+          path: result.data.path
+        });
+      });
       const openBackup = useCallback(() => setImportOpen(true), []);
       const doBackup = useCallback(
         async ({ includeMedia, courseIds }) => {
@@ -30455,45 +30495,8 @@ Please report this to https://github.com/markedjs/marked.`;
             rows,
             mutate,
             onNotice: (value) => setNotice(value),
-            onExport: (assignment2, mode, format = "docx", record2 = null, targetDir = "", withBytes = false) => void (async () => {
-              const result = await call("homeworkexport", {
-                courseId: course.id,
-                libraryId: assignment2.id,
-                homeworkId: record2?.id ?? void 0,
-                mode,
-                format,
-                targetDir: String(targetDir || "").trim() || void 0,
-                withBytes
-              });
-              if (!result.ok) {
-                const reason = result.message ?? "导出失败";
-                setError(reason);
-                setNotice({ text: `导出失败：${reason}` });
-                return;
-              }
-              const label = format === "docx" ? "Word" : format === "md" ? "Markdown" : "HTML";
-              if (result.data.base64 && result.data.fileName) {
-                const binary = atob(result.data.base64);
-                const buffer = new Uint8Array(binary.length);
-                for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
-                const url = URL.createObjectURL(new Blob([buffer], { type: "application/octet-stream" }));
-                const link = document.createElement("a");
-                link.href = url;
-                link.download = result.data.fileName;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 4e3);
-                setNotice({
-                  text: `已生成${mode === "teacher" ? "教师版" : "学生版"}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`
-                });
-                return;
-              }
-              setNotice({
-                text: `已导出${mode === "teacher" ? "教师版" : "学生版"}（${label}）：${result.data.path}`,
-                path: result.data.path
-              });
-            })
+            onExport: doHomeworkExport,
+            onAskExport: (assignment2, record2) => setExportTarget({ assignment: assignment2, record: record2 })
           }) : null,
           examMode && course ? h3(ExamPanel, { course }) : null,
           assetsMode && course ? h3(AssetsPanel, {
@@ -30626,6 +30629,14 @@ Please report this to https://github.com/markedjs/marked.`;
           onClose: () => setImportOpen(false),
           onImport: (payload) => doImport(payload),
           onBackup: (options) => void doBackup(options)
+        }) : null,
+        exportTarget ? h3(ExportDialog, {
+          target: exportTarget,
+          onClose: () => setExportTarget(null),
+          onExport: (mode, format, dir, withBytes) => {
+            setExportTarget(null);
+            doHomeworkExport(exportTarget.assignment, mode, format, exportTarget.record, dir, withBytes);
+          }
         }) : null,
         creating ? h3(CreateDialog, {
           packs: packList,
@@ -31605,7 +31616,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, onAskExport }) {
       const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
@@ -31616,10 +31627,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [exportTarget, setExportTarget] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
       const openPreview = (assignment2, record2) => setPreview({ assignment: assignment2, record: record2, teacher: false });
-      const askExport = (assignment2, record2) => {
-        setExportTarget({ assignment: assignment2, record: record2 });
-        onNotice?.({ text: `导出「${assignment2.title}」：在上方导出条里选好后点导出` });
-      };
+      const askExport = (assignment2, record2) => onAskExport(assignment2, record2);
       const __unusedAskExport = () => {
         setDialog({
           title: `导出「${assignment.title}」`,
@@ -31749,18 +31757,6 @@ Please report this to https://github.com/markedjs/marked.`;
             }
           }, "+ 新建作业")
         ),
-        exportTarget ? h3(ExportBar, {
-          target: exportTarget,
-          onCancel: () => setExportTarget(null),
-          onExport: (mode, format, dir) => {
-            onExport(exportTarget.assignment, mode, format, exportTarget.record, dir, false);
-            setExportTarget(null);
-          },
-          onSaveAs: (mode, format) => {
-            onExport(exportTarget.assignment, mode, format, exportTarget.record, "", true);
-            setExportTarget(null);
-          }
-        }) : null,
         current || openId === "new" ? h3(
           "div",
           null,
@@ -32142,6 +32138,94 @@ Please report this to https://github.com/markedjs/marked.`;
               "button",
               { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: busy || !canBackup, onClick: startBackup },
               busy ? "打包中…" : "开始打包"
+            )
+          )
+        )
+      );
+    }
+    function ExportDialog({ target, onClose, onExport }) {
+      const [mode, setMode] = useState("student");
+      const [format, setFormat] = useState("docx");
+      const [dir, setDir] = useState("");
+      const assignment2 = target.assignment;
+      const record2 = target.record;
+      return h3(
+        "div",
+        { className: "lw-mask" },
+        h3(
+          "div",
+          { className: "lw-modal", onClick: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-modal-head" },
+            h3(
+              "div",
+              { style: { flex: 1, minWidth: 0 } },
+              h3("h3", null, `导出「${assignment2.title || "作业"}」`),
+              h3(
+                "div",
+                { className: "lw-modal-sub" },
+                record2 ? "按这次布置导出：带截止时间与班级；学生版不含答案" : "导出这份作业本身；学生版不含答案与评分点"
+              )
+            ),
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-body" },
+            h3(
+              "div",
+              { className: "lw-form" },
+              h3(
+                "label",
+                { className: "lw-form-item" },
+                h3("span", { className: "lw-label" }, "版本"),
+                h3(
+                  "select",
+                  { className: "lw-input", value: mode, onChange: (event) => setMode(event.target.value) },
+                  h3("option", { value: "student" }, "学生版（不含答案）"),
+                  h3("option", { value: "teacher" }, "教师版（含答案与评分点）")
+                )
+              ),
+              h3(
+                "label",
+                { className: "lw-form-item" },
+                h3("span", { className: "lw-label" }, "格式"),
+                h3(
+                  "select",
+                  { className: "lw-input", value: format, onChange: (event) => setFormat(event.target.value) },
+                  h3("option", { value: "docx" }, "Word (.docx)"),
+                  h3("option", { value: "md" }, "Markdown (.md)"),
+                  h3("option", { value: "html" }, "HTML（可打印成 PDF）")
+                )
+              ),
+              h3(
+                "label",
+                { className: "lw-form-item lw-form-item-wide" },
+                h3("span", { className: "lw-label" }, "保存到（留空 = 默认导出目录）"),
+                h3("input", {
+                  className: "lw-input",
+                  value: dir,
+                  placeholder: "例如 D:\\作业\\第7周",
+                  onChange: (event) => setDir(event.target.value)
+                })
+              )
+            )
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-foot" },
+            h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: () => onExport(mode, format, dir, false) },
+              "导出到该目录"
+            ),
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-solid lw-btn-lg", onClick: () => onExport(mode, format, "", true) },
+              "另存为…"
             )
           )
         )

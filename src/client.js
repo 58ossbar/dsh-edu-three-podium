@@ -596,6 +596,7 @@ export function factory(require) {
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
+      const [exportTarget, setExportTarget] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -1249,6 +1250,47 @@ export function factory(require) {
         },
         [call],
       );
+
+      const doHomeworkExport = (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false) =>
+                      void (async () => {
+                        const result = await call('homeworkexport', {
+                          courseId: course.id,
+                          libraryId: assignment.id,
+                          homeworkId: record?.id ?? undefined,
+                          mode,
+                          format,
+                          targetDir: String(targetDir || '').trim() || undefined,
+                          withBytes,
+                        });
+                        if (!result.ok) {
+                          const reason = result.message ?? '导出失败';
+                          setError(reason);
+                          setNotice({ text: `导出失败：${reason}` });
+                          return;
+                        }
+                        const label = format === 'docx' ? 'Word' : format === 'md' ? 'Markdown' : 'HTML';
+                        if (result.data.base64 && result.data.fileName) {
+                          const binary = atob(result.data.base64);
+                          const buffer = new Uint8Array(binary.length);
+                          for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+                          const url = URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = result.data.fileName;
+                          document.body.appendChild(link);
+                          link.click();
+                          link.remove();
+                          setTimeout(() => URL.revokeObjectURL(url), 4000);
+                          setNotice({
+                            text: `已生成${mode === 'teacher' ? '教师版' : '学生版'}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`,
+                          });
+                          return;
+                        }
+                        setNotice({
+                          text: `已导出${mode === 'teacher' ? '教师版' : '学生版'}（${label}）：${result.data.path}`,
+                          path: result.data.path,
+                        });
+                      });
 
       const openBackup = useCallback(() => setImportOpen(true), []);
 
@@ -2155,46 +2197,8 @@ export function factory(require) {
                     rows,
                     mutate,
                     onNotice: (value) => setNotice(value),
-                    onExport: (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false) =>
-                      void (async () => {
-                        const result = await call('homeworkexport', {
-                          courseId: course.id,
-                          libraryId: assignment.id,
-                          homeworkId: record?.id ?? undefined,
-                          mode,
-                          format,
-                          targetDir: String(targetDir || '').trim() || undefined,
-                          withBytes,
-                        });
-                        if (!result.ok) {
-                          const reason = result.message ?? '导出失败';
-                          setError(reason);
-                          setNotice({ text: `导出失败：${reason}` });
-                          return;
-                        }
-                        const label = format === 'docx' ? 'Word' : format === 'md' ? 'Markdown' : 'HTML';
-                        if (result.data.base64 && result.data.fileName) {
-                          const binary = atob(result.data.base64);
-                          const buffer = new Uint8Array(binary.length);
-                          for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
-                          const url = URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
-                          const link = document.createElement('a');
-                          link.href = url;
-                          link.download = result.data.fileName;
-                          document.body.appendChild(link);
-                          link.click();
-                          link.remove();
-                          setTimeout(() => URL.revokeObjectURL(url), 4000);
-                          setNotice({
-                            text: `已生成${mode === 'teacher' ? '教师版' : '学生版'}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`,
-                          });
-                          return;
-                        }
-                        setNotice({
-                          text: `已导出${mode === 'teacher' ? '教师版' : '学生版'}（${label}）：${result.data.path}`,
-                          path: result.data.path,
-                        });
-                      }),
+                    onExport: doHomeworkExport,
+                    onAskExport: (assignment, record) => setExportTarget({ assignment, record }),
                   })
                 : null,
               examMode && course ? h(ExamPanel, { course }) : null,
@@ -2325,6 +2329,16 @@ export function factory(require) {
               onClose: () => setImportOpen(false),
               onImport: (payload) => doImport(payload),
               onBackup: (options) => void doBackup(options),
+            })
+          : null,
+        exportTarget
+          ? h(ExportDialog, {
+              target: exportTarget,
+              onClose: () => setExportTarget(null),
+              onExport: (mode, format, dir, withBytes) => {
+                setExportTarget(null);
+                doHomeworkExport(exportTarget.assignment, mode, format, exportTarget.record, dir, withBytes);
+              },
             })
           : null,
         creating
@@ -3428,7 +3442,7 @@ export function factory(require) {
     }
 
     /** Assignment library: author papers here, then assign them onto a lesson. */
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {      const library = course.assignmentLibrary ?? [];
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, onAskExport }) {      const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
@@ -3440,10 +3454,7 @@ export function factory(require) {
 
       const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
 
-      const askExport = (assignment, record) => {
-        setExportTarget({ assignment, record });
-        onNotice?.({ text: `导出「${assignment.title}」：在上方导出条里选好后点导出` });
-      };
+      const askExport = (assignment, record) => onAskExport(assignment, record);
 
       const __unusedAskExport = () => {
         setDialog({
@@ -3588,20 +3599,6 @@ export function factory(require) {
             },
           }, '+ 新建作业'),
         ),
-        exportTarget
-          ? h(ExportBar, {
-              target: exportTarget,
-              onCancel: () => setExportTarget(null),
-              onExport: (mode, format, dir) => {
-                onExport(exportTarget.assignment, mode, format, exportTarget.record, dir, false);
-                setExportTarget(null);
-              },
-              onSaveAs: (mode, format) => {
-                onExport(exportTarget.assignment, mode, format, exportTarget.record, '', true);
-                setExportTarget(null);
-              },
-            })
-          : null,
         current || openId === 'new'
           ? h(
               'div',
@@ -4036,6 +4033,99 @@ export function factory(require) {
                   { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: busy || !canBackup, onClick: startBackup },
                   busy ? '打包中…' : '开始打包',
                 ),
+          ),
+        ),
+      );
+    }
+
+    /** Export dialog: mounted at Workbench level, like the backup dialog. */
+    function ExportDialog({ target, onClose, onExport }) {
+      const [mode, setMode] = useState('student');
+      const [format, setFormat] = useState('docx');
+      const [dir, setDir] = useState('');
+      const assignment = target.assignment;
+      const record = target.record;
+
+      return h(
+        'div',
+        { className: 'lw-mask' },
+        h(
+          'div',
+          { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
+          h(
+            'div',
+            { className: 'lw-modal-head' },
+            h(
+              'div',
+              { style: { flex: 1, minWidth: 0 } },
+              h('h3', null, `导出「${assignment.title || '作业'}」`),
+              h(
+                'div',
+                { className: 'lw-modal-sub' },
+                record
+                  ? '按这次布置导出：带截止时间与班级；学生版不含答案'
+                  : '导出这份作业本身；学生版不含答案与评分点',
+              ),
+            ),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            h(
+              'div',
+              { className: 'lw-form' },
+              h(
+                'label',
+                { className: 'lw-form-item' },
+                h('span', { className: 'lw-label' }, '版本'),
+                h(
+                  'select',
+                  { className: 'lw-input', value: mode, onChange: (event) => setMode(event.target.value) },
+                  h('option', { value: 'student' }, '学生版（不含答案）'),
+                  h('option', { value: 'teacher' }, '教师版（含答案与评分点）'),
+                ),
+              ),
+              h(
+                'label',
+                { className: 'lw-form-item' },
+                h('span', { className: 'lw-label' }, '格式'),
+                h(
+                  'select',
+                  { className: 'lw-input', value: format, onChange: (event) => setFormat(event.target.value) },
+                  h('option', { value: 'docx' }, 'Word (.docx)'),
+                  h('option', { value: 'md' }, 'Markdown (.md)'),
+                  h('option', { value: 'html' }, 'HTML（可打印成 PDF）'),
+                ),
+              ),
+              h(
+                'label',
+                { className: 'lw-form-item lw-form-item-wide' },
+                h('span', { className: 'lw-label' }, '保存到（留空 = 默认导出目录）'),
+                h('input', {
+                  className: 'lw-input',
+                  value: dir,
+                  placeholder: '例如 D:\\作业\\第7周',
+                  onChange: (event) => setDir(event.target.value),
+                }),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-foot' },
+            h('div', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
+            h(
+              'button',
+              { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: () => onExport(mode, format, dir, false) },
+              '导出到该目录',
+            ),
+            h(
+              'button',
+              { className: 'lw-btn lw-btn-solid lw-btn-lg', onClick: () => onExport(mode, format, '', true) },
+              '另存为…',
+            ),
           ),
         ),
       );
