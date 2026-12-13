@@ -31798,7 +31798,8 @@ Please report this to https://github.com/markedjs/marked.`;
       const [expanded, setExpanded] = useState(null);
       const [rowMenu, setRowMenu] = useState(null);
       const PAGE_SIZE = 20;
-      const pending = library.filter((item) => !homework.some((record) => record.libraryId === item.id));
+      const releases = isExam ? exams : homework;
+      const pending = library.filter((item) => !releases.some((record) => record.libraryId === item.id));
       const filtered = library.filter(
         (item) => filter === "pending" ? pending.includes(item) : filter === "assigned" ? !pending.includes(item) : true
       );
@@ -31917,7 +31918,7 @@ Please report this to https://github.com/markedjs/marked.`;
             "div",
             null,
             h3("div", { className: "lw-mid-title" }, isExam ? "试卷库" : "作业库"),
-            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${library.length} 份${isExam ? "试卷" : "作业"} · 已布置 ${homework.length} 次`)
+            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${library.length} 份${isExam ? "试卷" : "作业"} · ${isExam ? "已安排" : "已布置"} ${releases.length} 次`)
           ),
           h3(
             "button",
@@ -32137,9 +32138,7 @@ Please report this to https://github.com/markedjs/marked.`;
               "tbody",
               null,
               visible.map((assignment) => {
-                const records = (isExam ? exams : homework).filter(
-                  (item) => item.libraryId === assignment.id
-                );
+                const records = releases.filter((item) => item.libraryId === assignment.id);
                 const open = expanded === assignment.id;
                 const classes = [...new Set(records.map((item) => item.className).filter(Boolean))];
                 return [
