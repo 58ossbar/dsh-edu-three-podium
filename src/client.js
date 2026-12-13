@@ -219,6 +219,19 @@ export function factory(require) {
 .lw-tab-on { color:var(--lw-text); }
 .lw-tab-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2.5px; border-radius:2px; background:var(--lw-accent); }
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
+.lw-pack-list-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.lw-pack-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
+.lw-pack-card { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; background:var(--dsw-alias-bg-primary,#fff); display:flex; flex-direction:column; gap:6px; }
+.lw-pack-name { font-size:13px; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-pack-meta { font-size:11.5px; color:var(--lw-muted); }
+.lw-pack-actions { display:flex; gap:6px; margin-top:2px; }
+.lw-pack-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.lw-pack-body { display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start; }
+.lw-pack-tree { display:flex; flex-direction:column; gap:2px; max-height:60vh; overflow:auto; border:1px solid var(--lw-line); border-radius:10px; padding:6px; }
+.lw-pack-main { min-height:120px; }
+.lw-pack-content { max-height:60vh; overflow:auto; border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
+.lw-node-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-node-hours { font-size:11px; color:var(--lw-muted); flex:none; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
 .lw-modal-wide { width:760px; }
@@ -2986,21 +2999,7 @@ export function factory(require) {
                     ),
                   ),
                 )
-            : h(
-                'div',
-                { className: 'lw-gallery' },
-                h(
-                  'div',
-                  { className: 'lw-learn-empty' },
-                  h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
-                  h('div', { className: 'lw-welcome-title' }, '还没有在学的课'),
-                  h(
-                    'div',
-                    { className: 'lw-welcome-sub' },
-                    '这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。',
-                  ),
-                ),
-              ),
+            : h(ImportedPackages, { call, onNotice: (value) => setNotice(value) }),
           connecting
             ? h('div', { className: 'lw-pick-hint', style: { textAlign: 'center', marginTop: 8 } }, '（正在连接当前会话…）')
             : null,
@@ -3016,6 +3015,204 @@ export function factory(require) {
         .split(/\n{2,}/)
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
+    /** "我学的课" is the drawer for course packages other teachers hand over. */
+    function ImportedPackages({ call, onNotice }) {
+      const [items, setItems] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [detail, setDetail] = useState(null);
+      const [nodeId, setNodeId] = useState(null);
+      const inputRef = useRef(null);
+
+      const load = async () => {
+        const result = await call('importedlist', {});
+        if (result.ok) setItems(result.data.items ?? []);
+        else setItems([]);
+      };
+
+      useEffect(() => {
+        void load();
+      }, []);
+
+      const pick = () => inputRef.current?.click();
+
+      const upload = (file) => {
+        if (!file) return;
+        setBusy(true);
+        const reader = new FileReader();
+        reader.onload = () => {
+          void (async () => {
+            try {
+              const base64 = String(reader.result ?? '').split(',')[1] ?? '';
+              const result = await call('importedimport', { fileName: file.name, archiveBase64: base64 });
+              if (!result.ok) {
+                onNotice({ text: result.message ?? '导入失败' });
+                return;
+              }
+              onNotice({ text: `已导入 ${result.data.imported} 门课程包` });
+              await load();
+            } finally {
+              setBusy(false);
+              if (inputRef.current) inputRef.current.value = '';
+            }
+          })();
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const open = async (item) => {
+        const result = await call('importedget', { importedId: item.id });
+        if (!result.ok) {
+          onNotice({ text: result.message ?? '打不开这个课程包' });
+          return;
+        }
+        setDetail(result.data.course);
+        setNodeId(result.data.course.nodes?.[0]?.id ?? null);
+      };
+
+      const remove = async (item) => {
+        const result = await call('importeddelete', { importedId: item.id });
+        if (result.ok) {
+          onNotice({ text: `已移除「${item.name}」` });
+          await load();
+        }
+      };
+
+      const fileInput = h('input', {
+        ref: inputRef,
+        type: 'file',
+        accept: '.zip',
+        style: { display: 'none' },
+        onChange: (event) => upload(event.target.files?.[0]),
+      });
+
+      if (detail) {
+        const flat = [];
+        const walk = (nodes, depth) => {
+          for (const node of nodes ?? []) {
+            flat.push({ node, depth });
+            walk(node.children, depth + 1);
+          }
+        };
+        walk(detail.nodes, 0);
+        const active = flat.find((entry) => entry.node.id === nodeId)?.node ?? null;
+        return h(
+          'div',
+          { className: 'lw-gallery' },
+          h(
+            'div',
+            { className: 'lw-pack-head' },
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setDetail(null) }, '← 课程包列表'),
+            h('div', null, h('div', { className: 'lw-mid-title' }, detail.fields?.name ?? '课程包'),
+              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term].filter(Boolean).join(' · ') || '只读')),
+          ),
+          h(
+            'div',
+            { className: 'lw-pack-body' },
+            h(
+              'div',
+              { className: 'lw-pack-tree' },
+              flat.map((entry) =>
+                h(
+                  'button',
+                  {
+                    key: entry.node.id,
+                    className: `lw-item lw-node ${entry.node.id === nodeId ? 'lw-item-on' : ''}`,
+                    style: { '--lw-indent': `${10 + entry.depth * 16}px` },
+                    onClick: () => setNodeId(entry.node.id),
+                  },
+                  h('span', { className: 'lw-node-title' }, entry.node.title || '（未命名）'),
+                  entry.node.hours ? h('span', { className: 'lw-node-hours' }, `${entry.node.hours} 学时`) : null,
+                ),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'lw-pack-main' },
+              active
+                ? h(
+                    'div',
+                    null,
+                    h('div', { className: 'lw-mid-title', style: { marginBottom: 10 } }, active.title || '（未命名）'),
+                    h('div', {
+                      className: 'lw-rich-body lw-pack-content',
+                      dangerouslySetInnerHTML: { __html: active.contentHtml || '<p class="lw-count">这一节没有正文</p>' },
+                    }),
+                    (active.resources ?? []).length > 0
+                      ? h(
+                          'div',
+                          { className: 'lw-ov-hint' },
+                          '资料：' + active.resources.map((item) => item.name).join('、'),
+                        )
+                      : null,
+                  )
+                : h('div', { className: 'lw-empty-block' }, '左侧选一节看看'),
+            ),
+          ),
+        );
+      }
+
+      const list = items ?? [];
+      return h(
+        'div',
+        { className: 'lw-gallery' },
+        fileInput,
+        list.length === 0
+          ? h(
+              'div',
+              { className: 'lw-learn-empty' },
+              h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
+              h('div', { className: 'lw-welcome-title' }, '还没有在学的课'),
+              h(
+                'div',
+                { className: 'lw-welcome-sub' },
+                '这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。',
+              ),
+              h(
+                'button',
+                { className: 'lw-btn lw-btn-primary', style: { marginTop: 14 }, disabled: busy, onClick: pick },
+                busy ? '导入中…' : '导入课程包（.zip）',
+              ),
+            )
+          : h(
+              'div',
+              null,
+              h(
+                'div',
+                { className: 'lw-pack-list-head' },
+                h('div', { className: 'lw-cap' }, `课程包 ${list.length} 份`),
+                h('div', { className: 'lw-grow' }),
+                h('button', { className: 'lw-btn lw-btn-primary', disabled: busy, onClick: pick }, busy ? '导入中…' : '导入课程包'),
+              ),
+              h(
+                'div',
+                { className: 'lw-pack-list' },
+                list.map((item) =>
+                  h(
+                    'div',
+                    { key: item.id, className: 'lw-pack-card' },
+                    h('div', { className: 'lw-pack-name' }, item.name),
+                    h(
+                      'div',
+                      { className: 'lw-pack-meta' },
+                      [item.teacher, item.term, `${item.chapters} 章 · ${item.hours} 学时`].filter(Boolean).join(' · '),
+                    ),
+                    h(
+                      'div',
+                      { className: 'lw-pack-actions' },
+                      h('button', { className: 'lw-btn', onClick: () => void open(item) }, '打开'),
+                      h(
+                        'button',
+                        { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, onClick: () => void remove(item) },
+                        '移除',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      );
+    }
+
     /** One skeleton node: its own prose, plus the real files it uses. */
     function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);

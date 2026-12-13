@@ -28685,6 +28685,19 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-tab-on { color:var(--lw-text); }
 .lw-tab-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2.5px; border-radius:2px; background:var(--lw-accent); }
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
+.lw-pack-list-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.lw-pack-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
+.lw-pack-card { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; background:var(--dsw-alias-bg-primary,#fff); display:flex; flex-direction:column; gap:6px; }
+.lw-pack-name { font-size:13px; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-pack-meta { font-size:11.5px; color:var(--lw-muted); }
+.lw-pack-actions { display:flex; gap:6px; margin-top:2px; }
+.lw-pack-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.lw-pack-body { display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start; }
+.lw-pack-tree { display:flex; flex-direction:column; gap:2px; max-height:60vh; overflow:auto; border:1px solid var(--lw-line); border-radius:10px; padding:6px; }
+.lw-pack-main { min-height:120px; }
+.lw-pack-content { max-height:60vh; overflow:auto; border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
+.lw-node-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-node-hours { font-size:11px; color:var(--lw-muted); flex:none; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
 .lw-modal-wide { width:760px; }
@@ -29061,7 +29074,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [query, setQuery] = useState("");
       const [focusMode, setFocusMode] = useState(false);
       const [treeCollapsed, setTreeCollapsed] = useState(false);
-      const [notice, setNotice] = useState(null);
+      const [notice, setNotice2] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [examMode, setExamMode] = useState(false);
@@ -29096,7 +29109,7 @@ Please report this to https://github.com/markedjs/marked.`;
           if (typeof unsubscribe === "function") unsubscribe();
         };
       }, [ctx]);
-      const call = useCallback(
+      const call2 = useCallback(
         async (action, payload) => {
           let commands = null;
           try {
@@ -29132,7 +29145,7 @@ Please report this to https://github.com/markedjs/marked.`;
       );
       const openCourse = useCallback(
         async (courseId) => {
-          const result = await call("get", { courseId });
+          const result = await call2("get", { courseId });
           if (!result.ok) {
             setError(result.message ?? "读取课程失败");
             return;
@@ -29144,15 +29157,15 @@ Please report this to https://github.com/markedjs/marked.`;
           setArtifactId(
             (current) => current && (next.artifacts ?? []).some((item) => item.id === current) ? current : null
           );
-          const done = await call("progress", { courseId });
+          const done = await call2("progress", { courseId });
           setProgress(done.ok ? done.data : null);
         },
-        [call]
+        [call2]
       );
       const bootstrap = useCallback(async () => {
         setBusy(true);
         setError(null);
-        const [packList2, courseList] = await Promise.all([call("packs", {}), call("list", {})]);
+        const [packList2, courseList] = await Promise.all([call2("packs", {}), call2("list", {})]);
         const packsData = Array.isArray(packList2?.data) ? packList2.data : [];
         setPacks(packsData);
         if (!packList2?.ok || !Array.isArray(packList2?.data)) {
@@ -29165,7 +29178,7 @@ Please report this to https://github.com/markedjs/marked.`;
           setDiag(`list 返回异常：${JSON.stringify(courseList).slice(0, 400)}`);
         }
         setBusy(false);
-      }, [call]);
+      }, [call2]);
       useEffect(() => {
         if (sessionId) void bootstrap();
       }, [sessionId]);
@@ -29173,7 +29186,7 @@ Please report this to https://github.com/markedjs/marked.`;
         async (action, payload) => {
           if (!course) return null;
           setBusy(true);
-          const result = await call(action, { courseId: course.id, baseRevision: course.revision, ...payload });
+          const result = await call2(action, { courseId: course.id, baseRevision: course.revision, ...payload });
           setBusy(false);
           if (!result.ok) {
             if (result.code === "revision-conflict") {
@@ -29187,7 +29200,7 @@ Please report this to https://github.com/markedjs/marked.`;
           await openCourse(course.id);
           return result.data;
         },
-        [call, course, openCourse]
+        [call2, course, openCourse]
       );
       const loadMedia = useCallback(
         async (filePath) => {
@@ -29252,7 +29265,7 @@ Please report this to https://github.com/markedjs/marked.`;
             setBusy(true);
             try {
               const base64 = await fileToBase64(file);
-              const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+              const result = await call2("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
               if (!result.ok) {
                 setError(result.message ?? "上传失败");
                 return;
@@ -29270,7 +29283,7 @@ Please report this to https://github.com/markedjs/marked.`;
           };
           input.click();
         },
-        [call, course, mutate]
+        [call2, course, mutate]
       );
       const convertImport = useCallback(
         async (file) => {
@@ -29283,7 +29296,7 @@ Please report this to https://github.com/markedjs/marked.`;
             if (ext === "html" || ext === "htm") return clean(await file.text());
             if (ext === "docx" || ext === "pptx") {
               const base64 = await fileToBase64(file);
-              const result = await call("docimport", { fileName: name, base64 });
+              const result = await call2("docimport", { fileName: name, base64 });
               if (!result.ok) {
                 setError(result.message ?? "文档转换失败");
                 return null;
@@ -29297,13 +29310,13 @@ Please report this to https://github.com/markedjs/marked.`;
             return null;
           }
         },
-        [call]
+        [call2]
       );
       const uploadFile = useCallback(
         async (file) => {
           try {
             const base64 = await fileToBase64(file);
-            const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+            const result = await call2("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
             if (!result.ok) {
               setError(result.message ?? "上传失败");
               return null;
@@ -29314,7 +29327,7 @@ Please report this to https://github.com/markedjs/marked.`;
             return null;
           }
         },
-        [call, course]
+        [call2, course]
       );
       const removeMedia = useCallback(
         (target, index) => {
@@ -29330,19 +29343,19 @@ Please report this to https://github.com/markedjs/marked.`;
           setCreating(true);
           return;
         }
-        const result = await call("packs", {});
+        const result = await call2("packs", {});
         if (result.ok && Array.isArray(result.data) && result.data.length > 0) {
           setPacks(result.data);
           setCreating(true);
           return;
         }
         setError(`读取规范包失败：${result.message ?? result.code ?? "未知原因"}`);
-      }, [call, packs]);
+      }, [call2, packs]);
       const loadAssets = useCallback(async () => {
         if (!course) return;
-        const result = await call("assets", { courseId: course.id });
+        const result = await call2("assets", { courseId: course.id });
         setAssets(result.ok && Array.isArray(result.data) ? result.data : []);
-      }, [call, course]);
+      }, [call2, course]);
       const uploadAssets = useCallback(() => {
         const input = document.createElement("input");
         input.type = "file";
@@ -29354,7 +29367,7 @@ Please report this to https://github.com/markedjs/marked.`;
           try {
             for (const file of files) {
               const base64 = await fileToBase64(file);
-              const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+              const result = await call2("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
               if (!result.ok) setError(result.message ?? `上传失败：${file.name}`);
             }
             await loadAssets();
@@ -29365,17 +29378,17 @@ Please report this to https://github.com/markedjs/marked.`;
           }
         };
         input.click();
-      }, [call, course, loadAssets]);
+      }, [call2, course, loadAssets]);
       const deleteAsset = useCallback(
         async (asset) => {
-          const result = await call("assetdelete", { path: asset.path });
+          const result = await call2("assetdelete", { path: asset.path });
           if (!result.ok) {
             setError(result.message ?? "删除失败");
             return;
           }
           await loadAssets();
         },
-        [call, loadAssets]
+        [call2, loadAssets]
       );
       useEffect(() => {
         if (course?.id) void loadAssets();
@@ -29383,15 +29396,15 @@ Please report this to https://github.com/markedjs/marked.`;
       const saveOutlineDraft = useCallback(
         async (text) => {
           if (!course) return;
-          const result = await call("outlinedraft", { courseId: course.id, text, source: "manual", baseRevision: course.revision });
+          const result = await call2("outlinedraft", { courseId: course.id, text, source: "manual", baseRevision: course.revision });
           if (!result.ok) {
             setError(result.message ?? "保存草稿失败");
             return;
           }
           await openCourse(course.id);
-          setNotice({ text: text?.trim() ? "目录已存为草稿，确认后再生成骨架" : "目录草稿已丢弃" });
+          setNotice2({ text: text?.trim() ? "目录已存为草稿，确认后再生成骨架" : "目录草稿已丢弃" });
         },
-        [call, course, openCourse]
+        [call2, course, openCourse]
       );
       const openDraft = () => {
         if (!course?.outlineDraft) return;
@@ -29408,7 +29421,7 @@ Please report this to https://github.com/markedjs/marked.`;
             { label: "丢弃草稿", danger: true, onClick: () => void saveOutlineDraft("") }
           ],
           onSubmit: (values) => void (async () => {
-            const result = await call("outlineimport", {
+            const result = await call2("outlineimport", {
               courseId: course.id,
               text: values.text,
               clearDraft: true,
@@ -29420,13 +29433,13 @@ Please report this to https://github.com/markedjs/marked.`;
               return;
             }
             await openCourse(course.id);
-            setNotice({ text: "已按目录草稿生成骨架" });
+            setNotice2({ text: "已按目录草稿生成骨架" });
           })()
         });
       };
       const importFromDraft = useCallback(async () => {
         if (!course) return;
-        const result = await call("outlineimport", {
+        const result = await call2("outlineimport", {
           courseId: course.id,
           fromDraft: true,
           replace: false,
@@ -29437,8 +29450,8 @@ Please report this to https://github.com/markedjs/marked.`;
           return;
         }
         await openCourse(course.id);
-        setNotice({ text: "已按目录草稿生成骨架" });
-      }, [call, course, openCourse]);
+        setNotice2({ text: "已按目录草稿生成骨架" });
+      }, [call2, course, openCourse]);
       const openOutlineImport = () => {
         if (!course) return;
         setDialog({
@@ -29477,7 +29490,7 @@ Please report this to https://github.com/markedjs/marked.`;
               return;
             }
             void (async () => {
-              const result = await call("outlineimport", {
+              const result = await call2("outlineimport", {
                 courseId: course.id,
                 text: values.text,
                 replace: values.replace === "replace",
@@ -29488,18 +29501,18 @@ Please report this to https://github.com/markedjs/marked.`;
                 return;
               }
               await openCourse(course.id);
-              setNotice({ text: "目录已导入，左侧骨架已更新" });
+              setNotice2({ text: "目录已导入，左侧骨架已更新" });
             })();
           }
         });
       };
       const refreshCourses = useCallback(async () => {
-        const result = await call("list", {});
+        const result = await call2("list", {});
         if (result.ok && Array.isArray(result.data)) setCourses(result.data);
-      }, [call]);
+      }, [call2]);
       const togglePin = useCallback(
         async (entry) => {
-          const result = await call("update", {
+          const result = await call2("update", {
             courseId: entry.id,
             patch: { pinned: !entry.pinned },
             baseRevision: entry.revision
@@ -29510,7 +29523,7 @@ Please report this to https://github.com/markedjs/marked.`;
           }
           await refreshCourses();
         },
-        [call, refreshCourses]
+        [call2, refreshCourses]
       );
       const openEdit = useCallback(
         (entry) => {
@@ -29531,7 +29544,7 @@ Please report this to https://github.com/markedjs/marked.`;
             confirm: "保存",
             onSubmit: (values) => {
               void (async () => {
-                const result = await call("update", {
+                const result = await call2("update", {
                   courseId: entry.id,
                   patch: { fields: values },
                   baseRevision: entry.revision
@@ -29545,7 +29558,7 @@ Please report this to https://github.com/markedjs/marked.`;
             }
           });
         },
-        [call, refreshCourses]
+        [call2, refreshCourses]
       );
       const deleteCourseEntry = useCallback(
         (entry) => {
@@ -29557,7 +29570,7 @@ Please report this to https://github.com/markedjs/marked.`;
             danger: true,
             onSubmit: () => {
               void (async () => {
-                const result = await call("delete", { courseId: entry.id });
+                const result = await call2("delete", { courseId: entry.id });
                 if (!result.ok) {
                   setError(result.message ?? "删除失败");
                   return;
@@ -29568,24 +29581,24 @@ Please report this to https://github.com/markedjs/marked.`;
                   setProgress(null);
                 }
                 await refreshCourses();
-                setNotice({ text: `「${entry.name}」已移入回收站，30 天内可恢复` });
+                setNotice2({ text: `「${entry.name}」已移入回收站，30 天内可恢复` });
               })();
             }
           });
         },
-        [call, course, refreshCourses]
+        [call2, course, refreshCourses]
       );
       const loadVersions = useCallback(async (target) => {
-        const result = await call("versions", { courseId: target.id });
+        const result = await call2("versions", { courseId: target.id });
         setVersionList(result.ok ? result.data.versions : []);
-      }, [call]);
+      }, [call2]);
       const openVersions = useCallback(
         async (entry) => {
           setVersionsFor(entry);
           setVersionsMode(true);
           await loadVersions(entry);
         },
-        [call, loadVersions]
+        [call2, loadVersions]
       );
       const closeVersions = useCallback(() => {
         setVersionsMode(false);
@@ -29595,25 +29608,25 @@ Please report this to https://github.com/markedjs/marked.`;
         if (!versionsFor) return;
         setBusy(true);
         try {
-          const result = await call("versionsave", { courseId: versionsFor.id, label: "手动保存" });
+          const result = await call2("versionsave", { courseId: versionsFor.id, label: "手动保存" });
           if (!result.ok) {
             setError(result.message ?? "存版本失败");
             return;
           }
           await loadVersions(versionsFor);
-          setNotice({ text: "已存一个版本" });
+          setNotice2({ text: "已存一个版本" });
         } finally {
           setBusy(false);
         }
-      }, [call, versionsFor, loadVersions]);
+      }, [call2, versionsFor, loadVersions]);
       const restoreVersion = useCallback(
         async (item) => {
           if (!versionsFor) return;
           setBusy(true);
           try {
-            const fresh = await call("get", { courseId: versionsFor.id });
+            const fresh = await call2("get", { courseId: versionsFor.id });
             const revision = fresh.ok ? fresh.data.course.revision : void 0;
-            const result = await call("versionrestore", {
+            const result = await call2("versionrestore", {
               courseId: versionsFor.id,
               versionId: item.id,
               baseRevision: revision
@@ -29624,36 +29637,36 @@ Please report this to https://github.com/markedjs/marked.`;
             }
             await loadVersions(versionsFor);
             await refreshCourses();
-            setNotice({ text: "已恢复到该版本；恢复前的状态也留了一份快照" });
+            setNotice2({ text: "已恢复到该版本；恢复前的状态也留了一份快照" });
           } finally {
             setBusy(false);
           }
         },
-        [call, versionsFor, loadVersions, refreshCourses]
+        [call2, versionsFor, loadVersions, refreshCourses]
       );
       const deleteVersionItem = useCallback(
         async (item) => {
           if (!versionsFor) return;
           setBusy(true);
           try {
-            await call("versiondelete", { courseId: versionsFor.id, versionId: item.id });
+            await call2("versiondelete", { courseId: versionsFor.id, versionId: item.id });
             await loadVersions(versionsFor);
           } finally {
             setBusy(false);
           }
         },
-        [call, versionsFor, loadVersions]
+        [call2, versionsFor, loadVersions]
       );
       const backupOneCourse = useCallback(
         async (entry) => {
           setBusy(true);
           try {
-            const result = await call("backupcourse", { courseId: entry.id, includeVersions: true });
+            const result = await call2("backupcourse", { courseId: entry.id, includeVersions: true });
             if (!result.ok) {
               setError(result.message ?? "打包这门课失败");
               return;
             }
-            setNotice({
+            setNotice2({
               text: `已打包「${entry.name}」：${result.data.files} 个文件 · ${Math.round(result.data.bytes / 1024)} KB · ${result.data.path}`,
               path: result.data.path
             });
@@ -29661,16 +29674,16 @@ Please report this to https://github.com/markedjs/marked.`;
             setBusy(false);
           }
         },
-        [call]
+        [call2]
       );
       const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false, pick = false, examId = "") => {
-        setNotice({ text: "正在生成文档…" });
+        setNotice2({ text: "正在生成文档…" });
         const watchdog = setTimeout(() => {
-          setNotice({ text: "导出窗口可能被挡住：请在任务栏找一下「导出到」对话框" });
+          setNotice2({ text: "导出窗口可能被挡住：请在任务栏找一下「导出到」对话框" });
         }, 3e4);
         void (async () => {
           try {
-            const result = await call("homeworkexport", {
+            const result = await call2("homeworkexport", {
               courseId: course.id,
               libraryId: assignment.id,
               homeworkId: record?.id ?? void 0,
@@ -29684,7 +29697,7 @@ Please report this to https://github.com/markedjs/marked.`;
             if (!result.ok) {
               const reason = result.message ?? "导出失败";
               setError(reason);
-              setNotice({ text: `导出失败：${reason}` });
+              setNotice2({ text: `导出失败：${reason}` });
               return;
             }
             const label = format === "docx" ? "Word" : format === "md" ? "Markdown" : "HTML";
@@ -29700,18 +29713,18 @@ Please report this to https://github.com/markedjs/marked.`;
               link.click();
               link.remove();
               setTimeout(() => URL.revokeObjectURL(url), 4e3);
-              setNotice({
+              setNotice2({
                 text: `已生成${mode === "teacher" ? "教师版" : "学生版"}（${label}）${result.data.fileName}`
               });
               return;
             }
-            setNotice({
+            setNotice2({
               text: `已导出${mode === "teacher" ? "教师版" : "学生版"}（${label}）：${result.data.path}`,
               path: result.data.path
             });
-            void call("reveal", { path: result.data.path, mode: "folder" });
+            void call2("reveal", { path: result.data.path, mode: "folder" });
           } catch (error2) {
-            setNotice({ text: `导出失败：${error2?.message ?? error2}` });
+            setNotice2({ text: `导出失败：${error2?.message ?? error2}` });
           } finally {
             clearTimeout(watchdog);
           }
@@ -29722,7 +29735,7 @@ Please report this to https://github.com/markedjs/marked.`;
         async ({ includeMedia, courseIds }) => {
           setBusy(true);
           try {
-            const result = await call("backup", { includeMedia, includeExports: false, withBytes: true, courseIds });
+            const result = await call2("backup", { includeMedia, includeExports: false, withBytes: true, courseIds });
             if (!result.ok) {
               setError(result.message ?? "打包失败");
               return;
@@ -29740,12 +29753,12 @@ Please report this to https://github.com/markedjs/marked.`;
               link.click();
               link.remove();
               setTimeout(() => URL.revokeObjectURL(url), 4e3);
-              setNotice({
+              setNotice2({
                 text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}，请在「另存为」里选择保存位置`,
                 path: data.path
               });
             } else {
-              setNotice({
+              setNotice2({
                 text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）：${data.path}`,
                 path: data.path
               });
@@ -29754,31 +29767,31 @@ Please report this to https://github.com/markedjs/marked.`;
             setBusy(false);
           }
         },
-        [call]
+        [call2]
       );
       const doImport = useCallback(
         async ({ fileName, archiveBase64, mode }) => {
           setBusy(true);
           try {
-            const result = await call("restorebackup", { fileName, archiveBase64, mode });
+            const result = await call2("restorebackup", { fileName, archiveBase64, mode });
             if (!result.ok) {
               setError(result.message ?? "导入失败");
               return;
             }
             setImportOpen(false);
             await refreshCourses();
-            setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
+            setNotice2({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
           } finally {
             setBusy(false);
           }
         },
-        [call, refreshCourses]
+        [call2, refreshCourses]
       );
       const openTrash = useCallback(async () => {
-        const result = await call("trash", {});
+        const result = await call2("trash", {});
         setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
         setTrashMode(true);
-      }, [call]);
+      }, [call2]);
       const closeTrash = useCallback(() => {
         setTrashMode(false);
         void refreshCourses();
@@ -29787,66 +29800,66 @@ Please report this to https://github.com/markedjs/marked.`;
         async (entry) => {
           setBusy(true);
           try {
-            const result = await call("restore", { courseId: entry.id });
+            const result = await call2("restore", { courseId: entry.id });
             if (!result.ok) {
               setError(result.message ?? "恢复失败");
               return;
             }
-            setNotice({ text: `已恢复「${entry.name}」` });
-            const fresh = await call("trash", {});
+            setNotice2({ text: `已恢复「${entry.name}」` });
+            const fresh = await call2("trash", {});
             setTrashItems(fresh.ok && Array.isArray(fresh.data) ? fresh.data : []);
             await refreshCourses();
           } finally {
             setBusy(false);
           }
         },
-        [call, refreshCourses]
+        [call2, refreshCourses]
       );
       const purgeFromTrash = useCallback(
         async (entry) => {
           setBusy(true);
           try {
-            const result = await call("purge", { courseId: entry.id });
+            const result = await call2("purge", { courseId: entry.id });
             if (!result.ok) {
               setError(result.message ?? "彻底删除失败");
               return;
             }
-            const fresh = await call("trash", {});
+            const fresh = await call2("trash", {});
             setTrashItems(fresh.ok && Array.isArray(fresh.data) ? fresh.data : []);
-            setNotice({ text: `「${entry.name}」已彻底删除` });
+            setNotice2({ text: `「${entry.name}」已彻底删除` });
           } finally {
             setBusy(false);
           }
         },
-        [call]
+        [call2]
       );
       const purgeAllTrash = useCallback(async () => {
         setBusy(true);
         try {
-          const result = await call("purge", { all: true });
+          const result = await call2("purge", { all: true });
           if (!result.ok) {
             setError(result.message ?? "清空失败");
             return;
           }
           setTrashItems([]);
-          setNotice({ text: `回收站已清空（${result.data?.purged ?? 0} 门课程）` });
+          setNotice2({ text: `回收站已清空（${result.data?.purged ?? 0} 门课程）` });
         } finally {
           setBusy(false);
         }
-      }, [call]);
+      }, [call2]);
       const createCourse = useCallback(
         async (packId, fields) => {
           setCreating(false);
-          const result = await call("create", { packId, fields });
+          const result = await call2("create", { packId, fields });
           if (!result.ok) {
             setError(result.message ?? "新建课程失败");
             return;
           }
-          const list = await call("list", {});
+          const list = await call2("list", {});
           if (list.ok) setCourses(list.data);
           await openCourse(result.data.id);
         },
-        [call, openCourse]
+        [call2, openCourse]
       );
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
       const courseRows = Array.isArray(courses) ? courses : [];
@@ -29968,7 +29981,7 @@ Please report this to https://github.com/markedjs/marked.`;
           confirm: "导出",
           onSubmit: (values) => {
             void (async () => {
-              const result = await call("export", {
+              const result = await call2("export", {
                 courseId: course.id,
                 scope: values.scope,
                 nodeId: node?.id ?? nodeId,
@@ -29976,17 +29989,17 @@ Please report this to https://github.com/markedjs/marked.`;
               });
               if (!result.ok) {
                 setError(result.message ?? "导出失败");
-                setNotice(null);
+                setNotice2(null);
                 return;
               }
-              setNotice({
+              setNotice2({
                 text: `已导出 ${result.data.chapters} 节 · ${(result.data.bytes / 1024).toFixed(0)} KB · ${result.data.path}`,
                 path: result.data.path
               });
             })();
           }
         });
-      }, [call, course, node, nodeId]);
+      }, [call2, course, node, nodeId]);
       const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
@@ -30083,7 +30096,7 @@ Please report this to https://github.com/markedjs/marked.`;
         } catch (failure) {
           raw = { thrown: String(failure?.message ?? failure) };
         }
-        const result = await call("paths", {});
+        const result = await call2("paths", {});
         const text = raw?.result?.text;
         setDiag(
           [
@@ -30095,7 +30108,7 @@ Please report this to https://github.com/markedjs/marked.`;
             `parsed: ${JSON.stringify(result).slice(0, 400)}`
           ].join("\n")
         );
-      }, [call, ctx, sessionId]);
+      }, [call2, ctx, sessionId]);
       const welcome = h3(
         "div",
         { className: "lw-welcome" },
@@ -30267,7 +30280,7 @@ Please report this to https://github.com/markedjs/marked.`;
             "button",
             {
               className: "lw-btn lw-btn-ghost",
-              onClick: () => void call("reveal", { path: notice.path, mode: "folder" })
+              onClick: () => void call2("reveal", { path: notice.path, mode: "folder" })
             },
             "打开文件夹"
           ) : null,
@@ -30275,11 +30288,11 @@ Please report this to https://github.com/markedjs/marked.`;
             "button",
             {
               className: "lw-btn lw-btn-ghost",
-              onClick: () => void call("reveal", { path: notice.path, mode: "file" })
+              onClick: () => void call2("reveal", { path: notice.path, mode: "file" })
             },
             "打开文件"
           ) : null,
-          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setNotice(null) }, "关闭")
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setNotice2(null) }, "关闭")
         ) : null,
         !course ? versionsMode && versionsFor ? h3(VersionsPanel, {
           course: versionsFor,
@@ -30524,10 +30537,10 @@ Please report this to https://github.com/markedjs/marked.`;
               onImportFile: convertImport,
               onExport: openExport,
               onLoadAssets: async () => {
-                const result = await call("assets", { courseId: course.id });
+                const result = await call2("assets", { courseId: course.id });
                 return result.ok && Array.isArray(result.data) ? result.data : [];
               },
-              onReveal: (target) => void call("reveal", { path: target, mode: "file" }),
+              onReveal: (target) => void call2("reveal", { path: target, mode: "file" }),
               onAddChild: (target) => openAddNode(target),
               onEditHours: openEditHours,
               onOpenHomework: () => {
@@ -30548,24 +30561,24 @@ Please report this to https://github.com/markedjs/marked.`;
             rows,
             mutate,
             scope: "homework",
-            onNotice: (value) => setNotice(value),
+            onNotice: (value) => setNotice2(value),
             onExport: doHomeworkExport
           }) : null,
           examMode && course ? h3(ExamPanel, {
             course,
             rows,
             mutate,
-            onNotice: (value) => setNotice(value),
+            onNotice: (value) => setNotice2(value),
             onExport: doHomeworkExport
           }) : null,
           assetsMode && course ? h3(AssetsPanel, {
             assets,
             onUpload: uploadAssets,
             onDelete: (asset) => void deleteAsset(asset),
-            onOpen: (asset) => void call("reveal", { path: asset.path, mode: "file" }),
+            onOpen: (asset) => void call2("reveal", { path: asset.path, mode: "file" }),
             onCopy: (asset) => {
               void navigator.clipboard?.writeText(asset.path);
-              setNotice({ text: `已复制路径：${asset.path}` });
+              setNotice2({ text: `已复制路径：${asset.path}` });
             }
           }) : null,
           showPortal ? h3(Overview, {
@@ -30693,9 +30706,9 @@ Please report this to https://github.com/markedjs/marked.`;
           packs: packList,
           onCancel: () => setCreating(false),
           onCreate: createCourse,
-          onSavePack: async (pack2) => call("packsave", { pack: pack2 }),
+          onSavePack: async (pack2) => call2("packsave", { pack: pack2 }),
           onLoadPack: async (id) => {
-            const result = await call("pack", { packId: id });
+            const result = await call2("pack", { packId: id });
             return result.ok ? result.data : null;
           }
         }) : null,
@@ -31212,27 +31225,198 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程")
               )
             )
-          ) : h3(
-            "div",
-            { className: "lw-gallery" },
-            h3(
-              "div",
-              { className: "lw-learn-empty" },
-              h3("div", { className: "lw-welcome-mark" }, h3(PodiumMark, { size: 26 })),
-              h3("div", { className: "lw-welcome-title" }, "还没有在学的课"),
-              h3(
-                "div",
-                { className: "lw-welcome-sub" },
-                "这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。"
-              )
-            )
-          ),
+          ) : h3(ImportedPackages, { call, onNotice: (value) => setNotice(value) }),
           connecting ? h3("div", { className: "lw-pick-hint", style: { textAlign: "center", marginTop: 8 } }, "（正在连接当前会话…）") : null
         )
       );
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
+    function ImportedPackages({ call: call2, onNotice }) {
+      const [items, setItems] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [detail, setDetail] = useState(null);
+      const [nodeId, setNodeId] = useState(null);
+      const inputRef = useRef(null);
+      const load = async () => {
+        const result = await call2("importedlist", {});
+        if (result.ok) setItems(result.data.items ?? []);
+        else setItems([]);
+      };
+      useEffect(() => {
+        void load();
+      }, []);
+      const pick = () => inputRef.current?.click();
+      const upload = (file) => {
+        if (!file) return;
+        setBusy(true);
+        const reader = new FileReader();
+        reader.onload = () => {
+          void (async () => {
+            try {
+              const base64 = String(reader.result ?? "").split(",")[1] ?? "";
+              const result = await call2("importedimport", { fileName: file.name, archiveBase64: base64 });
+              if (!result.ok) {
+                onNotice({ text: result.message ?? "导入失败" });
+                return;
+              }
+              onNotice({ text: `已导入 ${result.data.imported} 门课程包` });
+              await load();
+            } finally {
+              setBusy(false);
+              if (inputRef.current) inputRef.current.value = "";
+            }
+          })();
+        };
+        reader.readAsDataURL(file);
+      };
+      const open = async (item) => {
+        const result = await call2("importedget", { importedId: item.id });
+        if (!result.ok) {
+          onNotice({ text: result.message ?? "打不开这个课程包" });
+          return;
+        }
+        setDetail(result.data.course);
+        setNodeId(result.data.course.nodes?.[0]?.id ?? null);
+      };
+      const remove = async (item) => {
+        const result = await call2("importeddelete", { importedId: item.id });
+        if (result.ok) {
+          onNotice({ text: `已移除「${item.name}」` });
+          await load();
+        }
+      };
+      const fileInput = h3("input", {
+        ref: inputRef,
+        type: "file",
+        accept: ".zip",
+        style: { display: "none" },
+        onChange: (event) => upload(event.target.files?.[0])
+      });
+      if (detail) {
+        const flat = [];
+        const walk = (nodes, depth) => {
+          for (const node of nodes ?? []) {
+            flat.push({ node, depth });
+            walk(node.children, depth + 1);
+          }
+        };
+        walk(detail.nodes, 0);
+        const active = flat.find((entry) => entry.node.id === nodeId)?.node ?? null;
+        return h3(
+          "div",
+          { className: "lw-gallery" },
+          h3(
+            "div",
+            { className: "lw-pack-head" },
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setDetail(null) }, "← 课程包列表"),
+            h3(
+              "div",
+              null,
+              h3("div", { className: "lw-mid-title" }, detail.fields?.name ?? "课程包"),
+              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term].filter(Boolean).join(" · ") || "只读")
+            )
+          ),
+          h3(
+            "div",
+            { className: "lw-pack-body" },
+            h3(
+              "div",
+              { className: "lw-pack-tree" },
+              flat.map(
+                (entry) => h3(
+                  "button",
+                  {
+                    key: entry.node.id,
+                    className: `lw-item lw-node ${entry.node.id === nodeId ? "lw-item-on" : ""}`,
+                    style: { "--lw-indent": `${10 + entry.depth * 16}px` },
+                    onClick: () => setNodeId(entry.node.id)
+                  },
+                  h3("span", { className: "lw-node-title" }, entry.node.title || "（未命名）"),
+                  entry.node.hours ? h3("span", { className: "lw-node-hours" }, `${entry.node.hours} 学时`) : null
+                )
+              )
+            ),
+            h3(
+              "div",
+              { className: "lw-pack-main" },
+              active ? h3(
+                "div",
+                null,
+                h3("div", { className: "lw-mid-title", style: { marginBottom: 10 } }, active.title || "（未命名）"),
+                h3("div", {
+                  className: "lw-rich-body lw-pack-content",
+                  dangerouslySetInnerHTML: { __html: active.contentHtml || '<p class="lw-count">这一节没有正文</p>' }
+                }),
+                (active.resources ?? []).length > 0 ? h3(
+                  "div",
+                  { className: "lw-ov-hint" },
+                  "资料：" + active.resources.map((item) => item.name).join("、")
+                ) : null
+              ) : h3("div", { className: "lw-empty-block" }, "左侧选一节看看")
+            )
+          )
+        );
+      }
+      const list = items ?? [];
+      return h3(
+        "div",
+        { className: "lw-gallery" },
+        fileInput,
+        list.length === 0 ? h3(
+          "div",
+          { className: "lw-learn-empty" },
+          h3("div", { className: "lw-welcome-mark" }, h3(PodiumMark, { size: 26 })),
+          h3("div", { className: "lw-welcome-title" }, "还没有在学的课"),
+          h3(
+            "div",
+            { className: "lw-welcome-sub" },
+            "这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。"
+          ),
+          h3(
+            "button",
+            { className: "lw-btn lw-btn-primary", style: { marginTop: 14 }, disabled: busy, onClick: pick },
+            busy ? "导入中…" : "导入课程包（.zip）"
+          )
+        ) : h3(
+          "div",
+          null,
+          h3(
+            "div",
+            { className: "lw-pack-list-head" },
+            h3("div", { className: "lw-cap" }, `课程包 ${list.length} 份`),
+            h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-primary", disabled: busy, onClick: pick }, busy ? "导入中…" : "导入课程包")
+          ),
+          h3(
+            "div",
+            { className: "lw-pack-list" },
+            list.map(
+              (item) => h3(
+                "div",
+                { key: item.id, className: "lw-pack-card" },
+                h3("div", { className: "lw-pack-name" }, item.name),
+                h3(
+                  "div",
+                  { className: "lw-pack-meta" },
+                  [item.teacher, item.term, `${item.chapters} 章 · ${item.hours} 学时`].filter(Boolean).join(" · ")
+                ),
+                h3(
+                  "div",
+                  { className: "lw-pack-actions" },
+                  h3("button", { className: "lw-btn", onClick: () => void open(item) }, "打开"),
+                  h3(
+                    "button",
+                    { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, onClick: () => void remove(item) },
+                    "移除"
+                  )
+                )
+              )
+            )
+          )
+        )
+      );
+    }
     function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState("");
