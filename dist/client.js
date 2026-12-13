@@ -28552,6 +28552,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
 .lw-cols-wide { grid-template-columns:minmax(0,1fr); }
+.lw-tree-toggle { padding:2px 8px; font-size:14px; line-height:1; }
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
 .lw-root { position:relative; }
 .lw-rich-max { position:absolute; inset:0; z-index:20; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
@@ -30160,6 +30161,15 @@ Please report this to https://github.com/markedjs/marked.`;
             },
             "← 课程"
           ) : null,
+          course ? h3(
+            "button",
+            {
+              className: "lw-btn lw-btn-ghost lw-tree-toggle",
+              title: treeCollapsed ? "展开左侧结构树" : "收起左侧结构树",
+              onClick: () => setTreeCollapsed((current) => !current)
+            },
+            "☰"
+          ) : null,
           h3(
             "div",
             null,
@@ -30241,11 +30251,6 @@ Please report this to https://github.com/markedjs/marked.`;
               },
               "考试题库"
             )
-          ) : null,
-          treeCollapsed ? h3(
-            "button",
-            { className: "lw-btn lw-btn-ghost", title: "展开左侧结构树", onClick: () => setTreeCollapsed(false) },
-            "☰"
           ) : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
@@ -30331,15 +30336,6 @@ Please report this to https://github.com/markedjs/marked.`;
                   value: query,
                   onChange: (event) => setQuery(event.target.value)
                 }),
-                h3(
-                  "button",
-                  {
-                    className: "lw-btn lw-btn-ghost",
-                    title: "收起左侧结构树",
-                    onClick: () => setTreeCollapsed(true)
-                  },
-                  "☰"
-                ),
                 h3(
                   "button",
                   {
