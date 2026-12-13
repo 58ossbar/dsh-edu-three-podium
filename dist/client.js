@@ -31452,11 +31452,16 @@ Please report this to https://github.com/markedjs/marked.`;
     const dueDateOf = (homework, course) => {
       if (!homework) return "";
       if (homework.dueDate) return homework.dueDate;
+      if (homework.date) return homework.date;
       const start = course?.fields?.startDate;
       if (!start) return "";
+      const week = Number(homework.week);
+      const weekday = Number(homework.weekday);
+      if (!Number.isFinite(week) || !Number.isFinite(weekday)) return "";
       const base2 = new Date(start);
       if (Number.isNaN(base2.getTime())) return "";
-      base2.setDate(base2.getDate() + (Number(homework.week) - 1) * 7 + (Number(homework.weekday) - 1) + Number(homework.extraDays || 0));
+      base2.setDate(base2.getDate() + (week - 1) * 7 + (weekday - 1) + Number(homework.extraDays || 0));
+      if (Number.isNaN(base2.getTime())) return "";
       return base2.toISOString().slice(0, 10);
     };
     function QuestionEditor({ question, index, onChange, onRemove, depth = 0 }) {
@@ -32558,6 +32563,7 @@ Please report this to https://github.com/markedjs/marked.`;
     function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport }) {
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : "";
+      const examNote = record?.date ? `${record.date} ${record.time || ""}${record.minutes ? ` · ${record.minutes} 分钟` : ""}${record.room ? ` · ${record.room}` : ""}`.trim() : "";
       const question = (item, number) => {
         const head = h3(
           "div",
@@ -32616,7 +32622,7 @@ Please report this to https://github.com/markedjs/marked.`;
                 { className: "lw-modal-sub" },
                 [
                   course.fields?.name,
-                  due ? `截止 ${due}` : null,
+                  examNote ? `考试 ${examNote}` : due ? `截止 ${due}` : null,
                   record?.className ? `班级 ${record.className}` : null,
                   `${total} 分`,
                   teacher ? "教师版" : "学生版"

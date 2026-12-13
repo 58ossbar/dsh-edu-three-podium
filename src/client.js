@@ -3263,11 +3263,17 @@ export function factory(require) {
     const dueDateOf = (homework, course) => {
       if (!homework) return '';
       if (homework.dueDate) return homework.dueDate;
+      // an exam schedule already carries a concrete date
+      if (homework.date) return homework.date;
       const start = course?.fields?.startDate;
       if (!start) return '';
+      const week = Number(homework.week);
+      const weekday = Number(homework.weekday);
+      if (!Number.isFinite(week) || !Number.isFinite(weekday)) return '';
       const base = new Date(start);
       if (Number.isNaN(base.getTime())) return '';
-      base.setDate(base.getDate() + (Number(homework.week) - 1) * 7 + (Number(homework.weekday) - 1) + Number(homework.extraDays || 0));
+      base.setDate(base.getDate() + (week - 1) * 7 + (weekday - 1) + Number(homework.extraDays || 0));
+      if (Number.isNaN(base.getTime())) return '';
       return base.toISOString().slice(0, 10);
     };
 
@@ -4530,6 +4536,9 @@ export function factory(require) {
     function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport }) {
       const total = (assignment.questions ?? []).reduce((sum, question) => sum + scoreOf(question), 0);
       const due = record ? dueDateOf(record, course) : '';
+      const examNote = record?.date
+        ? `${record.date} ${record.time || ''}${record.minutes ? ` · ${record.minutes} 分钟` : ''}${record.room ? ` · ${record.room}` : ''}`.trim()
+        : '';
 
       const question = (item, number) => {
         const head = h(
@@ -4590,7 +4599,7 @@ export function factory(require) {
                 { className: 'lw-modal-sub' },
                 [
                   course.fields?.name,
-                  due ? `截止 ${due}` : null,
+                  examNote ? `考试 ${examNote}` : due ? `截止 ${due}` : null,
                   record?.className ? `班级 ${record.className}` : null,
                   `${total} 分`,
                   teacher ? '教师版' : '学生版',
