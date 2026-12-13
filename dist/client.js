@@ -26520,7 +26520,7 @@ ${prefix}
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
     const h3 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport: onExport2 }) {
+    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
@@ -26529,7 +26529,7 @@ ${prefix}
       const importRef = useRef(onImport);
       const mediaRef = useRef(onUploadMedia);
       const mediaPathRef = useRef(onAddMediaPath);
-      const exportRef = useRef(onExport2);
+      const exportRef = useRef(onExport);
       const [state, setState] = useState("idle");
       const [openMenu, setOpenMenu] = useState(null);
       const [expanded, setExpanded] = useState(false);
@@ -26541,7 +26541,7 @@ ${prefix}
       importRef.current = onImport;
       mediaRef.current = onUploadMedia;
       mediaPathRef.current = onAddMediaPath;
-      exportRef.current = onExport2;
+      exportRef.current = onExport;
       const flush = useCallback(() => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -30600,16 +30600,7 @@ Please report this to https://github.com/markedjs/marked.`;
             return result.ok ? result.data : null;
           }
         }) : null,
-        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
-        preview ? h3(HomeworkPreview, {
-          course,
-          assignment: preview.assignment,
-          record: preview.record,
-          teacher: preview.teacher,
-          onToggleTeacher: () => setPreview((current) => ({ ...current, teacher: !current.teacher })),
-          onClose: () => setPreview(null),
-          onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record)
-        }) : null
+        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
       );
     }
     function PromptDialog({ dialog, onClose }) {
@@ -31142,7 +31133,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport: onExport2, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState("");
       const [picked, setPicked] = useState([]);
@@ -31266,7 +31257,7 @@ Please report this to https://github.com/markedjs/marked.`;
             onImport: onImportFile,
             onUploadMedia: () => onUploadFile,
             onAddMediaPath: null,
-            onExport: onExport2
+            onExport
           })
         ),
         pickerOpen ? h3(
@@ -31577,16 +31568,16 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function HomeworkPanel({ course, rows, mutate, onExport: onExport2, onNotice }) {
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
       const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
-      const [preview2, setPreview2] = useState(null);
+      const [preview, setPreview] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
-      const openPreview = (assignment, record) => setPreview2({ assignment, record, teacher: false });
+      const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
       const askExport = (assignment, record) => {
         setDialog({
           title: `导出「${assignment.title}」`,
@@ -31614,7 +31605,7 @@ Please report this to https://github.com/markedjs/marked.`;
             }
           ],
           confirm: "导出",
-          onSubmit: (values) => onExport2(assignment, values.mode, values.format, record)
+          onSubmit: (values) => onExport(assignment, values.mode, values.format, record)
         });
       };
       useEffect(() => {
@@ -31725,8 +31716,8 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(null) }, "← 作业列表"),
             h3("span", { className: "lw-grow" }),
             current ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport2(current, "student", "docx") }, "导出学生版") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport2(current, "teacher", "docx") }, "导出教师版") : null
+            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student", "docx") }, "导出学生版") : null,
+            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher", "docx") }, "导出教师版") : null
           ),
           draft ? h3(
             "div",
@@ -31907,7 +31898,16 @@ Please report this to https://github.com/markedjs/marked.`;
             )
           ) : null
         ),
-        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
+        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        preview ? h3(HomeworkPreview, {
+          course,
+          assignment: preview.assignment,
+          record: preview.record,
+          teacher: preview.teacher,
+          onToggleTeacher: () => setPreview((current2) => ({ ...current2, teacher: !current2.teacher })),
+          onClose: () => setPreview(null),
+          onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record)
+        }) : null
       );
     }
     function ImportDialog({ busy, courses, onClose, onImport, onBackup }) {
@@ -32093,7 +32093,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport: onExport2 }) {
+    function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport }) {
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : "";
       const question = (item, number) => {
@@ -32194,12 +32194,12 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "关闭"),
             h3(
               "button",
-              { className: "lw-btn lw-btn-lg", onClick: () => onExport2("student", "docx") },
+              { className: "lw-btn lw-btn-lg", onClick: () => onExport("student", "docx") },
               "导出学生版"
             ),
             h3(
               "button",
-              { className: "lw-btn lw-btn-solid lw-btn-lg", onClick: () => onExport2("teacher", "docx") },
+              { className: "lw-btn lw-btn-solid lw-btn-lg", onClick: () => onExport("teacher", "docx") },
               "导出教师版"
             )
           )

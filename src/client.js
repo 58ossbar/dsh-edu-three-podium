@@ -2303,18 +2303,6 @@ export function factory(require) {
             })
           : null,
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
-        preview
-          ? h(HomeworkPreview, {
-              course,
-              assignment: preview.assignment,
-              record: preview.record,
-              teacher: preview.teacher,
-              onToggleTeacher: () =>
-                setPreview((current) => ({ ...current, teacher: !current.teacher })),
-              onClose: () => setPreview(null),
-              onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record),
-            })
-          : null,
       );
     }
     function PromptDialog({ dialog, onClose }) {
@@ -3768,6 +3756,18 @@ export function factory(require) {
                 : null,
             ),
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        preview
+          ? h(HomeworkPreview, {
+              course,
+              assignment: preview.assignment,
+              record: preview.record,
+              teacher: preview.teacher,
+              onToggleTeacher: () =>
+                setPreview((current) => ({ ...current, teacher: !current.teacher })),
+              onClose: () => setPreview(null),
+              onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record),
+            })
+          : null,
       );
     }
 
