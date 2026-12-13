@@ -341,6 +341,10 @@ export function factory(require) {
 .lw-page { border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; min-width:26px; height:26px; border-radius:6px; cursor:pointer; }
 .lw-page:hover { color:var(--lw-text); }
 .lw-page-on { border-color:var(--lw-accent); color:var(--lw-accent); font-weight:600; }
+.lw-sort { display:inline-flex; align-items:center; gap:3px; border:0; background:transparent; font:inherit; font-size:11px; font-weight:600; color:var(--lw-muted); cursor:pointer; padding:2px 0; }
+.lw-sort:hover { color:var(--lw-text); }
+.lw-sort-on { color:var(--lw-accent); }
+.lw-sort-arrow { font-size:8px; }
 .lw-pagesize { width:62px; padding:2px 6px; font-size:11.5px; text-align:center; }
 .lw-matbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 22px; border-bottom:1px solid var(--lw-line); }
 .lw-matbar-cap { font-size:11px; color:var(--lw-muted); margin-right:2px; }
@@ -4050,19 +4054,52 @@ export function factory(require) {
       const [view, setView] = React.useState('list');
       const [page, setPage] = React.useState(0);
       const [sizeText, setSizeText] = React.useState('30');
+      const [sort, setSort] = React.useState({ key: 'updatedAt', dir: 'desc' });
       const pageSize = Math.min(500, Math.max(1, Math.round(Number(sizeText) || 30)));
       const perPage = pageSize;
-      const totalPages = Math.max(1, Math.ceil(assets.length / perPage));
-      const current = Math.min(page, totalPages - 1);
-      const slice = assets.slice(current * perPage, current * perPage + perPage);
       const label = (asset) => asset.name.replace(/^[a-z0-9]+-/, '');
+      const sorted = React.useMemo(() => {
+        const value = (asset) => {
+          if (sort.key === 'name') return label(asset).toLowerCase();
+          if (sort.key === 'ext') return extOf(label(asset)).toLowerCase();
+          if (sort.key === 'size') return Number(asset.size) || 0;
+          return String(asset.updatedAt ?? '');
+        };
+        const list = [...assets].sort((a, b) => {
+          const left = value(a);
+          const right = value(b);
+          if (left === right) return 0;
+          return left < right ? -1 : 1;
+        });
+        return sort.dir === 'asc' ? list : list.reverse();
+      }, [assets, sort]);
+      const totalPages = Math.max(1, Math.ceil(sorted.length / perPage));
+      const current = Math.min(page, totalPages - 1);
+      const slice = sorted.slice(current * perPage, current * perPage + perPage);
+      const toggleSort = (key) =>
+        setSort((currentSort) => ({ key, dir: currentSort.key === key && currentSort.dir === 'asc' ? 'desc' : 'asc' }));
+      const head = (key, label, width) =>
+        h(
+          'th',
+          { style: width ? { width } : undefined },
+          h(
+            'button',
+            {
+              className: `lw-sort ${sort.key === key ? 'lw-sort-on' : ''}`,
+              onClick: () => toggleSort(key),
+              title: '按这一列排序',
+            },
+            label,
+            h('span', { className: 'lw-sort-arrow' }, sort.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : ''),
+          ),
+        );
 
       const pager = () => {
         if (assets.length === 0) return null;
         return h(
           'div',
           { className: 'lw-pager' },
-          h('span', { className: 'lw-count' }, `共 ${assets.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
+          h('span', { className: 'lw-count' }, `共 ${sorted.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
           h('span', { className: 'lw-grow' }),
           h('span', { className: 'lw-count' }, '每页'),
           h('input', {
@@ -4192,10 +4229,10 @@ export function factory(require) {
                       h(
                         'tr',
                         null,
-                        h('th', null, '文件名'),
-                        h('th', { style: { width: 70 } }, '类型'),
-                        h('th', { style: { width: 90 } }, '大小'),
-                        h('th', { style: { width: 130 } }, '上传时间'),
+                        head('name', '文件名'),
+                        head('ext', '类型', 80),
+                        head('size', '大小', 100),
+                        head('updatedAt', '上传时间', 140),
                         h('th', { style: { width: 200 } }, '操作'),
                       ),
                     ),
