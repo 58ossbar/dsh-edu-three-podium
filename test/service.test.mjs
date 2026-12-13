@@ -400,6 +400,26 @@ test('lessons are not nodes: a section is the unit, progress counts leaves', asy
   assert.equal(progress.data.totalHours, 4);
 });
 
+test('uploading the same file name twice is refused', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const payload = { courseId: course.id, fileName: '第一章课件.pptx', base64: Buffer.from('fake pptx').toString('base64') };
+
+  const first = await service.mediaImport(payload);
+  assert.equal(first.ok, true);
+
+  const second = await service.mediaImport(payload);
+  assert.equal(second.ok, false);
+  assert.equal(second.code, 'duplicate');
+  assert.ok(second.message.includes('第一章课件.pptx'));
+
+  const renamed = await service.mediaImport({ ...payload, fileName: '第一章课件(2).pptx' });
+  assert.equal(renamed.ok, true, 'a different name still goes through');
+
+  const files = await service.assets({ courseId: course.id });
+  assert.equal(files.data.length, 2);
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();
