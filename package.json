@@ -23,9 +23,10 @@
     "docs/DATA.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/check-components.mjs && node scripts/check-scope.mjs && node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "check": "node scripts/check-components.mjs && node scripts/check-scope.mjs"
   },
   "dsh": {
     "bundle": {

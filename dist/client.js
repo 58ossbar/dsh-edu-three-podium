@@ -30505,7 +30505,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   { className: "lw-chips" },
                   node.hours !== void 0 ? h3(
                     "button",
-                    { className: "lw-chip lw-chip-link", onClick: () => onEditHours?.(node), title: "修改学时，课时数会自动重算" },
+                    { className: "lw-chip lw-chip-link", onClick: () => openEditHours?.(node), title: "修改学时，课时数会自动重算" },
                     `${node.hours} 学时`
                   ) : null,
                   h3("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份产出`)
@@ -31530,7 +31530,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState("");
       const [picked, setPicked] = useState([]);
@@ -31583,7 +31583,7 @@ Please report this to https://github.com/markedjs/marked.`;
             { className: "lw-chips" },
             node.hours !== void 0 ? h3(
               "button",
-              { className: "lw-chip lw-chip-link", onClick: () => onEditHours2?.(node), title: "修改学时" },
+              { className: "lw-chip lw-chip-link", onClick: () => onEditHours?.(node), title: "修改学时" },
               `${node.hours} 学时`
             ) : null,
             h3("span", { className: "lw-chip" }, `${levelName}级`),

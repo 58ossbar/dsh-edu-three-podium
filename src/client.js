@@ -2203,7 +2203,7 @@ export function factory(require) {
                             node.hours !== undefined
               ? h(
                   'button',
-                  { className: 'lw-chip lw-chip-link', onClick: () => onEditHours?.(node), title: '修改学时，课时数会自动重算' },
+                  { className: 'lw-chip lw-chip-link', onClick: () => openEditHours?.(node), title: '修改学时，课时数会自动重算' },
                   `${node.hours} 学时`,
                 )
               : null,
