@@ -25242,8 +25242,8 @@ ${prefix}
       updateColumnsOnResize(node, this.colgroup, this.table, this.defaultCellMinWidth);
       return true;
     }
-    ignoreMutation(record2) {
-      return record2.type == "attributes" && (record2.target == this.table || this.colgroup.contains(record2.target));
+    ignoreMutation(record) {
+      return record.type == "attributes" && (record.target == this.table || this.colgroup.contains(record.target));
     }
   };
   function updateColumnsOnResize(node, colgroup, table, defaultCellMinWidth, overrideCol, overrideValue) {
@@ -29050,7 +29050,6 @@ Please report this to https://github.com/markedjs/marked.`;
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
-      const [exportTarget, setExportTarget] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -29645,11 +29644,11 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call]
       );
-      const doHomeworkExport = (assignment2, mode, format = "docx", record2 = null, targetDir = "", withBytes = false) => void (async () => {
+      const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false) => void (async () => {
         const result = await call("homeworkexport", {
           courseId: course.id,
-          libraryId: assignment2.id,
-          homeworkId: record2?.id ?? void 0,
+          libraryId: assignment.id,
+          homeworkId: record?.id ?? void 0,
           mode,
           format,
           targetDir: String(targetDir || "").trim() || void 0,
@@ -30495,8 +30494,7 @@ Please report this to https://github.com/markedjs/marked.`;
             rows,
             mutate,
             onNotice: (value) => setNotice(value),
-            onExport: doHomeworkExport,
-            onAskExport: (assignment2, record2) => setExportTarget({ assignment: assignment2, record: record2 })
+            onExport: doHomeworkExport
           }) : null,
           examMode && course ? h3(ExamPanel, { course }) : null,
           assetsMode && course ? h3(AssetsPanel, {
@@ -30629,14 +30627,6 @@ Please report this to https://github.com/markedjs/marked.`;
           onClose: () => setImportOpen(false),
           onImport: (payload) => doImport(payload),
           onBackup: (options) => void doBackup(options)
-        }) : null,
-        exportTarget ? h3(ExportDialog, {
-          target: exportTarget,
-          onClose: () => setExportTarget(null),
-          onExport: (mode, format, dir, withBytes) => {
-            setExportTarget(null);
-            doHomeworkExport(exportTarget.assignment, mode, format, exportTarget.record, dir, withBytes);
-          }
         }) : null,
         creating ? h3(CreateDialog, {
           packs: packList,
@@ -31616,7 +31606,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, onAskExport }) {
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
       const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
@@ -31624,40 +31614,8 @@ Please report this to https://github.com/markedjs/marked.`;
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
-      const [exportTarget, setExportTarget] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
-      const openPreview = (assignment2, record2) => setPreview({ assignment: assignment2, record: record2, teacher: false });
-      const askExport = (assignment2, record2) => onAskExport(assignment2, record2);
-      const __unusedAskExport = () => {
-        setDialog({
-          title: `导出「${assignment.title}」`,
-          hint: record ? "按这次布置导出：带截止时间与班级。学生版不含答案。" : "导出这份作业本身；学生版不含答案与评分点。",
-          columns: 1,
-          fields: [
-            {
-              key: "mode",
-              label: "版本",
-              value: "student",
-              choices: [
-                { value: "student", label: "学生版（只有题目与作答空位）" },
-                { value: "teacher", label: "教师版（含答案、评分点、解析）" }
-              ]
-            },
-            {
-              key: "format",
-              label: "格式",
-              value: "docx",
-              choices: [
-                { value: "docx", label: "Word (.docx)" },
-                { value: "md", label: "Markdown (.md)" },
-                { value: "html", label: "HTML（可打印成 PDF）" }
-              ]
-            }
-          ],
-          confirm: "导出",
-          onSubmit: (values) => onExport(assignment, values.mode, values.format, record, values.targetDir)
-        });
-      };
+      const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
       useEffect(() => {
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
       }, [openId, current?.updatedAt]);
@@ -31687,9 +31645,9 @@ Please report this to https://github.com/markedjs/marked.`;
         }
       };
       const nodeChoices = rows.filter(({ node }) => course.packId ? true : true).slice(0, 400).map(({ node, depth }) => ({ value: node.id, label: `${"　".repeat(depth)}${node.title || "未命名"}` }));
-      const openAssign = (assignment2) => {
+      const openAssign = (assignment) => {
         setDialog({
-          title: `布置：${assignment2.title}`,
+          title: `布置：${assignment.title}`,
           hint: "截止时间按「开学日期 + 周次 + 星期 + 附加天数」计算，换学期只改开学日期。",
           columns: 2,
           fields: [
@@ -31704,7 +31662,7 @@ Please report this to https://github.com/markedjs/marked.`;
             await mutate("homework", {
               op: "assign",
               patch: {
-                libraryId: assignment2.id,
+                libraryId: assignment.id,
                 nodeId: values.nodeId,
                 week: Number(values.week) || 1,
                 weekday: Number(values.weekday) || 1,
@@ -31712,7 +31670,7 @@ Please report this to https://github.com/markedjs/marked.`;
                 className: values.className ?? ""
               }
             });
-            onNotice?.({ text: `已布置「${assignment2.title}」` });
+            onNotice?.({ text: `已布置「${assignment.title}」` });
           })()
         });
       };
@@ -31766,8 +31724,8 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(null) }, "← 作业列表"),
             h3("span", { className: "lw-grow" }),
             current ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student", "docx") }, "导出学生版") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher", "docx") }, "导出教师版") : null
+            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student", "docx", null, "", true) }, "导出学生版") : null,
+            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher", "docx", null, "", true) }, "导出教师版") : null
           ),
           draft ? h3(
             "div",
@@ -31869,27 +31827,27 @@ Please report this to https://github.com/markedjs/marked.`;
               "tbody",
               null,
               library.map(
-                (assignment2) => h3(
+                (assignment) => h3(
                   "tr",
-                  { key: assignment2.id },
-                  h3("td", { title: assignment2.title }, assignment2.title),
-                  h3("td", null, String(countQuestions(assignment2.questions))),
-                  h3("td", null, String((assignment2.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
-                  h3("td", null, assignment2.knowledge || "—"),
-                  h3("td", null, relativeTime(assignment2.updatedAt)),
+                  { key: assignment.id },
+                  h3("td", { title: assignment.title }, assignment.title),
+                  h3("td", null, String(countQuestions(assignment.questions))),
+                  h3("td", null, String((assignment.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
+                  h3("td", null, assignment.knowledge || "—"),
+                  h3("td", null, relativeTime(assignment.updatedAt)),
                   h3(
                     "td",
                     null,
-                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment2.id) }, "打开"),
-                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment2, null) }, "预览"),
-                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openAssign(assignment2) }, "布置"),
-                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => askExport(assignment2, null) }, "导出"),
+                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
+                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, null) }, "预览"),
+                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openAssign(assignment) }, "布置"),
+                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", null, "", true) }, "导出"),
                     h3(
                       "button",
                       {
                         className: "lw-btn lw-btn-ghost",
                         style: { color: "#dc2626" },
-                        onClick: () => void mutate("assignment", { op: "delete", assignmentId: assignment2.id })
+                        onClick: () => void mutate("assignment", { op: "delete", assignmentId: assignment.id })
                       },
                       "删除"
                     )
@@ -31910,26 +31868,26 @@ Please report this to https://github.com/markedjs/marked.`;
                 "tbody",
                 null,
                 homework.map((item) => {
-                  const assignment2 = library.find((entry) => entry.id === item.libraryId);
+                  const assignment = library.find((entry) => entry.id === item.libraryId);
                   const node = findNode(course.nodes, item.nodeId);
                   return h3(
                     "tr",
                     { key: item.id },
-                    h3("td", null, assignment2?.title ?? "（作业已删除）"),
+                    h3("td", null, assignment?.title ?? "（作业已删除）"),
                     h3("td", null, node?.title ?? "—"),
                     h3("td", null, `第 ${item.week} 周 星期${"一二三四五六日"[Number(item.weekday) - 1] ?? ""}${dueDateOf(item, course) ? ` · ${dueDateOf(item, course)}` : ""}`),
                     h3("td", null, item.className || "—"),
                     h3(
                       "td",
                       null,
-                      assignment2 ? h3(
+                      assignment ? h3(
                         "button",
-                        { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment2, item) },
+                        { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, item) },
                         "预览"
                       ) : null,
-                      assignment2 ? h3(
+                      assignment ? h3(
                         "button",
-                        { className: "lw-btn lw-btn-ghost", onClick: () => askExport(assignment2, item) },
+                        { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", item, "", true) },
                         "导出"
                       ) : null,
                       h3(
@@ -32143,81 +32101,9 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function ExportDialog({ target, onClose, onExport }) {
-      const [mode, setMode] = useState("student");
-      const [format, setFormat] = useState("docx");
-      const [dir, setDir] = useState("");
-      const assignment2 = target.assignment;
-      const record2 = target.record;
-      return h3(
-        "div",
-        { className: "lw-mask" },
-        h3(
-          "div",
-          { className: "lw-modal", onClick: (event) => event.stopPropagation() },
-          h3(
-            "div",
-            { className: "lw-modal-head" },
-            h3(
-              "div",
-              { style: { flex: 1, minWidth: 0 } },
-              h3("h3", null, `导出「${assignment2.title || "作业"}」`),
-              h3(
-                "div",
-                { className: "lw-modal-sub" },
-                record2 ? "按这次布置导出：带截止时间与班级；学生版不含答案" : "导出这份作业本身；学生版不含答案与评分点"
-              )
-            ),
-            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
-          ),
-          h3(
-            "div",
-            { className: "lw-modal-body" },
-            h3(
-              "div",
-              { className: "lw-form" },
-              h3(
-                "label",
-                { className: "lw-form-item" },
-                h3("span", { className: "lw-label" }, "版本"),
-                h3(
-                  "select",
-                  { className: "lw-input", value: mode, onChange: (event) => setMode(event.target.value) },
-                  h3("option", { value: "student" }, "学生版（不含答案）"),
-                  h3("option", { value: "teacher" }, "教师版（含答案与评分点）")
-                )
-              ),
-              h3(
-                "label",
-                { className: "lw-form-item" },
-                h3("span", { className: "lw-label" }, "格式"),
-                h3(
-                  "select",
-                  { className: "lw-input", value: format, onChange: (event) => setFormat(event.target.value) },
-                  h3("option", { value: "docx" }, "Word (.docx)"),
-                  h3("option", { value: "md" }, "Markdown (.md)"),
-                  h3("option", { value: "html" }, "HTML（可打印成 PDF）")
-                )
-              )
-            )
-          ),
-          h3(
-            "div",
-            { className: "lw-modal-foot" },
-            h3("div", { className: "lw-grow" }),
-            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
-            h3(
-              "button",
-              { className: "lw-btn lw-btn-solid lw-btn-lg", onClick: () => onExport(mode, format, "", true) },
-              "导出"
-            )
-          )
-        )
-      );
-    }
-    function HomeworkPreview({ course, assignment: assignment2, record: record2, teacher, onToggleTeacher, onClose, onExport }) {
-      const total = (assignment2.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
-      const due = record2 ? dueDateOf(record2, course) : "";
+    function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport }) {
+      const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
+      const due = record ? dueDateOf(record, course) : "";
       const question = (item, number) => {
         const head = h3(
           "div",
@@ -32270,14 +32156,14 @@ Please report this to https://github.com/markedjs/marked.`;
             h3(
               "div",
               { style: { flex: 1, minWidth: 0 } },
-              h3("h3", null, assignment2.title || "作业"),
+              h3("h3", null, assignment.title || "作业"),
               h3(
                 "div",
                 { className: "lw-modal-sub" },
                 [
                   course.fields?.name,
                   due ? `截止 ${due}` : null,
-                  record2?.className ? `班级 ${record2.className}` : null,
+                  record?.className ? `班级 ${record.className}` : null,
                   `${total} 分`,
                   teacher ? "教师版" : "学生版"
                 ].filter(Boolean).join(" · ")
@@ -32305,8 +32191,8 @@ Please report this to https://github.com/markedjs/marked.`;
             h3(
               "div",
               { className: "lw-pv-paper" },
-              (assignment2.questions ?? []).length === 0 ? h3("div", { className: "lw-empty-block" }, "这份作业还没有题目。") : (assignment2.questions ?? []).map((item, index) => question(item, `${index + 1}.`)),
-              h3("div", { className: "lw-pv-foot" }, `共 ${(assignment2.questions ?? []).length} 题 · ${total} 分`)
+              (assignment.questions ?? []).length === 0 ? h3("div", { className: "lw-empty-block" }, "这份作业还没有题目。") : (assignment.questions ?? []).map((item, index) => question(item, `${index + 1}.`)),
+              h3("div", { className: "lw-pv-foot" }, `共 ${(assignment.questions ?? []).length} 题 · ${total} 分`)
             )
           ),
           h3(

@@ -596,7 +596,6 @@ export function factory(require) {
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
-      const [exportTarget, setExportTarget] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -2198,7 +2197,6 @@ export function factory(require) {
                     mutate,
                     onNotice: (value) => setNotice(value),
                     onExport: doHomeworkExport,
-                    onAskExport: (assignment, record) => setExportTarget({ assignment, record }),
                   })
                 : null,
               examMode && course ? h(ExamPanel, { course }) : null,
@@ -2329,16 +2327,6 @@ export function factory(require) {
               onClose: () => setImportOpen(false),
               onImport: (payload) => doImport(payload),
               onBackup: (options) => void doBackup(options),
-            })
-          : null,
-        exportTarget
-          ? h(ExportDialog, {
-              target: exportTarget,
-              onClose: () => setExportTarget(null),
-              onExport: (mode, format, dir, withBytes) => {
-                setExportTarget(null);
-                doHomeworkExport(exportTarget.assignment, mode, format, exportTarget.record, dir, withBytes);
-              },
             })
           : null,
         creating
@@ -3442,52 +3430,18 @@ export function factory(require) {
     }
 
     /** Assignment library: author papers here, then assign them onto a lesson. */
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, onAskExport }) {      const library = course.assignmentLibrary ?? [];
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {      const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
-      const [exportTarget, setExportTarget] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
 
       const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
 
-      const askExport = (assignment, record) => onAskExport(assignment, record);
 
-      const __unusedAskExport = () => {
-        setDialog({
-          title: `导出「${assignment.title}」`,
-          hint: record
-            ? '按这次布置导出：带截止时间与班级。学生版不含答案。'
-            : '导出这份作业本身；学生版不含答案与评分点。',
-          columns: 1,
-          fields: [
-            {
-              key: 'mode',
-              label: '版本',
-              value: 'student',
-              choices: [
-                { value: 'student', label: '学生版（只有题目与作答空位）' },
-                { value: 'teacher', label: '教师版（含答案、评分点、解析）' },
-              ],
-            },
-            {
-              key: 'format',
-              label: '格式',
-              value: 'docx',
-              choices: [
-                { value: 'docx', label: 'Word (.docx)' },
-                { value: 'md', label: 'Markdown (.md)' },
-                { value: 'html', label: 'HTML（可打印成 PDF）' },
-              ],
-            },
-          ],
-          confirm: '导出',
-          onSubmit: (values) => onExport(assignment, values.mode, values.format, record, values.targetDir),
-        });
-      };
 
       useEffect(() => {
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
@@ -3612,10 +3566,10 @@ export function factory(require) {
                   ? h('button', { className: 'lw-btn', onClick: () => openAssign(current) }, '布置')
                   : null,
                 current
-                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'student', 'docx') }, '导出学生版')
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'student', 'docx', null, '', true) }, '导出学生版')
                   : null,
                 current
-                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'teacher', 'docx') }, '导出教师版')
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'teacher', 'docx', null, '', true) }, '导出教师版')
                   : null,
               ),
               draft
@@ -3738,7 +3692,7 @@ export function factory(require) {
                             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
                             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, null) }, '预览'),
                             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
-                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => askExport(assignment, null) }, '导出'),
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', true) }, '导出'),
                             h(
                               'button',
                               {
@@ -3788,7 +3742,7 @@ export function factory(require) {
                               assignment
                                 ? h(
                                     'button',
-                                    { className: 'lw-btn lw-btn-ghost', onClick: () => askExport(assignment, item) },
+                                    { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', item, '', true) },
                                     '导出',
                                   )
                                 : null,
@@ -4033,83 +3987,6 @@ export function factory(require) {
                   { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: busy || !canBackup, onClick: startBackup },
                   busy ? '打包中…' : '开始打包',
                 ),
-          ),
-        ),
-      );
-    }
-
-    /** Export dialog: mounted at Workbench level, like the backup dialog. */
-    function ExportDialog({ target, onClose, onExport }) {
-      const [mode, setMode] = useState('student');
-      const [format, setFormat] = useState('docx');
-      const [dir, setDir] = useState('');
-      const assignment = target.assignment;
-      const record = target.record;
-
-      return h(
-        'div',
-        { className: 'lw-mask' },
-        h(
-          'div',
-          { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
-          h(
-            'div',
-            { className: 'lw-modal-head' },
-            h(
-              'div',
-              { style: { flex: 1, minWidth: 0 } },
-              h('h3', null, `导出「${assignment.title || '作业'}」`),
-              h(
-                'div',
-                { className: 'lw-modal-sub' },
-                record
-                  ? '按这次布置导出：带截止时间与班级；学生版不含答案'
-                  : '导出这份作业本身；学生版不含答案与评分点',
-              ),
-            ),
-            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
-          ),
-          h(
-            'div',
-            { className: 'lw-modal-body' },
-            h(
-              'div',
-              { className: 'lw-form' },
-              h(
-                'label',
-                { className: 'lw-form-item' },
-                h('span', { className: 'lw-label' }, '版本'),
-                h(
-                  'select',
-                  { className: 'lw-input', value: mode, onChange: (event) => setMode(event.target.value) },
-                  h('option', { value: 'student' }, '学生版（不含答案）'),
-                  h('option', { value: 'teacher' }, '教师版（含答案与评分点）'),
-                ),
-              ),
-              h(
-                'label',
-                { className: 'lw-form-item' },
-                h('span', { className: 'lw-label' }, '格式'),
-                h(
-                  'select',
-                  { className: 'lw-input', value: format, onChange: (event) => setFormat(event.target.value) },
-                  h('option', { value: 'docx' }, 'Word (.docx)'),
-                  h('option', { value: 'md' }, 'Markdown (.md)'),
-                  h('option', { value: 'html' }, 'HTML（可打印成 PDF）'),
-                ),
-              ),
-            ),
-          ),
-          h(
-            'div',
-            { className: 'lw-modal-foot' },
-            h('div', { className: 'lw-grow' }),
-            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
-            h(
-              'button',
-              { className: 'lw-btn lw-btn-solid lw-btn-lg', onClick: () => onExport(mode, format, '', true) },
-              '导出',
-            ),
           ),
         ),
       );
