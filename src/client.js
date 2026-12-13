@@ -227,9 +227,9 @@ export function factory(require) {
 .lw-pack-actions { display:flex; gap:6px; margin-top:2px; }
 .lw-pack-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .lw-pack-body { display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start; }
-.lw-pack-tree { display:flex; flex-direction:column; gap:2px; max-height:60vh; overflow:auto; border:1px solid var(--lw-line); border-radius:10px; padding:6px; }
+.lw-pack-tree { display:flex; flex-direction:column; max-height:64vh; overflow:auto; padding:2px 0; }
 .lw-pack-main { min-height:120px; }
-.lw-pack-content { max-height:60vh; overflow:auto; border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
+.lw-pack-content { max-height:64vh; overflow:auto; padding:0 0 20px; }
 .lw-node-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-node-hours { font-size:11px; color:var(--lw-muted); flex:none; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
@@ -3127,15 +3127,17 @@ export function factory(require) {
               { className: 'lw-pack-tree' },
               flat.map((entry) =>
                 h(
-                  'button',
+                  'div',
                   {
                     key: entry.node.id,
+                    role: 'button',
+                    tabIndex: 0,
                     className: `lw-item lw-node ${entry.node.id === nodeId ? 'lw-item-on' : ''}`,
-                    style: { '--lw-indent': `${10 + entry.depth * 16}px` },
+                    style: { '--lw-indent': `${8 + entry.depth * 18}px` },
                     onClick: () => setNodeId(entry.node.id),
                   },
-                  h('span', { className: 'lw-node-title' }, entry.node.title || '（未命名）'),
-                  entry.node.hours ? h('span', { className: 'lw-node-hours' }, `${entry.node.hours} 学时`) : null,
+                  h('span', { className: 'lw-item-title' }, entry.node.title || '（未命名）'),
+                  entry.node.hours ? h('span', { className: 'lw-item-meta' }, `${entry.node.hours} 学时`) : null,
                 ),
               ),
             ),
