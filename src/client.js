@@ -295,7 +295,7 @@ export function factory(require) {
 .lw-auto { font-size:11.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:8px; padding:9px 11px; }
 .lw-note { font-size:12px; line-height:1.8; color:var(--lw-muted); }
 .lw-err { margin:0 24px 12px; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, #dc2626 9%, transparent); color:#b91c1c; white-space:pre-wrap; word-break:break-word; }
-.lw-notice { display:flex; align-items:center; gap:10px; margin:0 24px 12px; padding:9px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, var(--lw-accent) 9%, transparent); color:var(--lw-accent); word-break:break-all; }
+.lw-notice { position:sticky; top:0; z-index:6; box-shadow:0 2px 10px rgba(15,23,42,.06); display:flex; align-items:center; gap:10px; margin:0 24px 12px; padding:9px 12px; border-radius:8px; font-size:12px; line-height:1.6; background:color-mix(in srgb, var(--lw-accent) 9%, transparent); color:var(--lw-accent); word-break:break-all; }
 .lw-seg { display:inline-flex; padding:3px; gap:2px; border-radius:9px; background:var(--lw-soft); border:1px solid var(--lw-line); }
 .lw-seg-item { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; font-weight:600; padding:5px 14px; border-radius:7px; cursor:pointer; transition:background .12s ease,color .12s ease; }
 .lw-seg-item:hover { color:var(--lw-text); }
@@ -2156,7 +2156,9 @@ export function factory(require) {
                           targetDir: String(targetDir || '').trim() || undefined,
                         });
                         if (!result.ok) {
-                          setError(result.message ?? '导出失败');
+                          const reason = result.message ?? '导出失败';
+                          setError(reason);
+                          setNotice({ text: `导出失败：${reason}` });
                           return;
                         }
                         const label = format === 'docx' ? 'Word' : format === 'md' ? 'Markdown' : 'HTML';
