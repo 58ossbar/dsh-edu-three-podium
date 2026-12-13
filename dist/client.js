@@ -28551,6 +28551,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rule { height:1px; background:var(--lw-line); margin:0 24px; }
 .lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
+.lw-cols-wide { grid-template-columns:minmax(0,1fr); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
 .lw-root { position:relative; }
 .lw-rich-max { position:absolute; inset:0; z-index:20; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
@@ -29057,6 +29058,7 @@ Please report this to https://github.com/markedjs/marked.`;
       });
       const [query, setQuery] = useState("");
       const [focusMode, setFocusMode] = useState(false);
+      const [treeCollapsed, setTreeCollapsed] = useState(false);
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
@@ -30240,6 +30242,11 @@ Please report this to https://github.com/markedjs/marked.`;
               "考试题库"
             )
           ) : null,
+          treeCollapsed ? h3(
+            "button",
+            { className: "lw-btn lw-btn-ghost", title: "展开左侧结构树", onClick: () => setTreeCollapsed(false) },
+            "☰"
+          ) : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
@@ -30303,8 +30310,8 @@ Please report this to https://github.com/markedjs/marked.`;
           busy
         }) : h3(
           "div",
-          { className: `lw-cols lw-cols-2 ${focusMode ? "lw-cols-focus" : ""}` },
-          h3(
+          { className: `lw-cols lw-cols-2 ${focusMode ? "lw-cols-focus" : ""} ${treeCollapsed ? "lw-cols-wide" : ""}` },
+          treeCollapsed ? null : h3(
             "div",
             { className: "lw-col" },
             course ? h3(
@@ -30324,6 +30331,15 @@ Please report this to https://github.com/markedjs/marked.`;
                   value: query,
                   onChange: (event) => setQuery(event.target.value)
                 }),
+                h3(
+                  "button",
+                  {
+                    className: "lw-btn lw-btn-ghost",
+                    title: "收起左侧结构树",
+                    onClick: () => setTreeCollapsed(true)
+                  },
+                  "☰"
+                ),
                 h3(
                   "button",
                   {
@@ -32239,7 +32255,13 @@ Please report this to https://github.com/markedjs/marked.`;
                             title: "更多操作（也可右键这一行）",
                             onClick: (event) => {
                               const rect = event.currentTarget.getBoundingClientRect();
-                              setRowMenu({ assignment, x: rect.left, y: rect.bottom + 4 });
+                              const panel = event.currentTarget.closest(".lw-root")?.getBoundingClientRect();
+                              setRowMenu({
+                                assignment,
+                                x: rect.left,
+                                y: rect.bottom + 4,
+                                bounds: panel ? { left: panel.left, top: panel.top, right: panel.right, bottom: panel.bottom } : null
+                              });
                             }
                           },
                           "⋯"
@@ -32342,8 +32364,14 @@ Please report this to https://github.com/markedjs/marked.`;
             {
               className: "lw-ctx",
               style: {
-                left: Math.max(8, Math.min(rowMenu.x, (window.innerWidth || 900) - 210)),
-                top: Math.max(8, Math.min(rowMenu.y, (window.innerHeight || 700) - 260))
+                left: Math.max(
+                  rowMenu.bounds ? rowMenu.bounds.left + 8 : 8,
+                  Math.min(rowMenu.x, (rowMenu.bounds ? rowMenu.bounds.right : window.innerWidth || 900) - 218)
+                ),
+                top: Math.max(
+                  rowMenu.bounds ? rowMenu.bounds.top + 8 : 8,
+                  Math.min(rowMenu.y, (rowMenu.bounds ? rowMenu.bounds.bottom : window.innerHeight || 700) - 264)
+                )
               },
               onMouseDown: (event) => event.stopPropagation()
             },
