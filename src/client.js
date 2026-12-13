@@ -1291,6 +1291,7 @@ export function factory(require) {
                           text: `已导出${mode === 'teacher' ? '教师版' : '学生版'}（${label}）：${result.data.path}`,
                           path: result.data.path,
                         });
+                        void call('reveal', { path: result.data.path, mode: 'folder' });
                       })
         );
       };
