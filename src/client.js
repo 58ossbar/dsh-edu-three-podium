@@ -90,8 +90,12 @@ export function factory(require) {
 .lw-rich-max { position:absolute; inset:0; z-index:20; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
 .lw-rich-max .lw-rich-toolbar { padding:8px 20px; border-bottom:1px solid var(--lw-line); }
-.lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:nowrap; min-width:0; overflow:hidden; }
+.lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:nowrap; min-width:0; }
 .lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; margin-left:auto; }
+.lw-menu-float { position:fixed; z-index:2147483000; min-width:170px; }
+.lw-link-pop { position:fixed; z-index:2147483000; left:50%; top:64px; transform:translateX(-50%); width:min(420px, 90vw); background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:10px; box-shadow:0 18px 44px rgba(15,23,42,.22); padding:12px; display:flex; flex-direction:column; gap:8px; }
+.lw-link-title { font-size:12px; font-weight:600; color:var(--lw-muted); }
+.lw-link-actions { display:flex; justify-content:flex-end; gap:6px; }
 .lw-rich-max .lw-rich-host { flex:1; min-height:0; overflow:auto; }
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }

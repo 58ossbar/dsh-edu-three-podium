@@ -180,6 +180,8 @@ export function createRichText(React) {
     const [state, setState] = useState('idle');
     const [openMenu, setOpenMenu] = useState(null);
     const [expanded, setExpanded] = useState(false);
+    const [menuPos, setMenuPos] = useState(null);
+    const [linkDraft, setLinkDraft] = useState(null);
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
@@ -270,7 +272,7 @@ export function createRichText(React) {
       // item would unmount it before its click handler could run.
       const close = (event) => {
         const target = event.target;
-        if (target && typeof target.closest === 'function' && target.closest('.lw-rich-toolbar')) return;
+        if (target && typeof target.closest === 'function' && target.closest('.lw-rich-toolbar, .lw-menu-float, .lw-link-pop')) return;
         setOpenMenu(null);
       };
       document.addEventListener('mousedown', close);
@@ -307,11 +309,17 @@ export function createRichText(React) {
     const addLink = () => {
       const editor = editorRef.current;
       if (!editor) return;
-      const previous = editor.getAttributes('link').href ?? '';
-      const url = window.prompt('链接地址', previous);
-      if (url === null) return;
+      // window.prompt does not exist in the desktop shell, so ask in-panel.
+      setLinkDraft({ value: editor.getAttributes('link').href ?? '' });
+    };
+
+    const applyLink = () => {
+      const editor = editorRef.current;
+      if (!editor || !linkDraft) return;
+      const url = String(linkDraft.value ?? '').trim();
       if (url === '') editor.chain().focus().unsetLink().run();
       else editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+      setLinkDraft(null);
       touch();
     };
 
@@ -394,32 +402,20 @@ export function createRichText(React) {
                           className: `lw-tool ${openMenu === tool.menu ? 'lw-tool-on' : ''}`,
                           title: tool.title,
                           onMouseDown: (event) => event.preventDefault(),
-                          onClick: () => setOpenMenu(openMenu === tool.menu ? null : tool.menu),
+                          onClick: (event) => {
+                            if (openMenu === tool.menu) {
+                              setOpenMenu(null);
+                              return;
+                            }
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setMenuPos({ left: rect.left, top: rect.bottom + 4 });
+                            setOpenMenu(tool.menu);
+                          },
                         },
                         tool.label,
                         h('span', { className: 'lw-caret' }, '▾'),
                       ),
-                      openMenu === tool.menu
-                        ? h(
-                            'span',
-                            { className: 'lw-menu' },
-                            tool.entries.map((entry) =>
-                              h(
-                                'button',
-                                {
-                                  key: entry.key,
-                                  className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
-                                  onMouseDown: (event) => event.preventDefault(),
-                                  onClick: () => {
-                                    setOpenMenu(null);
-                                    run(entry.key);
-                                  },
-                                },
-                                entry.label,
-                              ),
-                            ),
-                          )
-                        : null,
+
                     )
                   : h(
                       'button',
@@ -451,6 +447,58 @@ export function createRichText(React) {
         ),
         h('div', { className: 'lw-rich-tail' }, h('span', { className: 'lw-count' }, label)),
       ),
+      openMenu && menuPos
+        ? h(
+            'div',
+            {
+              className: 'lw-menu lw-menu-float',
+              style: { left: `${menuPos.left}px`, top: `${menuPos.top}px` },
+              onMouseDown: (event) => event.stopPropagation(),
+            },
+            (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry) =>
+              h(
+                'button',
+                {
+                  key: entry.key,
+                  className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
+                  onMouseDown: (event) => event.preventDefault(),
+                  onClick: () => {
+                    setOpenMenu(null);
+                    run(entry.key);
+                  },
+                },
+                entry.label,
+              ),
+            ),
+          )
+        : null,
+      linkDraft
+        ? h(
+            'div',
+            { className: 'lw-link-pop', onMouseDown: (event) => event.stopPropagation() },
+            h('div', { className: 'lw-link-title' }, '链接地址'),
+            h('input', {
+              className: 'lw-input',
+              autoFocus: true,
+              placeholder: 'https://…',
+              value: linkDraft.value,
+              onChange: (event) => setLinkDraft({ value: event.target.value }),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applyLink();
+                }
+                if (event.key === 'Escape') setLinkDraft(null);
+              },
+            }),
+            h(
+              'div',
+              { className: 'lw-link-actions' },
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setLinkDraft(null) }, '取消'),
+              h('button', { className: 'lw-btn', onClick: () => applyLink() }, '确定'),
+            ),
+          )
+        : null,
       h('div', { ref: hostRef, className: 'lw-rich-host' }),
     );
   }
