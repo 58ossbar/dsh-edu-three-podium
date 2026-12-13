@@ -253,7 +253,15 @@ export function createRichText(React) {
         if (event.key === 'Escape') setExpanded(false);
       };
       document.addEventListener('keydown', onKey);
-      return () => document.removeEventListener('keydown', onKey);
+      // Put the caret where the writing starts, not wherever it happened to be.
+      const focusTimer = setTimeout(() => {
+        const editor = editorRef.current;
+        if (editor) editor.chain().focus('start').run();
+      }, 60);
+      return () => {
+        clearTimeout(focusTimer);
+        document.removeEventListener('keydown', onKey);
+      };
     }, [expanded]);
 
     useEffect(() => {

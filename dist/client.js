@@ -26598,7 +26598,14 @@ ${prefix}
           if (event.key === "Escape") setExpanded(false);
         };
         document.addEventListener("keydown", onKey);
-        return () => document.removeEventListener("keydown", onKey);
+        const focusTimer = setTimeout(() => {
+          const editor = editorRef.current;
+          if (editor) editor.chain().focus("start").run();
+        }, 60);
+        return () => {
+          clearTimeout(focusTimer);
+          document.removeEventListener("keydown", onKey);
+        };
       }, [expanded]);
       useEffect(() => {
         if (!openMenu) return void 0;
@@ -28501,8 +28508,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich-max { position:fixed; inset:0; z-index:2147483000; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
 .lw-rich-max .lw-rich-toolbar { padding:10px 28px; border-bottom:1px solid var(--lw-line); }
-.lw-rich-max .lw-rich-host { display:flex; justify-content:center; }
-.lw-rich-max .lw-rich-body { width:100%; max-width:820px; padding:28px 0 120px; }
+.lw-rich-max .lw-rich-host { display:block; }
+.lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }
 .lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--dsw-alias-bg-primary,#fff); }
 .lw-tool-group { display:flex; align-items:center; gap:2px; }
