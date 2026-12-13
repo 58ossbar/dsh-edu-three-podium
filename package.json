@@ -14,17 +14,20 @@
   "files": [
     "index.js",
     "dist",
-    "cordis.patch.yml",
     "lib",
+    "scripts/*.py",
     "packs",
     "locale/*.json",
-    "docs",
-    "icon.svg"
+    "cordis.patch.yml",
+    "icon.svg",
+    "docs/DETAIL.md",
+    "docs/DATA.md"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "prepublishOnly": "node scripts/build.mjs && node --test \"test/*.test.mjs\""
   },
   "dsh": {
     "bundle": {
