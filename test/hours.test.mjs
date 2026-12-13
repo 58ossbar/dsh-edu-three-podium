@@ -46,6 +46,68 @@ const countLessons = (course) => {
   return count;
 };
 
+test('topping up after a deletion never reuses an id already in the tree', () => {
+  // Deleting the first of two lessons used to append a second "第2课时" with an
+  // id that already existed, which made every later edit hit the wrong node.
+  const course = {
+    nodes: [
+      {
+        id: 'p1',
+        levelKey: 'project',
+        title: '项目1',
+        order: 1,
+        children: [
+          {
+            id: 't1',
+            levelKey: 'task',
+            title: '任务1',
+            order: 1,
+            hours: 2,
+            children: [{ id: 't1:lesson:2', levelKey: 'lesson', title: '第2课时', order: 2, children: [] }],
+          },
+        ],
+      },
+    ],
+  };
+  const { course: next } = recomputeLessons(course, pack);
+  const lessons = next.nodes[0].children[0].children;
+  assert.equal(lessons.length, 2);
+  const ids = lessons.map((item) => item.id);
+  assert.equal(new Set(ids).size, ids.length, 'ids stay unique');
+  assert.deepEqual(lessons.map((item) => item.title), ['第1课时', '第2课时']);
+});
+
+test('a tree with duplicate ids is repaired instead of multiplied', () => {
+  const course = {
+    nodes: [
+      {
+        id: 'p1',
+        levelKey: 'project',
+        title: '项目1',
+        order: 1,
+        children: [
+          {
+            id: 't1',
+            levelKey: 'task',
+            title: '任务1',
+            order: 1,
+            hours: 3,
+            children: [
+              { id: 'dup', levelKey: 'lesson', title: '第1课时', order: 1, children: [] },
+              { id: 'dup', levelKey: 'lesson', title: '第2课时', order: 2, children: [] },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const { course: next } = recomputeLessons(course, pack);
+  const lessons = next.nodes[0].children[0].children;
+  const ids = lessons.map((item) => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(lessons.length, 3);
+});
+
 test('shrinking hours marks extra lessons orphaned instead of deleting them', () => {
   const course = courseWith([
     project([task('t1', 2, [lesson('l1', 1), lesson('l2', 2), lesson('l3', 3), lesson('l4', 4)])]),

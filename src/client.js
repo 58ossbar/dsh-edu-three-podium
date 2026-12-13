@@ -358,6 +358,7 @@ export function factory(require) {
 .lw-ctx-item:disabled { opacity:.38; cursor:default; }
 .lw-ctx-danger { color:#dc2626; }
 .lw-ctx-sep { height:1px; background:var(--lw-line); margin:4px 2px; }
+.lw-ctx-note { font-size:11px; color:var(--lw-muted); padding:6px 10px; max-width:190px; line-height:1.5; }
 .lw-dev-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.75; }
 .lw-dev-toggle:hover { color:var(--lw-text); background:var(--lw-soft); opacity:1; }
 .lw-dev-toggle-on { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); opacity:1; }
@@ -2157,11 +2158,13 @@ export function factory(require) {
                     '下移',
                   ),
                   h('div', { className: 'lw-ctx-sep' }),
-                  h(
-                    'button',
-                    { className: 'lw-ctx-item lw-ctx-danger', onClick: () => { close(); openRemoveNode(target); } },
-                    '删除',
-                  ),
+                  levels[levelIndex]?.generated
+                    ? h('div', { className: 'lw-ctx-note' }, '课时由学时生成，改上级学时即可')
+                    : h(
+                        'button',
+                        { className: 'lw-ctx-item lw-ctx-danger', onClick: () => { close(); openRemoveNode(target); } },
+                        '删除',
+                      ),
                 ),
               );
             })()
@@ -2777,6 +2780,7 @@ export function factory(require) {
       const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const nodeLevelIndex = (pack?.levels ?? []).findIndex((level) => level.key === node.levelKey);
+      const isGeneratedLevel = Boolean((pack?.levels ?? []).find((level) => level.key === node.levelKey)?.generated);
       const childLevelRaw = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
       const childLevel = childLevelRaw && !childLevelRaw.generated ? childLevelRaw : null;
       const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
@@ -2834,7 +2838,13 @@ export function factory(require) {
                 )
               : null,
             h('button', { className: 'lw-btn', onClick: () => onRename?.() }, '重命名'),
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除'),
+            isGeneratedLevel
+              ? h(
+                  'span',
+                  { className: 'lw-count', title: '课时由学时生成，请在上一级的「修改学时」里调整' },
+                  '课时由学时生成，改上级学时即可增删',
+                )
+              : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除'),
           ),
         ),
         barDefinitions.length > 0

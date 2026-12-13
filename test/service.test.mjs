@@ -377,6 +377,37 @@ test('backup packs the data directory and restore brings courses back', async ()
   assert.ok(versions.data.versions.some((item) => item.kind === 'pre-import'));
 });
 
+test('a generated lesson cannot be deleted by hand; hours decide', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const withNodes = await service.importOutline({
+    courseId: course.id,
+    text: '第1章 概述\n1.1 引入',
+    baseRevision: course.revision,
+  });
+  const section = withNodes.data.nodes[0].children[0];
+  assert.equal(section.children.length, 2, 'two lessons generated from 2 hours');
+
+  const refused = await service.removeNode({
+    courseId: course.id,
+    nodeId: section.children[0].id,
+    baseRevision: withNodes.data.revision,
+  });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.code, 'generated-level');
+
+  // Fewer hours is the supported way to remove a lesson.
+  const shrunk = await service.updateNode({
+    courseId: course.id,
+    nodeId: section.id,
+    patch: { hours: 1 },
+    baseRevision: withNodes.data.revision,
+  });
+  const after = shrunk.data.nodes[0].children[0].children;
+  assert.equal(after.length, 2, 'the written lesson is kept');
+  assert.equal(after[1].orphaned, true, 'but flagged as beyond the hours');
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();
