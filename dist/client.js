@@ -28758,7 +28758,13 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-picker { position:fixed; z-index:61; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px, 90vw); max-height:70vh; overflow:auto; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.26); padding:10px 12px; }
 .lw-picker-head { display:flex; align-items:center; gap:8px; padding:2px 0 8px; font-size:13px; font-weight:600; border-bottom:1px solid var(--lw-line); margin-bottom:6px; }
 .lw-picker-row { display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 6px; border-radius:7px; cursor:pointer; color:inherit; }
-.lw-picker-row:hover { background:var(--lw-soft); }
+.lw-picker-row:hover:not(:disabled) { background:var(--lw-soft); }
+.lw-picker-row-on { background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-picker-row-linked { opacity:.55; cursor:default; }
+.lw-picker-body { max-height:46vh; overflow:auto; min-height:120px; }
+.lw-picker-check { width:16px; font-size:12px; color:var(--lw-muted); }
+.lw-picker-row-on .lw-picker-check { color:var(--lw-accent); }
+.lw-picker-foot { display:flex; align-items:center; gap:8px; padding:8px 2px 2px; border-top:1px solid var(--lw-line); margin-top:6px; }
 .lw-dev-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.75; }
 .lw-dev-toggle:hover { color:var(--lw-text); background:var(--lw-soft); opacity:1; }
 .lw-dev-toggle-on { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); opacity:1; }
@@ -30948,6 +30954,8 @@ Please report this to https://github.com/markedjs/marked.`;
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
     function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
+      const [pickerQuery, setPickerQuery] = useState("");
+      const [picked, setPicked] = useState([]);
       const [library, setLibrary] = useState([]);
       const [picking, setPicking] = useState(false);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
@@ -30974,6 +30982,8 @@ Please report this to https://github.com/markedjs/marked.`;
       };
       const openLibrary = async () => {
         setPicking(true);
+        setPickerQuery("");
+        setPicked([]);
         try {
           const list = await onLoadAssets?.();
           setLibrary(Array.isArray(list) ? list : []);
@@ -31079,23 +31089,78 @@ Please report this to https://github.com/markedjs/marked.`;
               "div",
               { className: "lw-picker-head" },
               h3("span", null, "从资料库关联"),
+              h3("span", { className: "lw-count" }, `${library.length} 个文件`),
               h3("span", { className: "lw-grow" }),
               h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setPickerOpen(false) }, "关闭")
             ),
-            library.length === 0 ? h3("div", { className: "lw-empty-block" }, "资料库还是空的：先在「资料库」里上传文件。") : library.map(
-              (asset) => h3(
+            h3("input", {
+              className: "lw-input",
+              placeholder: "搜索文件名…",
+              value: pickerQuery,
+              onChange: (event) => setPickerQuery(event.target.value)
+            }),
+            h3(
+              "div",
+              { className: "lw-picker-body" },
+              (() => {
+                const query = pickerQuery.trim().toLowerCase();
+                const rows = library.filter(
+                  (asset) => !query || asset.name.toLowerCase().includes(query.replace(/^[a-z0-9]+-/, ""))
+                );
+                if (library.length === 0) {
+                  return h3("div", { className: "lw-empty-block" }, "资料库还是空的：先在「资料库」里上传文件。");
+                }
+                if (rows.length === 0) {
+                  return h3("div", { className: "lw-empty-block" }, "没有匹配的文件。");
+                }
+                return rows.map((asset) => {
+                  const name = asset.name.replace(/^[a-z0-9]+-/, "");
+                  const linked = resources.some((item) => item.path === asset.path);
+                  const checked = picked.includes(asset.path);
+                  return h3(
+                    "button",
+                    {
+                      key: asset.path,
+                      className: `lw-picker-row ${linked ? "lw-picker-row-linked" : ""} ${checked ? "lw-picker-row-on" : ""}`,
+                      disabled: linked,
+                      title: linked ? "已经关联过这一份" : "点击选择 / 取消",
+                      onClick: () => setPicked(
+                        (current) => current.includes(asset.path) ? current.filter((path) => path !== asset.path) : [...current, asset.path]
+                      )
+                    },
+                    h3("span", { className: "lw-picker-check" }, linked ? "✓" : checked ? "☑" : "☐"),
+                    h3("span", { className: "lw-resext" }, extOf(name)),
+                    h3("span", { className: "lw-resname" }, name),
+                    h3("span", { className: "lw-grow" }),
+                    linked ? h3("span", { className: "lw-pill lw-pill-muted" }, "已关联") : h3("span", { className: "lw-count" }, formatSize(asset.size))
+                  );
+                });
+              })()
+            ),
+            h3(
+              "div",
+              { className: "lw-picker-foot" },
+              h3("span", { className: "lw-count" }, `已选 ${picked.length} 个`),
+              h3("span", { className: "lw-grow" }),
+              h3(
                 "button",
                 {
-                  key: asset.path,
-                  className: "lw-picker-row",
+                  className: "lw-btn lw-btn-primary",
+                  disabled: picked.length === 0,
                   onClick: () => {
-                    attachPath(asset.name.replace(/^[a-z0-9]+-/, ""), asset.path);
+                    const additions = picked.map((path) => library.find((asset) => asset.path === path)).filter(Boolean).filter((asset) => !resources.some((item) => item.path === asset.path)).map((asset, index) => ({
+                      id: `r-${Date.now().toString(36)}-${index}`,
+                      name: asset.name.replace(/^[a-z0-9]+-/, ""),
+                      path: asset.path,
+                      kind: "file",
+                      addedAt: (/* @__PURE__ */ new Date()).toISOString()
+                    }));
+                    if (additions.length > 0) saveResources([...resources, ...additions]);
+                    setPicked([]);
                     setPickerOpen(false);
                   }
                 },
-                h3("span", { className: "lw-resext" }, extOf(asset.name)),
-                h3("span", { className: "lw-resname" }, asset.name.replace(/^[a-z0-9]+-/, "")),
-                h3("span", { className: "lw-count" }, formatSize(asset.size))
+                picked.length > 0 ? `关联所选（${picked.length}）` : "关联所选"
               )
             )
           )
