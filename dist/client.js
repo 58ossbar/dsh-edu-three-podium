@@ -31717,8 +31717,10 @@ Please report this to https://github.com/markedjs/marked.`;
       );
     }
     function ImportDialog({ busy, onClose, onImport, onBackup }) {
+      const [tab, setTab] = useState("backup");
       const [file, setFile] = useState(null);
       const [mode, setMode] = useState("copy");
+      const [media, setMedia] = useState(true);
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
       const pickFile2 = () => {
@@ -31729,7 +31731,7 @@ Please report this to https://github.com/markedjs/marked.`;
           const chosen = input.files && input.files[0];
           if (!chosen) return;
           if (chosen.size > 100 * 1024 * 1024) {
-            setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限；请在文件管理器里解压后逐个导入资料。`);
+            setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限。`);
             return;
           }
           setLocalError(null);
@@ -31763,54 +31765,110 @@ Please report this to https://github.com/markedjs/marked.`;
               "div",
               { style: { flex: 1, minWidth: 0 } },
               h3("h3", null, "备份 / 迁移"),
-              h3("div", { className: "lw-modal-sub" }, "打包会用当前工作台生成 zip；导入时直接选那个 zip 文件即可，不用记路径。")
+              h3(
+                "div",
+                { className: "lw-modal-sub" },
+                tab === "backup" ? "把当前工作台打包成 zip，接着选你要存的位置。" : "选一个备份 zip，把里面的课程导进来。"
+              )
             ),
             h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
           ),
           h3(
             "div",
             { className: "lw-modal-body" },
-            h3("div", { className: "lw-label" }, "第一步：打包（可选）"),
             h3(
               "div",
-              { className: "lw-qrow", style: { marginBottom: 14 } },
-              h3("button", { className: "lw-btn", disabled: busy, onClick: () => onBackup(true) }, "打包全部（含资料）"),
-              h3("button", { className: "lw-btn lw-btn-ghost", disabled: busy, onClick: () => onBackup(false) }, "只打包课程与文档")
+              { className: "lw-seg", style: { marginBottom: 14 } },
+              h3(
+                "button",
+                { className: `lw-seg-item ${tab === "backup" ? "lw-seg-on" : ""}`, onClick: () => setTab("backup") },
+                "备份"
+              ),
+              h3(
+                "button",
+                { className: `lw-seg-item ${tab === "restore" ? "lw-seg-on" : ""}`, onClick: () => setTab("restore") },
+                "恢复"
+              )
             ),
-            h3("div", { className: "lw-label" }, "第二步：导入一份备份"),
-            h3(
+            tab === "backup" ? h3(
               "div",
-              { className: "lw-qrow", style: { marginBottom: 8 } },
-              h3("button", { className: "lw-btn", onClick: pickFile2 }, file ? "重新选择…" : "选择备份文件…"),
-              file ? h3(
-                "span",
-                { className: "lw-count", title: file.name },
-                `${file.name} · ${(file.size / 1024).toFixed(0)} KB`
-              ) : h3("span", { className: "lw-count" }, "还没有选择文件")
-            ),
-            h3("div", { className: "lw-label" }, "导入方式"),
-            h3(
-              "select",
-              {
-                className: "lw-input",
-                value: mode,
-                onChange: (event) => setMode(event.target.value)
-              },
-              h3("option", { value: "copy" }, "新建课程（冲突时自动改名，不覆盖现有）"),
-              h3("option", { value: "replace" }, "覆盖同名课程（会先自动存一份快照）"),
-              h3("option", { value: "assets" }, "只合并资料库附件，不动课程")
-            ),
-            localError ? h3("div", { className: "lw-err", style: { margin: "10px 0 0" } }, localError) : null
+              null,
+              h3("div", { className: "lw-label" }, "打包范围"),
+              h3(
+                "div",
+                { className: "lw-qrow", style: { marginBottom: 10 } },
+                h3(
+                  "button",
+                  {
+                    className: `lw-seg-item ${media ? "lw-seg-on" : ""}`,
+                    onClick: () => setMedia(true),
+                    style: { border: "1px solid var(--lw-line)" }
+                  },
+                  "全部（含资料库文件）"
+                ),
+                h3(
+                  "button",
+                  {
+                    className: `lw-seg-item ${media ? "" : "lw-seg-on"}`,
+                    onClick: () => setMedia(false),
+                    style: { border: "1px solid var(--lw-line)" }
+                  },
+                  "只打包课程与文档"
+                )
+              ),
+              h3(
+                "div",
+                { className: "lw-count", style: { lineHeight: 1.7 } },
+                "全部包会带上资料库里上传的课件、讲义、视频，体积可能很大；只打包文档的包小，适合先把结构搬过去。"
+              ),
+              h3(
+                "div",
+                { style: { marginTop: 16 } },
+                h3(
+                  "button",
+                  { className: "lw-btn lw-btn-primary lw-btn-lg", disabled: busy, onClick: () => onBackup(media) },
+                  busy ? "打包中…" : "开始打包"
+                )
+              ),
+              h3(
+                "div",
+                { className: "lw-count", style: { marginTop: 10, lineHeight: 1.7 } },
+                "打包完成后会弹出「另存为」，由你决定存到哪里；同时数据目录的 backups/ 里也会留一份。"
+              )
+            ) : h3(
+              "div",
+              null,
+              h3("div", { className: "lw-label" }, "备份文件"),
+              h3(
+                "div",
+                { className: "lw-qrow", style: { marginBottom: 10 } },
+                h3("button", { className: "lw-btn", onClick: pickFile2 }, file ? "重新选择…" : "选择备份文件…"),
+                file ? h3("span", { className: "lw-count", title: file.name }, `${file.name} · ${(file.size / 1024).toFixed(0)} KB`) : h3("span", { className: "lw-count" }, "还没有选择文件")
+              ),
+              h3("div", { className: "lw-label" }, "导入方式"),
+              h3(
+                "select",
+                { className: "lw-input", value: mode, onChange: (event) => setMode(event.target.value) },
+                h3("option", { value: "copy" }, "新建课程（冲突时自动改名，不覆盖现有）"),
+                h3("option", { value: "replace" }, "覆盖同名课程（会先自动存一份快照）"),
+                h3("option", { value: "assets" }, "只合并资料库附件，不动课程")
+              ),
+              localError ? h3("div", { className: "lw-err", style: { margin: "10px 0 0" } }, localError) : null
+            )
           ),
           h3(
             "div",
             { className: "lw-modal-foot" },
             h3("div", { className: "lw-grow" }),
-            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
-            h3(
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "关闭"),
+            tab === "restore" ? h3(
               "button",
               { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: !file || reading, onClick: () => void submit() },
               reading ? "导入中…" : "开始导入"
+            ) : h3(
+              "button",
+              { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: busy, onClick: () => onBackup(media) },
+              busy ? "打包中…" : "开始打包"
             )
           )
         )
