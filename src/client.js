@@ -1251,7 +1251,7 @@ export function factory(require) {
       );
 
       const doHomeworkExport = (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false) => {
-        setNotice({ text: '正在生成文档，马上会弹出保存窗口…' });
+        setNotice({ text: '正在生成文档…' });
         return (
                       void (async () => {
                         const result = await call('homeworkexport', {
@@ -3570,10 +3570,10 @@ export function factory(require) {
                   ? h('button', { className: 'lw-btn', onClick: () => openAssign(current) }, '布置')
                   : null,
                 current
-                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'student', 'docx', null, '', true) }, '导出学生版')
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'student', 'docx', null, '', false) }, '导出学生版')
                   : null,
                 current
-                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'teacher', 'docx', null, '', true) }, '导出教师版')
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'teacher', 'docx', null, '', false) }, '导出教师版')
                   : null,
               ),
               draft
@@ -3696,7 +3696,7 @@ export function factory(require) {
                             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
                             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, null) }, '预览'),
                             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
-                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', true) }, '导出'),
+                            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', false) }, '导出'),
                             h(
                               'button',
                               {
@@ -3746,7 +3746,7 @@ export function factory(require) {
                               assignment
                                 ? h(
                                     'button',
-                                    { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', item, '', true) },
+                                    { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', item, '', false) },
                                     '导出',
                                   )
                                 : null,
