@@ -26756,17 +26756,19 @@ ${prefix}
             )
           ),
           h3("span", { className: "lw-grow" }),
+          h3("span", { className: "lw-count" }, label),
+          h3("span", { className: "lw-tool-sep" }),
           h3(
             "button",
             {
-              className: "lw-tool lw-tool-wide",
+              className: "lw-tool lw-tool-icon",
               title: expanded ? "还原（Esc）" : "最大化编辑",
+              "aria-label": expanded ? "还原" : "最大化编辑",
               onMouseDown: (event) => event.preventDefault(),
               onClick: () => setExpanded((current) => !current)
             },
-            expanded ? "还原" : "⛶ 最大化"
-          ),
-          h3("span", { className: "lw-count" }, label)
+            expanded ? "⤡" : "⤢"
+          )
         ),
         h3("div", { ref: hostRef, className: "lw-rich-host" })
       );
@@ -28496,7 +28498,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
-.lw-rich-max { position:fixed; inset:0; z-index:80; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 0 0 1px var(--lw-line); }
+.lw-rich-max { position:fixed; inset:0; z-index:2147483000; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
+.lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
 .lw-rich-max .lw-rich-toolbar { padding:10px 28px; border-bottom:1px solid var(--lw-line); }
 .lw-rich-max .lw-rich-host { display:flex; justify-content:center; }
 .lw-rich-max .lw-rich-body { width:100%; max-width:820px; padding:28px 0 120px; }

@@ -427,17 +427,19 @@ export function createRichText(React) {
           ),
         ),
         h('span', { className: 'lw-grow' }),
+        h('span', { className: 'lw-count' }, label),
+        h('span', { className: 'lw-tool-sep' }),
         h(
           'button',
           {
-            className: 'lw-tool lw-tool-wide',
+            className: 'lw-tool lw-tool-icon',
             title: expanded ? '还原（Esc）' : '最大化编辑',
+            'aria-label': expanded ? '还原' : '最大化编辑',
             onMouseDown: (event) => event.preventDefault(),
             onClick: () => setExpanded((current) => !current),
           },
-          expanded ? '还原' : '⛶ 最大化',
+          expanded ? '⤡' : '⤢',
         ),
-        h('span', { className: 'lw-count' }, label),
       ),
       h('div', { ref: hostRef, className: 'lw-rich-host' }),
     );
