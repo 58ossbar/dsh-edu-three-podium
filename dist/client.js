@@ -30509,10 +30509,17 @@ Please report this to https://github.com/markedjs/marked.`;
             course,
             rows,
             mutate,
+            scope: "homework",
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport
           }) : null,
-          examMode && course ? h3(ExamPanel, { course }) : null,
+          examMode && course ? h3(ExamPanel, {
+            course,
+            rows,
+            mutate,
+            onNotice: (value) => setNotice(value),
+            onExport: doHomeworkExport
+          }) : null,
           assetsMode && course ? h3(AssetsPanel, {
             assets,
             onUpload: uploadAssets,
@@ -31636,8 +31643,12 @@ Please report this to https://github.com/markedjs/marked.`;
         if (sentence.includes("能")) return sentence.replace("能", "不能");
         return null;
       };
-      const pool = unique.length >= 8 ? unique : [...unique, ...unique.map((line) => `关于${knowledge}，${line}`)];
-      const take = (from2, count) => pool.slice(from2, from2 + count);
+      const pool = [...unique];
+      for (let index = 0; pool.length < 18 && unique.length > 0; index += 1) {
+        const sentence = unique[index % unique.length];
+        pool.push(index % 2 === 0 ? `在 ${knowledge} 中，${sentence}` : `${sentence}（见 ${knowledge}）`);
+      }
+      const take = (from2, count) => pool.length === 0 ? [] : Array.from({ length: count }, (_, offset) => pool[(from2 + offset) % pool.length]);
       const questions = [];
       let cursor = 0;
       const judgeSource = take(cursor, 6);
@@ -31659,36 +31670,41 @@ Please report this to https://github.com/markedjs/marked.`;
         });
       });
       questions.push(...judges);
-      const choiceSource = take(cursor, 10);
-      cursor += 10;
       const choices = [];
-      for (let index = 0; index + 3 < choiceSource.length && choices.length < 6; index += 4) {
-        const options = choiceSource.slice(index, index + 4);
-        const answerIndex = 0;
+      for (let index = 0; index < 6 && pool.length >= 4; index += 1) {
+        const correct = pool[index * 3 % pool.length];
+        const options = [correct];
+        for (let step = 1; options.length < 4 && step < pool.length; step += 1) {
+          const candidate = pool[(index * 3 + step) % pool.length];
+          if (!options.includes(candidate)) options.push(candidate);
+        }
+        if (options.length < 4) break;
         choices.push({
           id: `gen-c${index}`,
           kind: "choice",
           stem: `关于「${knowledge}」，下列说法正确的是：`,
           options: options.map((option) => option.length > 60 ? `${option.slice(0, 58)}…` : option),
-          answer: "ABCD"[answerIndex],
+          answer: "A",
           score: 5,
           knowledge,
-          explain: `正确表述：${options[answerIndex]}`
+          explain: `正确表述：${correct}`
         });
       }
       questions.push(...choices);
+      const STOP = /* @__PURE__ */ new Set(["什么", "可以", "应当", "因此", "因为", "如果", "其中", "这种", "一个", "我们"]);
       const termOf = (sentence) => {
-        const pieces = sentence.split(/[，,：:、]/).map((piece) => piece.trim()).filter(Boolean);
-        const withTerm = pieces.find((piece) => /^[A-Za-z\u4e00-\u9fa5]{2,10}$/.test(piece));
-        return withTerm ?? null;
+        const candidates = sentence.match(/[\u4e00-\u9fa5]{2,10}/g) ?? [];
+        const ranked = candidates.filter((word) => !STOP.has(word)).sort((left, right) => right.length - left.length);
+        return ranked[0] ?? null;
       };
       const blanks = [];
-      take(cursor, 10).forEach((sentence, index) => {
-        if (blanks.length >= 4) return;
+      for (let index = 0; index < 20 && blanks.length < 4; index += 1) {
+        const sentence = pool[(cursor + index) % pool.length];
+        if (!sentence) continue;
         const term = termOf(sentence);
-        if (!term || !sentence.includes(term)) return;
+        if (!term || !sentence.includes(term)) continue;
         const stem = sentence.replace(term, "＿＿＿＿＿＿");
-        if (stem === sentence) return;
+        if (stem === sentence || stem.includes("＿＿＿＿＿＿＿＿＿＿＿＿＿")) continue;
         blanks.push({
           id: `gen-b${index}`,
           kind: "blank",
@@ -31697,7 +31713,7 @@ Please report this to https://github.com/markedjs/marked.`;
           score: 5,
           knowledge
         });
-      });
+      }
       questions.push(...blanks);
       const used = questions.reduce((sum2, question) => sum2 + question.score, 0);
       const shortCount = 3;
@@ -31726,8 +31742,11 @@ Please report this to https://github.com/markedjs/marked.`;
         questions
       };
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
-      const library = course.assignmentLibrary ?? [];
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, scope = "homework" }) {
+      const isExam = scope === "exam";
+      const library = (course.assignmentLibrary ?? []).filter(
+        (item) => (item.kind ?? "homework") === scope
+      );
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
@@ -31768,7 +31787,8 @@ Please report this to https://github.com/markedjs/marked.`;
               note: nextDraft.note,
               knowledge: nextDraft.knowledge,
               difficulty: nextDraft.difficulty,
-              questions: nextDraft.questions
+              questions: nextDraft.questions,
+              kind: scope
             }
           });
           if (!updated) return;
@@ -31823,8 +31843,8 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             null,
-            h3("div", { className: "lw-mid-title" }, "作业库"),
-            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${library.length} 份作业 · 已布置 ${homework.length} 次`)
+            h3("div", { className: "lw-mid-title" }, isExam ? "试卷库" : "作业库"),
+            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${library.length} 份${isExam ? "试卷" : "作业"} · 已布置 ${homework.length} 次`)
           ),
           h3(
             "button",
@@ -31866,9 +31886,11 @@ Please report this to https://github.com/markedjs/marked.`;
                     return;
                   }
                   const paper = buildPaper({ course, node, total: Number(values.total) || 100 });
-                  const updated = await mutate("assignment", { op: "upsert", patch: paper });
+                  const updated = await mutate("assignment", { op: "upsert", patch: { ...paper, kind: scope } });
                   if (!updated) return;
-                  const created = (updated.assignmentLibrary ?? []).find((item) => item.title === paper.title);
+                  const created = (updated.assignmentLibrary ?? []).find(
+                    (item) => item.title === paper.title && (item.kind ?? "homework") === scope
+                  );
                   if (created) setOpenId(created.id);
                   onNotice?.({ text: `已生成「${paper.title}」：${paper.questions.length} 题，满分 ${paper.questions.reduce((sum, q) => sum + q.score, 0)} 分` });
                 })()
@@ -31879,11 +31901,11 @@ Please report this to https://github.com/markedjs/marked.`;
           current ? null : h3("button", {
             className: "lw-btn lw-btn-primary",
             onClick: () => {
-              const fresh = { id: "", title: "未命名作业", note: "", knowledge: "", difficulty: "易", questions: [] };
+              const fresh = { id: "", title: isExam ? "未命名试卷" : "未命名作业", note: "", knowledge: "", difficulty: "易", questions: [], kind: scope };
               setDraft(fresh);
               setOpenId("new");
             }
-          }, "+ 新建作业")
+          }, isExam ? "+ 新建试卷" : "+ 新建作业")
         ),
         current || openId === "new" ? h3(
           "div",
@@ -31893,7 +31915,7 @@ Please report this to https://github.com/markedjs/marked.`;
             { className: "lw-backrow" },
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(null) }, "← 作业列表"),
             h3("span", { className: "lw-grow" }),
-            current ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
+            current && !isExam ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
             current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student", "docx", null, "", false, true) }, "导出学生版") : null,
             current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher", "docx", null, "", false, true) }, "导出教师版") : null
           ),
@@ -31996,7 +32018,7 @@ Please report this to https://github.com/markedjs/marked.`;
           filtered.length === 0 ? h3(
             "div",
             { className: "lw-empty-block" },
-            library.length === 0 ? "作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。" : "这个筛选下没有作业，切到「全部」看看。"
+            library.length === 0 ? isExam ? "试卷库是空的。点「AI 组卷」从某一节的正文生成一份 100 分试卷。" : "作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。" : "这个筛选下没有作业，切到「全部」看看。"
           ) : h3(
             "table",
             { className: "lw-filetable" },
@@ -32067,7 +32089,7 @@ Please report this to https://github.com/markedjs/marked.`;
                       null,
                       h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
                       h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, null) }, "预览"),
-                      h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openAssign(assignment) }, "布置"),
+                      isExam ? null : h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openAssign(assignment) }, "布置"),
                       h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", null, "", false, true) }, "导出"),
                       h3(
                         "button",
@@ -32451,40 +32473,15 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function ExamPanel({ course }) {
-      return h3(
-        "div",
-        { className: "lw-assets" },
-        h3(
-          "div",
-          { className: "lw-assets-head" },
-          h3(
-            "div",
-            null,
-            h3(
-              "div",
-              { className: "lw-mid-title", style: { display: "flex", alignItems: "center", gap: 8 } },
-              "考试题库",
-              h3("span", { className: "lw-pill lw-pill-muted" }, "预留")
-            ),
-            h3(
-              "div",
-              { className: "lw-count", style: { marginTop: 4 } },
-              `${course?.fields?.name ?? "课程"} · 尚未启用`
-            )
-          )
-        ),
-        h3(
-          "div",
-          { className: "lw-empty-block" },
-          "这里将放期末/阶段考试的组卷能力：从作业题库抽题、按难度和知识点配分、生成 A/B 卷与答案卡。"
-        ),
-        h3(
-          "div",
-          { className: "lw-ov-hint", style: { padding: "0 2px" } },
-          "规划中的能力：题库复用作业库的题目模型、按知识点与难度筛选、卷面配分、导出学生卷与参考答案。当前版本先留位置，功能未实现。"
-        )
-      );
+    function ExamPanel({ course, rows, mutate, onExport, onNotice }) {
+      return h3(HomeworkPanel, {
+        course,
+        rows,
+        mutate,
+        scope: "exam",
+        onExport,
+        onNotice
+      });
     }
     function TrashPanel({ items, onBack, onRestore, onPurge, onPurgeAll, busy }) {
       return h3(

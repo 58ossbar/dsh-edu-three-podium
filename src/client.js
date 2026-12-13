@@ -2210,11 +2210,20 @@ export function factory(require) {
                     course,
                     rows,
                     mutate,
+                    scope: 'homework',
                     onNotice: (value) => setNotice(value),
                     onExport: doHomeworkExport,
                   })
                 : null,
-              examMode && course ? h(ExamPanel, { course }) : null,
+              examMode && course
+                ? h(ExamPanel, {
+                    course,
+                    rows,
+                    mutate,
+                    onNotice: (value) => setNotice(value),
+                    onExport: doHomeworkExport,
+                  })
+                : null,
               assetsMode && course
                 ? h(AssetsPanel, {
                     assets,
@@ -3597,7 +3606,11 @@ export function factory(require) {
       };
     }
 
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {      const library = course.assignmentLibrary ?? [];
+    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, scope = 'homework' }) {
+      const isExam = scope === 'exam';
+      const library = (course.assignmentLibrary ?? []).filter(
+        (item) => (item.kind ?? 'homework') === scope,
+      );
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
@@ -3651,6 +3664,7 @@ export function factory(require) {
               knowledge: nextDraft.knowledge,
               difficulty: nextDraft.difficulty,
               questions: nextDraft.questions,
+              kind: scope,
             },
           });
           if (!updated) return;
@@ -3718,8 +3732,8 @@ export function factory(require) {
           h(
             'div',
             null,
-            h('div', { className: 'lw-mid-title' }, '作业库'),
-            h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${library.length} 份作业 · 已布置 ${homework.length} 次`),
+            h('div', { className: 'lw-mid-title' }, isExam ? '试卷库' : '作业库'),
+            h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${library.length} 份${isExam ? '试卷' : '作业'} · 已布置 ${homework.length} 次`),
           ),
           h(
             'button',
@@ -3765,9 +3779,11 @@ export function factory(require) {
                         return;
                       }
                       const paper = buildPaper({ course, node, total: Number(values.total) || 100 });
-                      const updated = await mutate('assignment', { op: 'upsert', patch: paper });
+                      const updated = await mutate('assignment', { op: 'upsert', patch: { ...paper, kind: scope } });
                       if (!updated) return;
-                      const created = (updated.assignmentLibrary ?? []).find((item) => item.title === paper.title);
+                      const created = (updated.assignmentLibrary ?? []).find(
+                        (item) => item.title === paper.title && (item.kind ?? 'homework') === scope,
+                      );
                       if (created) setOpenId(created.id);
                       onNotice?.({ text: `已生成「${paper.title}」：${paper.questions.length} 题，满分 ${paper.questions.reduce((sum, q) => sum + q.score, 0)} 分` });
                     })(),
@@ -3778,11 +3794,11 @@ export function factory(require) {
           current ? null : h('button', {
             className: 'lw-btn lw-btn-primary',
             onClick: () => {
-              const fresh = { id: '', title: '未命名作业', note: '', knowledge: '', difficulty: '易', questions: [] };
+              const fresh = { id: '', title: isExam ? '未命名试卷' : '未命名作业', note: '', knowledge: '', difficulty: '易', questions: [], kind: scope };
               setDraft(fresh);
               setOpenId('new');
             },
-          }, '+ 新建作业'),
+          }, isExam ? '+ 新建试卷' : '+ 新建作业'),
         ),
         current || openId === 'new'
           ? h(
@@ -3793,7 +3809,7 @@ export function factory(require) {
                 { className: 'lw-backrow' },
                 h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(null) }, '← 作业列表'),
                 h('span', { className: 'lw-grow' }),
-                current
+                current && !isExam
                   ? h('button', { className: 'lw-btn', onClick: () => openAssign(current) }, '布置')
                   : null,
                 current
@@ -3912,7 +3928,7 @@ export function factory(require) {
                     'div',
                     { className: 'lw-empty-block' },
                     library.length === 0
-                      ? '作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。'
+                      ? isExam ? '试卷库是空的。点「AI 组卷」从某一节的正文生成一份 100 分试卷。' : '作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。'
                       : '这个筛选下没有作业，切到「全部」看看。',
                   )
                 : h(
@@ -3988,7 +4004,7 @@ export function factory(require) {
                               null,
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, null) }, '预览'),
-                              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
+                              isExam ? null : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', false, true) }, '导出'),
                               h(
                                 'button',
@@ -4418,44 +4434,18 @@ export function factory(require) {
       );
     }
 
-    /** Reserved slot: exam papers will reuse the assignment library shape. */
-    function ExamPanel({ course }) {
-      return h(
-        'div',
-        { className: 'lw-assets' },
-        h(
-          'div',
-          { className: 'lw-assets-head' },
-          h(
-            'div',
-            null,
-            h(
-              'div',
-              { className: 'lw-mid-title', style: { display: 'flex', alignItems: 'center', gap: 8 } },
-              '考试题库',
-              h('span', { className: 'lw-pill lw-pill-muted' }, '预留'),
-            ),
-            h(
-              'div',
-              { className: 'lw-count', style: { marginTop: 4 } },
-              `${course?.fields?.name ?? '课程'} · 尚未启用`,
-            ),
-          ),
-        ),
-        h(
-          'div',
-          { className: 'lw-empty-block' },
-          '这里将放期末/阶段考试的组卷能力：从作业题库抽题、按难度和知识点配分、生成 A/B 卷与答案卡。',
-        ),
-        h(
-          'div',
-          { className: 'lw-ov-hint', style: { padding: '0 2px' } },
-          '规划中的能力：题库复用作业库的题目模型、按知识点与难度筛选、卷面配分、导出学生卷与参考答案。当前版本先留位置，功能未实现。',
-        ),
-      );
+    /** Exam papers: same question model as homework, kept in their own list. */
+    function ExamPanel({ course, rows, mutate, onExport, onNotice }) {
+      return h(HomeworkPanel, {
+        course,
+        rows,
+        mutate,
+        scope: 'exam',
+        onExport,
+        onNotice,
+      });
     }
 
-    /** Recycle bin: deleted courses wait here for 30 days unless purged. */
     function TrashPanel({ items, onBack, onRestore, onPurge, onPurgeAll, busy }) {
       return h(
         'div',
