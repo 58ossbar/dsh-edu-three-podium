@@ -28772,6 +28772,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-seg-on { background:var(--dsw-alias-bg-primary,#fff); color:var(--lw-text); box-shadow:0 1px 3px rgba(15,23,42,.10); }
 .lw-ov-hint { margin-top:14px; font-size:11.5px; color:var(--lw-muted); }
 .lw-overview { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
+.lw-cols-wide .lw-overview, .lw-cols-focus .lw-overview { grid-column: 1 / -1; }
 .lw-ov-head { margin-bottom:14px; }
 .lw-ov-cap { font-size:11px; letter-spacing:.06em; color:var(--lw-muted); margin:18px 0 10px; }
 .lw-docgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
@@ -30315,7 +30316,10 @@ Please report this to https://github.com/markedjs/marked.`;
           busy
         }) : h3(
           "div",
-          { className: `lw-cols lw-cols-2 ${focusMode ? "lw-cols-focus" : ""} ${treeCollapsed ? "lw-cols-wide" : ""}` },
+          {
+            className: `lw-cols lw-cols-2 ${focusMode ? "lw-cols-focus" : ""} ${treeCollapsed ? "lw-cols-wide" : ""}`,
+            style: treeCollapsed ? { gridTemplateColumns: "minmax(0,1fr)" } : void 0
+          },
           treeCollapsed ? null : h3(
             "div",
             { className: "lw-col" },
@@ -30431,7 +30435,13 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col", style: showPortal || node || assetsMode || homeworkMode || examMode || artifact && !node ? { display: "none" } : void 0 },
+            {
+              className: "lw-col",
+              style: {
+                ...treeCollapsed ? { width: "100%", maxWidth: "none" } : null,
+                ...showPortal || node || assetsMode || homeworkMode || examMode || artifact && !node ? { display: "none" } : null
+              }
+            },
             !course ? h3("div", { className: "lw-empty-block" }, TEXT.pickCourse) : !node ? h3(
               "div",
               null,
