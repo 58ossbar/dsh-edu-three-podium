@@ -28789,8 +28789,11 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-assets { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
 .lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; }
-.lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); white-space:nowrap; }
 .lw-filetable td { padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-filetable td { vertical-align:middle; }
+.lw-row-actions { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; white-space:nowrap; }
+.lw-filetable td.lw-actions-cell { white-space:nowrap; }
 .lw-filetable td:first-child { max-width:460px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filetable .lw-btn { padding:2px 7px; font-size:11px; }
 .lw-filetable tr:hover td { background:var(--lw-soft); }
@@ -32107,7 +32110,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   className: `lw-chip ${filter === key ? "lw-chip-on" : ""}`,
                   onClick: () => setFilter(key)
                 },
-                key === "all" ? `全部 ${library.length}` : key === "pending" ? `未布置 ${pending.length}` : `已布置 ${library.length - pending.length}`
+                key === "all" ? `全部 ${library.length}` : key === "pending" ? `${isExam ? "未安排" : "未布置"} ${pending.length}` : `${isExam ? "已安排" : "已布置"} ${library.length - pending.length}`
               )
             ),
             h3("span", { className: "lw-grow" }),
@@ -32130,7 +32133,7 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3("th", { style: { width: 64 } }, "题数"),
                 h3("th", { style: { width: 64 } }, "总分"),
                 h3("th", { style: { width: 170 } }, "关联节点"),
-                h3("th", { style: { width: 170 } }, "布置情况"),
+                h3("th", { style: { width: 170 } }, isExam ? "安排情况" : "布置情况"),
                 h3("th", { style: { width: 250 } }, "操作")
               )
             ),
@@ -32154,7 +32157,7 @@ Please report this to https://github.com/markedjs/marked.`;
                       "td",
                       null,
                       h3("button", { className: "lw-row-open", onClick: () => setExpanded(open ? null : assignment.id) }, open ? "▾" : "▸"),
-                      h3("span", { title: assignment.title }, assignment.title),
+                      h3("span", { className: "lw-title-cell", title: assignment.title }, assignment.title),
                       assignment.knowledge ? h3("span", { className: "lw-tag" }, assignment.knowledge) : null
                     ),
                     h3("td", null, String(countQuestions(assignment.questions))),
@@ -32189,27 +32192,31 @@ Please report this to https://github.com/markedjs/marked.`;
                     ),
                     h3(
                       "td",
-                      null,
-                      h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
+                      { style: { whiteSpace: "nowrap" } },
                       h3(
-                        "button",
-                        {
-                          className: "lw-btn lw-btn-ghost",
-                          onClick: () => isExam ? openSchedule(assignment) : openAssign(assignment)
-                        },
-                        isExam ? "安排" : "布置"
-                      ),
-                      h3(
-                        "button",
-                        {
-                          className: "lw-btn lw-btn-ghost",
-                          title: "更多操作（也可右键这一行）",
-                          onClick: (event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            setRowMenu({ assignment, x: rect.left, y: rect.bottom + 4 });
-                          }
-                        },
-                        "⋯"
+                        "div",
+                        { className: "lw-row-actions" },
+                        h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
+                        h3(
+                          "button",
+                          {
+                            className: "lw-btn lw-btn-ghost",
+                            onClick: () => isExam ? openSchedule(assignment) : openAssign(assignment)
+                          },
+                          isExam ? "安排" : "布置"
+                        ),
+                        h3(
+                          "button",
+                          {
+                            className: "lw-btn lw-btn-ghost",
+                            title: "更多操作（也可右键这一行）",
+                            onClick: (event) => {
+                              const rect = event.currentTarget.getBoundingClientRect();
+                              setRowMenu({ assignment, x: rect.left, y: rect.bottom + 4 });
+                            }
+                          },
+                          "⋯"
+                        )
                       )
                     )
                   ),

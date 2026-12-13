@@ -323,8 +323,11 @@ export function factory(require) {
 .lw-assets { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
 .lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; }
-.lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); white-space:nowrap; }
 .lw-filetable td { padding:8px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-filetable td { vertical-align:middle; }
+.lw-row-actions { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; white-space:nowrap; }
+.lw-filetable td.lw-actions-cell { white-space:nowrap; }
 .lw-filetable td:first-child { max-width:460px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filetable .lw-btn { padding:2px 7px; font-size:11px; }
 .lw-filetable tr:hover td { background:var(--lw-soft); }
@@ -4035,8 +4038,8 @@ export function factory(require) {
                     key === 'all'
                       ? `全部 ${library.length}`
                       : key === 'pending'
-                        ? `未布置 ${pending.length}`
-                        : `已布置 ${library.length - pending.length}`,
+                        ? `${isExam ? '未安排' : '未布置'} ${pending.length}`
+                        : `${isExam ? '已安排' : '已布置'} ${library.length - pending.length}`,
                   ),
                 ),
                 h('span', { className: 'lw-grow' }),
@@ -4063,7 +4066,7 @@ export function factory(require) {
                         h('th', { style: { width: 64 } }, '题数'),
                         h('th', { style: { width: 64 } }, '总分'),
                         h('th', { style: { width: 170 } }, '关联节点'),
-                        h('th', { style: { width: 170 } }, '布置情况'),
+                        h('th', { style: { width: 170 } }, isExam ? '安排情况' : '布置情况'),
                         h('th', { style: { width: 250 } }, '操作'),
                       ),
                     ),
@@ -4084,7 +4087,7 @@ export function factory(require) {
                               'td',
                               null,
                               h('button', { className: 'lw-row-open', onClick: () => setExpanded(open ? null : assignment.id) }, open ? '▾' : '▸'),
-                              h('span', { title: assignment.title }, assignment.title),
+                              h('span', { className: 'lw-title-cell', title: assignment.title }, assignment.title),
                               assignment.knowledge ? h('span', { className: 'lw-tag' }, assignment.knowledge) : null,
                             ),
                             h('td', null, String(countQuestions(assignment.questions))),
@@ -4122,7 +4125,10 @@ export function factory(require) {
                             ),
                             h(
                               'td',
-                              null,
+                              { style: { whiteSpace: 'nowrap' } },
+                              h(
+                                'div',
+                                { className: 'lw-row-actions' },
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
                               h(
                                 'button',
@@ -4143,6 +4149,7 @@ export function factory(require) {
                                   },
                                 },
                                 '⋯',
+                              ),
                               ),
                             ),
                           ),
