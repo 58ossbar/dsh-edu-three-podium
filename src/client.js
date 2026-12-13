@@ -2100,6 +2100,7 @@ export function factory(require) {
                         const created = (updated?.artifacts ?? []).find((item) => item.kind === kind && !item.anchorNodeId);
                         if (created) setArtifactId(created.id);
                       })(),
+                    onBackup: () => openBackup(),
                     onRenameDoc: (definition, current) =>
                       setDialog({
                         title: `把「${definition.name}」改成`,
@@ -3958,7 +3959,7 @@ export function factory(require) {
     };
 
     /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc }) {
+    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const levels = pack?.levels ?? [];
@@ -4112,7 +4113,20 @@ export function factory(require) {
                     h('span', { className: 'lw-count' }, relativeTime(item.updatedAt)),
                   ),
                 ),
-            h('div', { className: 'lw-ov-hint' }, '课时级明细在左侧骨架里；这里是整门课的文档与进度。'),
+            h(
+              'div',
+              { className: 'lw-ov-hint' },
+              '课时级明细在左侧骨架里；这里是整门课的文档与进度。',
+            ),
+            h(
+              'div',
+              { style: { marginTop: 10 } },
+              h(
+                'button',
+                { className: 'lw-btn lw-btn-ghost', onClick: onBackup, title: '打包整个工作台，用于换电脑或备份' },
+                '备份 / 迁移',
+              ),
+            ),
           ),
         ),
       );

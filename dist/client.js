@@ -30323,6 +30323,7 @@ Please report this to https://github.com/markedjs/marked.`;
               const created = (updated?.artifacts ?? []).find((item) => item.kind === kind && !item.anchorNodeId);
               if (created) setArtifactId(created.id);
             })(),
+            onBackup: () => openBackup(),
             onRenameDoc: (definition, current) => setDialog({
               title: `把「${definition.name}」改成`,
               hint: "只改这门课里显示的名字，规范包本身不变；换一门课可以叫别的。",
@@ -32011,7 +32012,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
       return index >= 0 ? `${levels[index].name}级` : "节点级";
     };
-    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc }) {
+    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const levels = pack?.levels ?? [];
@@ -32142,7 +32143,20 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3("span", { className: "lw-count" }, relativeTime(item.updatedAt))
               )
             ),
-            h3("div", { className: "lw-ov-hint" }, "课时级明细在左侧骨架里；这里是整门课的文档与进度。")
+            h3(
+              "div",
+              { className: "lw-ov-hint" },
+              "课时级明细在左侧骨架里；这里是整门课的文档与进度。"
+            ),
+            h3(
+              "div",
+              { style: { marginTop: 10 } },
+              h3(
+                "button",
+                { className: "lw-btn lw-btn-ghost", onClick: onBackup, title: "打包整个工作台，用于换电脑或备份" },
+                "备份 / 迁移"
+              )
+            )
           )
         )
       );
