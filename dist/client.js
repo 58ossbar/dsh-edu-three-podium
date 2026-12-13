@@ -29022,6 +29022,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
+      const [examMode, setExamMode] = useState(false);
       const [nodeMenu, setNodeMenu] = useState(null);
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
@@ -29895,7 +29896,7 @@ Please report this to https://github.com/markedjs/marked.`;
         const next = levels[index + 1];
         return next && !next.generated ? next : null;
       };
-      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode);
+      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode && !examMode);
       const openAddNode = (parent = node) => {
         if (!pack) return;
         const level = parent ? addableChildOf(parent) : rootLevel;
@@ -30104,6 +30105,7 @@ Please report this to https://github.com/markedjs/marked.`;
                 className: `lw-seg-item ${assetsMode ? "lw-seg-on" : ""}`,
                 onClick: () => {
                   setHomeworkMode(false);
+                  setExamMode(false);
                   setAssetsMode(!assetsMode);
                   if (!assetsMode) void loadAssets();
                 }
@@ -30116,12 +30118,28 @@ Please report this to https://github.com/markedjs/marked.`;
                 className: `lw-seg-item ${homeworkMode ? "lw-seg-on" : ""}`,
                 onClick: () => {
                   setAssetsMode(false);
+                  setExamMode(false);
                   setNodeId(null);
                   setArtifactId(null);
                   setHomeworkMode(!homeworkMode);
                 }
               },
               "作业库"
+            ),
+            h3(
+              "button",
+              {
+                className: `lw-seg-item ${examMode ? "lw-seg-on" : ""}`,
+                title: "考试题库：预留位置，尚未实现",
+                onClick: () => {
+                  setAssetsMode(false);
+                  setHomeworkMode(false);
+                  setNodeId(null);
+                  setArtifactId(null);
+                  setExamMode(!examMode);
+                }
+              },
+              "考试题库"
             )
           ) : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
@@ -30302,7 +30320,7 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col", style: showPortal || node || assetsMode || homeworkMode || artifact && !node ? { display: "none" } : void 0 },
+            { className: "lw-col", style: showPortal || node || assetsMode || homeworkMode || examMode || artifact && !node ? { display: "none" } : void 0 },
             !course ? h3("div", { className: "lw-empty-block" }, TEXT.pickCourse) : !node ? h3(
               "div",
               null,
@@ -30368,7 +30386,7 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-col lw-col-editor", style: showPortal || assetsMode || homeworkMode || !(node || artifact) ? { display: "none" } : void 0 },
+            { className: "lw-col lw-col-editor", style: showPortal || assetsMode || homeworkMode || examMode || !(node || artifact) ? { display: "none" } : void 0 },
             node && pack ? h3(NodePanel, {
               course,
               node,
@@ -30425,6 +30443,7 @@ Please report this to https://github.com/markedjs/marked.`;
               });
             })
           }) : null,
+          examMode && course ? h3(ExamPanel, { course }) : null,
           assetsMode && course ? h3(AssetsPanel, {
             assets,
             onUpload: uploadAssets,
@@ -32003,6 +32022,41 @@ Please report this to https://github.com/markedjs/marked.`;
               busy ? "打包中…" : "开始打包"
             )
           )
+        )
+      );
+    }
+    function ExamPanel({ course }) {
+      return h3(
+        "div",
+        { className: "lw-assets" },
+        h3(
+          "div",
+          { className: "lw-assets-head" },
+          h3(
+            "div",
+            null,
+            h3(
+              "div",
+              { className: "lw-mid-title", style: { display: "flex", alignItems: "center", gap: 8 } },
+              "考试题库",
+              h3("span", { className: "lw-pill lw-pill-muted" }, "预留")
+            ),
+            h3(
+              "div",
+              { className: "lw-count", style: { marginTop: 4 } },
+              `${course?.fields?.name ?? "课程"} · 尚未启用`
+            )
+          )
+        ),
+        h3(
+          "div",
+          { className: "lw-empty-block" },
+          "这里将放期末/阶段考试的组卷能力：从作业题库抽题、按难度和知识点配分、生成 A/B 卷与答案卡。"
+        ),
+        h3(
+          "div",
+          { className: "lw-ov-hint", style: { padding: "0 2px" } },
+          "规划中的能力：题库复用作业库的题目模型、按知识点与难度筛选、卷面配分、导出学生卷与参考答案。当前版本先留位置，功能未实现。"
         )
       );
     }

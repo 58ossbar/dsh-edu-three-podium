@@ -566,6 +566,7 @@ export function factory(require) {
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [homeworkMode, setHomeworkMode] = useState(false);
+      const [examMode, setExamMode] = useState(false);
       const [nodeMenu, setNodeMenu] = useState(null);
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
@@ -1526,7 +1527,7 @@ export function factory(require) {
       };
       // Nothing selected means the course-level portal is what the teacher wants:
       // what the course owes, what is done, and where to continue.
-      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode);
+      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode && !examMode);
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
@@ -1760,6 +1761,7 @@ export function factory(require) {
                     className: `lw-seg-item ${assetsMode ? 'lw-seg-on' : ''}`,
                     onClick: () => {
                       setHomeworkMode(false);
+                      setExamMode(false);
                       setAssetsMode(!assetsMode);
                       if (!assetsMode) void loadAssets();
                     },
@@ -1772,12 +1774,28 @@ export function factory(require) {
                     className: `lw-seg-item ${homeworkMode ? 'lw-seg-on' : ''}`,
                     onClick: () => {
                       setAssetsMode(false);
+                      setExamMode(false);
                       setNodeId(null);
                       setArtifactId(null);
                       setHomeworkMode(!homeworkMode);
                     },
                   },
                   '作业库',
+                ),
+                h(
+                  'button',
+                  {
+                    className: `lw-seg-item ${examMode ? 'lw-seg-on' : ''}`,
+                    title: '考试题库：预留位置，尚未实现',
+                    onClick: () => {
+                      setAssetsMode(false);
+                      setHomeworkMode(false);
+                      setNodeId(null);
+                      setArtifactId(null);
+                      setExamMode(!examMode);
+                    },
+                  },
+                  '考试题库',
                 ),
               )
             : null,
@@ -1979,7 +1997,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col', style: showPortal || node || assetsMode || homeworkMode || (artifact && !node) ? { display: 'none' } : undefined },
+                { className: 'lw-col', style: showPortal || node || assetsMode || homeworkMode || examMode || (artifact && !node) ? { display: 'none' } : undefined },
                 !course
                   ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse)
                   : !node
@@ -2061,7 +2079,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || homeworkMode || !(node || artifact) ? { display: 'none' } : undefined },
+                { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || homeworkMode || examMode || !(node || artifact) ? { display: 'none' } : undefined },
                 node && pack
                   ? h(NodePanel, {
                       course,
@@ -2125,6 +2143,7 @@ export function factory(require) {
                       }),
                   })
                 : null,
+              examMode && course ? h(ExamPanel, { course }) : null,
               assetsMode && course
                 ? h(AssetsPanel, {
                     assets,
@@ -3880,6 +3899,43 @@ export function factory(require) {
                   busy ? '打包中…' : '开始打包',
                 ),
           ),
+        ),
+      );
+    }
+
+    /** Reserved slot: exam papers will reuse the assignment library shape. */
+    function ExamPanel({ course }) {
+      return h(
+        'div',
+        { className: 'lw-assets' },
+        h(
+          'div',
+          { className: 'lw-assets-head' },
+          h(
+            'div',
+            null,
+            h(
+              'div',
+              { className: 'lw-mid-title', style: { display: 'flex', alignItems: 'center', gap: 8 } },
+              '考试题库',
+              h('span', { className: 'lw-pill lw-pill-muted' }, '预留'),
+            ),
+            h(
+              'div',
+              { className: 'lw-count', style: { marginTop: 4 } },
+              `${course?.fields?.name ?? '课程'} · 尚未启用`,
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'lw-empty-block' },
+          '这里将放期末/阶段考试的组卷能力：从作业题库抽题、按难度和知识点配分、生成 A/B 卷与答案卡。',
+        ),
+        h(
+          'div',
+          { className: 'lw-ov-hint', style: { padding: '0 2px' } },
+          '规划中的能力：题库复用作业库的题目模型、按知识点与难度筛选、卷面配分、导出学生卷与参考答案。当前版本先留位置，功能未实现。',
         ),
       );
     }
