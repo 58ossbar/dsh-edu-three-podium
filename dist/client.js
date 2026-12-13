@@ -32139,9 +32139,9 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3("th", null, "作业"),
                 h3("th", { style: { width: 64 } }, "题数"),
                 h3("th", { style: { width: 64 } }, "总分"),
-                h3("th", { style: { width: 150 } }, "关联节点"),
-                h3("th", { style: { width: 158 } }, isExam ? "安排情况" : "布置情况"),
-                h3("th", { style: { width: 250 } }, "操作")
+                h3("th", { style: { width: 168 } }, "关联节点"),
+                h3("th", { style: { width: 140 } }, isExam ? "安排情况" : "布置情况"),
+                h3("th", { style: { width: 120 } }, "操作")
               )
             ),
             h3(
@@ -32162,7 +32162,7 @@ Please report this to https://github.com/markedjs/marked.`;
                       "td",
                       null,
                       h3("button", { className: "lw-row-open", onClick: () => setExpanded(open ? null : assignment.id) }, open ? "▾" : "▸"),
-                      h3("span", { className: "lw-title-cell", title: assignment.title }, assignment.title),
+                      h3("span", { className: "lw-title-cell", style: { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, title: assignment.title }, assignment.title),
                       assignment.knowledge ? h3("span", { className: "lw-tag" }, assignment.knowledge) : null
                     ),
                     h3("td", null, String(countQuestions(assignment.questions))),
@@ -32726,7 +32726,7 @@ Please report this to https://github.com/markedjs/marked.`;
               h3("th", { style: { width: 150 } }, "学期"),
               h3("th", { style: { width: 150 } }, "删除时间"),
               h3("th", { style: { width: 110 } }, "剩余保留"),
-              h3("th", { style: { width: 150 } }, "操作")
+              h3("th", { style: { width: 120 } }, "操作")
             )
           ),
           h3(
