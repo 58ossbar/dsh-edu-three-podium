@@ -28842,6 +28842,13 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:100%; width:100%; padding:4px 8px; font-size:12px; }
 .lw-hw-list { display:flex; flex-direction:column; gap:10px; }
+.lw-title-line { display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:nowrap; }
+.lw-title-cell { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-title-line .lw-tag { flex:none; margin-left:0; }
+.lw-tag { display:inline-block; padding:1px 7px; border-radius:999px; background:var(--lw-soft); color:var(--lw-muted); font-size:11px; white-space:nowrap; }
+.lw-row-open { border:0; background:transparent; color:var(--lw-muted); cursor:pointer; padding:0; font-size:11px; line-height:1; }
+.lw-row-on { background:color-mix(in srgb, var(--lw-accent) 4%, transparent); }
+.lw-subtable { background:#fff; }
 .lw-pager { display:flex; align-items:center; gap:10px; }
 .lw-modal-preview { width:760px; max-height:88vh; }
 .lw-pv-paper { background:#fff; border:1px solid var(--lw-line); border-radius:8px; padding:18px 22px; font-size:12.5px; line-height:1.75; }
@@ -32161,9 +32168,24 @@ Please report this to https://github.com/markedjs/marked.`;
                     h3(
                       "td",
                       null,
-                      h3("button", { className: "lw-row-open", onClick: () => setExpanded(open ? null : assignment.id) }, open ? "▾" : "▸"),
-                      h3("span", { className: "lw-title-cell", style: { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, title: assignment.title }, assignment.title),
-                      assignment.knowledge ? h3("span", { className: "lw-tag" }, assignment.knowledge) : null
+                      h3(
+                        "div",
+                        { className: "lw-title-line" },
+                        h3(
+                          "button",
+                          {
+                            className: "lw-row-open",
+                            onClick: () => setExpanded(open ? null : assignment.id)
+                          },
+                          open ? "▾" : "▸"
+                        ),
+                        h3(
+                          "span",
+                          { className: "lw-title-cell", title: assignment.title },
+                          assignment.title
+                        ),
+                        assignment.knowledge ? h3("span", { className: "lw-tag" }, assignment.knowledge) : null
+                      )
                     ),
                     h3("td", null, String(countQuestions(assignment.questions))),
                     h3("td", null, String((assignment.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
