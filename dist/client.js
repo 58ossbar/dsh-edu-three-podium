@@ -28835,6 +28835,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:130px; padding:4px 8px; font-size:12px; }
+.lw-hw-list { display:flex; flex-direction:column; gap:10px; }
+.lw-pager { display:flex; align-items:center; gap:10px; }
 .lw-modal-preview { width:760px; max-height:88vh; }
 .lw-pv-paper { background:#fff; border:1px solid var(--lw-line); border-radius:8px; padding:18px 22px; font-size:12.5px; line-height:1.75; }
 .lw-pv-item { padding:8px 0; border-bottom:1px dashed var(--lw-line); }
@@ -31629,6 +31631,22 @@ Please report this to https://github.com/markedjs/marked.`;
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
+      const [tab, setTab] = useState("pending");
+      const [pendingPage, setPendingPage] = useState(0);
+      const [assignedPage, setAssignedPage] = useState(0);
+      const PAGE_SIZE = 20;
+      const pending = library.filter((item) => !homework.some((record) => record.libraryId === item.id));
+      const pendingPages = Math.max(1, Math.ceil(pending.length / PAGE_SIZE));
+      const assignedPages = Math.max(1, Math.ceil(homework.length / PAGE_SIZE));
+      const pendingSlice = pending.slice(pendingPage * PAGE_SIZE, pendingPage * PAGE_SIZE + PAGE_SIZE);
+      const assignedSlice = homework.slice(assignedPage * PAGE_SIZE, assignedPage * PAGE_SIZE + PAGE_SIZE);
+      const pager = (page, pages, setPage) => pages > 1 ? h3(
+        "div",
+        { className: "lw-pager", style: { padding: "10px 2px 2px" } },
+        h3("button", { className: "lw-page", disabled: page === 0, onClick: () => setPage(Math.max(0, page - 1)) }, "上一页"),
+        h3("span", { className: "lw-count" }, `第 ${page + 1} / ${pages} 页`),
+        h3("button", { className: "lw-page", disabled: page >= pages - 1, onClick: () => setPage(Math.min(pages - 1, page + 1)) }, "下一页")
+      ) : null;
       const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
       useEffect(() => {
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
@@ -31688,7 +31706,6 @@ Please report this to https://github.com/markedjs/marked.`;
           })()
         });
       };
-      if (false) setOpenId(null);
       return h3(
         "div",
         { className: "lw-homework" },
@@ -31819,8 +31836,26 @@ Please report this to https://github.com/markedjs/marked.`;
           ) : null
         ) : h3(
           "div",
-          null,
-          library.length === 0 ? h3("div", { className: "lw-empty-block" }, "作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。") : h3(
+          { className: "lw-hw-list" },
+          h3(
+            "div",
+            { className: "lw-seg", style: { margin: "0 0 12px" } },
+            h3(
+              "button",
+              { className: `lw-seg-item ${tab === "pending" ? "lw-seg-on" : ""}`, onClick: () => setTab("pending") },
+              `待布置 ${pending.length}`
+            ),
+            h3(
+              "button",
+              { className: `lw-seg-item ${tab === "assigned" ? "lw-seg-on" : ""}`, onClick: () => setTab("assigned") },
+              `已布置 ${homework.length}`
+            )
+          ),
+          tab === "pending" ? pending.length === 0 ? h3(
+            "div",
+            { className: "lw-empty-block" },
+            library.length === 0 ? "作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。" : "题库里的作业都已布置，切到「已布置」查看。"
+          ) : h3(
             "table",
             { className: "lw-filetable" },
             h3(
@@ -31830,25 +31865,45 @@ Please report this to https://github.com/markedjs/marked.`;
                 "tr",
                 null,
                 h3("th", null, "作业"),
-                h3("th", { style: { width: 80 } }, "题数"),
-                h3("th", { style: { width: 80 } }, "总分"),
-                h3("th", { style: { width: 120 } }, "知识点"),
-                h3("th", { style: { width: 150 } }, "最近修改"),
-                h3("th", { style: { width: 190 } }, "操作")
+                h3("th", { style: { width: 70 } }, "题数"),
+                h3("th", { style: { width: 70 } }, "总分"),
+                h3("th", { style: { width: 170 } }, "关联节点"),
+                h3("th", { style: { width: 110 } }, "知识点"),
+                h3("th", { style: { width: 240 } }, "操作")
               )
             ),
             h3(
               "tbody",
               null,
-              library.map(
+              pendingSlice.map(
                 (assignment) => h3(
                   "tr",
                   { key: assignment.id },
                   h3("td", { title: assignment.title }, assignment.title),
                   h3("td", null, String(countQuestions(assignment.questions))),
                   h3("td", null, String((assignment.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
+                  h3(
+                    "td",
+                    null,
+                    h3(
+                      "select",
+                      {
+                        className: "lw-qselect",
+                        title: "把作业挂到某个节：翻章节时能看到它",
+                        value: assignment.nodeId ?? "",
+                        onChange: (event) => void mutate("assignment", {
+                          op: "upsert",
+                          assignmentId: assignment.id,
+                          patch: { nodeId: event.target.value || null }
+                        })
+                      },
+                      h3("option", { value: "" }, "未关联"),
+                      nodeChoices.map(
+                        (choice) => h3("option", { key: choice.value, value: choice.value }, choice.label)
+                      )
+                    )
+                  ),
                   h3("td", null, assignment.knowledge || "—"),
-                  h3("td", null, relativeTime(assignment.updatedAt)),
                   h3(
                     "td",
                     null,
@@ -31869,56 +31924,68 @@ Please report this to https://github.com/markedjs/marked.`;
                 )
               )
             )
-          ),
-          homework.length > 0 ? h3(
-            "div",
-            null,
-            h3("div", { className: "lw-ov-cap" }, "已布置"),
+          ) : null,
+          tab === "assigned" ? homework.length === 0 ? h3("div", { className: "lw-empty-block" }, "还没有布置过作业。在「待布置」里点「布置」即可。") : h3(
+            "table",
+            { className: "lw-filetable" },
             h3(
-              "table",
-              { className: "lw-filetable" },
-              h3("thead", null, h3("tr", null, h3("th", null, "作业"), h3("th", null, "课时"), h3("th", { style: { width: 190 } }, "截止"), h3("th", { style: { width: 100 } }, "班级"), h3("th", { style: { width: 90 } }, "操作"))),
+              "thead",
+              null,
               h3(
-                "tbody",
+                "tr",
                 null,
-                homework.map((item) => {
-                  const assignment = library.find((entry) => entry.id === item.libraryId);
-                  const node = findNode(course.nodes, item.nodeId);
-                  return h3(
-                    "tr",
-                    { key: item.id },
-                    h3("td", null, assignment?.title ?? "（作业已删除）"),
-                    h3("td", null, node?.title ?? "—"),
-                    h3("td", null, `第 ${item.week} 周 星期${"一二三四五六日"[Number(item.weekday) - 1] ?? ""}${dueDateOf(item, course) ? ` · ${dueDateOf(item, course)}` : ""}`),
-                    h3("td", null, item.className || "—"),
-                    h3(
-                      "td",
-                      null,
-                      assignment ? h3(
-                        "button",
-                        { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, item) },
-                        "预览"
-                      ) : null,
-                      assignment ? h3(
-                        "button",
-                        { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", item, "", false, true) },
-                        "导出"
-                      ) : null,
-                      h3(
-                        "button",
-                        {
-                          className: "lw-btn lw-btn-ghost",
-                          style: { color: "#dc2626" },
-                          onClick: () => void mutate("homework", { op: "delete", homeworkId: item.id })
-                        },
-                        "撤销"
-                      )
-                    )
-                  );
-                })
+                h3("th", null, "作业"),
+                h3("th", null, "课时"),
+                h3("th", { style: { width: 190 } }, "截止"),
+                h3("th", { style: { width: 100 } }, "班级"),
+                h3("th", { style: { width: 160 } }, "操作")
               )
+            ),
+            h3(
+              "tbody",
+              null,
+              assignedSlice.map((item) => {
+                const assignment = library.find((entry) => entry.id === item.libraryId);
+                const node = findNode(course.nodes, item.nodeId);
+                return h3(
+                  "tr",
+                  { key: item.id },
+                  h3("td", null, assignment?.title ?? "（作业已删除）"),
+                  h3("td", null, node?.title ?? "—"),
+                  h3(
+                    "td",
+                    null,
+                    `第 ${item.week} 周 星期${"一二三四五六日"[Number(item.weekday) - 1] ?? ""}${dueDateOf(item, course) ? ` · ${dueDateOf(item, course)}` : ""}`
+                  ),
+                  h3("td", null, item.className || "—"),
+                  h3(
+                    "td",
+                    null,
+                    assignment ? h3(
+                      "button",
+                      { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, item) },
+                      "预览"
+                    ) : null,
+                    assignment ? h3(
+                      "button",
+                      { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", item, "", false, true) },
+                      "导出"
+                    ) : null,
+                    h3(
+                      "button",
+                      {
+                        className: "lw-btn lw-btn-ghost",
+                        style: { color: "#dc2626" },
+                        onClick: () => void mutate("homework", { op: "delete", homeworkId: item.id })
+                      },
+                      "撤销"
+                    )
+                  )
+                );
+              })
             )
-          ) : null
+          ) : null,
+          tab === "pending" ? pager(pendingPage, pendingPages, setPendingPage) : pager(assignedPage, assignedPages, setAssignedPage)
         ),
         dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
         preview ? h3(HomeworkPreview, {
