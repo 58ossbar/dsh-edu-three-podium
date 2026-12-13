@@ -1984,6 +1984,7 @@ export function factory(require) {
               })
             : h(Home, {
               call,
+              onNotice: (value) => setNotice(value),
               courses: visibleCourses,
               query: galleryQuery,
               onQuery: setGalleryQuery,
@@ -2908,7 +2909,7 @@ export function factory(require) {
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ call, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
+    function Home({ call, onNotice, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState('teach');
       const [devOpen, setDevOpen] = useState(false);
       return h(
@@ -3000,7 +3001,7 @@ export function factory(require) {
                     ),
                   ),
                 )
-            : h(ImportedPackages, { call, onNotice: (value) => setNotice(value) }),
+            : h(ImportedPackages, { call, onNotice: onNotice ?? (() => {}) }),
           connecting
             ? h('div', { className: 'lw-pick-hint', style: { textAlign: 'center', marginTop: 8 } }, '（正在连接当前会话…）')
             : null,
@@ -3051,9 +3052,12 @@ export function factory(require) {
               }
               onNotice({ text: `已导入 ${result.data.imported} 门课程包` });
               await load();
+            } catch (error) {
+              onNotice({ text: `导入失败：${error?.message ?? error}` });
             } finally {
               setBusy(false);
               if (inputRef.current) inputRef.current.value = '';
+              await load();
             }
           })();
         };
@@ -3061,19 +3065,28 @@ export function factory(require) {
       };
 
       const open = async (item) => {
-        const result = await call('importedget', { importedId: item.id });
-        if (!result.ok) {
-          onNotice({ text: result.message ?? '打不开这个课程包' });
-          return;
+        try {
+          const result = await call('importedget', { importedId: item.id });
+          if (!result.ok) {
+            onNotice({ text: result.message ?? '打不开这个课程包' });
+            return;
+          }
+          setDetail(result.data.course);
+          setNodeId(result.data.course.nodes?.[0]?.id ?? null);
+        } catch (error) {
+          onNotice({ text: `打不开：${error?.message ?? error}` });
         }
-        setDetail(result.data.course);
-        setNodeId(result.data.course.nodes?.[0]?.id ?? null);
       };
 
       const remove = async (item) => {
-        const result = await call('importeddelete', { importedId: item.id });
-        if (result.ok) {
+        try {
+          const result = await call('importeddelete', { importedId: item.id });
+          if (!result.ok) {
+            onNotice({ text: result.message ?? '移除失败' });
+            return;
+          }
           onNotice({ text: `已移除「${item.name}」` });
+        } finally {
           await load();
         }
       };
