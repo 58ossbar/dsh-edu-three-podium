@@ -56,9 +56,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ossbar/dsh-edu-three-podium.git"
+    "url": "git+https://github.com/58ossbar/dsh-edu-three-podium.git"
   },
-  "homepage": "https://github.com/ossbar/dsh-edu-three-podium",
+  "homepage": "https://github.com/58ossbar/dsh-edu-three-podium#readme",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -68,5 +68,8 @@
     "三尺讲台",
     "teacher"
   ],
-  "author": "ossbar"
+  "author": "ossbar",
+  "engines": {
+    "dsh": ">=0.2.0"
+  }
 }
