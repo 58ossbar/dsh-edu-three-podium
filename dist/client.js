@@ -31799,6 +31799,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [rowMenu, setRowMenu] = useState(null);
       const PAGE_SIZE = 20;
       const releases = isExam ? exams : homework;
+      const scheduledPapers = new Set(releases.map((item) => item.libraryId)).size;
       const pending = library.filter((item) => !releases.some((record) => record.libraryId === item.id));
       const filtered = library.filter(
         (item) => filter === "pending" ? pending.includes(item) : filter === "assigned" ? !pending.includes(item) : true
@@ -31918,7 +31919,7 @@ Please report this to https://github.com/markedjs/marked.`;
             "div",
             null,
             h3("div", { className: "lw-mid-title" }, isExam ? "试卷库" : "作业库"),
-            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${library.length} 份${isExam ? "试卷" : "作业"} · ${isExam ? "已安排" : "已布置"} ${releases.length} 次`)
+            h3("div", { className: "lw-count", style: { marginTop: 4 } }, isExam ? `${library.length} 份试卷 · 已安排 ${scheduledPapers} 场（${releases.length} 个班）` : `${library.length} 份作业 · 已布置 ${releases.length} 次`)
           ),
           h3(
             "button",
@@ -32182,7 +32183,7 @@ Please report this to https://github.com/markedjs/marked.`;
                       records.length === 0 ? h3("span", { className: "lw-count" }, isExam ? "未安排" : "未布置") : h3(
                         "button",
                         { className: "lw-btn lw-btn-ghost", onClick: () => setExpanded(open ? null : assignment.id) },
-                        `${classes.length || 1} 个班 · ${records.length} 次`
+                        isExam ? `${classes.length || 1} 个班 · ${records.length} 场 · ${records[0].date || "待定"}` : `${classes.length || 1} 个班 · ${records.length} 次`
                       )
                     ),
                     h3(

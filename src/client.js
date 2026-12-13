@@ -3669,6 +3669,7 @@ export function factory(require) {
       const [rowMenu, setRowMenu] = useState(null);
       const PAGE_SIZE = 20;
       const releases = isExam ? exams : homework;
+      const scheduledPapers = new Set(releases.map((item) => item.libraryId)).size;
       const pending = library.filter((item) => !releases.some((record) => record.libraryId === item.id));
       const filtered = library.filter((item) =>
         filter === 'pending'
@@ -3820,7 +3821,9 @@ export function factory(require) {
             'div',
             null,
             h('div', { className: 'lw-mid-title' }, isExam ? '试卷库' : '作业库'),
-            h('div', { className: 'lw-count', style: { marginTop: 4 } }, `${library.length} 份${isExam ? '试卷' : '作业'} · ${isExam ? '已安排' : '已布置'} ${releases.length} 次`),
+            h('div', { className: 'lw-count', style: { marginTop: 4 } }, isExam
+            ? `${library.length} 份试卷 · 已安排 ${scheduledPapers} 场（${releases.length} 个班）`
+            : `${library.length} 份作业 · 已布置 ${releases.length} 次`),
           ),
           h(
             'button',
@@ -4103,7 +4106,9 @@ export function factory(require) {
                                 : h(
                                     'button',
                                     { className: 'lw-btn lw-btn-ghost', onClick: () => setExpanded(open ? null : assignment.id) },
-                                    `${classes.length || 1} 个班 · ${records.length} 次`,
+                                    isExam
+                                      ? `${classes.length || 1} 个班 · ${records.length} 场 · ${records[0].date || '待定'}`
+                                      : `${classes.length || 1} 个班 · ${records.length} 次`,
                                   ),
                             ),
                             h(
