@@ -408,7 +408,9 @@ export function createRichText(React) {
                               return;
                             }
                             const rect = event.currentTarget.getBoundingClientRect();
-                            setMenuPos({ left: rect.left, top: rect.bottom + 4 });
+                            const width = 176;
+                            const left = Math.max(8, Math.min(rect.left, (window.innerWidth || 900) - width - 8));
+                            setMenuPos({ left, top: rect.bottom + 4 });
                             setOpenMenu(tool.menu);
                           },
                         },
@@ -451,7 +453,7 @@ export function createRichText(React) {
         ? h(
             'div',
             {
-              className: 'lw-menu lw-menu-float',
+              className: 'lw-menu-float',
               style: { left: `${menuPos.left}px`, top: `${menuPos.top}px` },
               onMouseDown: (event) => event.stopPropagation(),
             },
