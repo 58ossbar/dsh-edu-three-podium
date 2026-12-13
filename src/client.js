@@ -2474,6 +2474,7 @@ export function factory(require) {
                   )
                 : h('input', {
                     className: 'lw-input',
+                    type: field.type ?? 'text',
                     autoFocus: true,
                     value: values[field.key] ?? '',
                     placeholder: field.placeholder ?? '',
@@ -3732,8 +3733,8 @@ export function factory(require) {
           hint: '一场考试可以同时安排给多个班级；日期与时长会印在试卷卷头上。',
           columns: 2,
           fields: [
-            { key: 'date', label: '考试日期（如 2027-01-08）', value: '' },
-            { key: 'time', label: '开始时间（如 09:00）', value: '09:00' },
+            { key: 'date', label: '考试日期', value: '', type: 'date' },
+            { key: 'time', label: '开始时间', value: '09:00', type: 'time' },
             { key: 'minutes', label: '时长（分钟）', value: '90' },
             { key: 'room', label: '考场', value: '' },
             { key: 'className', label: '班级（多个用逗号分隔）', value: '', wide: true },
@@ -3826,7 +3827,7 @@ export function factory(require) {
                   title: '开学日期',
                   hint: '截止时间 = 开学日期 + 周次 + 星期 + 附加天数。换学期只改这里，所有布置的截止时间自动重排。',
                   columns: 1,
-                  fields: [{ key: 'startDate', label: '开学日期（如 2026-09-01）', value: course.fields?.startDate ?? '' }],
+                  fields: [{ key: 'startDate', label: '开学日期', value: course.fields?.startDate ?? '', type: 'date' }],
                   confirm: '保存',
                   onSubmit: (values) =>
                     void mutate('update', {
