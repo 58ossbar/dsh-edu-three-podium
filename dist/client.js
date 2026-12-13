@@ -31949,7 +31949,25 @@ Please report this to https://github.com/markedjs/marked.`;
                 columns: 1,
                 fields: [
                   { key: "nodeId", label: "内容来源（节）", value: nodeChoices[0]?.value ?? "", choices: nodeChoices },
-                  { key: "total", label: "满分", value: "100" }
+                  { key: "total", label: "满分", value: "100" },
+                  {
+                    key: "shuffleQuestions",
+                    label: "题目顺序",
+                    value: "yes",
+                    choices: [
+                      { value: "yes", label: "打乱（同一题型内）" },
+                      { value: "no", label: "按生成顺序" }
+                    ]
+                  },
+                  {
+                    key: "shuffleOptions",
+                    label: "选项顺序",
+                    value: "yes",
+                    choices: [
+                      { value: "yes", label: "打乱（答案自动对应）" },
+                      { value: "no", label: "按生成顺序" }
+                    ]
+                  }
                 ],
                 confirm: "生成试卷",
                 onSubmit: (values) => void (async () => {
@@ -31960,7 +31978,13 @@ Please report this to https://github.com/markedjs/marked.`;
                   }
                   const collectHtml = (target) => [target.contentHtml ?? "", ...(target.children ?? []).map(collectHtml)].join("\n");
                   const source_ = { ...node, contentHtml: collectHtml(node) };
-                  const paper = buildPaper({ course, node: source_, total: Number(values.total) || 100 });
+                  let paper = buildPaper({ course, node: source_, total: Number(values.total) || 100 });
+                  if (values.shuffleOptions === "yes") {
+                    paper = { ...paper, questions: shuffleOptions(paper.questions) };
+                  }
+                  if (values.shuffleQuestions === "yes") {
+                    paper = { ...paper, questions: shuffleQuestions(paper.questions) };
+                  }
                   const objective = paper.questions.filter((question) => question.kind !== "short").length;
                   if (objective === 0) {
                     onNotice?.({
@@ -31992,34 +32016,6 @@ Please report this to https://github.com/markedjs/marked.`;
         current || openId === "new" ? h3(
           "div",
           null,
-          h3(
-            "div",
-            { className: "lw-backrow" },
-            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(null) }, "← 作业列表"),
-            h3("span", { className: "lw-grow" }),
-            current && !isExam ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
-            current && isExam ? h3("button", { className: "lw-btn", onClick: () => openSchedule(current) }, "安排考试") : null,
-            draft && (draft.questions ?? []).length > 0 ? h3(
-              "button",
-              {
-                className: "lw-btn lw-btn-ghost",
-                title: "同一题型内打乱顺序，大题分组不变",
-                onClick: () => setDraft({ ...draft, questions: shuffleQuestions(draft.questions ?? []) })
-              },
-              "题目乱序"
-            ) : null,
-            draft && (draft.questions ?? []).some((question) => question.kind === "choice") ? h3(
-              "button",
-              {
-                className: "lw-btn lw-btn-ghost",
-                title: "打乱每个选择题的选项，答案字母自动跟着变",
-                onClick: () => setDraft({ ...draft, questions: shuffleOptions(draft.questions ?? []) })
-              },
-              "选项乱序"
-            ) : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student", "docx", null, "", false, true) }, "导出学生版") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher", "docx", null, "", false, true) }, "导出教师版") : null
-          ),
           draft ? h3(
             "div",
             { className: "lw-hw-editor" },
@@ -32323,26 +32319,8 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-ctx-item", onClick: () => {
               const item = rowMenu.assignment;
               setRowMenu(null);
-              setOpenId(item.id);
-            } }, "打开"),
-            h3("button", { className: "lw-ctx-item", onClick: () => {
-              const item = rowMenu.assignment;
-              setRowMenu(null);
               openPreview(item, null);
             } }, "预览"),
-            h3(
-              "button",
-              {
-                className: "lw-ctx-item",
-                onClick: () => {
-                  const item = rowMenu.assignment;
-                  setRowMenu(null);
-                  if (isExam) openSchedule(item);
-                  else openAssign(item);
-                }
-              },
-              isExam ? "安排考试" : "布置到课时"
-            ),
             h3(
               "button",
               {
