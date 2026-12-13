@@ -26520,7 +26520,7 @@ ${prefix}
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
     const h3 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
+    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport: onExport2 }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
@@ -26529,7 +26529,7 @@ ${prefix}
       const importRef = useRef(onImport);
       const mediaRef = useRef(onUploadMedia);
       const mediaPathRef = useRef(onAddMediaPath);
-      const exportRef = useRef(onExport);
+      const exportRef = useRef(onExport2);
       const [state, setState] = useState("idle");
       const [openMenu, setOpenMenu] = useState(null);
       const [expanded, setExpanded] = useState(false);
@@ -26541,7 +26541,7 @@ ${prefix}
       importRef.current = onImport;
       mediaRef.current = onUploadMedia;
       mediaPathRef.current = onAddMediaPath;
-      exportRef.current = onExport;
+      exportRef.current = onExport2;
       const flush = useCallback(() => {
         const editor = editorRef.current;
         if (!editor) return;
@@ -28835,6 +28835,17 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:130px; padding:4px 8px; font-size:12px; }
+.lw-modal-preview { width:760px; max-height:88vh; }
+.lw-pv-paper { background:#fff; border:1px solid var(--lw-line); border-radius:8px; padding:18px 22px; font-size:12.5px; line-height:1.75; }
+.lw-pv-item { padding:8px 0; border-bottom:1px dashed var(--lw-line); }
+.lw-pv-item:last-child { border-bottom:0; }
+.lw-pv-q { display:flex; gap:6px; font-weight:600; }
+.lw-pv-num { min-width:22px; color:var(--lw-accent); }
+.lw-pv-score { margin-left:auto; font-weight:400; color:var(--lw-muted); font-size:11px; }
+.lw-pv-opts { margin:4px 0 0 28px; color:var(--lw-text); }
+.lw-pv-blank { height:44px; margin-left:28px; border-bottom:1px solid var(--lw-line); }
+.lw-pv-answer { margin:6px 0 0 28px; color:var(--lw-accent); font-size:12px; }
+.lw-pv-foot { text-align:right; color:var(--lw-muted); font-size:11px; padding-top:10px; }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-ctx-mask { position:fixed; inset:0; z-index:60; }
 .lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
@@ -30428,19 +30439,21 @@ Please report this to https://github.com/markedjs/marked.`;
             rows,
             mutate,
             onNotice: (value) => setNotice(value),
-            onExport: (assignment, mode) => void (async () => {
+            onExport: (assignment, mode, format = "docx", record = null) => void (async () => {
               const result = await call("homeworkexport", {
                 courseId: course.id,
                 libraryId: assignment.id,
+                homeworkId: record?.id ?? void 0,
                 mode,
-                format: "docx"
+                format
               });
               if (!result.ok) {
                 setError(result.message ?? "导出失败");
                 return;
               }
+              const label = format === "docx" ? "Word" : format === "md" ? "Markdown" : "HTML";
               setNotice({
-                text: `已导出${mode === "teacher" ? "教师版" : "学生版"}：${result.data.path}`,
+                text: `已导出${mode === "teacher" ? "教师版" : "学生版"}（${label}）：${result.data.path}`,
                 path: result.data.path
               });
             })
@@ -30587,7 +30600,16 @@ Please report this to https://github.com/markedjs/marked.`;
             return result.ok ? result.data : null;
           }
         }) : null,
-        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
+        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        preview ? h3(HomeworkPreview, {
+          course,
+          assignment: preview.assignment,
+          record: preview.record,
+          teacher: preview.teacher,
+          onToggleTeacher: () => setPreview((current) => ({ ...current, teacher: !current.teacher })),
+          onClose: () => setPreview(null),
+          onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record)
+        }) : null
       );
     }
     function PromptDialog({ dialog, onClose }) {
@@ -31120,7 +31142,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport: onExport2, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState("");
       const [picked, setPicked] = useState([]);
@@ -31244,7 +31266,7 @@ Please report this to https://github.com/markedjs/marked.`;
             onImport: onImportFile,
             onUploadMedia: () => onUploadFile,
             onAddMediaPath: null,
-            onExport
+            onExport: onExport2
           })
         ),
         pickerOpen ? h3(
@@ -31555,14 +31577,46 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
+    function HomeworkPanel({ course, rows, mutate, onExport: onExport2, onNotice }) {
       const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
+      const [preview2, setPreview2] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
+      const openPreview = (assignment, record) => setPreview2({ assignment, record, teacher: false });
+      const askExport = (assignment, record) => {
+        setDialog({
+          title: `导出「${assignment.title}」`,
+          hint: record ? "按这次布置导出：带截止时间与班级。学生版不含答案。" : "导出这份作业本身；学生版不含答案与评分点。",
+          columns: 1,
+          fields: [
+            {
+              key: "mode",
+              label: "版本",
+              value: "student",
+              choices: [
+                { value: "student", label: "学生版（只有题目与作答空位）" },
+                { value: "teacher", label: "教师版（含答案、评分点、解析）" }
+              ]
+            },
+            {
+              key: "format",
+              label: "格式",
+              value: "docx",
+              choices: [
+                { value: "docx", label: "Word (.docx)" },
+                { value: "md", label: "Markdown (.md)" },
+                { value: "html", label: "HTML（可打印成 PDF）" }
+              ]
+            }
+          ],
+          confirm: "导出",
+          onSubmit: (values) => onExport2(assignment, values.mode, values.format, record)
+        });
+      };
       useEffect(() => {
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
       }, [openId, current?.updatedAt]);
@@ -31671,8 +31725,8 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(null) }, "← 作业列表"),
             h3("span", { className: "lw-grow" }),
             current ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student") }, "导出学生版") : null,
-            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher") }, "导出教师版") : null
+            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport2(current, "student", "docx") }, "导出学生版") : null,
+            current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport2(current, "teacher", "docx") }, "导出教师版") : null
           ),
           draft ? h3(
             "div",
@@ -31786,7 +31840,9 @@ Please report this to https://github.com/markedjs/marked.`;
                     "td",
                     null,
                     h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
+                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, null) }, "预览"),
                     h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openAssign(assignment) }, "布置"),
+                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => askExport(assignment, null) }, "导出"),
                     h3(
                       "button",
                       {
@@ -31825,6 +31881,16 @@ Please report this to https://github.com/markedjs/marked.`;
                     h3(
                       "td",
                       null,
+                      assignment ? h3(
+                        "button",
+                        { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, item) },
+                        "预览"
+                      ) : null,
+                      assignment ? h3(
+                        "button",
+                        { className: "lw-btn lw-btn-ghost", onClick: () => askExport(assignment, item) },
+                        "导出"
+                      ) : null,
                       h3(
                         "button",
                         {
@@ -32022,6 +32088,119 @@ Please report this to https://github.com/markedjs/marked.`;
               "button",
               { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: busy || !canBackup, onClick: startBackup },
               busy ? "打包中…" : "开始打包"
+            )
+          )
+        )
+      );
+    }
+    function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport: onExport2 }) {
+      const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
+      const due = record ? dueDateOf(record, course) : "";
+      const question = (item, number) => {
+        const head = h3(
+          "div",
+          { className: "lw-pv-q" },
+          h3("span", { className: "lw-pv-num" }, number),
+          h3("span", null, item.stem || "（未填写题干）"),
+          h3("span", { className: "lw-pv-score" }, item.score ? `${item.score} 分` : "")
+        );
+        const blocks = [head];
+        if (item.kind === "choice") {
+          blocks.push(
+            h3(
+              "div",
+              { className: "lw-pv-opts" },
+              (item.options ?? []).map(
+                (option, index) => h3("div", { key: index }, `${"ABCDEFGH"[index] ?? index + 1}. ${option || "—"}`)
+              )
+            )
+          );
+        }
+        if (item.kind === "judge") blocks.push(h3("div", { className: "lw-pv-opts" }, "（　）正确　　（　）错误"));
+        if (item.kind === "blank") blocks.push(h3("div", { className: "lw-pv-opts" }, "答：____________________"));
+        if (item.kind === "short") blocks.push(h3("div", { className: "lw-pv-blank" }));
+        if (teacher) {
+          const answers = [];
+          if (item.kind === "choice") answers.push(`答案：${item.answer || "—"}`);
+          if (item.kind === "judge") answers.push(`答案：${item.answer === "true" ? "正确" : "错误"}`);
+          if (item.kind === "blank") answers.push(`答案：${(item.answers ?? []).join("；") || "—"}`);
+          if (item.kind === "short" && item.answer) answers.push(`参考答案：${item.answer}`);
+          if ((item.points ?? []).length > 0) answers.push(`评分点：${item.points.join("；")}`);
+          if (item.explain) answers.push(`解析：${item.explain}`);
+          if (answers.length > 0) blocks.push(h3("div", { className: "lw-pv-answer" }, answers.join("　")));
+        }
+        if (item.kind === "group") {
+          (item.children ?? []).forEach((child, index) => {
+            blocks.push(question(child, `${number}.${index + 1}`));
+          });
+        }
+        return h3("div", { key: item.id ?? number, className: "lw-pv-item" }, blocks);
+      };
+      return h3(
+        "div",
+        { className: "lw-mask", onClick: onClose },
+        h3(
+          "div",
+          { className: "lw-modal lw-modal-preview", onClick: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-modal-head" },
+            h3(
+              "div",
+              { style: { flex: 1, minWidth: 0 } },
+              h3("h3", null, assignment.title || "作业"),
+              h3(
+                "div",
+                { className: "lw-modal-sub" },
+                [
+                  course.fields?.name,
+                  due ? `截止 ${due}` : null,
+                  record?.className ? `班级 ${record.className}` : null,
+                  `${total} 分`,
+                  teacher ? "教师版" : "学生版"
+                ].filter(Boolean).join(" · ")
+              )
+            ),
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-body" },
+            h3(
+              "div",
+              { className: "lw-qrow", style: { marginBottom: 12 } },
+              h3(
+                "button",
+                { className: "lw-seg-item " + (teacher ? "" : "lw-seg-on"), onClick: () => teacher && onToggleTeacher() },
+                "学生版"
+              ),
+              h3(
+                "button",
+                { className: "lw-seg-item " + (teacher ? "lw-seg-on" : ""), onClick: () => teacher ? null : onToggleTeacher() },
+                "教师版"
+              )
+            ),
+            h3(
+              "div",
+              { className: "lw-pv-paper" },
+              (assignment.questions ?? []).length === 0 ? h3("div", { className: "lw-empty-block" }, "这份作业还没有题目。") : (assignment.questions ?? []).map((item, index) => question(item, `${index + 1}.`)),
+              h3("div", { className: "lw-pv-foot" }, `共 ${(assignment.questions ?? []).length} 题 · ${total} 分`)
+            )
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-foot" },
+            h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "关闭"),
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-lg", onClick: () => onExport2("student", "docx") },
+              "导出学生版"
+            ),
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-solid lw-btn-lg", onClick: () => onExport2("teacher", "docx") },
+              "导出教师版"
             )
           )
         )
