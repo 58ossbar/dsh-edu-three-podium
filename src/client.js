@@ -1252,7 +1252,7 @@ export function factory(require) {
         [call],
       );
 
-      const doHomeworkExport = (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false, pick = false) => {
+      const doHomeworkExport = (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false, pick = false, examId = '') => {
         setNotice({ text: '正在生成文档…' });
         const watchdog = setTimeout(() => {
           setNotice({ text: '导出窗口可能被挡住：请在任务栏找一下「导出到」对话框' });
@@ -1263,6 +1263,7 @@ export function factory(require) {
               courseId: course.id,
               libraryId: assignment.id,
               homeworkId: record?.id ?? undefined,
+              examId: String(examId || '').trim() || undefined,
               mode,
               format,
               targetDir: String(targetDir || '').trim() || undefined,
@@ -4125,7 +4126,24 @@ export function factory(require) {
                               isExam
                                 ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openSchedule(assignment) }, '安排')
                                 : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
-                              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', false, true) }, '导出'),
+                              h(
+                                'button',
+                                {
+                                  className: 'lw-btn lw-btn-ghost',
+                                  onClick: () =>
+                                    onExport(
+                                      assignment,
+                                      'student',
+                                      'docx',
+                                      null,
+                                      '',
+                                      false,
+                                      true,
+                                      isExam ? records[0]?.id ?? '' : '',
+                                    ),
+                                },
+                                '导出',
+                              ),
                               h(
                                 'button',
                                 {
@@ -4194,7 +4212,24 @@ export function factory(require) {
                                                 'td',
                                                 null,
                                                 h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, record) }, '预览'),
-                                                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', record, '', false, true) }, '导出'),
+                                                h(
+                                                    'button',
+                                                    {
+                                                      className: 'lw-btn lw-btn-ghost',
+                                                      onClick: () =>
+                                                        onExport(
+                                                          assignment,
+                                                          'student',
+                                                          'docx',
+                                                          isExam ? null : record,
+                                                          '',
+                                                          false,
+                                                          true,
+                                                          isExam ? record.id : '',
+                                                        ),
+                                                    },
+                                                    '导出',
+                                                  ),
                                                 h(
                                                   'button',
                                                   {

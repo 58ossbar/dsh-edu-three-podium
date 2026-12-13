@@ -29646,7 +29646,7 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call]
       );
-      const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false, pick = false) => {
+      const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false, pick = false, examId = "") => {
         setNotice({ text: "正在生成文档…" });
         const watchdog = setTimeout(() => {
           setNotice({ text: "导出窗口可能被挡住：请在任务栏找一下「导出到」对话框" });
@@ -29657,6 +29657,7 @@ Please report this to https://github.com/markedjs/marked.`;
               courseId: course.id,
               libraryId: assignment.id,
               homeworkId: record?.id ?? void 0,
+              examId: String(examId || "").trim() || void 0,
               mode,
               format,
               targetDir: String(targetDir || "").trim() || void 0,
@@ -32187,7 +32188,23 @@ Please report this to https://github.com/markedjs/marked.`;
                       h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
                       h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, null) }, "预览"),
                       isExam ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openSchedule(assignment) }, "安排") : h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openAssign(assignment) }, "布置"),
-                      h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", null, "", false, true) }, "导出"),
+                      h3(
+                        "button",
+                        {
+                          className: "lw-btn lw-btn-ghost",
+                          onClick: () => onExport(
+                            assignment,
+                            "student",
+                            "docx",
+                            null,
+                            "",
+                            false,
+                            true,
+                            isExam ? records[0]?.id ?? "" : ""
+                          )
+                        },
+                        "导出"
+                      ),
                       h3(
                         "button",
                         {
@@ -32247,7 +32264,23 @@ Please report this to https://github.com/markedjs/marked.`;
                                 "td",
                                 null,
                                 h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => openPreview(assignment, record) }, "预览"),
-                                h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(assignment, "student", "docx", record, "", false, true) }, "导出"),
+                                h3(
+                                  "button",
+                                  {
+                                    className: "lw-btn lw-btn-ghost",
+                                    onClick: () => onExport(
+                                      assignment,
+                                      "student",
+                                      "docx",
+                                      isExam ? null : record,
+                                      "",
+                                      false,
+                                      true,
+                                      isExam ? record.id : ""
+                                    )
+                                  },
+                                  "导出"
+                                ),
                                 h3(
                                   "button",
                                   {
