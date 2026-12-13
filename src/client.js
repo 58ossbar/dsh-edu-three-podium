@@ -3651,6 +3651,7 @@ export function factory(require) {
         (item) => (item.kind ?? 'homework') === scope,
       );
       const homework = course.homework ?? [];
+      const exams = course.exams ?? [];
       const [openId, setOpenId] = useState(null);
       const [draft, setDraft] = useState(null);
       const [dialog, setDialog] = useState(null);
@@ -3688,6 +3689,7 @@ export function factory(require) {
 
 
       useEffect(() => {
+        if (openId === 'new') return;
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
       }, [openId, current?.updatedAt]);
 
@@ -3722,6 +3724,45 @@ export function factory(require) {
         .filter(({ node }) => (course.packId ? true : true))
         .slice(0, 400)
         .map(({ node, depth }) => ({ value: node.id, label: `${'　'.repeat(depth)}${node.title || '未命名'}` }));
+
+      const openSchedule = (assignment) => {
+        setDialog({
+          title: `安排考试：${assignment.title}`,
+          hint: '一场考试可以同时安排给多个班级；日期与时长会印在试卷卷头上。',
+          columns: 2,
+          fields: [
+            { key: 'date', label: '考试日期（如 2027-01-08）', value: '' },
+            { key: 'time', label: '开始时间（如 09:00）', value: '09:00' },
+            { key: 'minutes', label: '时长（分钟）', value: '90' },
+            { key: 'room', label: '考场', value: '' },
+            { key: 'className', label: '班级（多个用逗号分隔）', value: '', wide: true },
+          ],
+          confirm: '安排',
+          onSubmit: (values) =>
+            void (async () => {
+              const classes = String(values.className ?? '')
+                .split(/[,，、\s]+/)
+                .map((name) => name.trim())
+                .filter(Boolean);
+              await mutate('exam', {
+                op: 'schedule',
+                patch: {
+                  libraryId: assignment.id,
+                  date: values.date ?? '',
+                  time: values.time ?? '',
+                  minutes: Number(values.minutes) || 90,
+                  room: values.room ?? '',
+                  classNames: classes,
+                },
+              });
+              onNotice?.({
+                text: classes.length > 1
+                  ? `已安排「${assignment.title}」给 ${classes.length} 个班：${values.date || '待定'}`
+                  : `已安排「${assignment.title}」：${values.date || '待定'} ${values.time || ''}`,
+              });
+            })(),
+        });
+      };
 
       const openAssign = (assignment) => {
         setDialog({
@@ -3850,6 +3891,9 @@ export function factory(require) {
                 h('span', { className: 'lw-grow' }),
                 current && !isExam
                   ? h('button', { className: 'lw-btn', onClick: () => openAssign(current) }, '布置')
+                  : null,
+                current && isExam
+                  ? h('button', { className: 'lw-btn', onClick: () => openSchedule(current) }, '安排考试')
                   : null,
                 draft && (draft.questions ?? []).length > 0
                   ? h(
@@ -4013,7 +4057,9 @@ export function factory(require) {
                       'tbody',
                       null,
                       visible.map((assignment) => {
-                        const records = homework.filter((item) => item.libraryId === assignment.id);
+                        const records = (isExam ? exams : homework).filter(
+                          (item) => item.libraryId === assignment.id,
+                        );
                         const open = expanded === assignment.id;
                         const classes = [...new Set(records.map((item) => item.className).filter(Boolean))];
                         return [
@@ -4053,7 +4099,7 @@ export function factory(require) {
                               'td',
                               null,
                               records.length === 0
-                                ? h('span', { className: 'lw-count' }, '未布置')
+                                ? h('span', { className: 'lw-count' }, isExam ? '未安排' : '未布置')
                                 : h(
                                     'button',
                                     { className: 'lw-btn lw-btn-ghost', onClick: () => setExpanded(open ? null : assignment.id) },
@@ -4065,7 +4111,9 @@ export function factory(require) {
                               null,
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, null) }, '预览'),
-                              isExam ? null : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
+                              isExam
+                                ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openSchedule(assignment) }, '安排')
+                                : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
                               h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', false, true) }, '导出'),
                               h(
                                 'button',
@@ -4086,7 +4134,7 @@ export function factory(require) {
                                   'td',
                                   { colSpan: 6, style: { padding: '0 0 10px' } },
                                   records.length === 0
-                                    ? h('div', { className: 'lw-count', style: { padding: '6px 2px' } }, '还没布置给任何班级。点「布置」选择节点、周次和班级。')
+                                    ? h('div', { className: 'lw-count', style: { padding: '6px 2px' } }, isExam ? '还没安排考试。点「安排」选择日期、时长和班级。' : '还没布置给任何班级。点「布置」选择节点、周次和班级。')
                                     : h(
                                         'table',
                                         { className: 'lw-filetable lw-subtable' },
@@ -4097,8 +4145,8 @@ export function factory(require) {
                                             'tr',
                                             null,
                                             h('th', null, '班级'),
-                                            h('th', null, '课上节点'),
-                                            h('th', { style: { width: 210 } }, '截止'),
+                                            h('th', null, isExam ? '考试时间' : '课上节点'),
+                                            h('th', { style: { width: 210 } }, isExam ? '时长 · 考场' : '截止'),
                                             h('th', { style: { width: 160 } }, '操作'),
                                           ),
                                         ),
@@ -4111,12 +4159,26 @@ export function factory(require) {
                                               'tr',
                                               { key: record.id },
                                               h('td', null, record.className || '（未填班级）'),
-                                              h('td', null, node?.title ?? '—'),
-                                              h(
-                                                'td',
-                                                null,
-                                                `第 ${record.week} 周 星期${'一二三四五六日'[Number(record.weekday) - 1] ?? ''}${dueDateOf(record, course) ? ` · ${dueDateOf(record, course)}` : ''}`,
-                                              ),
+                                              isExam
+                                                ? h(
+                                                    'td',
+                                                    null,
+                                                    record.date
+                                                      ? `${record.date} ${record.time || ''}`
+                                                      : '时间待定',
+                                                  )
+                                                : h('td', null, node?.title ?? '—'),
+                                              isExam
+                                                ? h(
+                                                    'td',
+                                                    null,
+                                                    `${record.minutes || 90} 分钟${record.room ? ` · ${record.room}` : ''}`,
+                                                  )
+                                                : h(
+                                                    'td',
+                                                    null,
+                                                    `第 ${record.week} 周 星期${'一二三四五六日'[Number(record.weekday) - 1] ?? ''}${dueDateOf(record, course) ? ` · ${dueDateOf(record, course)}` : ''}`,
+                                                  ),
                                               h(
                                                 'td',
                                                 null,
@@ -4127,7 +4189,10 @@ export function factory(require) {
                                                   {
                                                     className: 'lw-btn lw-btn-ghost',
                                                     style: { color: '#dc2626' },
-                                                    onClick: () => void mutate('homework', { op: 'delete', homeworkId: record.id }),
+                                                    onClick: () =>
+                                                      void mutate(isExam ? 'exam' : 'homework', isExam
+                                                        ? { op: 'delete', examId: record.id }
+                                                        : { op: 'delete', homeworkId: record.id }),
                                                   },
                                                   '撤销',
                                                 ),
