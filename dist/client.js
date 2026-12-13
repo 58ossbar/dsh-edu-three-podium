@@ -28720,6 +28720,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-dot-done { background:var(--lw-accent); }
 .lw-dot-exported { border:1.5px solid var(--lw-accent); }
 .lw-node { padding-left:var(--lw-indent, 8px); }
+.lw-node[data-depth='1'] { background:linear-gradient(to right, transparent 0, transparent 26px, var(--lw-line) 26px, var(--lw-line) 27px, transparent 27px); }
+.lw-node[data-depth='2'] { background:linear-gradient(to right, transparent 0, transparent 44px, var(--lw-line) 44px, var(--lw-line) 45px, transparent 45px); }
 .lw-node-orphan { opacity:.42; }
 .lw-empty-block { margin:22px 18px; padding:22px 16px; border:1px dashed var(--lw-line); border-radius:10px; text-align:center; font-size:12px; color:var(--lw-muted); line-height:1.7; }
 .lw-mid-head { padding:2px 22px 14px; }
@@ -28788,13 +28790,14 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-ov-track { width:90px; flex:none; }
 .lw-assets { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
-.lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; }
+.lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
 .lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); white-space:nowrap; }
 .lw-filetable td { padding:8px 10px; border-bottom:1px solid var(--lw-line); }
 .lw-filetable td { vertical-align:middle; }
 .lw-row-actions { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; white-space:nowrap; }
 .lw-filetable td.lw-actions-cell { white-space:nowrap; }
-.lw-filetable td:first-child { max-width:460px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filetable td:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filetable td { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filetable .lw-btn { padding:2px 7px; font-size:11px; }
 .lw-filetable tr:hover td { background:var(--lw-soft); }
 .lw-files-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
@@ -28837,7 +28840,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-qopt { display:flex; align-items:center; gap:6px; }
 .lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.lw-qselect { max-width:130px; padding:4px 8px; font-size:12px; }
+.lw-qselect { max-width:100%; width:100%; padding:4px 8px; font-size:12px; }
 .lw-hw-list { display:flex; flex-direction:column; gap:10px; }
 .lw-pager { display:flex; align-items:center; gap:10px; }
 .lw-modal-preview { width:760px; max-height:88vh; }
@@ -30367,7 +30370,8 @@ Please report this to https://github.com/markedjs/marked.`;
                   {
                     key: row.id,
                     className: `lw-item lw-node ${row.id === nodeId ? "lw-item-on" : ""} ${row.orphaned ? "lw-node-orphan" : ""}`,
-                    style: { "--lw-indent": `${10 + depth * 14}px` },
+                    style: { "--lw-indent": `${8 + depth * 18}px` },
+                    "data-depth": depth,
                     onClick: () => selectNode(row.id),
                     onContextMenu: (event) => {
                       event.preventDefault();
@@ -32135,8 +32139,8 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3("th", null, "作业"),
                 h3("th", { style: { width: 64 } }, "题数"),
                 h3("th", { style: { width: 64 } }, "总分"),
-                h3("th", { style: { width: 170 } }, "关联节点"),
-                h3("th", { style: { width: 190 } }, isExam ? "安排情况" : "布置情况"),
+                h3("th", { style: { width: 150 } }, "关联节点"),
+                h3("th", { style: { width: 158 } }, isExam ? "安排情况" : "布置情况"),
                 h3("th", { style: { width: 250 } }, "操作")
               )
             ),
@@ -32722,7 +32726,7 @@ Please report this to https://github.com/markedjs/marked.`;
               h3("th", { style: { width: 150 } }, "学期"),
               h3("th", { style: { width: 150 } }, "删除时间"),
               h3("th", { style: { width: 110 } }, "剩余保留"),
-              h3("th", { style: { width: 190 } }, "操作")
+              h3("th", { style: { width: 150 } }, "操作")
             )
           ),
           h3(
