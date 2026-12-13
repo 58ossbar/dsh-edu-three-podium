@@ -221,6 +221,11 @@ export function factory(require) {
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
 .lw-pack-list-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
 .lw-pack-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
+.lw-pack-progress { flex:1; min-width:160px; margin-right:8px; }
+.lw-pack-progress-text { font-size:11.5px; color:var(--lw-muted); margin-bottom:5px; }
+.lw-progress-track { height:4px; border-radius:99px; background:var(--lw-soft); overflow:hidden; }
+.lw-progress-bar { height:100%; width:38%; border-radius:99px; background:var(--lw-accent); animation:lw-slide 1.1s ease-in-out infinite; }
+@keyframes lw-slide { 0% { transform:translateX(-40%); } 100% { transform:translateX(280%); } }
 .lw-pack-card { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; background:var(--dsw-alias-bg-primary,#fff); display:flex; flex-direction:column; gap:6px; }
 .lw-pack-name { font-size:13px; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-pack-meta { font-size:11.5px; color:var(--lw-muted); }
@@ -628,6 +633,7 @@ export function factory(require) {
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
+      const [packHint, setPackHint] = useState('');
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -1342,6 +1348,9 @@ export function factory(require) {
       const doBackup = useCallback(
         async ({ includeMedia, courseIds }) => {
           setBusy(true);
+          setPackHint('正在收集课程与附件…');
+          const stage1 = setTimeout(() => setPackHint('正在压缩 zip…'), 900);
+          const stage2 = setTimeout(() => setPackHint('正在准备下载…'), 4000);
           try {
             const result = await call('backup', { includeMedia, includeExports: false, withBytes: true, courseIds });
             if (!result.ok) {
@@ -1371,7 +1380,11 @@ export function factory(require) {
                 path: data.path,
               });
             }
+            setImportOpen(false);
           } finally {
+            clearTimeout(stage1);
+            clearTimeout(stage2);
+            setPackHint('');
             setBusy(false);
           }
         },
@@ -1381,6 +1394,7 @@ export function factory(require) {
       const doImport = useCallback(
         async ({ fileName, archiveBase64, mode }) => {
           setBusy(true);
+          setPackHint('正在解包并合并课程…');
           try {
             const result = await call('restorebackup', { fileName, archiveBase64, mode });
             if (!result.ok) {
@@ -4700,7 +4714,7 @@ export function factory(require) {
     }
 
     /** Backup and restore are different directions: two tabs, not two steps. */
-    function ImportDialog({ busy, courses, onClose, onImport, onBackup }) {
+    function ImportDialog({ busy, hint, courses, onClose, onImport, onBackup }) {
       const [tab, setTab] = useState('backup');
       const [file, setFile] = useState(null);
       const [mode, setMode] = useState('copy');
@@ -4895,6 +4909,14 @@ export function factory(require) {
                   ? '准备导入所选备份'
                   : '请先选择备份文件',
             ),
+            busy
+              ? h(
+                  'div',
+                  { className: 'lw-pack-progress' },
+                  h('div', { className: 'lw-pack-progress-text' }, hint || '正在处理…'),
+                  h('div', { className: 'lw-progress-track' }, h('div', { className: 'lw-progress-bar' })),
+                )
+              : null,
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
             tab === 'restore'
               ? h(
