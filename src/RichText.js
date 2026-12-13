@@ -179,6 +179,7 @@ export function createRichText(React) {
     const exportRef = useRef(onExport);
     const [state, setState] = useState('idle');
     const [openMenu, setOpenMenu] = useState(null);
+    const [expanded, setExpanded] = useState(false);
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
@@ -245,6 +246,15 @@ export function createRichText(React) {
       },
       [],
     );
+
+    useEffect(() => {
+      if (!expanded) return undefined;
+      const onKey = (event) => {
+        if (event.key === 'Escape') setExpanded(false);
+      };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }, [expanded]);
 
     useEffect(() => {
       if (!openMenu) return undefined;
@@ -354,7 +364,7 @@ export function createRichText(React) {
 
     return h(
       'div',
-      { className: 'lw-rich' },
+      { className: `lw-rich ${expanded ? 'lw-rich-max' : ''}` },
       h(
         'div',
         { className: 'lw-rich-toolbar' },
@@ -417,6 +427,16 @@ export function createRichText(React) {
           ),
         ),
         h('span', { className: 'lw-grow' }),
+        h(
+          'button',
+          {
+            className: 'lw-tool lw-tool-wide',
+            title: expanded ? '还原（Esc）' : '最大化编辑',
+            onMouseDown: (event) => event.preventDefault(),
+            onClick: () => setExpanded((current) => !current),
+          },
+          expanded ? '还原' : '⛶ 最大化',
+        ),
         h('span', { className: 'lw-count' }, label),
       ),
       h('div', { ref: hostRef, className: 'lw-rich-host' }),

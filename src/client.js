@@ -86,6 +86,11 @@ export function factory(require) {
 .lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
+.lw-rich-max { position:fixed; inset:0; z-index:80; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 0 0 1px var(--lw-line); }
+.lw-rich-max .lw-rich-toolbar { padding:10px 28px; border-bottom:1px solid var(--lw-line); }
+.lw-rich-max .lw-rich-host { display:flex; justify-content:center; }
+.lw-rich-max .lw-rich-body { width:100%; max-width:820px; padding:28px 0 120px; }
+.lw-tool-wide { letter-spacing:.02em; }
 .lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--dsw-alias-bg-primary,#fff); }
 .lw-tool-group { display:flex; align-items:center; gap:2px; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
