@@ -436,6 +436,16 @@ export function factory(require) {
 .lw-pick-on { border-color:var(--lw-accent); }
 .lw-pick-title { font-size:13px; font-weight:600; margin-bottom:5px; }
 .lw-pick-hint { font-size:11.5px; line-height:1.6; color:var(--lw-muted); }
+.lw-export-bar { margin:0 12px 12px; padding:12px 14px; border:1px solid var(--lw-line); border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 5%, transparent); }
+.lw-export-head { margin-bottom:8px; }
+.lw-export-title { font-size:13px; font-weight:700; }
+.lw-export-sub { font-size:11.5px; color:var(--lw-muted); }
+.lw-export-fields { display:flex; gap:10px; flex-wrap:wrap; }
+.lw-export-field { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--lw-muted); }
+.lw-export-field select, .lw-export-field input { border:1px solid var(--lw-line); border-radius:7px; padding:6px 8px; font-size:12px; background:#fff; color:var(--lw-text); min-width:150px; }
+.lw-export-dir { flex:1; min-width:220px; }
+.lw-export-dir input { width:100%; }
+.lw-export-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
 .lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
 .lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
 .lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
@@ -3407,12 +3417,17 @@ export function factory(require) {
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
+      const [exportTarget, setExportTarget] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
 
       const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
 
       const askExport = (assignment, record) => {
-        onNotice?.({ text: `导出「${assignment.title}」：选好版本、文件夹和格式后点导出` });
+        setExportTarget({ assignment, record });
+        onNotice?.({ text: `导出「${assignment.title}」：在上方导出条里选好后点导出` });
+      };
+
+      const __unusedAskExport = () => {
         setDialog({
           title: `导出「${assignment.title}」`,
           hint: record
@@ -3555,6 +3570,16 @@ export function factory(require) {
             },
           }, '+ 新建作业'),
         ),
+        exportTarget
+          ? h(ExportBar, {
+              target: exportTarget,
+              onCancel: () => setExportTarget(null),
+              onExport: (mode, format, dir) => {
+                onExport(exportTarget.assignment, mode, format, exportTarget.record, dir);
+                setExportTarget(null);
+              },
+            })
+          : null,
         current || openId === 'new'
           ? h(
               'div',
@@ -3989,6 +4014,77 @@ export function factory(require) {
                   { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: busy || !canBackup, onClick: startBackup },
                   busy ? '打包中…' : '开始打包',
                 ),
+          ),
+        ),
+      );
+    }
+
+    /** Inline export bar: no overlay, so host stacking cannot hide it. */
+    function ExportBar({ target, onCancel, onExport }) {
+      const [mode, setMode] = useState('student');
+      const [format, setFormat] = useState('docx');
+      const [dir, setDir] = useState('');
+      const assignment = target.assignment;
+      const record = target.record;
+
+      return h(
+        'div',
+        { className: 'lw-export-bar' },
+        h(
+          'div',
+          { className: 'lw-export-head' },
+          h('div', { className: 'lw-export-title' }, `导出「${assignment.title || '作业'}」`),
+          h(
+            'div',
+            { className: 'lw-export-sub' },
+            record ? '按这次布置导出：带截止时间与班级' : '导出这份作业本身',
+          ),
+        ),
+        h(
+          'div',
+          { className: 'lw-export-fields' },
+          h(
+            'label',
+            { className: 'lw-export-field' },
+            h('span', null, '版本'),
+            h(
+              'select',
+              { value: mode, onChange: (event) => setMode(event.target.value) },
+              h('option', { value: 'student' }, '学生版（不含答案）'),
+              h('option', { value: 'teacher' }, '教师版（含答案与评分点）'),
+            ),
+          ),
+          h(
+            'label',
+            { className: 'lw-export-field' },
+            h('span', null, '格式'),
+            h(
+              'select',
+              { value: format, onChange: (event) => setFormat(event.target.value) },
+              h('option', { value: 'docx' }, 'Word (.docx)'),
+              h('option', { value: 'md' }, 'Markdown (.md)'),
+              h('option', { value: 'html' }, 'HTML（可打印成 PDF）'),
+            ),
+          ),
+          h(
+            'label',
+            { className: 'lw-export-field lw-export-dir' },
+            h('span', null, '保存到（留空 = 默认导出目录）'),
+            h('input', {
+              value: dir,
+              placeholder: '例如 D:\\作业\\第7周',
+              onChange: (event) => setDir(event.target.value),
+            }),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'lw-export-actions' },
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, '取消'),
+          h(
+            'button',
+            { className: 'lw-btn lw-btn-primary', onClick: () => onExport(mode, format, dir) },
+            '导出',
           ),
         ),
       );
