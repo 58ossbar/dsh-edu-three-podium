@@ -29866,6 +29866,12 @@ Please report this to https://github.com/markedjs/marked.`;
               ]
             },
             {
+              key: "targetDir",
+              label: "保存到（留空 = 默认导出目录）",
+              value: "",
+              placeholder: "例如 D:\\作业\\第7周"
+            },
+            {
               key: "format",
               label: "格式",
               value: "docx",
@@ -30439,13 +30445,14 @@ Please report this to https://github.com/markedjs/marked.`;
             rows,
             mutate,
             onNotice: (value) => setNotice(value),
-            onExport: (assignment, mode, format = "docx", record = null) => void (async () => {
+            onExport: (assignment, mode, format = "docx", record = null, targetDir = "") => void (async () => {
               const result = await call("homeworkexport", {
                 courseId: course.id,
                 libraryId: assignment.id,
                 homeworkId: record?.id ?? void 0,
                 mode,
-                format
+                format,
+                targetDir: String(targetDir || "").trim() || void 0
               });
               if (!result.ok) {
                 setError(result.message ?? "导出失败");
@@ -31605,7 +31612,7 @@ Please report this to https://github.com/markedjs/marked.`;
             }
           ],
           confirm: "导出",
-          onSubmit: (values) => onExport(assignment, values.mode, values.format, record)
+          onSubmit: (values) => onExport(assignment, values.mode, values.format, record, values.targetDir)
         });
       };
       useEffect(() => {

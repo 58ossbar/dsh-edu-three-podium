@@ -1495,6 +1495,12 @@ export function factory(require) {
               ],
             },
             {
+              key: 'targetDir',
+              label: '保存到（留空 = 默认导出目录）',
+              value: '',
+              placeholder: '例如 D:\\作业\\第7周',
+            },
+            {
               key: 'format',
               label: '格式',
               value: 'docx',
@@ -2139,7 +2145,7 @@ export function factory(require) {
                     rows,
                     mutate,
                     onNotice: (value) => setNotice(value),
-                    onExport: (assignment, mode, format = 'docx', record = null) =>
+                    onExport: (assignment, mode, format = 'docx', record = null, targetDir = '') =>
                       void (async () => {
                         const result = await call('homeworkexport', {
                           courseId: course.id,
@@ -2147,6 +2153,7 @@ export function factory(require) {
                           homeworkId: record?.id ?? undefined,
                           mode,
                           format,
+                          targetDir: String(targetDir || '').trim() || undefined,
                         });
                         if (!result.ok) {
                           setError(result.message ?? '导出失败');
@@ -3431,7 +3438,7 @@ export function factory(require) {
             },
           ],
           confirm: '导出',
-          onSubmit: (values) => onExport(assignment, values.mode, values.format, record),
+          onSubmit: (values) => onExport(assignment, values.mode, values.format, record, values.targetDir),
         });
       };
 
