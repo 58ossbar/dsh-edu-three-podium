@@ -32133,7 +32133,7 @@ Please report this to https://github.com/markedjs/marked.`;
                 h3("th", { style: { width: 64 } }, "题数"),
                 h3("th", { style: { width: 64 } }, "总分"),
                 h3("th", { style: { width: 170 } }, "关联节点"),
-                h3("th", { style: { width: 170 } }, isExam ? "安排情况" : "布置情况"),
+                h3("th", { style: { width: 190 } }, isExam ? "安排情况" : "布置情况"),
                 h3("th", { style: { width: 250 } }, "操作")
               )
             ),
