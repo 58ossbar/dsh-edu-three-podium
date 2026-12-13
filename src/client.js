@@ -520,6 +520,9 @@ export function factory(require) {
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [nodeMenu, setNodeMenu] = useState(null);
       const [trashMode, setTrashMode] = useState(false);
+      const [versionsMode, setVersionsMode] = useState(false);
+      const [versionsFor, setVersionsFor] = useState(null);
+      const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
       const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState('');
@@ -1077,6 +1080,140 @@ export function factory(require) {
         [call, course, refreshCourses],
       );
 
+      const loadVersions = useCallback(async (target) => {
+        const result = await call('versions', { courseId: target.id });
+        setVersionList(result.ok ? result.data.versions : []);
+      }, [call]);
+
+      const openVersions = useCallback(
+        async (entry) => {
+          setVersionsFor(entry);
+          setVersionsMode(true);
+          await loadVersions(entry);
+        },
+        [call, loadVersions],
+      );
+
+      const closeVersions = useCallback(() => {
+        setVersionsMode(false);
+        setVersionsFor(null);
+      }, []);
+
+      const saveVersionNow = useCallback(async () => {
+        if (!versionsFor) return;
+        setBusy(true);
+        try {
+          const result = await call('versionsave', { courseId: versionsFor.id, label: '手动保存' });
+          if (!result.ok) {
+            setError(result.message ?? '存版本失败');
+            return;
+          }
+          await loadVersions(versionsFor);
+          setNotice({ text: '已存一个版本' });
+        } finally {
+          setBusy(false);
+        }
+      }, [call, versionsFor, loadVersions]);
+
+      const restoreVersion = useCallback(
+        async (item) => {
+          if (!versionsFor) return;
+          setBusy(true);
+          try {
+            const fresh = await call('get', { courseId: versionsFor.id });
+            const revision = fresh.ok ? fresh.data.course.revision : undefined;
+            const result = await call('versionrestore', {
+              courseId: versionsFor.id,
+              versionId: item.id,
+              baseRevision: revision,
+            });
+            if (!result.ok) {
+              setError(result.message ?? '恢复失败');
+              return;
+            }
+            await loadVersions(versionsFor);
+            await refreshCourses();
+            setNotice({ text: '已恢复到该版本；恢复前的状态也留了一份快照' });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call, versionsFor, loadVersions, refreshCourses],
+      );
+
+      const deleteVersionItem = useCallback(
+        async (item) => {
+          if (!versionsFor) return;
+          setBusy(true);
+          try {
+            await call('versiondelete', { courseId: versionsFor.id, versionId: item.id });
+            await loadVersions(versionsFor);
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call, versionsFor, loadVersions],
+      );
+
+      const openBackup = useCallback(() => {
+        setDialog({
+          title: '备份与迁移',
+          hint: '打包会在数据目录的 backups/ 里生成 zip；换电脑时把 zip 拷过去，在这里填完整路径导入。',
+          columns: 1,
+          fields: [
+            { key: 'includeMedia', label: '打包内容', value: 'all', choices: [
+              { value: 'all', label: '课程 + 文档 + 资料库文件（完整搬家）' },
+              { value: 'docs', label: '只打包课程与文档（不含量大的附件）' },
+            ] },
+            { key: 'archivePath', label: '导入：备份文件完整路径', placeholder: '例如 D:\\三尺讲台备份-2026-12-13-09-12.zip' },
+            { key: 'mode', label: '导入方式', value: 'copy', choices: [
+              { value: 'copy', label: '新建课程（冲突时自动改名，不覆盖现有）' },
+              { value: 'replace', label: '覆盖同名课程（会先自动存快照）' },
+              { value: 'assets', label: '只合并资料库附件' },
+            ] },
+          ],
+          confirm: '从备份导入',
+          extras: [{ label: '现在打包', onClick: (values) => void doBackup(values.includeMedia === 'all') }],
+          onSubmit: (values) => {
+            if (!String(values.archivePath ?? '').trim()) {
+              setError('请填写备份文件的完整路径');
+              return;
+            }
+            void (async () => {
+              setBusy(true);
+              try {
+                const result = await call('restorebackup', { archivePath: values.archivePath.trim(), mode: values.mode });
+                if (!result.ok) {
+                  setError(result.message ?? '导入失败');
+                  return;
+                }
+                await refreshCourses();
+                setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
+              } finally {
+                setBusy(false);
+              }
+            })();
+          },
+        });
+      }, [call, refreshCourses]);
+
+      const doBackup = useCallback(
+        async (includeMedia) => {
+          setBusy(true);
+          try {
+            const result = await call('backup', { includeMedia, includeExports: false });
+            if (!result.ok) {
+              setError(result.message ?? '打包失败');
+              return;
+            }
+            setNotice({ text: `已打包 ${result.data.files} 个文件（${Math.round(result.data.bytes / 1024)} KB）：${result.data.path}`, path: result.data.path });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call],
+      );
+
       const openTrash = useCallback(async () => {
         const result = await call('trash', {});
         setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
@@ -1608,7 +1745,17 @@ export function factory(require) {
             )
           : null,
         !course
-          ? trashMode
+          ? versionsMode && versionsFor
+            ? h(VersionsPanel, {
+                course: versionsFor,
+                versions: versionList,
+                busy,
+                onBack: closeVersions,
+                onSave: () => void saveVersionNow(),
+                onRestore: (item) => void restoreVersion(item),
+                onRemove: (item) => void deleteVersionItem(item),
+              })
+            : trashMode
             ? h(TrashPanel, {
                 items: trashItems,
                 busy,
@@ -1627,6 +1774,8 @@ export function factory(require) {
               onDelete: (entry) => deleteCourseEntry(entry),
               onNew: () => void openCreate(),
               onTrash: () => void openTrash(),
+              onBackup: () => openBackup(),
+              onVersions: (entry) => void openVersions(entry),
               canNew: true,
               connecting: !sessionId,
               diag,
@@ -2373,7 +2522,7 @@ export function factory(require) {
       };
     };
 
-    function Gallery({ courses, onOpen, onPin, onEdit, onDelete }) {
+    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions }) {
       const [menuId, setMenuId] = useState(null);
       if (courses.length === 0) {
         return h('div', { className: 'lw-gallery' }, h('div', { className: 'lw-empty-block' }, '没有匹配的课程'));
@@ -2455,6 +2604,17 @@ export function factory(require) {
                           h(
                             'button',
                             {
+                              className: 'lw-menu-item',
+                              onClick: () => {
+                                setMenuId(null);
+                                onVersions?.(entry);
+                              },
+                            },
+                            '版本历史',
+                          ),
+                          h(
+                            'button',
+                            {
                               className: 'lw-menu-item lw-menu-danger',
                               onClick: () => {
                                 setMenuId(null);
@@ -2489,7 +2649,7 @@ export function factory(require) {
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions }) {
       const [tab, setTab] = useState('teach');
       const [devOpen, setDevOpen] = useState(false);
       return h(
@@ -2528,6 +2688,7 @@ export function factory(require) {
             value: query,
             onChange: (event) => onQuery(event.target.value),
           }),
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBackup, title: '打包整个工作台，用于换电脑或备份' }, '备份/迁移'),
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: onTrash, title: '回收站：删除的课程保留 30 天' }, '回收站'),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程'),
           h(
@@ -2559,7 +2720,7 @@ export function factory(require) {
           { className: 'lw-home-body' },
           tab === 'teach'
             ? courses.length > 0
-              ? h(Gallery, { courses, onOpen, onPin, onEdit, onDelete })
+              ? h(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions })
               : h(
                   'div',
                   { className: 'lw-gallery' },
@@ -3381,6 +3542,88 @@ export function factory(require) {
                           onClick: () => onPurge(item),
                         },
                         '彻底删除',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      );
+    }
+
+    const VERSION_KIND = {
+      manual: '手动',
+      daily: '每日',
+      'pre-import': '导入前',
+      'pre-restore': '恢复前',
+    };
+
+    /** Version history for one course: snapshots, restore, delete. */
+    function VersionsPanel({ course, versions, busy, onBack, onSave, onRestore, onRemove }) {
+      return h(
+        'div',
+        { className: 'lw-assets' },
+        h(
+          'div',
+          { className: 'lw-assets-head' },
+          h(
+            'div',
+            null,
+            h('div', { className: 'lw-mid-title' }, `版本历史 · ${course.fields?.name ?? '课程'}`),
+            h(
+              'div',
+              { className: 'lw-count', style: { marginTop: 4 } },
+              `${versions.length} 个快照 · 自动在「导入前 / 恢复前 / 每天首次打开」留存，保留 30 份或 90 天`,
+            ),
+          ),
+          h('div', { className: 'lw-grow' }),
+          h('button', { className: 'lw-btn lw-btn-primary', disabled: busy, onClick: onSave }, '存一个版本'),
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBack }, '← 返回课程'),
+        ),
+        versions.length === 0
+          ? h('div', { className: 'lw-empty-block' }, '还没有快照。改过内容后回来，会自动留下「每日」快照；也可以手动存一个。')
+          : h(
+              'table',
+              { className: 'lw-filetable' },
+              h(
+                'thead',
+                null,
+                h(
+                  'tr',
+                  null,
+                  h('th', { style: { width: 160 } }, '时间'),
+                  h('th', { style: { width: 90 } }, '来源'),
+                  h('th', null, '备注'),
+                  h('th', { style: { width: 80 } }, '版本号'),
+                  h('th', { style: { width: 90 } }, '大小'),
+                  h('th', { style: { width: 170 } }, '操作'),
+                ),
+              ),
+              h(
+                'tbody',
+                null,
+                versions.map((item) =>
+                  h(
+                    'tr',
+                    { key: item.id },
+                    h('td', null, relativeTime(item.savedAt)),
+                    h('td', null, VERSION_KIND[item.kind] ?? item.kind),
+                    h('td', { title: item.label }, item.label || '—'),
+                    h('td', null, `r${item.revision ?? 0}`),
+                    h('td', null, formatSize(item.bytes)),
+                    h(
+                      'td',
+                      null,
+                      h('button', { className: 'lw-btn lw-btn-ghost', disabled: busy, onClick: () => onRestore(item) }, '恢复'),
+                      h(
+                        'button',
+                        {
+                          className: 'lw-btn lw-btn-ghost',
+                          style: { color: '#dc2626' },
+                          disabled: busy,
+                          onClick: () => onRemove(item),
+                        },
+                        '删除',
                       ),
                     ),
                   ),

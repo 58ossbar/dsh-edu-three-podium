@@ -286,6 +286,97 @@ test('an outline draft can be parked, edited, imported and cleared', async () =>
   assert.equal(empty.data.outlineDraft, null);
 });
 
+test('versions: manual snapshot, restore keeps the present, retention trims', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+
+  const saved = await service.versionsave({ courseId: course.id, label: '改之前' });
+  assert.equal(saved.ok, true);
+
+  // change the course, then restore the snapshot
+  const edited = await service.updateCourse({
+    courseId: course.id,
+    patch: { fields: { name: '改过的名字' } },
+    baseRevision: course.revision,
+  });
+  assert.equal(edited.data.fields.name, '改过的名字');
+
+  const listed = await service.versions({ courseId: course.id });
+  assert.equal(listed.ok, true);
+  assert.ok(listed.data.versions.length >= 1);
+  const snapshot = listed.data.versions.find((item) => item.kind === 'manual');
+
+  const restored = await service.versionrestore({
+    courseId: course.id,
+    versionId: snapshot.id,
+    baseRevision: edited.data.revision,
+  });
+  assert.equal(restored.ok, true);
+  assert.equal(restored.data.fields.name, 'C语言程序设计', 'restore brings the old content back');
+
+  const after = await service.versions({ courseId: course.id });
+  assert.ok(
+    after.data.versions.some((item) => item.kind === 'pre-restore'),
+    'the state before restoring is kept as its own snapshot',
+  );
+
+  // retention: snapshots older than 90 days are trimmed once they fall past 30
+  for (let index = 0; index < 40; index += 1) {
+    await service.versionsave({ courseId: course.id, label: `批量 ${index}` });
+  }
+  const dir = path.join(dataRoot, 'versions', course.id);
+  const files = (await fs.readdir(dir)).sort();
+  for (const name of files.slice(0, files.length - 3)) {
+    const full = path.join(dir, name);
+    const raw = JSON.parse(await fs.readFile(full, 'utf8'));
+    raw.savedAt = new Date(Date.now() - 120 * 24 * 3600 * 1000).toISOString();
+    await fs.writeFile(full, JSON.stringify(raw), 'utf8');
+  }
+  await service.versionsave({ courseId: course.id, label: '触发清理' });
+  const trimmed = await service.versions({ courseId: course.id });
+  assert.ok(
+    trimmed.data.versions.length <= 34,
+    `expected pruning down to the keep window, got ${trimmed.data.versions.length}`,
+  );
+  assert.ok(trimmed.data.versions.some((item) => item.label === '触发清理'), 'the newest survives');
+});
+
+test('backup packs the data directory and restore brings courses back', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  await service.addNode({ courseId: course.id, parentId: null, levelKey: 'chapter', title: '第1章 备份', baseRevision: course.revision });
+  await fs.writeFile(path.join(dataRoot, 'media', 'x.txt').replace(/[\\/]media[\\/]x\.txt$/, '/media/placeholder.txt'), 'x').catch(() => {});
+
+  const backup = await service.backup({ includeMedia: true });
+  assert.equal(backup.ok, true, backup.message);
+  assert.ok(backup.data.files >= 2, 'index + course at least');
+  const archive = backup.data.path;
+  assert.ok((await fs.stat(archive)).size > 0);
+
+  // import the same archive into a *second* data root as "another machine"
+  const secondRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-second-'));
+  const second = new LessonService({ store: new Store({ dataRoot: secondRoot }), bundleDir, dataRoot: secondRoot });
+  await second.init();
+  const restored = await second.restoreBackup({ archivePath: archive, mode: 'copy' });
+  assert.equal(restored.ok, true, restored.message);
+  assert.equal(restored.data.courses, 1);
+  const list = await second.listCourses();
+  assert.equal(list.data.length, 1);
+  assert.equal(list.data[0].name, 'C语言程序设计');
+  assert.equal(list.data[0].units, 1);
+
+  // a second copy lands beside the first instead of overwriting it
+  const again = await second.restoreBackup({ archivePath: archive, mode: 'copy' });
+  assert.equal(again.ok, true);
+  assert.equal((await second.listCourses()).data.length, 2);
+
+  // replacing keeps a pre-import snapshot of the target course
+  const replaceRun = await second.restoreBackup({ archivePath: archive, mode: 'replace' });
+  assert.equal(replaceRun.ok, true);
+  const versions = await second.versions({ courseId: course.id });
+  assert.ok(versions.data.versions.some((item) => item.kind === 'pre-import'));
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();
