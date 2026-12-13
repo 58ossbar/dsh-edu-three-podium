@@ -28765,6 +28765,19 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-picker-check { width:16px; font-size:12px; color:var(--lw-muted); }
 .lw-picker-row-on .lw-picker-check { color:var(--lw-accent); }
 .lw-picker-foot { display:flex; align-items:center; gap:8px; padding:8px 2px 2px; border-top:1px solid var(--lw-line); margin-top:6px; }
+.lw-modal-backup { width:560px; }
+.lw-choices { display:flex; flex-direction:column; gap:6px; }
+.lw-choice { display:flex; align-items:center; gap:9px; padding:9px 11px; border:1px solid var(--lw-line); border-radius:9px; background:transparent; font:inherit; color:inherit; cursor:pointer; transition:border-color .12s ease, background .12s ease; }
+.lw-choice:hover { border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-choice-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
+.lw-choice-dot { color:var(--lw-muted); font-size:12px; width:14px; flex:none; }
+.lw-choice-on .lw-choice-dot { color:var(--lw-accent); }
+.lw-choice-title { display:block; font-size:12.5px; font-weight:600; }
+.lw-choice-sub { display:block; font-size:11px; color:var(--lw-muted); margin-top:2px; line-height:1.5; }
+.lw-picklist { display:flex; flex-direction:column; gap:2px; margin-top:8px; max-height:190px; overflow:auto; }
+.lw-pickrow { display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 8px; border-radius:7px; cursor:pointer; color:inherit; }
+.lw-pickrow:hover { background:var(--lw-soft); }
+.lw-pickrow-on { background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
 .lw-dev-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.75; }
 .lw-dev-toggle:hover { color:var(--lw-text); background:var(--lw-soft); opacity:1; }
 .lw-dev-toggle-on { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); opacity:1; }
@@ -29515,10 +29528,10 @@ Please report this to https://github.com/markedjs/marked.`;
       );
       const openBackup = useCallback(() => setImportOpen(true), []);
       const doBackup = useCallback(
-        async (includeMedia) => {
+        async ({ includeMedia, courseIds }) => {
           setBusy(true);
           try {
-            const result = await call("backup", { includeMedia, includeExports: false, withBytes: true });
+            const result = await call("backup", { includeMedia, includeExports: false, withBytes: true, courseIds });
             if (!result.ok) {
               setError(result.message ?? "打包失败");
               return;
@@ -29528,8 +29541,7 @@ Please report this to https://github.com/markedjs/marked.`;
               const binary = atob(data.base64);
               const buffer = new Uint8Array(binary.length);
               for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
-              const blob = new Blob([buffer], { type: "application/zip" });
-              const url = URL.createObjectURL(blob);
+              const url = URL.createObjectURL(new Blob([buffer], { type: "application/zip" }));
               const link = document.createElement("a");
               link.href = url;
               link.download = data.fileName;
@@ -30445,9 +30457,10 @@ Please report this to https://github.com/markedjs/marked.`;
         })() : null,
         importOpen ? h3(ImportDialog, {
           busy,
+          courses: visibleCourses,
           onClose: () => setImportOpen(false),
           onImport: (payload) => doImport(payload),
-          onBackup: (includeMedia) => void doBackup(includeMedia)
+          onBackup: (options) => void doBackup(options)
         }) : null,
         creating ? h3(CreateDialog, {
           packs: packList,
@@ -31716,13 +31729,17 @@ Please report this to https://github.com/markedjs/marked.`;
         dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
       );
     }
-    function ImportDialog({ busy, onClose, onImport, onBackup }) {
+    function ImportDialog({ busy, courses, onClose, onImport, onBackup }) {
       const [tab, setTab] = useState("backup");
       const [file, setFile] = useState(null);
       const [mode, setMode] = useState("copy");
+      const [scope, setScope] = useState("all");
       const [media, setMedia] = useState(true);
+      const [picked, setPicked] = useState([]);
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
+      const list = Array.isArray(courses) ? courses : [];
+      const toggle = (id) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
       const pickFile2 = () => {
         const input = document.createElement("input");
         input.type = "file";
@@ -31752,12 +31769,29 @@ Please report this to https://github.com/markedjs/marked.`;
           setReading(false);
         }
       };
+      const canBackup = scope === "all" || picked.length > 0;
+      const startBackup = () => onBackup({ includeMedia: media, courseIds: scope === "part" ? picked : void 0 });
+      const choice = (active, label, onClick, sub) => h3(
+        "button",
+        {
+          className: `lw-choice ${active ? "lw-choice-on" : ""}`,
+          onClick,
+          type: "button"
+        },
+        h3("span", { className: "lw-choice-dot" }, active ? "●" : "○"),
+        h3(
+          "span",
+          { style: { flex: 1, minWidth: 0, textAlign: "left" } },
+          h3("span", { className: "lw-choice-title" }, label),
+          sub ? h3("span", { className: "lw-choice-sub" }, sub) : null
+        )
+      );
       return h3(
         "div",
         { className: "lw-mask" },
         h3(
           "div",
-          { className: "lw-modal", onClick: (event) => event.stopPropagation() },
+          { className: "lw-modal lw-modal-backup", onClick: (event) => event.stopPropagation() },
           h3(
             "div",
             { className: "lw-modal-head" },
@@ -31768,7 +31802,7 @@ Please report this to https://github.com/markedjs/marked.`;
               h3(
                 "div",
                 { className: "lw-modal-sub" },
-                tab === "backup" ? "把当前工作台打包成 zip，接着选你要存的位置。" : "选一个备份 zip，把里面的课程导进来。"
+                tab === "backup" ? "把工作台打包成 zip；打完后由你选择存到哪里。" : "选一个备份 zip，把里面的课程导入进来。"
               )
             ),
             h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
@@ -31778,62 +31812,62 @@ Please report this to https://github.com/markedjs/marked.`;
             { className: "lw-modal-body" },
             h3(
               "div",
-              { className: "lw-seg", style: { marginBottom: 14 } },
+              { className: "lw-tabs2", style: { marginBottom: 14 } },
               h3(
                 "button",
-                { className: `lw-seg-item ${tab === "backup" ? "lw-seg-on" : ""}`, onClick: () => setTab("backup") },
+                { className: `lw-tab2 ${tab === "backup" ? "lw-tab2-on" : ""}`, onClick: () => setTab("backup") },
                 "备份"
               ),
               h3(
                 "button",
-                { className: `lw-seg-item ${tab === "restore" ? "lw-seg-on" : ""}`, onClick: () => setTab("restore") },
+                { className: `lw-tab2 ${tab === "restore" ? "lw-tab2-on" : ""}`, onClick: () => setTab("restore") },
                 "恢复"
               )
             ),
             tab === "backup" ? h3(
               "div",
               null,
-              h3("div", { className: "lw-label" }, "打包范围"),
+              h3("div", { className: "lw-label" }, "备份范围"),
               h3(
                 "div",
-                { className: "lw-qrow", style: { marginBottom: 10 } },
-                h3(
-                  "button",
-                  {
-                    className: `lw-seg-item ${media ? "lw-seg-on" : ""}`,
-                    onClick: () => setMedia(true),
-                    style: { border: "1px solid var(--lw-line)" }
-                  },
-                  "全部（含资料库文件）"
+                { className: "lw-choices" },
+                choice(
+                  scope === "all",
+                  "全部工作台",
+                  () => setScope("all"),
+                  `当前 ${list.length} 门课程，一次打包全部`
                 ),
-                h3(
-                  "button",
-                  {
-                    className: `lw-seg-item ${media ? "" : "lw-seg-on"}`,
-                    onClick: () => setMedia(false),
-                    style: { border: "1px solid var(--lw-line)" }
-                  },
-                  "只打包课程与文档"
+                choice(
+                  scope === "part",
+                  "仅选定的课程",
+                  () => setScope("part"),
+                  "只打包勾选的课程，适合把某一门发给同事"
                 )
               ),
-              h3(
+              scope === "part" ? h3(
                 "div",
-                { className: "lw-count", style: { lineHeight: 1.7 } },
-                "全部包会带上资料库里上传的课件、讲义、视频，体积可能很大；只打包文档的包小，适合先把结构搬过去。"
-              ),
-              h3(
-                "div",
-                { style: { marginTop: 16 } },
-                h3(
-                  "button",
-                  { className: "lw-btn lw-btn-primary lw-btn-lg", disabled: busy, onClick: () => onBackup(media) },
-                  busy ? "打包中…" : "开始打包"
+                { className: "lw-picklist" },
+                list.length === 0 ? h3("div", { className: "lw-count" }, "还没有课程。") : list.map(
+                  (entry) => h3(
+                    "button",
+                    {
+                      key: entry.id,
+                      className: `lw-pickrow ${picked.includes(entry.id) ? "lw-pickrow-on" : ""}`,
+                      onClick: () => toggle(entry.id)
+                    },
+                    h3("span", { className: "lw-picker-check" }, picked.includes(entry.id) ? "☑" : "☐"),
+                    h3("span", { className: "lw-resname" }, entry.name || entry.id),
+                    h3("span", { className: "lw-grow" }),
+                    h3("span", { className: "lw-count" }, `${entry.units ?? 0} 章 · ${entry.lessons ?? 0} 节`)
+                  )
                 )
-              ),
+              ) : null,
+              h3("div", { className: "lw-label", style: { marginTop: 14 } }, "是否带资料库文件"),
               h3(
                 "div",
-                { className: "lw-count", style: { marginTop: 10, lineHeight: 1.7 } },
-                "打包完成后会弹出「另存为」，由你决定存到哪里；同时数据目录的 backups/ 里也会留一份。"
+                { className: "lw-choices" },
+                choice(media, "带上资料", () => setMedia(true), "课件、讲义、视频一起打包，体积较大"),
+                choice(!media, "只打包结构与文档", () => setMedia(false), "体积小，适合先迁结构")
               )
             ) : h3(
               "div",
@@ -31847,11 +31881,11 @@ Please report this to https://github.com/markedjs/marked.`;
               ),
               h3("div", { className: "lw-label" }, "导入方式"),
               h3(
-                "select",
-                { className: "lw-input", value: mode, onChange: (event) => setMode(event.target.value) },
-                h3("option", { value: "copy" }, "新建课程（冲突时自动改名，不覆盖现有）"),
-                h3("option", { value: "replace" }, "覆盖同名课程（会先自动存一份快照）"),
-                h3("option", { value: "assets" }, "只合并资料库附件，不动课程")
+                "div",
+                { className: "lw-choices" },
+                choice(mode === "copy", "新建课程", () => setMode("copy"), "冲突时自动改名，不覆盖现有课程"),
+                choice(mode === "replace", "覆盖同名课程", () => setMode("replace"), "导入前会自动存一份快照，可回滚"),
+                choice(mode === "assets", "只合并资料库附件", () => setMode("assets"), "不动课程结构，只把附件并进来")
               ),
               localError ? h3("div", { className: "lw-err", style: { margin: "10px 0 0" } }, localError) : null
             )
@@ -31859,15 +31893,19 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             { className: "lw-modal-foot" },
-            h3("div", { className: "lw-grow" }),
-            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "关闭"),
+            h3(
+              "span",
+              { className: "lw-count", style: { flex: 1 } },
+              tab === "backup" ? scope === "part" ? picked.length > 0 ? `将打包 ${picked.length} 门课程` : "请至少勾选一门课程" : `将打包全部 ${list.length} 门课程` : file ? "准备导入所选备份" : "请先选择备份文件"
+            ),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
             tab === "restore" ? h3(
               "button",
               { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: !file || reading, onClick: () => void submit() },
               reading ? "导入中…" : "开始导入"
             ) : h3(
               "button",
-              { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: busy, onClick: () => onBackup(media) },
+              { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: busy || !canBackup, onClick: startBackup },
               busy ? "打包中…" : "开始打包"
             )
           )
