@@ -1,0 +1,185 @@
+          : h(
+              'div',
+              { className: 'lw-hw-list' },
+              h(
+                'div',
+                { className: 'lw-qrow', style: { marginBottom: 10 } },
+                ['all', 'pending', 'assigned'].map((key) =>
+                  h(
+                    'button',
+                    {
+                      key,
+                      className: `lw-chip ${filter === key ? 'lw-chip-on' : ''}`,
+                      onClick: () => setFilter(key),
+                    },
+                    key === 'all'
+                      ? `全部 ${library.length}`
+                      : key === 'pending'
+                        ? `未布置 ${pending.length}`
+                        : `已布置 ${library.length - pending.length}`,
+                  ),
+                ),
+                h('span', { className: 'lw-grow' }),
+                h('span', { className: 'lw-count' }, `共 ${filtered.length} 份 · 第 ${page + 1} / ${pages} 页`),
+              ),
+              filtered.length === 0
+                ? h(
+                    'div',
+                    { className: 'lw-empty-block' },
+                    library.length === 0
+                      ? '作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。'
+                      : '这个筛选下没有作业，切到「全部」看看。',
+                  )
+                : h(
+                    'table',
+                    { className: 'lw-filetable' },
+                    h(
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        h('th', null, '作业'),
+                        h('th', { style: { width: 64 } }, '题数'),
+                        h('th', { style: { width: 64 } }, '总分'),
+                        h('th', { style: { width: 170 } }, '关联节点'),
+                        h('th', { style: { width: 170 } }, '布置情况'),
+                        h('th', { style: { width: 250 } }, '操作'),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      visible.map((assignment) => {
+                        const records = homework.filter((item) => item.libraryId === assignment.id);
+                        const open = expanded === assignment.id;
+                        const classes = [...new Set(records.map((item) => item.className).filter(Boolean))];
+                        return [
+                          h(
+                            'tr',
+                            { key: assignment.id, className: open ? 'lw-row-on' : undefined },
+                            h(
+                              'td',
+                              null,
+                              h('button', { className: 'lw-row-open', onClick: () => setExpanded(open ? null : assignment.id) }, open ? '▾' : '▸'),
+                              h('span', { title: assignment.title }, assignment.title),
+                              assignment.knowledge ? h('span', { className: 'lw-tag' }, assignment.knowledge) : null,
+                            ),
+                            h('td', null, String(countQuestions(assignment.questions))),
+                            h('td', null, String((assignment.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
+                            h(
+                              'td',
+                              null,
+                              h(
+                                'select',
+                                {
+                                  className: 'lw-qselect',
+                                  title: '把作业挂到某个节：翻章节时能看到它',
+                                  value: assignment.nodeId ?? '',
+                                  onChange: (event) =>
+                                    void mutate('assignment', {
+                                      op: 'upsert',
+                                      assignmentId: assignment.id,
+                                      patch: { nodeId: event.target.value || null },
+                                    }),
+                                },
+                                h('option', { value: '' }, '未关联'),
+                                nodeChoices.map((choice) => h('option', { key: choice.value, value: choice.value }, choice.label)),
+                              ),
+                            ),
+                            h(
+                              'td',
+                              null,
+                              records.length === 0
+                                ? h('span', { className: 'lw-count' }, '未布置')
+                                : h(
+                                    'button',
+                                    { className: 'lw-btn lw-btn-ghost', onClick: () => setExpanded(open ? null : assignment.id) },
+                                    `${classes.length || 1} 个班 · ${records.length} 次`,
+                                  ),
+                            ),
+                            h(
+                              'td',
+                              null,
+                              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
+                              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, null) }, '预览'),
+                              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openAssign(assignment) }, '布置'),
+                              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', null, '', false, true) }, '导出'),
+                              h(
+                                'button',
+                                {
+                                  className: 'lw-btn lw-btn-ghost',
+                                  style: { color: '#dc2626' },
+                                  onClick: () => void mutate('assignment', { op: 'delete', assignmentId: assignment.id }),
+                                },
+                                '删除',
+                              ),
+                            ),
+                          ),
+                          open
+                            ? h(
+                                'tr',
+                                { key: assignment.id + '-detail' },
+                                h(
+                                  'td',
+                                  { colSpan: 6, style: { padding: '0 0 10px' } },
+                                  records.length === 0
+                                    ? h('div', { className: 'lw-count', style: { padding: '6px 2px' } }, '还没布置给任何班级。点「布置」选择节点、周次和班级。')
+                                    : h(
+                                        'table',
+                                        { className: 'lw-filetable lw-subtable' },
+                                        h(
+                                          'thead',
+                                          null,
+                                          h(
+                                            'tr',
+                                            null,
+                                            h('th', null, '班级'),
+                                            h('th', null, '课上节点'),
+                                            h('th', { style: { width: 210 } }, '截止'),
+                                            h('th', { style: { width: 160 } }, '操作'),
+                                          ),
+                                        ),
+                                        h(
+                                          'tbody',
+                                          null,
+                                          records.map((record) => {
+                                            const node = findNode(course.nodes, record.nodeId);
+                                            return h(
+                                              'tr',
+                                              { key: record.id },
+                                              h('td', null, record.className || '（未填班级）'),
+                                              h('td', null, node?.title ?? '—'),
+                                              h(
+                                                'td',
+                                                null,
+                                                `第 ${record.week} 周 星期${'一二三四五六日'[Number(record.weekday) - 1] ?? ''}${dueDateOf(record, course) ? ` · ${dueDateOf(record, course)}` : ''}`,
+                                              ),
+                                              h(
+                                                'td',
+                                                null,
+                                                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, record) }, '预览'),
+                                                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', record, '', false, true) }, '导出'),
+                                                h(
+                                                  'button',
+                                                  {
+                                                    className: 'lw-btn lw-btn-ghost',
+                                                    style: { color: '#dc2626' },
+                                                    onClick: () => void mutate('homework', { op: 'delete', homeworkId: record.id }),
+                                                  },
+                                                  '撤销',
+                                                ),
+                                              ),
+                                            );
+                                          }),
+                                        ),
+                                      ),
+                                ),
+                              )
+                            : null,
+                        ];
+                      }),
+                    ),
+                  ),
+              pager(page, pages, setPage),
+            ),

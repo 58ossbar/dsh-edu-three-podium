@@ -3453,23 +3453,29 @@ export function factory(require) {
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
       const current = library.find((item) => item.id === openId) ?? null;
-      const [tab, setTab] = useState('pending');
-      const [pendingPage, setPendingPage] = useState(0);
-      const [assignedPage, setAssignedPage] = useState(0);
+      const [filter, setFilter] = useState('all');
+      const [page, setPage] = useState(0);
+      const [expanded, setExpanded] = useState(null);
       const PAGE_SIZE = 20;
       const pending = library.filter((item) => !homework.some((record) => record.libraryId === item.id));
-      const pendingPages = Math.max(1, Math.ceil(pending.length / PAGE_SIZE));
-      const assignedPages = Math.max(1, Math.ceil(homework.length / PAGE_SIZE));
-      const pendingSlice = pending.slice(pendingPage * PAGE_SIZE, pendingPage * PAGE_SIZE + PAGE_SIZE);
-      const assignedSlice = homework.slice(assignedPage * PAGE_SIZE, assignedPage * PAGE_SIZE + PAGE_SIZE);
-      const pager = (page, pages, setPage) =>
-        pages > 1
+      const filtered = library.filter((item) =>
+        filter === 'pending'
+          ? pending.includes(item)
+          : filter === 'assigned'
+            ? !pending.includes(item)
+            : true,
+      );
+      const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      const currentPage = Math.min(page, pages - 1);
+      const visible = filtered.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
+      const pager = (index, total, setIndex) =>
+        total > 1
           ? h(
               'div',
-              { className: 'lw-pager', style: { padding: '10px 2px 2px' } },
-              h('button', { className: 'lw-page', disabled: page === 0, onClick: () => setPage(Math.max(0, page - 1)) }, '上一页'),
-              h('span', { className: 'lw-count' }, `第 ${page + 1} / ${pages} 页`),
-              h('button', { className: 'lw-page', disabled: page >= pages - 1, onClick: () => setPage(Math.min(pages - 1, page + 1)) }, '下一页'),
+              { className: 'lw-pager' },
+              h('button', { className: 'lw-page', disabled: index === 0, onClick: () => setIndex(Math.max(0, index - 1)) }, '上一页'),
+              h('span', { className: 'lw-count' }, `第 ${index + 1} / ${total} 页`),
+              h('button', { className: 'lw-page', disabled: index >= total - 1, onClick: () => setIndex(Math.min(total - 1, index + 1)) }, '下一页'),
             )
           : null;
 
@@ -3522,11 +3528,15 @@ export function factory(require) {
             { key: 'week', label: '第几周', value: '1' },
             { key: 'weekday', label: '星期几', value: '1', choices: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: `星期${'一二三四五六日'[d - 1]}` })) },
             { key: 'extraDays', label: '再延后（天）', value: '7' },
-            { key: 'className', label: '班级', value: '' },
+            { key: 'className', label: '班级（多个用逗号分隔）', value: '' },
           ],
           confirm: '布置',
           onSubmit: (values) =>
             void (async () => {
+              const classes = String(values.className ?? '')
+                .split(/[,，、\s]+/)
+                .map((name) => name.trim())
+                .filter(Boolean);
               await mutate('homework', {
                 op: 'assign',
                 patch: {
@@ -3535,10 +3545,13 @@ export function factory(require) {
                   week: Number(values.week) || 1,
                   weekday: Number(values.weekday) || 1,
                   extraDays: Number(values.extraDays) || 0,
-                  className: values.className ?? '',
+                  className: classes[0] ?? '',
+                  classNames: classes.length > 0 ? classes : null,
                 },
               });
-              onNotice?.({ text: `已布置「${assignment.title}」` });
+              onNotice?.(classes.length > 1
+                ? { text: `已布置「${assignment.title}」给 ${classes.length} 个班：${classes.join('、')}` }
+                : { text: `已布置「${assignment.title}」` });
             })(),
         });
       };
@@ -3690,52 +3703,68 @@ export function factory(require) {
               { className: 'lw-hw-list' },
               h(
                 'div',
-                { className: 'lw-seg', style: { margin: '0 0 12px' } },
-                h(
-                  'button',
-                  { className: `lw-seg-item ${tab === 'pending' ? 'lw-seg-on' : ''}`, onClick: () => setTab('pending') },
-                  `待布置 ${pending.length}`,
+                { className: 'lw-qrow', style: { marginBottom: 10 } },
+                ['all', 'pending', 'assigned'].map((key) =>
+                  h(
+                    'button',
+                    {
+                      key,
+                      className: `lw-chip ${filter === key ? 'lw-chip-on' : ''}`,
+                      onClick: () => setFilter(key),
+                    },
+                    key === 'all'
+                      ? `全部 ${library.length}`
+                      : key === 'pending'
+                        ? `未布置 ${pending.length}`
+                        : `已布置 ${library.length - pending.length}`,
+                  ),
                 ),
-                h(
-                  'button',
-                  { className: `lw-seg-item ${tab === 'assigned' ? 'lw-seg-on' : ''}`, onClick: () => setTab('assigned') },
-                  `已布置 ${homework.length}`,
-                ),
+                h('span', { className: 'lw-grow' }),
+                h('span', { className: 'lw-count' }, `共 ${filtered.length} 份 · 第 ${page + 1} / ${pages} 页`),
               ),
-              tab === 'pending'
-                ? pending.length === 0
-                  ? h(
-                      'div',
-                      { className: 'lw-empty-block' },
-                      library.length === 0
-                        ? '作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。'
-                        : '题库里的作业都已布置，切到「已布置」查看。',
-                    )
-                  : h(
-                      'table',
-                      { className: 'lw-filetable' },
+              filtered.length === 0
+                ? h(
+                    'div',
+                    { className: 'lw-empty-block' },
+                    library.length === 0
+                      ? '作业库是空的。点「新建作业」开始攒题，题目可以反复布置给不同课时和班级。'
+                      : '这个筛选下没有作业，切到「全部」看看。',
+                  )
+                : h(
+                    'table',
+                    { className: 'lw-filetable' },
+                    h(
+                      'thead',
+                      null,
                       h(
-                        'thead',
+                        'tr',
                         null,
-                        h(
-                          'tr',
-                          null,
-                          h('th', null, '作业'),
-                          h('th', { style: { width: 70 } }, '题数'),
-                          h('th', { style: { width: 70 } }, '总分'),
-                          h('th', { style: { width: 170 } }, '关联节点'),
-                          h('th', { style: { width: 110 } }, '知识点'),
-                          h('th', { style: { width: 240 } }, '操作'),
-                        ),
+                        h('th', null, '作业'),
+                        h('th', { style: { width: 64 } }, '题数'),
+                        h('th', { style: { width: 64 } }, '总分'),
+                        h('th', { style: { width: 170 } }, '关联节点'),
+                        h('th', { style: { width: 170 } }, '布置情况'),
+                        h('th', { style: { width: 250 } }, '操作'),
                       ),
-                      h(
-                        'tbody',
-                        null,
-                        pendingSlice.map((assignment) =>
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      visible.map((assignment) => {
+                        const records = homework.filter((item) => item.libraryId === assignment.id);
+                        const open = expanded === assignment.id;
+                        const classes = [...new Set(records.map((item) => item.className).filter(Boolean))];
+                        return [
                           h(
                             'tr',
-                            { key: assignment.id },
-                            h('td', { title: assignment.title }, assignment.title),
+                            { key: assignment.id, className: open ? 'lw-row-on' : undefined },
+                            h(
+                              'td',
+                              null,
+                              h('button', { className: 'lw-row-open', onClick: () => setExpanded(open ? null : assignment.id) }, open ? '▾' : '▸'),
+                              h('span', { title: assignment.title }, assignment.title),
+                              assignment.knowledge ? h('span', { className: 'lw-tag' }, assignment.knowledge) : null,
+                            ),
                             h('td', null, String(countQuestions(assignment.questions))),
                             h('td', null, String((assignment.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0))),
                             h(
@@ -3755,12 +3784,20 @@ export function factory(require) {
                                     }),
                                 },
                                 h('option', { value: '' }, '未关联'),
-                                nodeChoices.map((choice) =>
-                                  h('option', { key: choice.value, value: choice.value }, choice.label),
-                                ),
+                                nodeChoices.map((choice) => h('option', { key: choice.value, value: choice.value }, choice.label)),
                               ),
                             ),
-                            h('td', null, assignment.knowledge || '—'),
+                            h(
+                              'td',
+                              null,
+                              records.length === 0
+                                ? h('span', { className: 'lw-count' }, '未布置')
+                                : h(
+                                    'button',
+                                    { className: 'lw-btn lw-btn-ghost', onClick: () => setExpanded(open ? null : assignment.id) },
+                                    `${classes.length || 1} 个班 · ${records.length} 次`,
+                                  ),
+                            ),
                             h(
                               'td',
                               null,
@@ -3779,81 +3816,72 @@ export function factory(require) {
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    )
-                : null,
-              tab === 'assigned'
-                ? homework.length === 0
-                  ? h('div', { className: 'lw-empty-block' }, '还没有布置过作业。在「待布置」里点「布置」即可。')
-                  : h(
-                      'table',
-                      { className: 'lw-filetable' },
-                      h(
-                        'thead',
-                        null,
-                        h(
-                          'tr',
-                          null,
-                          h('th', null, '作业'),
-                          h('th', null, '课时'),
-                          h('th', { style: { width: 190 } }, '截止'),
-                          h('th', { style: { width: 100 } }, '班级'),
-                          h('th', { style: { width: 160 } }, '操作'),
-                        ),
-                      ),
-                      h(
-                        'tbody',
-                        null,
-                        assignedSlice.map((item) => {
-                          const assignment = library.find((entry) => entry.id === item.libraryId);
-                          const node = findNode(course.nodes, item.nodeId);
-                          return h(
-                            'tr',
-                            { key: item.id },
-                            h('td', null, assignment?.title ?? '（作业已删除）'),
-                            h('td', null, node?.title ?? '—'),
-                            h(
-                              'td',
-                              null,
-                              `第 ${item.week} 周 星期${'一二三四五六日'[Number(item.weekday) - 1] ?? ''}${dueDateOf(item, course) ? ` · ${dueDateOf(item, course)}` : ''}`,
-                            ),
-                            h('td', null, item.className || '—'),
-                            h(
-                              'td',
-                              null,
-                              assignment
-                                ? h(
-                                    'button',
-                                    { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, item) },
-                                    '预览',
-                                  )
-                                : null,
-                              assignment
-                                ? h(
-                                    'button',
-                                    { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', item, '', false, true) },
-                                    '导出',
-                                  )
-                                : null,
-                              h(
-                                'button',
-                                {
-                                  className: 'lw-btn lw-btn-ghost',
-                                  style: { color: '#dc2626' },
-                                  onClick: () => void mutate('homework', { op: 'delete', homeworkId: item.id }),
-                                },
-                                '撤销',
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                    )
-                : null,
-              tab === 'pending'
-                ? pager(pendingPage, pendingPages, setPendingPage)
-                : pager(assignedPage, assignedPages, setAssignedPage),
+                          open
+                            ? h(
+                                'tr',
+                                { key: assignment.id + '-detail' },
+                                h(
+                                  'td',
+                                  { colSpan: 6, style: { padding: '0 0 10px' } },
+                                  records.length === 0
+                                    ? h('div', { className: 'lw-count', style: { padding: '6px 2px' } }, '还没布置给任何班级。点「布置」选择节点、周次和班级。')
+                                    : h(
+                                        'table',
+                                        { className: 'lw-filetable lw-subtable' },
+                                        h(
+                                          'thead',
+                                          null,
+                                          h(
+                                            'tr',
+                                            null,
+                                            h('th', null, '班级'),
+                                            h('th', null, '课上节点'),
+                                            h('th', { style: { width: 210 } }, '截止'),
+                                            h('th', { style: { width: 160 } }, '操作'),
+                                          ),
+                                        ),
+                                        h(
+                                          'tbody',
+                                          null,
+                                          records.map((record) => {
+                                            const node = findNode(course.nodes, record.nodeId);
+                                            return h(
+                                              'tr',
+                                              { key: record.id },
+                                              h('td', null, record.className || '（未填班级）'),
+                                              h('td', null, node?.title ?? '—'),
+                                              h(
+                                                'td',
+                                                null,
+                                                `第 ${record.week} 周 星期${'一二三四五六日'[Number(record.weekday) - 1] ?? ''}${dueDateOf(record, course) ? ` · ${dueDateOf(record, course)}` : ''}`,
+                                              ),
+                                              h(
+                                                'td',
+                                                null,
+                                                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => openPreview(assignment, record) }, '预览'),
+                                                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(assignment, 'student', 'docx', record, '', false, true) }, '导出'),
+                                                h(
+                                                  'button',
+                                                  {
+                                                    className: 'lw-btn lw-btn-ghost',
+                                                    style: { color: '#dc2626' },
+                                                    onClick: () => void mutate('homework', { op: 'delete', homeworkId: record.id }),
+                                                  },
+                                                  '撤销',
+                                                ),
+                                              ),
+                                            );
+                                          }),
+                                        ),
+                                      ),
+                                ),
+                              )
+                            : null,
+                        ];
+                      }),
+                    ),
+                  ),
+              pager(page, pages, setPage),
             ),
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
         preview
