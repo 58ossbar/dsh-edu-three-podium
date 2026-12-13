@@ -17,13 +17,6 @@
       "plural": "任务",
       "hours": true,
       "min": 1
-    },
-    {
-      "key": "lesson",
-      "name": "课时",
-      "plural": "课时",
-      "hours": false,
-      "generated": "from-parent-hours"
     }
   ],
   "courseFields": [
@@ -211,7 +204,7 @@
     {
       "key": "lessonplan",
       "name": "教案",
-      "scope": "lesson",
+      "scope": "task",
       "count": "per-node",
       "sections": [
         {
@@ -282,7 +275,7 @@
     {
       "key": "slides",
       "name": "课件（PPT）",
-      "scope": "lesson",
+      "scope": "task",
       "count": "per-node",
       "sections": [
         {

@@ -42,7 +42,8 @@ test('applies defaults to levels and hours', () => {
 
 test('accepts the builtin vocational pack', async () => {
   const pack = await loadPackDir(`${here}packs/vocational-task-driven`);
-  assert.equal(pack.levels.map((l) => l.key).join('>'), 'project>task>lesson');
+  assert.equal(pack.levels.map((l) => l.key).join('>'), 'project>task');
+  assert.equal(pack.levels[1].hours, true, 'the deepest real level carries hours');
 });
 
 test('loads all three builtin packs', async () => {

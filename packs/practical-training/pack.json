@@ -17,13 +17,6 @@
       "plural": "实训单元",
       "hours": true,
       "min": 1
-    },
-    {
-      "key": "lesson",
-      "name": "课时",
-      "plural": "课时",
-      "hours": false,
-      "generated": "from-parent-hours"
     }
   ],
   "courseFields": [
@@ -243,7 +236,7 @@
     {
       "key": "slides",
       "name": "课件（PPT）",
-      "scope": "lesson",
+      "scope": "unit",
       "count": "per-node",
       "sections": [
         {

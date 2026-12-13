@@ -2842,7 +2842,7 @@ export function factory(require) {
               ? h(
                   'span',
                   { className: 'lw-count', title: '课时由学时生成，请在上一级的「修改学时」里调整' },
-                  '课时由学时生成，改上级学时即可增删',
+                  '最细一层就是本节，直接在此写正文与材料',
                 )
               : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除'),
           ),
@@ -3845,8 +3845,11 @@ export function factory(require) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const levels = pack?.levels ?? [];
-      const lessonLevel = levels[levels.length - 1]?.key ?? 'lesson';
+      const unitLevel = levels[levels.length - 1];
+      const lessonLevel = unitLevel?.key ?? 'section';
+      const unitName = unitLevel?.name ?? '节点';
       const taskLevel = levels[1]?.key ?? 'task';
+      const taskName = levels[1]?.name ?? '节点';
 
       const collect = (nodes, key, out = []) => {
         (nodes ?? []).forEach((node) => {
@@ -3893,7 +3896,7 @@ export function factory(require) {
         return { project, total: own.length, done, ratio: own.length ? done / own.length : 0 };
       });
 
-      const stats = [tasks ? `${tasks} 任务` : null, `${lessons} 课时`, `${hours} 学时`].filter(Boolean);
+      const stats = [tasks ? `${tasks} ${taskName}` : null, `${lessons} ${unitName}`, `${hours} 学时`].filter(Boolean);
 
       return h(
         'div',

@@ -238,8 +238,9 @@ test('importOutline builds the skeleton from pasted contents and can replace it'
   assert.equal(nodes[0].children.length, 2);
   assert.equal(nodes[0].children[0].levelKey, 'section');
   assert.equal(nodes[1].title, '第2章 数据类型');
-  // a section carries hours, so lessons are generated for it
-  assert.equal(nodes[0].children[0].children.length, 2);
+  // lessons are no longer nodes: the section itself is the unit, carrying hours
+  assert.equal(nodes[0].children[0].children.length, 0);
+  assert.equal(nodes[0].children[0].hours, 2);
 
   const replaced = await service.importOutline({
     courseId: course.id,
@@ -377,35 +378,26 @@ test('backup packs the data directory and restore brings courses back', async ()
   assert.ok(versions.data.versions.some((item) => item.kind === 'pre-import'));
 });
 
-test('a generated lesson cannot be deleted by hand; hours decide', async () => {
+test('lessons are not nodes: a section is the unit, progress counts leaves', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
-  const withNodes = await service.importOutline({
+  const imported = await service.importOutline({
     courseId: course.id,
-    text: '第1章 概述\n1.1 引入',
+    text: '第1章 概述\n1.1 引入\n1.2 结构',
     baseRevision: course.revision,
   });
-  const section = withNodes.data.nodes[0].children[0];
-  assert.equal(section.children.length, 2, 'two lessons generated from 2 hours');
+  const chapter = imported.data.nodes[0];
+  assert.equal(chapter.levelKey, 'chapter');
+  assert.equal(chapter.children.length, 2);
+  for (const section of chapter.children) {
+    assert.equal(section.levelKey, 'section');
+    assert.equal(section.children.length, 0, 'no lesson nodes are generated');
+    assert.equal(section.hours, 2);
+  }
 
-  const refused = await service.removeNode({
-    courseId: course.id,
-    nodeId: section.children[0].id,
-    baseRevision: withNodes.data.revision,
-  });
-  assert.equal(refused.ok, false);
-  assert.equal(refused.code, 'generated-level');
-
-  // Fewer hours is the supported way to remove a lesson.
-  const shrunk = await service.updateNode({
-    courseId: course.id,
-    nodeId: section.id,
-    patch: { hours: 1 },
-    baseRevision: withNodes.data.revision,
-  });
-  const after = shrunk.data.nodes[0].children[0].children;
-  assert.equal(after.length, 2, 'the written lesson is kept');
-  assert.equal(after[1].orphaned, true, 'but flagged as beyond the hours');
+  const progress = await service.progress({ courseId: course.id });
+  assert.equal(progress.data.lessons, 2, 'two sections are the two units');
+  assert.equal(progress.data.totalHours, 4);
 });
 
 test('listPacks exposes the three builtin packs', async () => {
@@ -429,7 +421,7 @@ test('addNode persists and returns the updated course', async () => {
   assert.equal(r.data.nodes[0].title, '第1章 概述');
 });
 
-test('addNode refuses to hand-build a generated level', async () => {
+test('addNode refuses to go deeper than the pack allows', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
   const { data: withSection } = await service.addNode({
@@ -452,8 +444,9 @@ test('addNode refuses to hand-build a generated level', async () => {
     title: '再来一层',
     baseRevision: withLesson.revision,
   });
+  // 章 -> 节 is the whole chain now: there is no deeper level to add.
   assert.equal(tooDeep.ok, false);
-  assert.equal(tooDeep.code, 'generated-level');
+  assert.equal(tooDeep.code, 'invalid-level');
 });
 
 test('stale baseRevision returns conflict with current data', async () => {
@@ -523,7 +516,7 @@ test('removing a node keeps its artifacts as free documents', async () => {
   assert.equal(removed.data.artifacts[0].anchorNodeId, null);
 });
 
-test('changing section hours regenerates lessons and reports progress', async () => {
+test('section hours roll into the total and progress counts sections', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
   const { data: withChapter } = await service.addNode({
@@ -542,11 +535,12 @@ test('changing section hours regenerates lessons and reports progress', async ()
   });
   const section = withSection.nodes[0].children[0];
   assert.equal(section.hours, 2);
-  assert.equal(section.children.length, 2);
+  assert.equal(section.children.length, 0, 'a section is the leaf unit');
 
   const { data: progress } = await service.progress({ courseId: course.id });
-  assert.equal(progress.lessons, 2);
+  assert.equal(progress.lessons, 1, 'one section = one unit');
   assert.equal(progress.done, 0);
+  assert.equal(progress.totalHours, 2);
 });
 
 test('getCourse returns the course with its pack and total hours', async () => {

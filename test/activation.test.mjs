@@ -65,11 +65,12 @@ test('the registered command drives a course end to end', async () => {
     (await run(`node {"op":"add","courseId":"${courseId}","parentId":"${chapter.data.nodes[0].id}","title":"1.1 程序与算法","hours":2,"baseRevision":${chapter.data.revision}}`)).text,
   );
   assert.equal(section.ok, true);
-  const lessons = section.data.nodes[0].children[0].children;
-  assert.equal(lessons.length, 2);
+  const units = section.data.nodes[0].children[0].children;
+  assert.equal(units.length, 0, 'a section has no lesson nodes any more');
+  assert.equal(section.data.nodes[0].children[0].hours, 2);
 
   const artifact = JSON.parse(
-    (await run(`artifact {"op":"upsert","courseId":"${courseId}","kind":"lessonplan","anchorNodeId":"${lessons[0].id}","baseRevision":${section.data.revision}}`)).text,
+    (await run(`artifact {"op":"upsert","courseId":"${courseId}","kind":"lessonplan","anchorNodeId":"${section.data.nodes[0].children[0].id}","baseRevision":${section.data.revision}}`)).text,
   );
   assert.equal(artifact.ok, true);
   assert.equal(artifact.data.artifacts.length, 1);
