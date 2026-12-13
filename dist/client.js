@@ -31308,6 +31308,22 @@ Please report this to https://github.com/markedjs/marked.`;
         style: { display: "none" },
         onChange: (event) => upload(event.target.files?.[0])
       });
+      const [tab, setTab] = useState("overview");
+      const [pack, setPack] = useState(null);
+      const [assets, setAssets] = useState([]);
+      useEffect(() => {
+        if (!detail) return;
+        setTab("overview");
+        void (async () => {
+          const packId = detail.packId;
+          if (packId) {
+            const result = await call("pack", { packId });
+            if (result.ok) setPack(result.data);
+          }
+          const listed = await call("importedassets", { importedId: detail.id });
+          if (listed.ok) setAssets(listed.data ?? []);
+        })();
+      }, [detail?.id]);
       if (detail) {
         const flat = [];
         const walk = (nodes, depth) => {
@@ -31318,21 +31334,57 @@ Please report this to https://github.com/markedjs/marked.`;
         };
         walk(detail.nodes, 0);
         const active = flat.find((entry) => entry.node.id === nodeId)?.node ?? null;
-        return h3(
-          "div",
-          { className: "lw-gallery" },
-          h3(
-            "div",
-            { className: "lw-pack-head" },
-            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setDetail(null) }, "← 课程包列表"),
-            h3(
-              "div",
-              null,
-              h3("div", { className: "lw-mid-title" }, detail.fields?.name ?? "课程包"),
-              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term].filter(Boolean).join(" · ") || "只读")
-            )
-          ),
-          h3(
+        const readOnly = () => onNotice({ text: "这是别人共享的课程包，只能查看，不能修改" });
+        const readonlyMutate = async () => {
+          readOnly();
+          return null;
+        };
+        const body = (() => {
+          if (tab === "overview") {
+            return h3(Overview, {
+              course: detail,
+              pack,
+              progress: null,
+              onCreateDoc: readOnly,
+              onOpenDoc: () => setTab("outline"),
+              onOpenNode: (id) => {
+                setNodeId(id);
+                setTab("outline");
+              },
+              onRenameDoc: readOnly,
+              onBackup: readOnly
+            });
+          }
+          if (tab === "assets") {
+            return h3(AssetsPanel, {
+              assets,
+              onUpload: readOnly,
+              onDelete: readOnly,
+              onOpen: (asset) => void call("reveal", { path: asset.path, mode: "file" }),
+              onCopy: (asset) => void navigator.clipboard?.writeText(asset.path)
+            });
+          }
+          if (tab === "homework") {
+            return h3(HomeworkPanel, {
+              course: detail,
+              rows: flat,
+              scope: "homework",
+              mutate: readonlyMutate,
+              onExport: readOnly,
+              onNotice
+            });
+          }
+          if (tab === "exam") {
+            return h3(HomeworkPanel, {
+              course: detail,
+              rows: flat,
+              scope: "exam",
+              mutate: readonlyMutate,
+              onExport: readOnly,
+              onNotice
+            });
+          }
+          return h3(
             "div",
             { className: "lw-pack-body" },
             h3(
@@ -31365,14 +31417,44 @@ Please report this to https://github.com/markedjs/marked.`;
                   className: "lw-rich-body lw-pack-content",
                   dangerouslySetInnerHTML: { __html: active.contentHtml || '<p class="lw-count">这一节没有正文</p>' }
                 }),
-                (active.resources ?? []).length > 0 ? h3(
-                  "div",
-                  { className: "lw-ov-hint" },
-                  "资料：" + active.resources.map((item) => item.name).join("、")
-                ) : null
+                (active.resources ?? []).length > 0 ? h3("div", { className: "lw-ov-hint" }, "资料：" + active.resources.map((item) => item.name).join("、")) : null
               ) : h3("div", { className: "lw-empty-block" }, "左侧选一节看看")
             )
-          )
+          );
+        })();
+        return h3(
+          "div",
+          { className: "lw-home" },
+          h3(
+            "div",
+            { className: "lw-assets-head" },
+            h3(
+              "div",
+              null,
+              h3("div", { className: "lw-mid-title" }, detail.fields?.name ?? "课程包"),
+              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term, "只读"].filter(Boolean).join(" · "))
+            ),
+            h3(
+              "div",
+              { className: "lw-seg" },
+              [
+                ["overview", "总览"],
+                ["outline", "结构"],
+                ["assets", "资料库"],
+                ["homework", "作业库"],
+                ["exam", "考试题库"]
+              ].map(
+                ([key, label]) => h3(
+                  "button",
+                  { key, className: `lw-seg-item ${tab === key ? "lw-seg-on" : ""}`, onClick: () => setTab(key) },
+                  label
+                )
+              )
+            ),
+            h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setDetail(null) }, "← 课程包列表")
+          ),
+          h3("div", { className: "lw-home-body" }, body)
         );
       }
       const list = items ?? [];

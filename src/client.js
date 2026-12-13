@@ -3099,6 +3099,24 @@ export function factory(require) {
         onChange: (event) => upload(event.target.files?.[0]),
       });
 
+      const [tab, setTab] = useState('overview');
+      const [pack, setPack] = useState(null);
+      const [assets, setAssets] = useState([]);
+
+      useEffect(() => {
+        if (!detail) return;
+        setTab('overview');
+        void (async () => {
+          const packId = detail.packId;
+          if (packId) {
+            const result = await call('pack', { packId });
+            if (result.ok) setPack(result.data);
+          }
+          const listed = await call('importedassets', { importedId: detail.id });
+          if (listed.ok) setAssets(listed.data ?? []);
+        })();
+      }, [detail?.id]);
+
       if (detail) {
         const flat = [];
         const walk = (nodes, depth) => {
@@ -3109,17 +3127,58 @@ export function factory(require) {
         };
         walk(detail.nodes, 0);
         const active = flat.find((entry) => entry.node.id === nodeId)?.node ?? null;
-        return h(
-          'div',
-          { className: 'lw-gallery' },
-          h(
-            'div',
-            { className: 'lw-pack-head' },
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setDetail(null) }, '← 课程包列表'),
-            h('div', null, h('div', { className: 'lw-mid-title' }, detail.fields?.name ?? '课程包'),
-              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term].filter(Boolean).join(' · ') || '只读')),
-          ),
-          h(
+        const readOnly = () => onNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
+        const readonlyMutate = async () => {
+          readOnly();
+          return null;
+        };
+
+        const body = (() => {
+          if (tab === 'overview') {
+            return h(Overview, {
+              course: detail,
+              pack,
+              progress: null,
+              onCreateDoc: readOnly,
+              onOpenDoc: () => setTab('outline'),
+              onOpenNode: (id) => {
+                setNodeId(id);
+                setTab('outline');
+              },
+              onRenameDoc: readOnly,
+              onBackup: readOnly,
+            });
+          }
+          if (tab === 'assets') {
+            return h(AssetsPanel, {
+              assets,
+              onUpload: readOnly,
+              onDelete: readOnly,
+              onOpen: (asset) => void call('reveal', { path: asset.path, mode: 'file' }),
+              onCopy: (asset) => void navigator.clipboard?.writeText(asset.path),
+            });
+          }
+          if (tab === 'homework') {
+            return h(HomeworkPanel, {
+              course: detail,
+              rows: flat,
+              scope: 'homework',
+              mutate: readonlyMutate,
+              onExport: readOnly,
+              onNotice,
+            });
+          }
+          if (tab === 'exam') {
+            return h(HomeworkPanel, {
+              course: detail,
+              rows: flat,
+              scope: 'exam',
+              mutate: readonlyMutate,
+              onExport: readOnly,
+              onNotice,
+            });
+          }
+          return h(
             'div',
             { className: 'lw-pack-body' },
             h(
@@ -3154,16 +3213,49 @@ export function factory(require) {
                       dangerouslySetInnerHTML: { __html: active.contentHtml || '<p class="lw-count">这一节没有正文</p>' },
                     }),
                     (active.resources ?? []).length > 0
-                      ? h(
-                          'div',
-                          { className: 'lw-ov-hint' },
-                          '资料：' + active.resources.map((item) => item.name).join('、'),
-                        )
+                      ? h('div', { className: 'lw-ov-hint' }, '资料：' + active.resources.map((item) => item.name).join('、'))
                       : null,
                   )
                 : h('div', { className: 'lw-empty-block' }, '左侧选一节看看'),
             ),
+          );
+        })();
+
+        return h(
+          'div',
+          { className: 'lw-home' },
+          h(
+            'div',
+            { className: 'lw-assets-head' },
+            h(
+              'div',
+              null,
+              h('div', { className: 'lw-mid-title' }, detail.fields?.name ?? '课程包'),
+              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term, '只读']
+                .filter(Boolean)
+                .join(' · ')),
+            ),
+            h(
+              'div',
+              { className: 'lw-seg' },
+              [
+                ['overview', '总览'],
+                ['outline', '结构'],
+                ['assets', '资料库'],
+                ['homework', '作业库'],
+                ['exam', '考试题库'],
+              ].map(([key, label]) =>
+                h(
+                  'button',
+                  { key, className: `lw-seg-item ${tab === key ? 'lw-seg-on' : ''}`, onClick: () => setTab(key) },
+                  label,
+                ),
+              ),
+            ),
+            h('div', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setDetail(null) }, '← 课程包列表'),
           ),
+          h('div', { className: 'lw-home-body' }, body),
         );
       }
 
