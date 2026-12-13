@@ -29644,45 +29644,48 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call]
       );
-      const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false) => void (async () => {
-        const result = await call("homeworkexport", {
-          courseId: course.id,
-          libraryId: assignment.id,
-          homeworkId: record?.id ?? void 0,
-          mode,
-          format,
-          targetDir: String(targetDir || "").trim() || void 0,
-          withBytes
-        });
-        if (!result.ok) {
-          const reason = result.message ?? "导出失败";
-          setError(reason);
-          setNotice({ text: `导出失败：${reason}` });
-          return;
-        }
-        const label = format === "docx" ? "Word" : format === "md" ? "Markdown" : "HTML";
-        if (result.data.base64 && result.data.fileName) {
-          const binary = atob(result.data.base64);
-          const buffer = new Uint8Array(binary.length);
-          for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
-          const url = URL.createObjectURL(new Blob([buffer], { type: "application/octet-stream" }));
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = result.data.fileName;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 4e3);
-          setNotice({
-            text: `已生成${mode === "teacher" ? "教师版" : "学生版"}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`
+      const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false) => {
+        setNotice({ text: "正在生成文档，马上会弹出保存窗口…" });
+        return void (async () => {
+          const result = await call("homeworkexport", {
+            courseId: course.id,
+            libraryId: assignment.id,
+            homeworkId: record?.id ?? void 0,
+            mode,
+            format,
+            targetDir: String(targetDir || "").trim() || void 0,
+            withBytes
           });
-          return;
-        }
-        setNotice({
-          text: `已导出${mode === "teacher" ? "教师版" : "学生版"}（${label}）：${result.data.path}`,
-          path: result.data.path
+          if (!result.ok) {
+            const reason = result.message ?? "导出失败";
+            setError(reason);
+            setNotice({ text: `导出失败：${reason}` });
+            return;
+          }
+          const label = format === "docx" ? "Word" : format === "md" ? "Markdown" : "HTML";
+          if (result.data.base64 && result.data.fileName) {
+            const binary = atob(result.data.base64);
+            const buffer = new Uint8Array(binary.length);
+            for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+            const url = URL.createObjectURL(new Blob([buffer], { type: "application/octet-stream" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = result.data.fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4e3);
+            setNotice({
+              text: `已生成${mode === "teacher" ? "教师版" : "学生版"}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`
+            });
+            return;
+          }
+          setNotice({
+            text: `已导出${mode === "teacher" ? "教师版" : "学生版"}（${label}）：${result.data.path}`,
+            path: result.data.path
+          });
         });
-      });
+      };
       const openBackup = useCallback(() => setImportOpen(true), []);
       const doBackup = useCallback(
         async ({ includeMedia, courseIds }) => {

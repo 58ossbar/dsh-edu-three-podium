@@ -1250,7 +1250,9 @@ export function factory(require) {
         [call],
       );
 
-      const doHomeworkExport = (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false) =>
+      const doHomeworkExport = (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false) => {
+        setNotice({ text: '正在生成文档，马上会弹出保存窗口…' });
+        return (
                       void (async () => {
                         const result = await call('homeworkexport', {
                           courseId: course.id,
@@ -1289,7 +1291,9 @@ export function factory(require) {
                           text: `已导出${mode === 'teacher' ? '教师版' : '学生版'}（${label}）：${result.data.path}`,
                           path: result.data.path,
                         });
-                      });
+                      })
+        );
+      };
 
       const openBackup = useCallback(() => setImportOpen(true), []);
 
