@@ -29518,15 +29518,35 @@ Please report this to https://github.com/markedjs/marked.`;
         async (includeMedia) => {
           setBusy(true);
           try {
-            const result = await call("backup", { includeMedia, includeExports: false });
+            const result = await call("backup", { includeMedia, includeExports: false, withBytes: true });
             if (!result.ok) {
               setError(result.message ?? "打包失败");
               return;
             }
-            setNotice({
-              text: `已打包 ${result.data.files} 个文件（${Math.round(result.data.bytes / 1024)} KB）：${result.data.path}`,
-              path: result.data.path
-            });
+            const data = result.data;
+            if (data.base64 && data.fileName) {
+              const binary = atob(data.base64);
+              const buffer = new Uint8Array(binary.length);
+              for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+              const blob = new Blob([buffer], { type: "application/zip" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = data.fileName;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4e3);
+              setNotice({
+                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}，请在「另存为」里选择保存位置`,
+                path: data.path
+              });
+            } else {
+              setNotice({
+                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）：${data.path}`,
+                path: data.path
+              });
+            }
           } finally {
             setBusy(false);
           }
@@ -30003,7 +30023,7 @@ Please report this to https://github.com/markedjs/marked.`;
         ),
         course ? h3("div", { className: "lw-rule" }) : null,
         error ? h3("div", { className: "lw-err" }, error) : null,
-        notice && course ? h3(
+        notice ? h3(
           "div",
           { className: "lw-notice" },
           h3("span", { style: { flex: 1 } }, typeof notice === "string" ? notice : notice.text),
