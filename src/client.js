@@ -2155,7 +2155,7 @@ export function factory(require) {
                     rows,
                     mutate,
                     onNotice: (value) => setNotice(value),
-                    onExport: (assignment, mode, format = 'docx', record = null, targetDir = '') =>
+                    onExport: (assignment, mode, format = 'docx', record = null, targetDir = '', withBytes = false) =>
                       void (async () => {
                         const result = await call('homeworkexport', {
                           courseId: course.id,
@@ -2164,6 +2164,7 @@ export function factory(require) {
                           mode,
                           format,
                           targetDir: String(targetDir || '').trim() || undefined,
+                          withBytes,
                         });
                         if (!result.ok) {
                           const reason = result.message ?? '导出失败';
@@ -2172,6 +2173,23 @@ export function factory(require) {
                           return;
                         }
                         const label = format === 'docx' ? 'Word' : format === 'md' ? 'Markdown' : 'HTML';
+                        if (result.data.base64 && result.data.fileName) {
+                          const binary = atob(result.data.base64);
+                          const buffer = new Uint8Array(binary.length);
+                          for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+                          const url = URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = result.data.fileName;
+                          document.body.appendChild(link);
+                          link.click();
+                          link.remove();
+                          setTimeout(() => URL.revokeObjectURL(url), 4000);
+                          setNotice({
+                            text: `已生成${mode === 'teacher' ? '教师版' : '学生版'}（${label}）${result.data.fileName}，请在「另存为」里选择保存位置`,
+                          });
+                          return;
+                        }
                         setNotice({
                           text: `已导出${mode === 'teacher' ? '教师版' : '学生版'}（${label}）：${result.data.path}`,
                           path: result.data.path,
@@ -3575,7 +3593,11 @@ export function factory(require) {
               target: exportTarget,
               onCancel: () => setExportTarget(null),
               onExport: (mode, format, dir) => {
-                onExport(exportTarget.assignment, mode, format, exportTarget.record, dir);
+                onExport(exportTarget.assignment, mode, format, exportTarget.record, dir, false);
+                setExportTarget(null);
+              },
+              onSaveAs: (mode, format) => {
+                onExport(exportTarget.assignment, mode, format, exportTarget.record, '', true);
                 setExportTarget(null);
               },
             })
@@ -4020,7 +4042,7 @@ export function factory(require) {
     }
 
     /** Inline export bar: no overlay, so host stacking cannot hide it. */
-    function ExportBar({ target, onCancel, onExport }) {
+    function ExportBar({ target, onCancel, onExport, onSaveAs }) {
       const [mode, setMode] = useState('student');
       const [format, setFormat] = useState('docx');
       const [dir, setDir] = useState('');
@@ -4083,8 +4105,13 @@ export function factory(require) {
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: onCancel }, '取消'),
           h(
             'button',
-            { className: 'lw-btn lw-btn-primary', onClick: () => onExport(mode, format, dir) },
-            '导出',
+            { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(mode, format, dir) },
+            '导出到该目录',
+          ),
+          h(
+            'button',
+            { className: 'lw-btn lw-btn-primary', onClick: () => onSaveAs(mode, format) },
+            '另存为…',
           ),
         ),
       );
