@@ -31622,6 +31622,110 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
+    function buildPaper({ course, node, total = 100 }) {
+      const text = String(node?.contentHtml ?? "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\r/g, "");
+      const sentences = text.split(/[。！？\n]/).map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line.length >= 12 && line.length <= 90 && !/^[-|:\s]+$/.test(line));
+      const unique = [...new Set(sentences)];
+      const knowledge = node?.title || course.fields?.name || "综合";
+      const negate = (sentence) => {
+        if (sentence.includes("不是")) return sentence.replace("不是", "是");
+        if (sentence.includes("不能")) return sentence.replace("不能", "能");
+        if (sentence.includes("不支持")) return sentence.replace("不支持", "支持");
+        if (sentence.includes("不支持") === false && sentence.includes("支持")) return sentence.replace("支持", "不支持");
+        if (sentence.includes("是")) return sentence.replace("是", "不是");
+        if (sentence.includes("能")) return sentence.replace("能", "不能");
+        return null;
+      };
+      const pool = unique.length >= 8 ? unique : [...unique, ...unique.map((line) => `关于${knowledge}，${line}`)];
+      const take = (from2, count) => pool.slice(from2, from2 + count);
+      const questions = [];
+      let cursor = 0;
+      const judgeSource = take(cursor, 6);
+      cursor += 6;
+      const judges = [];
+      judgeSource.forEach((sentence, index) => {
+        if (judges.length >= 4) return;
+        const shouldFlip = index % 2 === 1;
+        const flipped = shouldFlip ? negate(sentence) : null;
+        const stem = flipped ?? sentence;
+        judges.push({
+          id: `gen-j${index}`,
+          kind: "judge",
+          stem: stem.endsWith("。") ? stem : `${stem}。`,
+          answer: flipped ? "false" : "true",
+          score: 5,
+          knowledge,
+          explain: `原文：${sentence}`
+        });
+      });
+      questions.push(...judges);
+      const choiceSource = take(cursor, 10);
+      cursor += 10;
+      const choices = [];
+      for (let index = 0; index + 3 < choiceSource.length && choices.length < 6; index += 4) {
+        const options = choiceSource.slice(index, index + 4);
+        const answerIndex = 0;
+        choices.push({
+          id: `gen-c${index}`,
+          kind: "choice",
+          stem: `关于「${knowledge}」，下列说法正确的是：`,
+          options: options.map((option) => option.length > 60 ? `${option.slice(0, 58)}…` : option),
+          answer: "ABCD"[answerIndex],
+          score: 5,
+          knowledge,
+          explain: `正确表述：${options[answerIndex]}`
+        });
+      }
+      questions.push(...choices);
+      const termOf = (sentence) => {
+        const pieces = sentence.split(/[，,：:、]/).map((piece) => piece.trim()).filter(Boolean);
+        const withTerm = pieces.find((piece) => /^[A-Za-z\u4e00-\u9fa5]{2,10}$/.test(piece));
+        return withTerm ?? null;
+      };
+      const blanks = [];
+      take(cursor, 10).forEach((sentence, index) => {
+        if (blanks.length >= 4) return;
+        const term = termOf(sentence);
+        if (!term || !sentence.includes(term)) return;
+        const stem = sentence.replace(term, "＿＿＿＿＿＿");
+        if (stem === sentence) return;
+        blanks.push({
+          id: `gen-b${index}`,
+          kind: "blank",
+          stem: stem.endsWith("。") ? stem : `${stem}。`,
+          answers: [term],
+          score: 5,
+          knowledge
+        });
+      });
+      questions.push(...blanks);
+      const used = questions.reduce((sum2, question) => sum2 + question.score, 0);
+      const shortCount = 3;
+      const shortScore = Math.max(6, Math.round((total - used) / shortCount));
+      for (let index = 0; index < shortCount; index += 1) {
+        const sentence = pool[(cursor + index * 2) % pool.length] ?? "";
+        questions.push({
+          id: `gen-s${index}`,
+          kind: "short",
+          stem: index === 0 ? `简述「${knowledge}」的主要内容与要点。` : index === 1 ? `结合「${knowledge}」，说明 ${sentence.slice(0, 16) || "核心概念"} 的含义与作用。` : `举例说明「${knowledge}」在实际问题中的应用，并写出关键步骤。`,
+          answer: sentence,
+          points: ["观点准确", "条理清楚", "结合实例"],
+          score: shortScore,
+          knowledge
+        });
+      }
+      const sum = questions.reduce((acc, question) => acc + question.score, 0);
+      if (sum !== total && questions.length > 0) {
+        questions[questions.length - 1].score += total - sum;
+      }
+      return {
+        title: `${course.fields?.name || "本课程"}·${knowledge} 试卷`,
+        knowledge,
+        difficulty: "中",
+        note: `由本节内容自动组卷：判断题 ${judges.length} 题、选择题 ${choices.length} 题、填空题 ${blanks.length} 题、简答题 ${shortCount} 题，满分 ${total} 分。`,
+        questions
+      };
+    }
     function HomeworkPanel({ course, rows, mutate, onExport, onNotice }) {
       const library = course.assignmentLibrary ?? [];
       const homework = course.homework ?? [];
@@ -31741,6 +31845,37 @@ Please report this to https://github.com/markedjs/marked.`;
             course.fields?.startDate ? `开学日期 ${course.fields.startDate}` : "设置开学日期"
           ),
           h3("div", { className: "lw-grow" }),
+          h3(
+            "button",
+            {
+              className: "lw-btn lw-btn-ghost",
+              title: "用本节正文自动组一份 100 分试卷，生成后可继续改题",
+              onClick: () => setDialog({
+                title: "AI 组卷",
+                hint: "从选中节的正文抽题，覆盖判断、选择、填空、简答四类，满分 100。生成后可以直接改题、导出学生版/教师版。",
+                columns: 1,
+                fields: [
+                  { key: "nodeId", label: "内容来源（节）", value: nodeChoices[0]?.value ?? "", choices: nodeChoices },
+                  { key: "total", label: "满分", value: "100" }
+                ],
+                confirm: "生成试卷",
+                onSubmit: (values) => void (async () => {
+                  const node = findNode(course.nodes, values.nodeId);
+                  if (!node) {
+                    onNotice?.({ text: "请先选择一个有正文的节" });
+                    return;
+                  }
+                  const paper = buildPaper({ course, node, total: Number(values.total) || 100 });
+                  const updated = await mutate("assignment", { op: "upsert", patch: paper });
+                  if (!updated) return;
+                  const created = (updated.assignmentLibrary ?? []).find((item) => item.title === paper.title);
+                  if (created) setOpenId(created.id);
+                  onNotice?.({ text: `已生成「${paper.title}」：${paper.questions.length} 题，满分 ${paper.questions.reduce((sum, q) => sum + q.score, 0)} 分` });
+                })()
+              })
+            },
+            "AI 组卷"
+          ),
           current ? null : h3("button", {
             className: "lw-btn lw-btn-primary",
             onClick: () => {
