@@ -28750,6 +28750,15 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-ctx-danger { color:#dc2626; }
 .lw-ctx-sep { height:1px; background:var(--lw-line); margin:4px 2px; }
 .lw-ctx-note { font-size:11px; color:var(--lw-muted); padding:6px 10px; max-width:190px; line-height:1.5; }
+.lw-resbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 22px; border-bottom:1px solid var(--lw-line); }
+.lw-reslist { padding:4px 22px 8px; display:flex; flex-direction:column; gap:2px; }
+.lw-resrow { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--lw-line); font-size:12.5px; }
+.lw-resext { font-size:10px; font-weight:700; letter-spacing:.04em; color:var(--lw-accent); min-width:34px; }
+.lw-resname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-picker { position:fixed; z-index:61; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px, 90vw); max-height:70vh; overflow:auto; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.26); padding:10px 12px; }
+.lw-picker-head { display:flex; align-items:center; gap:8px; padding:2px 0 8px; font-size:13px; font-weight:600; border-bottom:1px solid var(--lw-line); margin-bottom:6px; }
+.lw-picker-row { display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 6px; border-radius:7px; cursor:pointer; color:inherit; }
+.lw-picker-row:hover { background:var(--lw-soft); }
 .lw-dev-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.75; }
 .lw-dev-toggle:hover { color:var(--lw-text); background:var(--lw-soft); opacity:1; }
 .lw-dev-toggle-on { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); opacity:1; }
@@ -30240,6 +30249,11 @@ Please report this to https://github.com/markedjs/marked.`;
               onUploadFile: uploadFile,
               onImportFile: convertImport,
               onExport: openExport,
+              onLoadAssets: async () => {
+                const result = await call("assets", { courseId: course.id });
+                return result.ok && Array.isArray(result.data) ? result.data : [];
+              },
+              onReveal: (target) => void call("reveal", { path: target, mode: "file" }),
               onAddChild: (target) => openAddNode(target),
               onEditHours: openEditHours,
               onOpenHomework: () => {
@@ -30932,32 +30946,41 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onAddMedia, onRemoveMedia, onUploadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onAddChild, onEditHours: onEditHours2 }) {
-      const [openArtifactId, setOpenArtifactId] = useState(null);
-      const nodeArtifacts = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node.id);
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours: onEditHours2, onLoadAssets, onReveal }) {
+      const [pickerOpen, setPickerOpen] = useState(false);
+      const [library, setLibrary] = useState([]);
+      const [picking, setPicking] = useState(false);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
-      const nodeLevelIndex = (pack?.levels ?? []).findIndex((level) => level.key === node.levelKey);
-      const isGeneratedLevel = Boolean((pack?.levels ?? []).find((level) => level.key === node.levelKey)?.generated);
-      const childLevelRaw = nodeLevelIndex >= 0 ? (pack?.levels ?? [])[nodeLevelIndex + 1] : null;
-      const childLevel = childLevelRaw && !childLevelRaw.generated ? childLevelRaw : null;
-      const openArtifact = nodeArtifacts.find((item) => item.id === openArtifactId) ?? null;
-      const definitionOf = (artifact) => {
-        const found2 = (pack?.artifacts ?? []).find((entry) => entry.key === artifact.kind);
-        return found2 ? { ...found2, name: docNameOf(course, found2) } : found2;
-      };
+      const resources = node.resources ?? [];
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
-      const barDefinitions = (pack?.artifacts ?? []).filter(
-        (definition) => definition.scope === node.levelKey || nodeArtifacts.some((item) => item.kind === definition.key)
-      );
-      const openOrCreate = async (definition) => {
-        const existing = nodeArtifacts.find((item) => item.kind === definition.key);
-        if (existing) {
-          setOpenArtifactId(openArtifactId === existing.id ? null : existing.id);
-          return;
+      const saveResources = (next) => void mutate("node", { op: "update", nodeId: node.id, patch: { resources: next } });
+      const attachPath = (name, filePath) => {
+        if (resources.some((item) => item.path === filePath)) return;
+        saveResources([
+          ...resources,
+          { id: `r-${Date.now().toString(36)}`, name, path: filePath, kind: "file", addedAt: (/* @__PURE__ */ new Date()).toISOString() }
+        ]);
+      };
+      const uploadResource = () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.onchange = async () => {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          const stored = await onUploadFile?.(file);
+          if (stored) attachPath(file.name, stored);
+        };
+        input.click();
+      };
+      const openLibrary = async () => {
+        setPicking(true);
+        try {
+          const list = await onLoadAssets?.();
+          setLibrary(Array.isArray(list) ? list : []);
+          setPickerOpen(true);
+        } finally {
+          setPicking(false);
         }
-        const updated = await mutate("artifact", { op: "upsert", kind: definition.key, anchorNodeId: node.id });
-        const created = (updated?.artifacts ?? []).find((item) => item.kind === definition.key && item.anchorNodeId === node.id);
-        if (created) setOpenArtifactId(created.id);
       };
       return h3(
         "div",
@@ -30970,9 +30993,13 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             { className: "lw-chips" },
-            node.hours ? h3("span", { className: "lw-chip" }, `${node.hours} 学时`) : null,
+            node.hours !== void 0 ? h3(
+              "button",
+              { className: "lw-chip lw-chip-link", onClick: () => onEditHours2?.(node), title: "修改学时" },
+              `${node.hours} 学时`
+            ) : null,
             h3("span", { className: "lw-chip" }, `${levelName}级`),
-            h3("span", { className: "lw-chip" }, `${nodeArtifacts.length} 份材料`),
+            h3("span", { className: "lw-chip" }, `${resources.length} 份资料`),
             nodeHomework.length > 0 ? h3(
               "button",
               { className: "lw-chip lw-chip-link", onClick: onOpenHomework, title: "查看这份作业的布置情况" },
@@ -30982,55 +31009,50 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             { style: { display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" } },
-            childLevel ? h3(
-              "button",
-              { className: "lw-btn lw-btn-primary", onClick: () => onAddChild?.(node) },
-              `+ 添加${childLevel.name}`
-            ) : null,
             h3("button", { className: "lw-btn", onClick: () => onRename?.() }, "重命名"),
-            isGeneratedLevel ? h3(
-              "span",
-              { className: "lw-count", title: "课时由学时生成，请在上一级的「修改学时」里调整" },
-              "最细一层就是本节，直接在此写正文与材料"
-            ) : h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.() }, "删除")
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.() }, "删除")
           )
         ),
-        barDefinitions.length > 0 ? h3(
+        h3(
           "div",
-          { className: "lw-matbar" },
-          h3("span", { className: "lw-matbar-cap" }, "本节点材料"),
-          barDefinitions.map((definition) => {
-            const item = nodeArtifacts.find((entry) => entry.kind === definition.key);
-            const tone = item ? STATUS[item.status] ?? STATUS.empty : null;
-            return h3(
-              "button",
-              {
-                key: definition.key,
-                className: `lw-matbtn ${item ? "lw-matbtn-on" : ""} ${item && item.id === openArtifactId ? "lw-matbtn-active" : ""}`,
-                onClick: () => void openOrCreate(definition),
-                title: item ? `打开${docNameOf(course, definition)}` : `新建${docNameOf(course, definition)}`
-              },
-              docNameOf(course, definition),
-              item ? h3("span", { className: `lw-dotstat lw-dotstat-${tone.tone}` }) : h3("span", { className: "lw-matbtn-plus" }, "+")
-            );
-          })
-        ) : null,
-        openArtifact ? h3(
-          "div",
-          { style: { flex: 1, minHeight: 0, overflow: "auto" } },
+          { className: "lw-resbar" },
+          h3("span", { className: "lw-matbar-cap" }, "本节点资料"),
           h3(
-            "div",
-            { className: "lw-backrow" },
-            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenArtifactId(null) }, "← 返回正文"),
-            h3("span", { className: "lw-count" }, definitionOf(openArtifact)?.name ?? openArtifact.kind)
+            "button",
+            { className: "lw-matbtn", onClick: uploadResource, title: "上传课件、教案、案例等文件" },
+            "+ 上传资料"
           ),
-          h3(Editor2, {
-            key: openArtifact.id,
-            artifact: openArtifact,
-            definition: definitionOf(openArtifact),
-            mutate
-          })
-        ) : h3(
+          h3(
+            "button",
+            { className: "lw-matbtn", onClick: () => void openLibrary(), title: "从资料库里挑已有文件" },
+            picking ? "读取中…" : "从资料库关联"
+          ),
+          resources.length === 0 ? h3("span", { className: "lw-count" }, "课件、教案、案例以文件形式挂在这里，正文只写你自己的话") : null
+        ),
+        resources.length > 0 ? h3(
+          "div",
+          { className: "lw-reslist" },
+          resources.map(
+            (item) => h3(
+              "div",
+              { key: item.id, className: "lw-resrow" },
+              h3("span", { className: "lw-resext" }, extOf(item.name)),
+              h3("span", { className: "lw-resname", title: item.path }, item.name),
+              h3("span", { className: "lw-grow" }),
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onReveal?.(item.path) }, "打开"),
+              h3(
+                "button",
+                {
+                  className: "lw-btn lw-btn-ghost",
+                  style: { color: "#dc2626" },
+                  onClick: () => saveResources(resources.filter((entry) => entry.id !== item.id))
+                },
+                "移除"
+              )
+            )
+          )
+        ) : null,
+        h3(
           "div",
           { style: { display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflow: "hidden" } },
           h3(RichText, {
@@ -31042,23 +31064,42 @@ Please report this to https://github.com/markedjs/marked.`;
             onUploadFile,
             resolveUrl: loadMedia,
             onImport: onImportFile,
-            onUploadMedia: () => onUploadMedia?.(node),
-            onAddMediaPath: () => onAddMedia?.(node),
+            onUploadMedia: () => onUploadFile,
+            onAddMediaPath: null,
             onExport
-          }),
+          })
+        ),
+        pickerOpen ? h3(
+          "div",
+          { className: "lw-ctx-mask", onMouseDown: () => setPickerOpen(false) },
           h3(
             "div",
-            { style: { padding: "0 22px 40px" } },
-            h3(MediaSection, {
-              node,
-              media: node.media ?? [],
-              loadMedia,
-              onAdd: onAddMedia,
-              onRemove: onRemoveMedia,
-              onUpload: onUploadMedia
-            })
+            { className: "lw-picker", onMouseDown: (event) => event.stopPropagation() },
+            h3(
+              "div",
+              { className: "lw-picker-head" },
+              h3("span", null, "从资料库关联"),
+              h3("span", { className: "lw-grow" }),
+              h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setPickerOpen(false) }, "关闭")
+            ),
+            library.length === 0 ? h3("div", { className: "lw-empty-block" }, "资料库还是空的：先在「资料库」里上传文件。") : library.map(
+              (asset) => h3(
+                "button",
+                {
+                  key: asset.path,
+                  className: "lw-picker-row",
+                  onClick: () => {
+                    attachPath(asset.name.replace(/^[a-z0-9]+-/, ""), asset.path);
+                    setPickerOpen(false);
+                  }
+                },
+                h3("span", { className: "lw-resext" }, extOf(asset.name)),
+                h3("span", { className: "lw-resname" }, asset.name.replace(/^[a-z0-9]+-/, "")),
+                h3("span", { className: "lw-count" }, formatSize(asset.size))
+              )
+            )
           )
-        )
+        ) : null
       );
     }
     const formatSize = (bytes) => {
