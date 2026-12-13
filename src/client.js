@@ -3858,7 +3858,18 @@ export function factory(require) {
                         onNotice?.({ text: '请先选择一个有正文的节' });
                         return;
                       }
-                      const paper = buildPaper({ course, node, total: Number(values.total) || 100 });
+                      // A chapter has no body of its own: pull its sections' text too.
+                      const collectHtml = (target) =>
+                        [target.contentHtml ?? '', ...(target.children ?? []).map(collectHtml)].join('\n');
+                      const source_ = { ...node, contentHtml: collectHtml(node) };
+                      const paper = buildPaper({ course, node: source_, total: Number(values.total) || 100 });
+                      const objective = paper.questions.filter((question) => question.kind !== 'short').length;
+                      if (objective === 0) {
+                        onNotice?.({
+                          text: `「${node.title}」还没有可用的正文（判断/选择/填空都抽不出来）。先在这一节写点教材正文，再来组卷。`,
+                        });
+                        return;
+                      }
                       const updated = await mutate('assignment', { op: 'upsert', patch: { ...paper, kind: scope } });
                       if (!updated) return;
                       const created = (updated.assignmentLibrary ?? []).find(
