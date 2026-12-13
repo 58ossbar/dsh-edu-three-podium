@@ -88,7 +88,10 @@ export function factory(require) {
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
 .lw-rich-max { position:fixed; inset:0; z-index:2147483000; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
-.lw-rich-max .lw-rich-toolbar { padding:10px 28px; border-bottom:1px solid var(--lw-line); }
+.lw-rich-max .lw-rich-toolbar { padding:8px 20px; border-bottom:1px solid var(--lw-line); }
+.lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:wrap; row-gap:2px; min-width:0; flex:1; }
+.lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; }
+.lw-rich-max .lw-rich-host { height:calc(100vh - 52px); overflow:auto; }
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }

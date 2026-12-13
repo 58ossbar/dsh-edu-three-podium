@@ -26708,73 +26708,80 @@ ${prefix}
         h3(
           "div",
           { className: "lw-rich-toolbar" },
-          GROUPS.map(
-            (group, groupIndex) => h3(
-              "span",
-              { key: `g${groupIndex}`, className: "lw-tool-group" },
-              group.map(
-                (tool) => tool.menu ? h3(
-                  "span",
-                  { key: tool.menu, className: "lw-menu-anchor" },
-                  h3(
+          h3(
+            "div",
+            { className: "lw-rich-tools" },
+            GROUPS.map(
+              (group, groupIndex) => h3(
+                "span",
+                { key: `g${groupIndex}`, className: "lw-tool-group" },
+                group.map(
+                  (tool) => tool.menu ? h3(
+                    "span",
+                    { key: tool.menu, className: "lw-menu-anchor" },
+                    h3(
+                      "button",
+                      {
+                        className: `lw-tool ${openMenu === tool.menu ? "lw-tool-on" : ""}`,
+                        title: tool.title,
+                        onMouseDown: (event) => event.preventDefault(),
+                        onClick: () => setOpenMenu(openMenu === tool.menu ? null : tool.menu)
+                      },
+                      tool.label,
+                      h3("span", { className: "lw-caret" }, "▾")
+                    ),
+                    openMenu === tool.menu ? h3(
+                      "span",
+                      { className: "lw-menu" },
+                      tool.entries.map(
+                        (entry) => h3(
+                          "button",
+                          {
+                            key: entry.key,
+                            className: `lw-menu-item ${activeOf(entry) ? "lw-tool-on" : ""}`,
+                            onMouseDown: (event) => event.preventDefault(),
+                            onClick: () => {
+                              setOpenMenu(null);
+                              run3(entry.key);
+                            }
+                          },
+                          entry.label
+                        )
+                      )
+                    ) : null
+                  ) : h3(
                     "button",
                     {
-                      className: `lw-tool ${openMenu === tool.menu ? "lw-tool-on" : ""}`,
+                      key: tool.key,
+                      className: `lw-tool ${activeOf(tool) ? "lw-tool-on" : ""}`,
                       title: tool.title,
+                      style: buttonStyle(tool),
                       onMouseDown: (event) => event.preventDefault(),
-                      onClick: () => setOpenMenu(openMenu === tool.menu ? null : tool.menu)
+                      onClick: () => run3(tool.key)
                     },
-                    tool.label,
-                    h3("span", { className: "lw-caret" }, "▾")
-                  ),
-                  openMenu === tool.menu ? h3(
-                    "span",
-                    { className: "lw-menu" },
-                    tool.entries.map(
-                      (entry) => h3(
-                        "button",
-                        {
-                          key: entry.key,
-                          className: `lw-menu-item ${activeOf(entry) ? "lw-tool-on" : ""}`,
-                          onMouseDown: (event) => event.preventDefault(),
-                          onClick: () => {
-                            setOpenMenu(null);
-                            run3(entry.key);
-                          }
-                        },
-                        entry.label
-                      )
-                    )
-                  ) : null
-                ) : h3(
-                  "button",
-                  {
-                    key: tool.key,
-                    className: `lw-tool ${activeOf(tool) ? "lw-tool-on" : ""}`,
-                    title: tool.title,
-                    style: buttonStyle(tool),
-                    onMouseDown: (event) => event.preventDefault(),
-                    onClick: () => run3(tool.key)
-                  },
-                  tool.label
-                )
-              ),
-              groupIndex < GROUPS.length - 1 ? h3("span", { className: "lw-tool-sep" }) : null
+                    tool.label
+                  )
+                ),
+                groupIndex < GROUPS.length - 1 ? h3("span", { className: "lw-tool-sep" }) : null
+              )
             )
           ),
-          h3("span", { className: "lw-grow" }),
-          h3("span", { className: "lw-count" }, label),
-          h3("span", { className: "lw-tool-sep" }),
           h3(
-            "button",
-            {
-              className: "lw-tool lw-tool-icon",
-              title: expanded ? "还原（Esc）" : "最大化编辑",
-              "aria-label": expanded ? "还原" : "最大化编辑",
-              onMouseDown: (event) => event.preventDefault(),
-              onClick: () => setExpanded((current) => !current)
-            },
-            expanded ? "⤡" : "⤢"
+            "div",
+            { className: "lw-rich-tail" },
+            h3("span", { className: "lw-count" }, label),
+            h3("span", { className: "lw-tool-sep" }),
+            h3(
+              "button",
+              {
+                className: `lw-tool lw-tool-icon ${expanded ? "lw-tool-on" : ""}`,
+                title: expanded ? "还原（Esc）" : "最大化编辑",
+                "aria-label": expanded ? "还原" : "最大化编辑",
+                onMouseDown: (event) => event.preventDefault(),
+                onClick: () => setExpanded((current) => !current)
+              },
+              expanded ? "⤡" : "⤢"
+            )
           )
         ),
         h3("div", { ref: hostRef, className: "lw-rich-host" })
@@ -28507,7 +28514,10 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
 .lw-rich-max { position:fixed; inset:0; z-index:2147483000; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
-.lw-rich-max .lw-rich-toolbar { padding:10px 28px; border-bottom:1px solid var(--lw-line); }
+.lw-rich-max .lw-rich-toolbar { padding:8px 20px; border-bottom:1px solid var(--lw-line); }
+.lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:wrap; row-gap:2px; min-width:0; flex:1; }
+.lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; }
+.lw-rich-max .lw-rich-host { height:calc(100vh - 52px); overflow:auto; }
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }

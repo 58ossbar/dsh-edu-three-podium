@@ -376,77 +376,84 @@ export function createRichText(React) {
       h(
         'div',
         { className: 'lw-rich-toolbar' },
-        GROUPS.map((group, groupIndex) =>
-          h(
-            'span',
-            { key: `g${groupIndex}`, className: 'lw-tool-group' },
-            group.map((tool) =>
-              tool.menu
-                ? h(
-                    'span',
-                    { key: tool.menu, className: 'lw-menu-anchor' },
-                    h(
+        h(
+          'div',
+          { className: 'lw-rich-tools' },
+          GROUPS.map((group, groupIndex) =>
+            h(
+              'span',
+              { key: `g${groupIndex}`, className: 'lw-tool-group' },
+              group.map((tool) =>
+                tool.menu
+                  ? h(
+                      'span',
+                      { key: tool.menu, className: 'lw-menu-anchor' },
+                      h(
+                        'button',
+                        {
+                          className: `lw-tool ${openMenu === tool.menu ? 'lw-tool-on' : ''}`,
+                          title: tool.title,
+                          onMouseDown: (event) => event.preventDefault(),
+                          onClick: () => setOpenMenu(openMenu === tool.menu ? null : tool.menu),
+                        },
+                        tool.label,
+                        h('span', { className: 'lw-caret' }, '▾'),
+                      ),
+                      openMenu === tool.menu
+                        ? h(
+                            'span',
+                            { className: 'lw-menu' },
+                            tool.entries.map((entry) =>
+                              h(
+                                'button',
+                                {
+                                  key: entry.key,
+                                  className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
+                                  onMouseDown: (event) => event.preventDefault(),
+                                  onClick: () => {
+                                    setOpenMenu(null);
+                                    run(entry.key);
+                                  },
+                                },
+                                entry.label,
+                              ),
+                            ),
+                          )
+                        : null,
+                    )
+                  : h(
                       'button',
                       {
-                        className: `lw-tool ${openMenu === tool.menu ? 'lw-tool-on' : ''}`,
+                        key: tool.key,
+                        className: `lw-tool ${activeOf(tool) ? 'lw-tool-on' : ''}`,
                         title: tool.title,
+                        style: buttonStyle(tool),
                         onMouseDown: (event) => event.preventDefault(),
-                        onClick: () => setOpenMenu(openMenu === tool.menu ? null : tool.menu),
+                        onClick: () => run(tool.key),
                       },
                       tool.label,
-                      h('span', { className: 'lw-caret' }, '▾'),
                     ),
-                    openMenu === tool.menu
-                      ? h(
-                          'span',
-                          { className: 'lw-menu' },
-                          tool.entries.map((entry) =>
-                            h(
-                              'button',
-                              {
-                                key: entry.key,
-                                className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
-                                onMouseDown: (event) => event.preventDefault(),
-                                onClick: () => {
-                                  setOpenMenu(null);
-                                  run(entry.key);
-                                },
-                              },
-                              entry.label,
-                            ),
-                          ),
-                        )
-                      : null,
-                  )
-                : h(
-                    'button',
-                    {
-                      key: tool.key,
-                      className: `lw-tool ${activeOf(tool) ? 'lw-tool-on' : ''}`,
-                      title: tool.title,
-                      style: buttonStyle(tool),
-                      onMouseDown: (event) => event.preventDefault(),
-                      onClick: () => run(tool.key),
-                    },
-                    tool.label,
-                  ),
+              ),
+              groupIndex < GROUPS.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
             ),
-            groupIndex < GROUPS.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
           ),
         ),
-        h('span', { className: 'lw-grow' }),
-        h('span', { className: 'lw-count' }, label),
-        h('span', { className: 'lw-tool-sep' }),
         h(
-          'button',
-          {
-            className: 'lw-tool lw-tool-icon',
-            title: expanded ? '还原（Esc）' : '最大化编辑',
-            'aria-label': expanded ? '还原' : '最大化编辑',
-            onMouseDown: (event) => event.preventDefault(),
-            onClick: () => setExpanded((current) => !current),
-          },
-          expanded ? '⤡' : '⤢',
+          'div',
+          { className: 'lw-rich-tail' },
+          h('span', { className: 'lw-count' }, label),
+          h('span', { className: 'lw-tool-sep' }),
+          h(
+            'button',
+            {
+              className: `lw-tool lw-tool-icon ${expanded ? 'lw-tool-on' : ''}`,
+              title: expanded ? '还原（Esc）' : '最大化编辑',
+              'aria-label': expanded ? '还原' : '最大化编辑',
+              onMouseDown: (event) => event.preventDefault(),
+              onClick: () => setExpanded((current) => !current),
+            },
+            expanded ? '⤡' : '⤢',
+          ),
         ),
       ),
       h('div', { ref: hostRef, className: 'lw-rich-host' }),
