@@ -29493,6 +29493,25 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call, versionsFor, loadVersions]
       );
+      const backupOneCourse = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call("backupcourse", { courseId: entry.id, includeVersions: true });
+            if (!result.ok) {
+              setError(result.message ?? "打包这门课失败");
+              return;
+            }
+            setNotice({
+              text: `已打包「${entry.name}」：${result.data.files} 个文件 · ${Math.round(result.data.bytes / 1024)} KB · ${result.data.path}`,
+              path: result.data.path
+            });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call]
+      );
       const openBackup = useCallback(() => {
         setDialog({
           title: "备份与迁移",
@@ -30051,6 +30070,7 @@ Please report this to https://github.com/markedjs/marked.`;
           onTrash: () => void openTrash(),
           onBackup: () => openBackup(),
           onVersions: (entry) => void openVersions(entry),
+          onBackupCourse: (entry) => void backupOneCourse(entry),
           canNew: true,
           connecting: !sessionId,
           diag,
@@ -30723,7 +30743,7 @@ Please report this to https://github.com/markedjs/marked.`;
         ]
       };
     };
-    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions }) {
+    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [menuId, setMenuId] = useState(null);
       if (courses.length === 0) {
         return h3("div", { className: "lw-gallery" }, h3("div", { className: "lw-empty-block" }, "没有匹配的课程"));
@@ -30815,6 +30835,17 @@ Please report this to https://github.com/markedjs/marked.`;
                       h3(
                         "button",
                         {
+                          className: "lw-menu-item",
+                          onClick: () => {
+                            setMenuId(null);
+                            onBackupCourse?.(entry);
+                          }
+                        },
+                        "备份这门课"
+                      ),
+                      h3(
+                        "button",
+                        {
                           className: "lw-menu-item lw-menu-danger",
                           onClick: () => {
                             setMenuId(null);
@@ -30846,7 +30877,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState("teach");
       const [devOpen, setDevOpen] = useState(false);
       return h3(
@@ -30913,7 +30944,7 @@ Please report this to https://github.com/markedjs/marked.`;
         h3(
           "div",
           { className: "lw-home-body" },
-          tab === "teach" ? courses.length > 0 ? h3(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions }) : h3(
+          tab === "teach" ? courses.length > 0 ? h3(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) : h3(
             "div",
             { className: "lw-gallery" },
             h3(

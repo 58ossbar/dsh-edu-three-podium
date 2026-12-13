@@ -1171,6 +1171,26 @@ export function factory(require) {
         [call, versionsFor, loadVersions],
       );
 
+      const backupOneCourse = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call('backupcourse', { courseId: entry.id, includeVersions: true });
+            if (!result.ok) {
+              setError(result.message ?? '打包这门课失败');
+              return;
+            }
+            setNotice({
+              text: `已打包「${entry.name}」：${result.data.files} 个文件 · ${Math.round(result.data.bytes / 1024)} KB · ${result.data.path}`,
+              path: result.data.path,
+            });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call],
+      );
+
       const openBackup = useCallback(() => {
         setDialog({
           title: '备份与迁移',
@@ -1792,6 +1812,7 @@ export function factory(require) {
               onTrash: () => void openTrash(),
               onBackup: () => openBackup(),
               onVersions: (entry) => void openVersions(entry),
+              onBackupCourse: (entry) => void backupOneCourse(entry),
               canNew: true,
               connecting: !sessionId,
               diag,
@@ -2546,7 +2567,7 @@ export function factory(require) {
       };
     };
 
-    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions }) {
+    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [menuId, setMenuId] = useState(null);
       if (courses.length === 0) {
         return h('div', { className: 'lw-gallery' }, h('div', { className: 'lw-empty-block' }, '没有匹配的课程'));
@@ -2639,6 +2660,17 @@ export function factory(require) {
                           h(
                             'button',
                             {
+                              className: 'lw-menu-item',
+                              onClick: () => {
+                                setMenuId(null);
+                                onBackupCourse?.(entry);
+                              },
+                            },
+                            '备份这门课',
+                          ),
+                          h(
+                            'button',
+                            {
                               className: 'lw-menu-item lw-menu-danger',
                               onClick: () => {
                                 setMenuId(null);
@@ -2673,7 +2705,7 @@ export function factory(require) {
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions }) {
+    function Home({ courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState('teach');
       const [devOpen, setDevOpen] = useState(false);
       return h(
@@ -2744,7 +2776,7 @@ export function factory(require) {
           { className: 'lw-home-body' },
           tab === 'teach'
             ? courses.length > 0
-              ? h(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions })
+              ? h(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse })
               : h(
                   'div',
                   { className: 'lw-gallery' },
