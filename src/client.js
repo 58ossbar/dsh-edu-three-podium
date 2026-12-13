@@ -3454,6 +3454,45 @@ export function factory(require) {
     }
 
     /** Assignment library: author papers here, then assign them onto a lesson. */
+    /** Fisher-Yates with a copy, so callers keep their arrays immutable. */
+    function shuffleList(list) {
+      const copy = [...list];
+      for (let index = copy.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(Math.random() * (index + 1));
+        [copy[index], copy[swap]] = [copy[swap], copy[index]];
+      }
+      return copy;
+    }
+
+    /** Shuffle within each question type, so the paper keeps its sections. */
+    function shuffleQuestions(questions) {
+      const order = [];
+      const buckets = new Map();
+      for (const question of questions) {
+        if (!buckets.has(question.kind)) {
+          buckets.set(question.kind, []);
+          order.push(question.kind);
+        }
+        buckets.get(question.kind).push(question);
+      }
+      return order.flatMap((kind) => shuffleList(buckets.get(kind)));
+    }
+
+    /** Shuffle options and move the answer letter with them. */
+    function shuffleOptions(questions) {
+      return questions.map((question) => {
+        if (question.kind !== 'choice' || !Array.isArray(question.options) || question.options.length < 2) {
+          return question;
+        }
+        const labels = 'ABCDEFGH';
+        const correctIndex = Math.max(0, labels.indexOf(String(question.answer ?? 'A').toUpperCase()));
+        const correctText = question.options[correctIndex] ?? question.options[0];
+        const options = shuffleList(question.options);
+        const answer = labels[Math.max(0, options.indexOf(correctText))] ?? 'A';
+        return { ...question, options, answer };
+      });
+    }
+
     /** Turn a node's text into a 100-point paper covering every question type. */
     function buildPaper({ course, node, total = 100 }) {
       const text = String(node?.contentHtml ?? '')
@@ -3811,6 +3850,28 @@ export function factory(require) {
                 h('span', { className: 'lw-grow' }),
                 current && !isExam
                   ? h('button', { className: 'lw-btn', onClick: () => openAssign(current) }, '布置')
+                  : null,
+                draft && (draft.questions ?? []).length > 0
+                  ? h(
+                      'button',
+                      {
+                        className: 'lw-btn lw-btn-ghost',
+                        title: '同一题型内打乱顺序，大题分组不变',
+                        onClick: () => setDraft({ ...draft, questions: shuffleQuestions(draft.questions ?? []) }),
+                      },
+                      '题目乱序',
+                    )
+                  : null,
+                draft && (draft.questions ?? []).some((question) => question.kind === 'choice')
+                  ? h(
+                      'button',
+                      {
+                        className: 'lw-btn lw-btn-ghost',
+                        title: '打乱每个选择题的选项，答案字母自动跟着变',
+                        onClick: () => setDraft({ ...draft, questions: shuffleOptions(draft.questions ?? []) }),
+                      },
+                      '选项乱序',
+                    )
                   : null,
                 current
                   ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport(current, 'student', 'docx', null, '', false, true) }, '导出学生版')

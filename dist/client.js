@@ -31629,6 +31629,39 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
+    function shuffleList(list) {
+      const copy2 = [...list];
+      for (let index = copy2.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(Math.random() * (index + 1));
+        [copy2[index], copy2[swap]] = [copy2[swap], copy2[index]];
+      }
+      return copy2;
+    }
+    function shuffleQuestions(questions) {
+      const order = [];
+      const buckets = /* @__PURE__ */ new Map();
+      for (const question of questions) {
+        if (!buckets.has(question.kind)) {
+          buckets.set(question.kind, []);
+          order.push(question.kind);
+        }
+        buckets.get(question.kind).push(question);
+      }
+      return order.flatMap((kind) => shuffleList(buckets.get(kind)));
+    }
+    function shuffleOptions(questions) {
+      return questions.map((question) => {
+        if (question.kind !== "choice" || !Array.isArray(question.options) || question.options.length < 2) {
+          return question;
+        }
+        const labels = "ABCDEFGH";
+        const correctIndex = Math.max(0, labels.indexOf(String(question.answer ?? "A").toUpperCase()));
+        const correctText = question.options[correctIndex] ?? question.options[0];
+        const options = shuffleList(question.options);
+        const answer = labels[Math.max(0, options.indexOf(correctText))] ?? "A";
+        return { ...question, options, answer };
+      });
+    }
     function buildPaper({ course, node, total = 100 }) {
       const text = String(node?.contentHtml ?? "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\r/g, "");
       const sentences = text.split(/[。！？\n]/).map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line.length >= 12 && line.length <= 90 && !/^[-|:\s]+$/.test(line));
@@ -31916,6 +31949,24 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(null) }, "← 作业列表"),
             h3("span", { className: "lw-grow" }),
             current && !isExam ? h3("button", { className: "lw-btn", onClick: () => openAssign(current) }, "布置") : null,
+            draft && (draft.questions ?? []).length > 0 ? h3(
+              "button",
+              {
+                className: "lw-btn lw-btn-ghost",
+                title: "同一题型内打乱顺序，大题分组不变",
+                onClick: () => setDraft({ ...draft, questions: shuffleQuestions(draft.questions ?? []) })
+              },
+              "题目乱序"
+            ) : null,
+            draft && (draft.questions ?? []).some((question) => question.kind === "choice") ? h3(
+              "button",
+              {
+                className: "lw-btn lw-btn-ghost",
+                title: "打乱每个选择题的选项，答案字母自动跟着变",
+                onClick: () => setDraft({ ...draft, questions: shuffleOptions(draft.questions ?? []) })
+              },
+              "选项乱序"
+            ) : null,
             current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "student", "docx", null, "", false, true) }, "导出学生版") : null,
             current ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport(current, "teacher", "docx", null, "", false, true) }, "导出教师版") : null
           ),
