@@ -28860,7 +28860,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-resrow { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--lw-line); font-size:12.5px; }
 .lw-resext { font-size:10px; font-weight:700; letter-spacing:.04em; color:var(--lw-accent); min-width:34px; }
 .lw-resname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-picker { position:fixed; z-index:61; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px, 90vw); max-height:70vh; overflow:auto; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.26); padding:10px 12px; }
+.lw-picker { position:fixed; z-index:2147483001; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px, 90vw); max-height:70vh; overflow:auto; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.26); padding:10px 12px; }
 .lw-picker-head { display:flex; align-items:center; gap:8px; padding:2px 0 8px; font-size:13px; font-weight:600; border-bottom:1px solid var(--lw-line); margin-bottom:6px; }
 .lw-picker-row { display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 6px; border-radius:7px; cursor:pointer; color:inherit; }
 .lw-picker-row:hover:not(:disabled) { background:var(--lw-soft); }
@@ -28902,7 +28902,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-pick-on { border-color:var(--lw-accent); }
 .lw-pick-title { font-size:13px; font-weight:600; margin-bottom:5px; }
 .lw-pick-hint { font-size:11.5px; line-height:1.6; color:var(--lw-muted); }
-.lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:80; }
+.lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
 .lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
 .lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
 .lw-modal-head h3 { margin:0; font-size:15px; font-weight:650; }
@@ -31588,6 +31588,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const current = library.find((item) => item.id === openId) ?? null;
       const openPreview = (assignment, record) => setPreview({ assignment, record, teacher: false });
       const askExport = (assignment, record) => {
+        onNotice?.({ text: `导出「${assignment.title}」：选好版本、文件夹和格式后点导出` });
         setDialog({
           title: `导出「${assignment.title}」`,
           hint: record ? "按这次布置导出：带截止时间与班级。学生版不含答案。" : "导出这份作业本身；学生版不含答案与评分点。",
