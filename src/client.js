@@ -1861,12 +1861,13 @@ export function factory(require) {
                 h(
                   'button',
                   {
-                    className: `lw-seg-item ${!assetsMode && showPortal ? 'lw-seg-on' : ''}`,
+                    className: `lw-seg-item ${showPortal ? 'lw-seg-on' : ''}`,
                     onClick: () => {
                       setNodeId(null);
                       setArtifactId(null);
                       setAssetsMode(false);
                       setHomeworkMode(false);
+                      setExamMode(false);
                     },
                   },
                   '总览',
@@ -1878,8 +1879,8 @@ export function factory(require) {
                     onClick: () => {
                       setHomeworkMode(false);
                       setExamMode(false);
-                      setAssetsMode(!assetsMode);
-                      if (!assetsMode) void loadAssets();
+                      setAssetsMode(true);
+                      void loadAssets();
                     },
                   },
                   '资料库',
@@ -1893,7 +1894,7 @@ export function factory(require) {
                       setExamMode(false);
                       setNodeId(null);
                       setArtifactId(null);
-                      setHomeworkMode(!homeworkMode);
+                      setHomeworkMode(true);
                     },
                   },
                   '作业库',
@@ -1902,13 +1903,13 @@ export function factory(require) {
                   'button',
                   {
                     className: `lw-seg-item ${examMode ? 'lw-seg-on' : ''}`,
-                    title: '考试题库：预留位置，尚未实现',
+                    title: '试卷库：组卷、安排考试、导出学生版与教师版',
                     onClick: () => {
                       setAssetsMode(false);
                       setHomeworkMode(false);
                       setNodeId(null);
                       setArtifactId(null);
-                      setExamMode(!examMode);
+                      setExamMode(true);
                     },
                   },
                   '考试题库',

@@ -30200,12 +30200,13 @@ Please report this to https://github.com/markedjs/marked.`;
             h3(
               "button",
               {
-                className: `lw-seg-item ${!assetsMode && showPortal ? "lw-seg-on" : ""}`,
+                className: `lw-seg-item ${showPortal ? "lw-seg-on" : ""}`,
                 onClick: () => {
                   setNodeId(null);
                   setArtifactId(null);
                   setAssetsMode(false);
                   setHomeworkMode(false);
+                  setExamMode(false);
                 }
               },
               "总览"
@@ -30217,8 +30218,8 @@ Please report this to https://github.com/markedjs/marked.`;
                 onClick: () => {
                   setHomeworkMode(false);
                   setExamMode(false);
-                  setAssetsMode(!assetsMode);
-                  if (!assetsMode) void loadAssets();
+                  setAssetsMode(true);
+                  void loadAssets();
                 }
               },
               "资料库"
@@ -30232,7 +30233,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   setExamMode(false);
                   setNodeId(null);
                   setArtifactId(null);
-                  setHomeworkMode(!homeworkMode);
+                  setHomeworkMode(true);
                 }
               },
               "作业库"
@@ -30241,13 +30242,13 @@ Please report this to https://github.com/markedjs/marked.`;
               "button",
               {
                 className: `lw-seg-item ${examMode ? "lw-seg-on" : ""}`,
-                title: "考试题库：预留位置，尚未实现",
+                title: "试卷库：组卷、安排考试、导出学生版与教师版",
                 onClick: () => {
                   setAssetsMode(false);
                   setHomeworkMode(false);
                   setNodeId(null);
                   setArtifactId(null);
-                  setExamMode(!examMode);
+                  setExamMode(true);
                 }
               },
               "考试题库"
