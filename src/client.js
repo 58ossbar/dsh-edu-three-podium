@@ -2366,75 +2366,6 @@ export function factory(require) {
               },
             })
           : null,
-        rowMenu
-          ? h(
-              'div',
-              { className: 'lw-ctx-mask', onMouseDown: () => setRowMenu(null) },
-              h(
-                'div',
-                {
-                  className: 'lw-ctx',
-                  style: {
-                    left: Math.max(8, Math.min(rowMenu.x, (window.innerWidth || 900) - 210)),
-                    top: Math.max(8, Math.min(rowMenu.y, (window.innerHeight || 700) - 260)),
-                  },
-                  onMouseDown: (event) => event.stopPropagation(),
-                },
-                h('button', { className: 'lw-ctx-item', onClick: () => { const item = rowMenu.assignment; setRowMenu(null); setOpenId(item.id); } }, '打开'),
-                h('button', { className: 'lw-ctx-item', onClick: () => { const item = rowMenu.assignment; setRowMenu(null); openPreview(item, null); } }, '预览'),
-                h(
-                  'button',
-                  {
-                    className: 'lw-ctx-item',
-                    onClick: () => {
-                      const item = rowMenu.assignment;
-                      setRowMenu(null);
-                      if (isExam) openSchedule(item);
-                      else openAssign(item);
-                    },
-                  },
-                  isExam ? '安排考试' : '布置到课时',
-                ),
-                h(
-                  'button',
-                  {
-                    className: 'lw-ctx-item',
-                    onClick: () => {
-                      const item = rowMenu.assignment;
-                      setRowMenu(null);
-                      onExport(item, 'student', 'docx', null, '', false, true, '');
-                    },
-                  },
-                  '导出学生版',
-                ),
-                h(
-                  'button',
-                  {
-                    className: 'lw-ctx-item',
-                    onClick: () => {
-                      const item = rowMenu.assignment;
-                      setRowMenu(null);
-                      onExport(item, 'teacher', 'docx', null, '', false, true, '');
-                    },
-                  },
-                  '导出教师版',
-                ),
-                h('div', { className: 'lw-ctx-sep' }),
-                h(
-                  'button',
-                  {
-                    className: 'lw-ctx-item lw-ctx-danger',
-                    onClick: () => {
-                      const item = rowMenu.assignment;
-                      setRowMenu(null);
-                      void mutate('assignment', { op: 'delete', assignmentId: item.id });
-                    },
-                  },
-                  '删除',
-                ),
-              ),
-            )
-          : null,
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
       );
     }
@@ -4316,6 +4247,75 @@ export function factory(require) {
                   ),
               pager(page, pages, setPage),
             ),
+        rowMenu
+          ? h(
+              'div',
+              { className: 'lw-ctx-mask', onMouseDown: () => setRowMenu(null) },
+              h(
+                'div',
+                {
+                  className: 'lw-ctx',
+                  style: {
+                    left: Math.max(8, Math.min(rowMenu.x, (window.innerWidth || 900) - 210)),
+                    top: Math.max(8, Math.min(rowMenu.y, (window.innerHeight || 700) - 260)),
+                  },
+                  onMouseDown: (event) => event.stopPropagation(),
+                },
+                h('button', { className: 'lw-ctx-item', onClick: () => { const item = rowMenu.assignment; setRowMenu(null); setOpenId(item.id); } }, '打开'),
+                h('button', { className: 'lw-ctx-item', onClick: () => { const item = rowMenu.assignment; setRowMenu(null); openPreview(item, null); } }, '预览'),
+                h(
+                  'button',
+                  {
+                    className: 'lw-ctx-item',
+                    onClick: () => {
+                      const item = rowMenu.assignment;
+                      setRowMenu(null);
+                      if (isExam) openSchedule(item);
+                      else openAssign(item);
+                    },
+                  },
+                  isExam ? '安排考试' : '布置到课时',
+                ),
+                h(
+                  'button',
+                  {
+                    className: 'lw-ctx-item',
+                    onClick: () => {
+                      const item = rowMenu.assignment;
+                      setRowMenu(null);
+                      onExport(item, 'student', 'docx', null, '', false, true, '');
+                    },
+                  },
+                  '导出学生版',
+                ),
+                h(
+                  'button',
+                  {
+                    className: 'lw-ctx-item',
+                    onClick: () => {
+                      const item = rowMenu.assignment;
+                      setRowMenu(null);
+                      onExport(item, 'teacher', 'docx', null, '', false, true, '');
+                    },
+                  },
+                  '导出教师版',
+                ),
+                h('div', { className: 'lw-ctx-sep' }),
+                h(
+                  'button',
+                  {
+                    className: 'lw-ctx-item lw-ctx-danger',
+                    onClick: () => {
+                      const item = rowMenu.assignment;
+                      setRowMenu(null);
+                      void mutate('assignment', { op: 'delete', assignmentId: item.id });
+                    },
+                  },
+                  '删除',
+                ),
+              ),
+            )
+          : null,
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
         preview
           ? h(HomeworkPreview, {
