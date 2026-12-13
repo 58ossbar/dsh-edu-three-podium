@@ -537,6 +537,7 @@ export function factory(require) {
       const [nodeMenu, setNodeMenu] = useState(null);
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
+      const [importOpen, setImportOpen] = useState(false);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -1191,47 +1192,7 @@ export function factory(require) {
         [call],
       );
 
-      const openBackup = useCallback(() => {
-        setDialog({
-          title: '备份与迁移',
-          hint: '打包会在数据目录的 backups/ 里生成 zip；换电脑时把 zip 拷过去，在这里填完整路径导入。',
-          columns: 1,
-          fields: [
-            { key: 'includeMedia', label: '打包内容', value: 'all', choices: [
-              { value: 'all', label: '课程 + 文档 + 资料库文件（完整搬家）' },
-              { value: 'docs', label: '只打包课程与文档（不含量大的附件）' },
-            ] },
-            { key: 'archivePath', label: '导入：备份文件完整路径', placeholder: '例如 D:\\三尺讲台备份-2026-12-13-09-12.zip' },
-            { key: 'mode', label: '导入方式', value: 'copy', choices: [
-              { value: 'copy', label: '新建课程（冲突时自动改名，不覆盖现有）' },
-              { value: 'replace', label: '覆盖同名课程（会先自动存快照）' },
-              { value: 'assets', label: '只合并资料库附件' },
-            ] },
-          ],
-          confirm: '从备份导入',
-          extras: [{ label: '现在打包', onClick: (values) => void doBackup(values.includeMedia === 'all') }],
-          onSubmit: (values) => {
-            if (!String(values.archivePath ?? '').trim()) {
-              setError('请填写备份文件的完整路径');
-              return;
-            }
-            void (async () => {
-              setBusy(true);
-              try {
-                const result = await call('restorebackup', { archivePath: values.archivePath.trim(), mode: values.mode });
-                if (!result.ok) {
-                  setError(result.message ?? '导入失败');
-                  return;
-                }
-                await refreshCourses();
-                setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
-              } finally {
-                setBusy(false);
-              }
-            })();
-          },
-        });
-      }, [call, refreshCourses]);
+      const openBackup = useCallback(() => setImportOpen(true), []);
 
       const doBackup = useCallback(
         async (includeMedia) => {
@@ -1242,12 +1203,34 @@ export function factory(require) {
               setError(result.message ?? '打包失败');
               return;
             }
-            setNotice({ text: `已打包 ${result.data.files} 个文件（${Math.round(result.data.bytes / 1024)} KB）：${result.data.path}`, path: result.data.path });
+            setNotice({
+              text: `已打包 ${result.data.files} 个文件（${Math.round(result.data.bytes / 1024)} KB）：${result.data.path}`,
+              path: result.data.path,
+            });
           } finally {
             setBusy(false);
           }
         },
         [call],
+      );
+
+      const doImport = useCallback(
+        async ({ fileName, archiveBase64, mode }) => {
+          setBusy(true);
+          try {
+            const result = await call('restorebackup', { fileName, archiveBase64, mode });
+            if (!result.ok) {
+              setError(result.message ?? '导入失败');
+              return;
+            }
+            setImportOpen(false);
+            await refreshCourses();
+            setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call, refreshCourses],
       );
 
       const openTrash = useCallback(async () => {
@@ -2210,6 +2193,14 @@ export function factory(require) {
                 ),
               );
             })()
+          : null,
+        importOpen
+          ? h(ImportDialog, {
+              busy,
+              onClose: () => setImportOpen(false),
+              onImport: (payload) => doImport(payload),
+              onBackup: (includeMedia) => void doBackup(includeMedia),
+            })
           : null,
         creating
           ? h(CreateDialog, {
@@ -3625,6 +3616,113 @@ export function factory(require) {
                 : null,
             ),
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+      );
+    }
+
+    /** Pick a .zip from disk and hand its bytes to the host — no path typing. */
+    function ImportDialog({ busy, onClose, onImport, onBackup }) {
+      const [file, setFile] = useState(null);
+      const [mode, setMode] = useState('copy');
+      const [reading, setReading] = useState(false);
+      const [localError, setLocalError] = useState(null);
+
+      const pickFile = () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.zip,application/zip';
+        input.onchange = () => {
+          const chosen = input.files && input.files[0];
+          if (!chosen) return;
+          if (chosen.size > 100 * 1024 * 1024) {
+            setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限；请在文件管理器里解压后逐个导入资料。`);
+            return;
+          }
+          setLocalError(null);
+          setFile(chosen);
+        };
+        input.click();
+      };
+
+      const submit = async () => {
+        if (!file) return;
+        setReading(true);
+        setLocalError(null);
+        try {
+          const base64 = await fileToBase64(file);
+          await onImport({ fileName: file.name, archiveBase64: base64, mode });
+        } catch (failure) {
+          setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+        } finally {
+          setReading(false);
+        }
+      };
+
+      return h(
+        'div',
+        { className: 'lw-mask' },
+        h(
+          'div',
+          { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
+          h(
+            'div',
+            { className: 'lw-modal-head' },
+            h(
+              'div',
+              { style: { flex: 1, minWidth: 0 } },
+              h('h3', null, '备份 / 迁移'),
+              h('div', { className: 'lw-modal-sub' }, '打包会用当前工作台生成 zip；导入时直接选那个 zip 文件即可，不用记路径。'),
+            ),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            h('div', { className: 'lw-label' }, '第一步：打包（可选）'),
+            h(
+              'div',
+              { className: 'lw-qrow', style: { marginBottom: 14 } },
+              h('button', { className: 'lw-btn', disabled: busy, onClick: () => onBackup(true) }, '打包全部（含资料）'),
+              h('button', { className: 'lw-btn lw-btn-ghost', disabled: busy, onClick: () => onBackup(false) }, '只打包课程与文档'),
+            ),
+            h('div', { className: 'lw-label' }, '第二步：导入一份备份'),
+            h(
+              'div',
+              { className: 'lw-qrow', style: { marginBottom: 8 } },
+              h('button', { className: 'lw-btn', onClick: pickFile }, file ? '重新选择…' : '选择备份文件…'),
+              file
+                ? h(
+                    'span',
+                    { className: 'lw-count', title: file.name },
+                    `${file.name} · ${(file.size / 1024).toFixed(0)} KB`,
+                  )
+                : h('span', { className: 'lw-count' }, '还没有选择文件'),
+            ),
+            h('div', { className: 'lw-label' }, '导入方式'),
+            h(
+              'select',
+              {
+                className: 'lw-input',
+                value: mode,
+                onChange: (event) => setMode(event.target.value),
+              },
+              h('option', { value: 'copy' }, '新建课程（冲突时自动改名，不覆盖现有）'),
+              h('option', { value: 'replace' }, '覆盖同名课程（会先自动存一份快照）'),
+              h('option', { value: 'assets' }, '只合并资料库附件，不动课程'),
+            ),
+            localError ? h('div', { className: 'lw-err', style: { margin: '10px 0 0' } }, localError) : null,
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-foot' },
+            h('div', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
+            h(
+              'button',
+              { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: !file || reading, onClick: () => void submit() },
+              reading ? '导入中…' : '开始导入',
+            ),
+          ),
+        ),
       );
     }
 
