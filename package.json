@@ -1,9 +1,9 @@
 {
   "name": "dsh-edu-three-podium",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "三尺讲台：面向高校教师的三尺讲台备课工作台（规范包骨架、教材正文、课程文档、作业库）。",
+  "description": "三尺讲台：教师的备课工作台。课程骨架（章-节 / 项目-任务）、教材正文、节点资料、课程文档、作业库与备份迁移，数据为本地纯 JSON。",
   "license": "MIT",
   "exports": {
     ".": "./index.js",
@@ -64,7 +64,8 @@
     "dsh-plugin",
     "education",
     "lesson-prep",
-    "三尺讲台"
+    "三尺讲台",
+    "teacher"
   ],
   "author": "ossbar"
 }
