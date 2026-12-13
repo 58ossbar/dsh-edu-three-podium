@@ -4098,17 +4098,6 @@ export function factory(require) {
                   h('option', { value: 'html' }, 'HTML（可打印成 PDF）'),
                 ),
               ),
-              h(
-                'label',
-                { className: 'lw-form-item lw-form-item-wide' },
-                h('span', { className: 'lw-label' }, '保存到（留空 = 默认导出目录）'),
-                h('input', {
-                  className: 'lw-input',
-                  value: dir,
-                  placeholder: '例如 D:\\作业\\第7周',
-                  onChange: (event) => setDir(event.target.value),
-                }),
-              ),
             ),
           ),
           h(
@@ -4118,13 +4107,8 @@ export function factory(require) {
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
             h(
               'button',
-              { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: () => onExport(mode, format, dir, false) },
-              '导出到该目录',
-            ),
-            h(
-              'button',
               { className: 'lw-btn lw-btn-solid lw-btn-lg', onClick: () => onExport(mode, format, '', true) },
-              '另存为…',
+              '导出',
             ),
           ),
         ),

@@ -32198,17 +32198,6 @@ Please report this to https://github.com/markedjs/marked.`;
                   h3("option", { value: "md" }, "Markdown (.md)"),
                   h3("option", { value: "html" }, "HTML（可打印成 PDF）")
                 )
-              ),
-              h3(
-                "label",
-                { className: "lw-form-item lw-form-item-wide" },
-                h3("span", { className: "lw-label" }, "保存到（留空 = 默认导出目录）"),
-                h3("input", {
-                  className: "lw-input",
-                  value: dir,
-                  placeholder: "例如 D:\\作业\\第7周",
-                  onChange: (event) => setDir(event.target.value)
-                })
               )
             )
           ),
@@ -32219,13 +32208,8 @@ Please report this to https://github.com/markedjs/marked.`;
             h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
             h3(
               "button",
-              { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: () => onExport(mode, format, dir, false) },
-              "导出到该目录"
-            ),
-            h3(
-              "button",
               { className: "lw-btn lw-btn-solid lw-btn-lg", onClick: () => onExport(mode, format, "", true) },
-              "另存为…"
+              "导出"
             )
           )
         )
