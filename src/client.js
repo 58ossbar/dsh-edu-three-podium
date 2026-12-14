@@ -2889,11 +2889,14 @@ export function factory(require) {
                 },
                 label,
               );
-            const top = Math.max(8, Math.min(menu.y, (window.innerHeight || 800) - 220));
-            const left = Math.max(8, menu.x - 176);
+            const width = window.innerWidth || 1200;
+            const height = window.innerHeight || 800;
+            const gap = 6;
+            const top = Math.max(8, Math.min(menu.bottom + gap, height - 220));
+            const right = Math.max(8, Math.min(width - menu.right, width - 160));
             return h(
               'div',
-              { className: 'lw-menu', style: { position: 'fixed', top, left, right: 'auto', width: 'max-content', minWidth: 0, zIndex: 2147483000 } },
+              { className: 'lw-menu', style: { position: 'fixed', top, right, left: 'auto', width: 'max-content', minWidth: 0, zIndex: 2147483000 } },
               row(entry.pinned ? '取消置顶' : '置顶到最前', () => onPin?.(entry)),
               row('编辑信息', () => onEdit?.(entry)),
               row('版本历史', () => onVersions?.(entry)),
@@ -2944,7 +2947,11 @@ export function factory(require) {
                         'aria-label': '更多操作',
                         onClick: (event) => {
                           const rect = event.currentTarget.getBoundingClientRect();
-                          setMenu(menu?.id === entry.id ? null : { id: entry.id, x: rect.right, y: rect.bottom + 6 });
+                          setMenu(
+                    menu?.id === entry.id
+                      ? null
+                      : { id: entry.id, right: rect.right, bottom: rect.bottom },
+                  );
                         },
                       },
                       '⋯',
