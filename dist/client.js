@@ -29223,6 +29223,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [nodeMenu, setNodeMenu] = useState(null);
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
+      const [importOpen, setImportOpen] = useState(false);
       const [packHint, setPackHint] = useState("");
       const [importedInfo, setImportedInfo] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
@@ -29852,6 +29853,25 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call, versionsFor, loadVersions]
       );
+      const backupOneCourse = useCallback(
+        async (entry) => {
+          setBusy(true);
+          try {
+            const result = await call("backupcourse", { courseId: entry.id, includeVersions: true });
+            if (!result.ok) {
+              setError(result.message ?? "打包这门课失败");
+              return;
+            }
+            setNotice({
+              text: `已打包「${entry.name}」：${result.data.files} 个文件 · ${Math.round(result.data.bytes / 1024)} KB · ${result.data.path}`,
+              path: result.data.path
+            });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call]
+      );
       const doHomeworkExport = (assignment, mode, format = "docx", record = null, targetDir = "", withBytes = false, pick = false, examId = "") => {
         setNotice({ text: "正在生成文档…" });
         const watchdog = setTimeout(() => {
@@ -29906,6 +29926,71 @@ Please report this to https://github.com/markedjs/marked.`;
           }
         })();
       };
+      const openBackup = useCallback(() => setImportOpen(true), []);
+      const doBackup = useCallback(
+        async ({ includeMedia, courseIds }) => {
+          setBusy(true);
+          setPackHint("正在收集课程与附件…");
+          const stage1 = setTimeout(() => setPackHint("正在压缩 zip…"), 900);
+          const stage2 = setTimeout(() => setPackHint("正在准备下载…"), 4e3);
+          try {
+            const result = await call("backup", { includeMedia, includeExports: false, withBytes: true, courseIds });
+            if (!result.ok) {
+              setError(result.message ?? "打包失败");
+              return;
+            }
+            const data = result.data;
+            if (data.base64 && data.fileName) {
+              const binary = atob(data.base64);
+              const buffer = new Uint8Array(binary.length);
+              for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+              const url = URL.createObjectURL(new Blob([buffer], { type: "application/zip" }));
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = data.fileName;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4e3);
+              setNotice({
+                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}，请在「另存为」里选择保存位置`,
+                path: data.path
+              });
+            } else {
+              setNotice({
+                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）：${data.path}`,
+                path: data.path
+              });
+            }
+            setImportOpen(false);
+          } finally {
+            clearTimeout(stage1);
+            clearTimeout(stage2);
+            setPackHint("");
+            setBusy(false);
+          }
+        },
+        [call]
+      );
+      const doImport = useCallback(
+        async ({ fileName, archiveBase64, mode }) => {
+          setBusy(true);
+          setPackHint("正在解包并合并课程…");
+          try {
+            const result = await call("restorebackup", { fileName, archiveBase64, mode });
+            if (!result.ok) {
+              setError(result.message ?? "导入失败");
+              return;
+            }
+            setImportOpen(false);
+            await refreshCourses();
+            setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
+          } finally {
+            setBusy(false);
+          }
+        },
+        [call, refreshCourses]
+      );
       const openTrash = useCallback(async () => {
         const result = await call("trash", {});
         setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
@@ -30576,7 +30661,9 @@ Please report this to https://github.com/markedjs/marked.`;
           onDelete: (entry) => deleteCourseEntry(entry),
           onNew: () => void openCreate(),
           onTrash: () => void openTrash(),
+          onBackup: () => openBackup(),
           onVersions: (entry) => void openVersions(entry),
+          onBackupCourse: (entry) => void backupOneCourse(entry),
           canNew: true,
           connecting: !sessionId,
           diag,
@@ -30894,6 +30981,7 @@ Please report this to https://github.com/markedjs/marked.`;
             onRenameClass: openRenameClass,
             onRemoveClass: openRemoveClass,
             assetsCount: assets.length,
+            onOpenNode: selectNode,
             onOpenAssets: () => {
               setAssetsMode(true);
               void loadAssets();
@@ -30904,6 +30992,7 @@ Please report this to https://github.com/markedjs/marked.`;
               const created = (updated?.artifacts ?? []).find((item) => item.kind === kind && !item.anchorNodeId);
               if (created) setArtifactId(created.id);
             })(),
+            onBackup: () => openBackup(),
             onRenameDoc: (definition, current) => setDialog({
               title: `把「${definition.name}」改成`,
               hint: "只改这门课里显示的名字，规范包本身不变；换一门课可以叫别的。",
@@ -31032,6 +31121,13 @@ Please report this to https://github.com/markedjs/marked.`;
             )
           );
         })() : null,
+        importOpen ? h3(ImportDialog, {
+          busy,
+          courses: visibleCourses,
+          onClose: () => setImportOpen(false),
+          onImport: (payload) => doImport(payload),
+          onBackup: (options) => void doBackup(options)
+        }) : null,
         creating ? h3(CreateDialog, {
           packs: packList,
           onCancel: () => setCreating(false),
@@ -31355,7 +31451,7 @@ Please report this to https://github.com/markedjs/marked.`;
         ]
       };
     };
-    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions }) {
+    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [menu, setMenu] = useState(null);
       if (courses.length === 0) {
         return h3("div", { className: "lw-gallery" }, h3("div", { className: "lw-empty-block" }, "没有匹配的课程"));
@@ -31389,6 +31485,7 @@ Please report this to https://github.com/markedjs/marked.`;
             row(entry.pinned ? "取消置顶" : "置顶到最前", () => onPin?.(entry)),
             row("编辑信息", () => onEdit?.(entry)),
             row("版本历史", () => onVersions?.(entry)),
+            row("备份这门课", () => onBackupCourse?.(entry)),
             row("删除课程", () => onDelete?.(entry), true)
           );
         })() : null,
@@ -31463,7 +31560,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function Home({ call, onNotice, onOpenPackage, onAdoptPackage, courses, query, onQuery, onOpen, onNew, onTrash, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions }) {
+    function Home({ call, onNotice, onOpenPackage, onAdoptPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState("teach");
       const [devOpen, setDevOpen] = useState(false);
       return h3(
@@ -31500,6 +31597,7 @@ Please report this to https://github.com/markedjs/marked.`;
             value: query,
             onChange: (event) => onQuery(event.target.value)
           }),
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: onBackup, title: "打包整个工作台，用于换电脑或备份" }, "备份/迁移"),
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: onTrash, title: "回收站：删除的课程保留 30 天" }, "回收站"),
           h3("button", { className: "lw-btn lw-btn-primary", onClick: onNew, disabled: !canNew }, "新建课程"),
           h3(
@@ -31529,7 +31627,7 @@ Please report this to https://github.com/markedjs/marked.`;
         h3(
           "div",
           { className: "lw-home-body" },
-          tab === "teach" ? courses.length > 0 ? h3(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions }) : h3(
+          tab === "teach" ? courses.length > 0 ? h3(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) : h3(
             "div",
             { className: "lw-gallery" },
             h3(
@@ -31673,7 +31771,12 @@ Please report this to https://github.com/markedjs/marked.`;
               progress: null,
               onCreateDoc: readOnly,
               onOpenDoc: () => setTab("outline"),
-              onRenameDoc: readOnly
+              onOpenNode: (id) => {
+                setNodeId(id);
+                setTab("outline");
+              },
+              onRenameDoc: readOnly,
+              onBackup: readOnly
             });
           }
           if (tab === "assets") {
@@ -33096,6 +33199,195 @@ Please report this to https://github.com/markedjs/marked.`;
         }) : null
       );
     }
+    function ImportDialog({ busy, hint, courses, onClose, onImport, onBackup }) {
+      const [tab, setTab] = useState("backup");
+      const [file, setFile] = useState(null);
+      const [mode, setMode] = useState("copy");
+      const [scope, setScope] = useState("all");
+      const [media, setMedia] = useState(true);
+      const [picked, setPicked] = useState([]);
+      const [reading, setReading] = useState(false);
+      const [localError, setLocalError] = useState(null);
+      const list = Array.isArray(courses) ? courses : [];
+      const toggle = (id) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+      const pickFile2 = () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".zip,application/zip";
+        input.onchange = () => {
+          const chosen = input.files && input.files[0];
+          if (!chosen) return;
+          if (chosen.size > 100 * 1024 * 1024) {
+            setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限。`);
+            return;
+          }
+          setLocalError(null);
+          setFile(chosen);
+        };
+        input.click();
+      };
+      const submit = async () => {
+        if (!file) return;
+        setReading(true);
+        setLocalError(null);
+        try {
+          const base64 = await fileToBase64(file);
+          await onImport({ fileName: file.name, archiveBase64: base64, mode });
+        } catch (failure) {
+          setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+        } finally {
+          setReading(false);
+        }
+      };
+      const canBackup = scope === "all" || picked.length > 0;
+      const startBackup = () => onBackup({ includeMedia: media, courseIds: scope === "part" ? picked : void 0 });
+      const choice = (active, label, onClick, sub) => h3(
+        "button",
+        {
+          className: `lw-choice ${active ? "lw-choice-on" : ""}`,
+          onClick,
+          type: "button"
+        },
+        h3("span", { className: "lw-choice-dot" }, active ? "●" : "○"),
+        h3(
+          "span",
+          { style: { flex: 1, minWidth: 0, textAlign: "left" } },
+          h3("span", { className: "lw-choice-title" }, label),
+          sub ? h3("span", { className: "lw-choice-sub" }, sub) : null
+        )
+      );
+      return h3(
+        "div",
+        { className: "lw-mask" },
+        h3(
+          "div",
+          { className: "lw-modal lw-modal-backup", onClick: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-modal-head" },
+            h3(
+              "div",
+              { style: { flex: 1, minWidth: 0 } },
+              h3("h3", null, "备份 / 迁移"),
+              h3(
+                "div",
+                { className: "lw-modal-sub" },
+                tab === "backup" ? "把工作台打包成 zip；打完后由你选择存到哪里。" : "选一个备份 zip，把里面的课程导入进来。"
+              )
+            ),
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-body" },
+            h3(
+              "div",
+              { className: "lw-tabs2", style: { marginBottom: 14 } },
+              h3(
+                "button",
+                { className: `lw-tab2 ${tab === "backup" ? "lw-tab2-on" : ""}`, onClick: () => setTab("backup") },
+                "备份"
+              ),
+              h3(
+                "button",
+                { className: `lw-tab2 ${tab === "restore" ? "lw-tab2-on" : ""}`, onClick: () => setTab("restore") },
+                "恢复"
+              )
+            ),
+            tab === "backup" ? h3(
+              "div",
+              null,
+              h3("div", { className: "lw-label" }, "备份范围"),
+              h3(
+                "div",
+                { className: "lw-choices" },
+                choice(
+                  scope === "all",
+                  "全部工作台",
+                  () => setScope("all"),
+                  `当前 ${list.length} 门课程，一次打包全部`
+                ),
+                choice(
+                  scope === "part",
+                  "仅选定的课程",
+                  () => setScope("part"),
+                  "只打包勾选的课程，适合把某一门发给同事"
+                )
+              ),
+              scope === "part" ? h3(
+                "div",
+                { className: "lw-picklist" },
+                list.length === 0 ? h3("div", { className: "lw-count" }, "还没有课程。") : list.map(
+                  (entry) => h3(
+                    "button",
+                    {
+                      key: entry.id,
+                      className: `lw-pickrow ${picked.includes(entry.id) ? "lw-pickrow-on" : ""}`,
+                      onClick: () => toggle(entry.id)
+                    },
+                    h3("span", { className: "lw-picker-check" }, picked.includes(entry.id) ? "☑" : "☐"),
+                    h3("span", { className: "lw-resname" }, entry.name || entry.id),
+                    h3("span", { className: "lw-grow" }),
+                    h3("span", { className: "lw-count" }, `${entry.units ?? 0} 章 · ${entry.lessons ?? 0} 节`)
+                  )
+                )
+              ) : null,
+              h3("div", { className: "lw-label", style: { marginTop: 14 } }, "是否带资料库文件"),
+              h3(
+                "div",
+                { className: "lw-choices" },
+                choice(media, "带上资料", () => setMedia(true), "课件、讲义、视频一起打包，体积较大"),
+                choice(!media, "只打包结构与文档", () => setMedia(false), "体积小，适合先迁结构")
+              )
+            ) : h3(
+              "div",
+              null,
+              h3("div", { className: "lw-label" }, "备份文件"),
+              h3(
+                "div",
+                { className: "lw-qrow", style: { marginBottom: 10 } },
+                h3("button", { className: "lw-btn", onClick: pickFile2 }, file ? "重新选择…" : "选择备份文件…"),
+                file ? h3("span", { className: "lw-count", title: file.name }, `${file.name} · ${(file.size / 1024).toFixed(0)} KB`) : h3("span", { className: "lw-count" }, "还没有选择文件")
+              ),
+              h3("div", { className: "lw-label" }, "导入方式"),
+              h3(
+                "div",
+                { className: "lw-choices" },
+                choice(mode === "copy", "新建课程", () => setMode("copy"), "冲突时自动改名，不覆盖现有课程"),
+                choice(mode === "replace", "覆盖同名课程", () => setMode("replace"), "导入前会自动存一份快照，可回滚"),
+                choice(mode === "assets", "只合并资料库附件", () => setMode("assets"), "不动课程结构，只把附件并进来")
+              ),
+              localError ? h3("div", { className: "lw-err", style: { margin: "10px 0 0" } }, localError) : null
+            )
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-foot" },
+            h3(
+              "span",
+              { className: "lw-count", style: { flex: 1 } },
+              tab === "backup" ? scope === "part" ? picked.length > 0 ? `将打包 ${picked.length} 门课程` : "请至少勾选一门课程" : `将打包全部 ${list.length} 门课程` : file ? "准备导入所选备份" : "请先选择备份文件"
+            ),
+            busy ? h3(
+              "div",
+              { className: "lw-pack-progress" },
+              h3("div", { className: "lw-pack-progress-text" }, hint || "正在处理…"),
+              h3("div", { className: "lw-progress-track" }, h3("div", { className: "lw-progress-bar" }))
+            ) : null,
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-lg", onClick: onClose }, "取消"),
+            tab === "restore" ? h3(
+              "button",
+              { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: !file || reading, onClick: () => void submit() },
+              reading ? "导入中…" : "开始导入"
+            ) : h3(
+              "button",
+              { className: "lw-btn lw-btn-solid lw-btn-lg", disabled: busy || !canBackup, onClick: startBackup },
+              busy ? "打包中…" : "开始打包"
+            )
+          )
+        )
+      );
+    }
     function HomeworkPreview({ course, assignment, record, teacher, onToggleTeacher, onClose, onExport }) {
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : "";
@@ -33579,7 +33871,14 @@ Please report this to https://github.com/markedjs/marked.`;
       );
     }
     const docNameOf = (course, definition) => course?.artifactNames?.[definition?.key] ?? definition?.name ?? definition?.key ?? "材料";
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onRenameDoc }) {
+    const levelLabelOf = (pack, course, anchorNodeId) => {
+      if (!anchorNodeId) return "课程级";
+      const hit = findNode(course?.nodes ?? [], anchorNodeId);
+      const levels = pack?.levels ?? [];
+      const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
+      return index >= 0 ? `${levels[index].name}级` : "节点级";
+    };
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const ordinals = nodeNumbers(course.nodes ?? []);
@@ -33763,6 +34062,15 @@ Please report this to https://github.com/markedjs/marked.`;
                 )
               );
             })
+          )
+        ),
+        h3(
+          "div",
+          { style: { display: "flex", justifyContent: "flex-end", marginTop: 14 } },
+          h3(
+            "button",
+            { className: "lw-btn lw-btn-ghost", onClick: onBackup, title: "打包整个工作台，用于换电脑或备份" },
+            "备份 / 迁移"
           )
         )
       );
