@@ -28693,6 +28693,10 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-progress-track { height:4px; border-radius:99px; background:var(--lw-soft); overflow:hidden; }
 .lw-progress-bar { height:100%; width:38%; border-radius:99px; background:var(--lw-accent); animation:lw-slide 1.1s ease-in-out infinite; }
 @keyframes lw-slide { 0% { transform:translateX(-40%); } 100% { transform:translateX(280%); } }
+.lw-package-author { display:flex; align-items:center; gap:5px; margin-top:5px; font-size:11.5px; color:var(--lw-muted); }
+.lw-package-author b { font-weight:600; color:var(--lw-text); }
+.lw-package-author-label { color:var(--lw-muted); }
+.lw-btn-compact { padding:4px 10px; font-size:11.5px; }
 .lw-pack-card { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; background:var(--dsw-alias-bg-primary,#fff); display:flex; flex-direction:column; gap:6px; }
 .lw-pack-name { font-size:13px; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-pack-meta { font-size:11.5px; color:var(--lw-muted); }
@@ -31553,29 +31557,56 @@ Please report this to https://github.com/markedjs/marked.`;
           ),
           h3(
             "div",
-            { className: "lw-pack-list" },
-            list.map(
-              (item) => h3(
+            { className: "lw-gallery-grid" },
+            list.map((item) => {
+              const hue = hueOf(item.name || "课");
+              const initial = (item.name || "课").trim().slice(0, 1);
+              return h3(
                 "div",
-                { key: item.id, className: "lw-pack-card" },
-                h3("div", { className: "lw-pack-name" }, item.name),
+                { key: item.id, className: "lw-course" },
                 h3(
                   "div",
-                  { className: "lw-pack-meta" },
-                  [item.teacher, item.term, `${item.chapters} 章 · ${item.hours} 学时`].filter(Boolean).join(" · ")
+                  {
+                    className: "lw-cover",
+                    onClick: () => void open(item),
+                    style: {
+                      background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
+                    }
+                  },
+                  h3("span", null, initial),
+                  h3("span", { className: "lw-cover-badge" }, "学 · 课程包")
                 ),
                 h3(
                   "div",
-                  { className: "lw-pack-actions" },
-                  h3("button", { className: "lw-btn", onClick: () => void open(item) }, "打开"),
+                  { className: "lw-course-body", onClick: () => void open(item) },
+                  h3("div", { className: "lw-course-titlerow" }, h3("div", { className: "lw-course-name" }, item.name || "未命名课程")),
                   h3(
-                    "button",
-                    { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, onClick: () => void remove(item) },
-                    "移除"
+                    "div",
+                    { className: "lw-package-author" },
+                    h3("span", { className: "lw-package-author-label" }, "原创作者"),
+                    h3("b", null, item.teacher || "未署名")
+                  ),
+                  h3(
+                    "div",
+                    { className: "lw-course-chips" },
+                    h3("span", { className: "lw-chip" }, item.term || "未定学期"),
+                    h3("span", { className: "lw-chip" }, `${item.chapters} 章`),
+                    h3("span", { className: "lw-chip" }, `${item.hours} 学时`)
+                  ),
+                  h3(
+                    "div",
+                    { className: "lw-course-foot", onClick: (event) => event.stopPropagation() },
+                    h3("button", { className: "lw-btn lw-btn-primary lw-btn-compact", onClick: () => void open(item) }, "打开"),
+                    h3("div", { className: "lw-grow" }),
+                    h3(
+                      "button",
+                      { className: "lw-btn lw-btn-ghost lw-btn-compact", style: { color: "#dc2626" }, onClick: () => void remove(item) },
+                      "移除"
+                    )
                   )
                 )
-              )
-            )
+              );
+            })
           )
         )
       );
