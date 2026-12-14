@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { MAX_NUMBERED_DEPTH, nodeNumbers, nodeOrdinal } from '../lib/numbering.js';
 
 const tree = () => [
@@ -45,6 +46,14 @@ test('adding, removing and moving nodes renumber the view without editing titles
 function a2TitleOf(nodes) {
   return nodes.find((item) => item.id === 'a').children[0].title;
 }
+
+test('tree renderer reads the computed number from the row wrapper, not the raw node', () => {
+  const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  assert.match(source, /visibleRows\.map\(\(\{ node: row, depth, number: rowNumber \}\) => \{/);
+  assert.doesNotMatch(source, /row\.number/, 'row is the stored node and has no display number');
+  assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/);
+  assert.match(source, /out\.push\(\{ node: item, depth, number: numbers\.get\(item\.id\) \?\? '' \}\)/, 'rebuilding visibleRows must carry the number forward');
+});
 
 test('duplicate node names are kept as-is and never used as keys', () => {
   const nodes = tree();

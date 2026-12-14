@@ -103,7 +103,7 @@ backups/                备份 zip
 ```bash
 npm install
 npm run build                 # 组件检查 + 作用域检查 + 打包 dist/client.js
-npm test                      # node:test 套件（80 个）
+npm test                      # node:test 套件（81 个）
 node scripts/check-scope.mjs  # 静态查未定义标识符与 TDZ
 ```
 

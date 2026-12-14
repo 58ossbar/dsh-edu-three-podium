@@ -1588,9 +1588,12 @@ export function factory(require) {
           return rows.filter(({ node: item }) => (item.title || '').toLowerCase().includes(needle));
         }
         const out = [];
+        // Rebuild visibility from the raw tree, but keep the number already
+        // computed by buildTreeRows so the badge survives collapsed branches.
+        const numbers = new Map(rows.map(({ node: item, number }) => [item.id, number]));
         const walk = (list, depth) => {
           for (const item of list ?? []) {
-            out.push({ node: item, depth });
+            out.push({ node: item, depth, number: numbers.get(item.id) ?? '' });
             if (!collapsed[item.id]) walk(item.children, depth + 1);
           }
         };
@@ -2211,7 +2214,7 @@ export function factory(require) {
                           '折叠',
                         ),
                       ),
-                      visibleRows.map(({ node: row, depth }) => {
+                      visibleRows.map(({ node: row, depth, number: rowNumber }) => {
                         const children = row.children ?? [];
                         const open = !collapsed[row.id];
                         const c = completion[row.id] ?? { done: 0, total: 0 };
@@ -2246,8 +2249,8 @@ export function factory(require) {
                               )
                             : h('span', { className: 'lw-spacer-i' }),
                           h('span', { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
-                          row.number
-                            ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号', 'aria-label': `序号 ${row.number}` }, row.number)
+                          rowNumber
+                            ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号', 'aria-label': `序号 ${rowNumber}` }, rowNumber)
                             : null,
                           h('span', { className: 'lw-item-title', title: row.title || '' }, row.title || '（未命名）'),
                           pct === null
