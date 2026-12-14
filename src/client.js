@@ -6,6 +6,7 @@
 import { createRichText, textToHtml } from './RichText.js';
 import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
+import { CLASS_COLORS, classProgress, sequenceMetrics } from '../lib/teaching-progress.js';
 
 export function factory(require) {
     const React = require('react');
@@ -288,6 +289,46 @@ export function factory(require) {
 .lw-node[data-depth='1'] { background:linear-gradient(to right, transparent 0, transparent 26px, var(--lw-line) 26px, var(--lw-line) 27px, transparent 27px); }
 .lw-node[data-depth='2'] { background:linear-gradient(to right, transparent 0, transparent 44px, var(--lw-line) 44px, var(--lw-line) 45px, transparent 45px); }
 .lw-node-orphan { opacity:.42; }
+.lw-class-strip { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:0 18px 8px; }
+.lw-class-chip { display:inline-flex; align-items:center; gap:4px; max-width:100%; border:1px solid color-mix(in srgb, var(--tc-color) 30%, var(--lw-line)); background:color-mix(in srgb, var(--tc-color) 7%, transparent); color:var(--lw-text); border-radius:999px; padding:2px 8px 2px 6px; font:inherit; font-size:10.5px; line-height:1.5; cursor:pointer; }
+.lw-class-chip:hover { background:color-mix(in srgb, var(--tc-color) 14%, transparent); }
+.lw-class-chip-on { border-color:var(--tc-color); box-shadow:0 0 0 1px var(--tc-color); background:color-mix(in srgb, var(--tc-color) 13%, transparent); font-weight:600; }
+.lw-class-chip-dot { width:7px; height:7px; border-radius:50%; background:var(--tc-color); flex:none; }
+.lw-class-chip-name { font-weight:650; max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-class-chip-now { color:var(--lw-muted); max-width:82px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.lw-class-chip-on .lw-class-chip-now { color:var(--tc-color); }
+.lw-class-add { border:1px dashed var(--lw-line); background:transparent; color:var(--lw-muted); border-radius:999px; padding:2px 8px; font:inherit; font-size:10.5px; line-height:1.5; cursor:pointer; white-space:nowrap; }
+.lw-class-add:hover { color:var(--lw-accent); border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 7%, transparent); }
+.lw-class-marks { display:inline-flex; align-items:center; gap:3px; flex:none; max-width:128px; overflow:hidden; }
+.lw-class-tag { flex:none; max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:999px; padding:1px 6px; font-size:9.5px; font-weight:650; line-height:1.55; color:var(--tc-color); background:color-mix(in srgb, var(--tc-color) 11%, transparent); border:1px solid color-mix(in srgb, var(--tc-color) 32%, transparent); }
+.lw-item.lw-node-current { background:color-mix(in srgb, var(--lw-accent) 8%, transparent); box-shadow:inset 2px 0 0 var(--lw-accent); }
+.lw-item.lw-node-current:hover, .lw-item.lw-node-current.lw-item-on { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); }
+.lw-progress-check { flex:none; color:#16a34a; font-size:11px; font-weight:750; line-height:1; }
+.lw-class-board { margin:4px 0 20px; }
+.lw-class-board-cap { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.lw-class-empty { margin-top:6px; padding:11px 13px; border:1px dashed var(--lw-line); border-radius:9px; font-size:11.5px; color:var(--lw-muted); line-height:1.7; }
+.lw-class-rows { display:flex; flex-direction:column; gap:7px; margin-top:6px; }
+.lw-class-row { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--lw-line); border-radius:10px; padding:9px 12px; cursor:pointer; background:transparent; transition:border-color .12s ease, background .12s ease; }
+.lw-class-row:hover { border-color:color-mix(in srgb, var(--tc-color) 48%, var(--lw-line)); }
+.lw-class-row-on { border-color:var(--tc-color); box-shadow:0 0 0 1px var(--tc-color) inset; background:color-mix(in srgb, var(--tc-color) 5%, transparent); }
+.lw-class-row-dot { width:9px; height:9px; border-radius:50%; background:var(--tc-color); flex:none; margin-top:5px; box-shadow:0 0 0 3px color-mix(in srgb, var(--tc-color) 16%, transparent); }
+.lw-class-row-main { flex:1; min-width:0; }
+.lw-class-row-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.lw-class-row-name { font-size:13px; font-weight:650; }
+.lw-class-row-status { font-size:11px; color:var(--lw-muted); margin-left:auto; font-variant-numeric:tabular-nums; }
+.lw-class-row-actions { display:inline-flex; gap:2px; }
+.lw-class-mini { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:10.5px; padding:1px 4px; border-radius:4px; cursor:pointer; }
+.lw-class-mini:hover { color:var(--lw-text); background:var(--lw-soft); }
+.lw-class-mini-danger:hover { color:#dc2626; }
+.lw-class-row-track { height:5px; border-radius:999px; background:var(--lw-soft); overflow:hidden; margin-top:6px; }
+.lw-class-row-track > i { display:block; height:100%; border-radius:inherit; background:var(--tc-color); transition:width .3s ease; }
+.lw-class-row-now { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; font-size:11.5px; color:var(--lw-muted); line-height:1.6; }
+.lw-class-row-now b { font-weight:600; color:var(--lw-text); }
+.lw-check-list { display:flex; flex-direction:column; gap:6px; margin-top:4px; max-height:240px; overflow:auto; }
+.lw-check-item { display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--lw-line); border-radius:8px; cursor:pointer; font-size:12.5px; }
+.lw-check-item:hover { background:var(--lw-soft); }
+.lw-check-item input { accent-color:var(--lw-accent); }
+
 .lw-empty-block { margin:22px 18px; padding:22px 16px; border:1px dashed var(--lw-line); border-radius:10px; text-align:center; font-size:12px; color:var(--lw-muted); line-height:1.7; }
 .lw-mid-head { padding:2px 22px 14px; }
 .lw-crumb { font-size:11px; color:var(--lw-muted); margin-bottom:6px; }
@@ -640,6 +681,7 @@ export function factory(require) {
         }
       });
       const [query, setQuery] = useState('');
+      const [activeClassId, setActiveClassId] = useState(null);
       const [focusMode, setFocusMode] = useState(false);
       const [treeCollapsed, setTreeCollapsed] = useState(false);
       const [notice, setNotice] = useState(null);
@@ -738,6 +780,9 @@ export function factory(require) {
           setImportedInfo(null);
           setCourse(next);
           setPack(result.data.pack);
+          setActiveClassId((current) =>
+            current && (next.teachingClasses ?? []).some((item) => item.id === current) ? current : null,
+          );
           // Reloading after a write must not yank the reader out of the field
           // they were typing in: a selection survives as long as it still exists.
           setNodeId((current) => (current && findNode(next.nodes ?? [], current) ? current : null));
@@ -1566,6 +1611,25 @@ export function factory(require) {
       );
 
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
+      const teachingClasses = useMemo(
+        () => (Array.isArray(course?.teachingClasses) ? course.teachingClasses : []),
+        [course],
+      );
+      const progressMetrics = useMemo(() => sequenceMetrics(course?.nodes ?? []), [course]);
+      const classStates = useMemo(
+        () =>
+          teachingClasses.map((cls, index) => ({
+            cls,
+            color: CLASS_COLORS[index % CLASS_COLORS.length],
+            progress: classProgress(course?.nodes ?? [], cls.currentNodeId, progressMetrics),
+          })),
+        [teachingClasses, progressMetrics, course],
+      );
+      const nodeLabels = useMemo(
+        () => new Map(rows.map(({ node: item, number }) => [item.id, numberedLabel(item.title, number)])),
+        [rows],
+      );
+      const activeClass = activeClassId ? classStates.find((item) => item.cls.id === activeClassId) ?? null : null;
       const courseRows = Array.isArray(courses) ? courses : [];
       const packList = Array.isArray(packs) ? packs : [];
 
@@ -1809,6 +1873,79 @@ export function factory(require) {
               title,
               ...(Number.isFinite(hours) ? { hours } : {}),
             });
+          },
+        });
+      };
+
+      const openAddClass = (markNodeId = null) => {
+        const label = markNodeId ? nodeLabels.get(markNodeId) ?? '' : '';
+        setDialog({
+          title: '添加授课班级',
+          hint: markNodeId
+            ? `添加后把「${label}」记为这个班的当前授课进度`
+            : '每个班单独记录讲到哪；名称可以稍后修改，进度互不影响',
+          fields: [{ key: 'name', label: '班级名称', placeholder: '例如 软件2601' }],
+          confirm: '添加',
+          onSubmit: (values) => {
+            const name = String(values.name ?? '').trim();
+            if (!name) return;
+            void mutate('classes', { op: 'add', name, ...(markNodeId ? { nodeId: markNodeId } : {}) });
+          },
+        });
+      };
+
+      const openRenameClass = (target) => {
+        if (!target) return;
+        setDialog({
+          title: '修改班级名称',
+          hint: '只改名称，这个班已记录的授课进度保持不变。',
+          fields: [{ key: 'name', label: '班级名称', value: target.name }],
+          confirm: '保存',
+          onSubmit: (values) => {
+            const name = String(values.name ?? '').trim();
+            if (!name) return;
+            void mutate('classes', { op: 'rename', classId: target.id, name });
+          },
+        });
+      };
+
+      const openRemoveClass = (target) => {
+        if (!target) return;
+        setDialog({
+          title: '移除授课班级',
+          hint: `将移除「${target.name}」的进度记录；课程骨架、正文、作业、试卷和其他班级都不受影响。`,
+          fields: [],
+          confirm: '移除',
+          danger: true,
+          onSubmit: () => void mutate('classes', { op: 'remove', classId: target.id }),
+        });
+      };
+
+      /** 标记本班讲到这里：一个节点可同时勾选多个班，取消勾选只清除该班在此节点的进度。 */
+      const openMarkProgress = (target = node) => {
+        if (!target || !course) return;
+        if (teachingClasses.length === 0) {
+          setNotice({ text: '先添加一个授课班级；创建后会自动把当前节点记为该班的授课进度。' });
+          openAddClass(target.id);
+          return;
+        }
+        const label = nodeLabels.get(target.id) ?? target.title ?? '（未命名）';
+        const atNode = teachingClasses.filter((item) => item.currentNodeId === target.id).map((item) => item.id);
+        setDialog({
+          title: '标记授课进度',
+          hint: `勾选已经讲到「${label}」的班级；取消勾选会清除该班在这个节点上的进度，其他班级的进度不受影响。`,
+          fields: [
+            {
+              key: 'classIds',
+              type: 'checks',
+              choices: teachingClasses.map((item) => ({ value: item.id, label: item.name })),
+              value: atNode,
+            },
+          ],
+          confirm: '保存进度',
+          onSubmit: (values) => {
+            const classIds = Array.isArray(values.classIds) ? values.classIds : [];
+            void mutate('classes', { op: 'progress', nodeId: target.id, classIds });
           },
         });
       };
@@ -2178,6 +2315,34 @@ export function factory(require) {
                       ),
                       h(
                         'div',
+                        { className: 'lw-class-strip' },
+                        classStates.map(({ cls, color, progress }) => {
+                          const nowLabel = progress.started
+                            ? nodeLabels.get(progress.currentNodeId) ?? '（节点已删除）'
+                            : '未开始';
+                          const isActive = activeClassId === cls.id;
+                          return h(
+                            'button',
+                            {
+                              key: cls.id,
+                              className: `lw-class-chip ${isActive ? 'lw-class-chip-on' : ''}`,
+                              style: { '--tc-color': color },
+                              title: `${cls.name}：${progress.started ? '当前讲到 ' + nowLabel : '尚未开始'}。${isActive ? '点击恢复显示全部班级' : '点击只突出这个班的进度'}`,
+                              onClick: () => setActiveClassId((current) => (current === cls.id ? null : cls.id)),
+                            },
+                            h('span', { className: 'lw-class-chip-dot' }),
+                            h('span', { className: 'lw-class-chip-name' }, cls.name),
+                            h('span', { className: 'lw-class-chip-now' }, nowLabel),
+                          );
+                        }),
+                        h(
+                          'button',
+                          { className: 'lw-class-add', title: '添加一个授课班级', onClick: () => openAddClass() },
+                          classStates.length === 0 ? '＋ 添加授课班级' : '＋ 班级',
+                        ),
+                      ),
+                      h(
+                        'div',
                         { className: 'lw-toolbar' },
                         h('input', {
                           className: 'lw-search',
@@ -2235,11 +2400,15 @@ export function factory(require) {
                         const open = !collapsed[row.id];
                         const c = completion[row.id] ?? { done: 0, total: 0 };
                         const pct = c.total > 0 ? Math.round((c.done / c.total) * 100) : null;
+                        const currentClasses = classStates.filter(({ cls }) => cls.currentNodeId === row.id);
+                        const shownClasses = activeClass ? currentClasses.filter(({ cls }) => cls.id === activeClass.cls.id) : currentClasses;
+                        const rowIsCurrent = shownClasses.length > 0;
+                        const rowIsDone = Boolean(activeClass && activeClass.progress.completedIds.has(row.id));
                         return h(
                           'div',
                           {
                             key: row.id,
-                            className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''}`,
+                            className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''} ${rowIsCurrent ? 'lw-node-current' : ''} ${rowIsDone ? 'lw-node-done' : ''}`,
                             style: { '--lw-indent': `${8 + depth * 18}px` },
                             'data-depth': depth,
                             onClick: () => selectNode(row.id),
@@ -2269,6 +2438,27 @@ export function factory(require) {
                             ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号', 'aria-label': `序号 ${rowNumber}` }, rowNumber)
                             : null,
                           h('span', { className: 'lw-item-title', title: row.title || '' }, row.title || '（未命名）'),
+                          rowIsDone
+                            ? h('span', { className: 'lw-progress-check', title: `${activeClass.cls.name} 已讲完` }, '✓')
+                            : null,
+                          shownClasses.length > 0
+                            ? h(
+                                'span',
+                                { className: 'lw-class-marks' },
+                                shownClasses.map(({ cls, color }) =>
+                                  h(
+                                    'span',
+                                    {
+                                      key: cls.id,
+                                      className: 'lw-class-tag',
+                                      style: { '--tc-color': color },
+                                      title: `${cls.name}：当前讲到 ${(nodeLabels.get(row.id) ?? row.title) || '（未命名）'}`,
+                                    },
+                                    cls.name,
+                                  ),
+                                ),
+                              )
+                            : null,
                           pct === null
                             ? null
                             : h(
@@ -2389,6 +2579,7 @@ export function factory(require) {
                       mutate,
                       onRename: () => openRenameNode(),
                       onRemove: () => openRemoveNode(),
+                      onMarkProgress: (target) => openMarkProgress(target),
                       loadMedia,
                       onAddMedia: addMedia,
                       onRemoveMedia: removeMedia,
@@ -2454,6 +2645,11 @@ export function factory(require) {
                     course,
                     pack,
                     progress,
+                    activeClassId,
+                    onSelectClass: (id) => setActiveClassId((current) => (current === id ? null : id)),
+                    onOpenClass: () => openAddClass(),
+                    onRenameClass: openRenameClass,
+                    onRemoveClass: openRemoveClass,
                     assetsCount: assets.length,
                     onOpenNode: selectNode,
                     onOpenAssets: () => {
@@ -2541,6 +2737,15 @@ export function factory(require) {
                         '追加节点',
                       )
                     : null,
+                  h(
+                    'button',
+                    {
+                      className: 'lw-ctx-item',
+                      title: '选择已经讲到这个节点的班级；各班进度独立保存',
+                      onClick: () => { close(); openMarkProgress(target); },
+                    },
+                    '标记授课进度…',
+                  ),
                   h('button', { className: 'lw-ctx-item', onClick: () => { close(); openRenameNode(target); } }, '重命名'),
                   levels[levelIndex]?.hours
                     ? h(
@@ -2672,7 +2877,32 @@ export function factory(require) {
                 style: dialog.columns === 2 ? undefined : { padding: '10px 0 0' },
               },
               h('div', { className: 'lw-label' }, field.label),
-              Array.isArray(field.choices)
+              field.type === 'checks' && Array.isArray(field.choices)
+                ? h(
+                    'div',
+                    { className: 'lw-check-list' },
+                    field.choices.map((choice) => {
+                      const picked = Array.isArray(values[field.key]) ? values[field.key] : [];
+                      return h(
+                        'label',
+                        { key: choice.value, className: 'lw-check-item' },
+                        h('input', {
+                          type: 'checkbox',
+                          checked: picked.includes(choice.value),
+                          onChange: (event) =>
+                            setValues((current) => {
+                              const before = Array.isArray(current[field.key]) ? current[field.key] : [];
+                              const next = event.target.checked
+                                ? [...new Set([...before, choice.value])]
+                                : before.filter((value) => value !== choice.value);
+                              return { ...current, [field.key]: next };
+                            }),
+                        }),
+                        h('span', null, choice.label),
+                      );
+                    }),
+                  )
+                : Array.isArray(field.choices)
                 ? h(
                     'select',
                     {
@@ -3512,7 +3742,7 @@ export function factory(require) {
     }
 
     /** One skeleton node: its own prose, plus the real files it uses. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState('');
       const [picked, setPicked] = useState([]);
@@ -3595,6 +3825,17 @@ export function factory(require) {
           h(
             'div',
             { style: { display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' } },
+            onMarkProgress
+              ? h(
+                  'button',
+                  {
+                    className: 'lw-btn lw-btn-primary',
+                    title: '把已经讲到这个节点的授课班级勾选出来；各班进度独立保存',
+                    onClick: () => onMarkProgress(node),
+                  },
+                  '标记本班讲到这里',
+                )
+              : null,
             h('button', { className: 'lw-btn', onClick: () => onRename?.() }, '重命名'),
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除'),
           ),
@@ -5649,10 +5890,21 @@ export function factory(require) {
     };
 
     /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const ordinals = nodeNumbers(course.nodes ?? []);
+      const classList = Array.isArray(course.teachingClasses) ? course.teachingClasses : [];
+      const classMetrics = sequenceMetrics(course.nodes ?? []);
+      const classStates = classList.map((cls, index) => ({
+        cls,
+        color: CLASS_COLORS[index % CLASS_COLORS.length],
+        progress: classProgress(course.nodes ?? [], cls.currentNodeId, classMetrics),
+      }));
+      const labelOfNode = (id) => {
+        const found = findNode(course.nodes ?? [], id);
+        return found ? numberedLabel(found.title, ordinals.get(id) ?? '') : '';
+      };
       const levels = pack?.levels ?? [];
       const unitLevel = levels[levels.length - 1];
       const lessonLevel = unitLevel?.key ?? 'section';
@@ -5699,8 +5951,17 @@ export function factory(require) {
         .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
         .slice(0, 5);
 
+      const leafNodes = (list, out = []) => {
+        for (const item of list ?? []) {
+          if ((item.children ?? []).length === 0) out.push(item);
+          else leafNodes(item.children, out);
+        }
+        return out;
+      };
       const projectStats = (course.nodes ?? []).map((project) => {
-        const own = collect(project.children ?? [], lessonLevel);
+        // Teaching units are the current leaves: sections without children, plus
+        // any optional third-level children underneath them.
+        const own = leafNodes(project.children ?? []);
         const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
         return { project, total: own.length, done, ratio: own.length ? done / own.length : 0, number: ordinals.get(project.id) ?? '' };
       });
@@ -5765,6 +6026,91 @@ export function factory(require) {
               ),
             );
           }),
+        ),
+        h(
+          'div',
+          { className: 'lw-class-board' },
+          h(
+            'div',
+            { className: 'lw-ov-cap lw-class-board-cap' },
+            h('span', null, '各班授课进度'),
+            h('button', { className: 'lw-class-add', title: '添加授课班级', onClick: () => onOpenClass?.() }, '＋ 添加班级'),
+          ),
+          classStates.length === 0
+            ? h(
+                'div',
+                { className: 'lw-class-empty' },
+                '还没有授课班级。添加班级后，选中一个节点点「标记本班讲到这里」，这里会分别显示每个班讲到了哪、下一站去哪。',
+              )
+            : h(
+                'div',
+                { className: 'lw-class-rows' },
+                classStates.map(({ cls, color, progress }) => {
+                  const currentLabel = progress.started ? labelOfNode(progress.currentNodeId) || '（节点已删除）' : '还没开始';
+                  const nextLabel = progress.started
+                    ? progress.nextNodeId
+                      ? labelOfNode(progress.nextNodeId)
+                      : '本课已到最后一节'
+                    : '从第一节开始';
+                  const isActive = activeClassId === cls.id;
+                  return h(
+                    'div',
+                    {
+                      key: cls.id,
+                      className: `lw-class-row ${isActive ? 'lw-class-row-on' : ''}`,
+                      style: { '--tc-color': color },
+                      title: isActive ? '点击恢复显示全部班级' : '点击只突出这个班的进度',
+                      onClick: () => onSelectClass?.(cls.id),
+                    },
+                    h('span', { className: 'lw-class-row-dot' }),
+                    h(
+                      'div',
+                      { className: 'lw-class-row-main' },
+                      h(
+                        'div',
+                        { className: 'lw-class-row-top' },
+                        h('span', { className: 'lw-class-row-name' }, cls.name),
+                        h(
+                          'span',
+                          { className: 'lw-class-row-status' },
+                          progress.started
+                            ? `已讲 ${progress.coveredCount}/${progress.total} · ${progress.percent}%`
+                            : `未开始 · 共 ${progress.total} 节`,
+                        ),
+                        h(
+                          'span',
+                          { className: 'lw-class-row-actions' },
+                          h(
+                            'button',
+                            {
+                              className: 'lw-class-mini',
+                              title: '只改班级名称，不改进度',
+                              onClick: (event) => { event.stopPropagation(); onRenameClass?.(cls); },
+                            },
+                            '改名',
+                          ),
+                          h(
+                            'button',
+                            {
+                              className: 'lw-class-mini lw-class-mini-danger',
+                              title: '移除这个班的授课进度记录，不影响课程内容',
+                              onClick: (event) => { event.stopPropagation(); onRemoveClass?.(cls); },
+                            },
+                            '移除',
+                          ),
+                        ),
+                      ),
+                      h('div', { className: 'lw-class-row-track' }, h('i', { style: { width: `${progress.percent}%` } })),
+                      h(
+                        'div',
+                        { className: 'lw-class-row-now' },
+                        h('span', null, '当前：', h('b', null, currentLabel)),
+                        h('span', null, '下一站：', h('b', null, nextLabel)),
+                      ),
+                    ),
+                  );
+                }),
+              ),
         ),
         h(
           'div',

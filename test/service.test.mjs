@@ -330,6 +330,98 @@ test('moveNode reorders nested siblings up and down while other branches stay pu
   assert.notEqual(state.data.nodes[1].id, ch1);
 });
 
+test('teaching classes keep independent progress pointers by stable node id', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  let state = await service.addNode({ courseId: course.id, parentId: null, title: '第1章', baseRevision: course.revision });
+  const chapterId = state.data.nodes[0].id;
+  state = await service.addNode({ courseId: course.id, parentId: chapterId, title: '1.1', hours: 2, baseRevision: state.data.revision });
+  const sectionId = state.data.nodes[0].children[0].id;
+  state = await service.addNode({ courseId: course.id, parentId: sectionId, title: '1.1.1', baseRevision: state.data.revision });
+  const leafId = state.data.nodes[0].children[0].children[0].id;
+
+  const addedA = await service.addTeachingClass({ courseId: course.id, name: ' 软件2601 ', nodeId: chapterId, now: '2026-12-14T08:00:00.000Z', baseRevision: state.data.revision });
+  assert.equal(addedA.ok, true);
+  assert.deepEqual(addedA.data.teachingClasses.map((item) => item.name), ['软件2601']);
+  const classA = addedA.data.teachingClasses[0];
+  assert.match(classA.id, /^tc-/);
+  assert.equal(classA.currentNodeId, chapterId);
+  assert.equal(classA.progressAt, '2026-12-14T08:00:00.000Z');
+  const duplicate = await service.addTeachingClass({ courseId: course.id, name: '软件2601', baseRevision: addedA.data.revision });
+  assert.equal(duplicate.ok, false);
+  assert.equal(duplicate.code, 'class-name-exists');
+  const addedB = await service.addTeachingClass({ courseId: course.id, name: '软件2602', now: '2026-12-14T08:10:00.000Z', baseRevision: addedA.data.revision });
+  const classB = addedB.data.teachingClasses[1];
+  assert.equal(classB.currentNodeId, null);
+  assert.equal(classB.progressAt, null);
+
+  const both = await service.setTeachingProgress({ courseId: course.id, nodeId: sectionId, classIds: [classA.id, classB.id], now: '2026-12-14T09:00:00.000Z', baseRevision: addedB.data.revision });
+  assert.equal(both.ok, true);
+  assert.deepEqual(both.data.teachingClasses.map((item) => item.currentNodeId), [sectionId, sectionId]);
+  assert.deepEqual(both.data.teachingClasses.map((item) => item.progressAt), ['2026-12-14T09:00:00.000Z', '2026-12-14T09:00:00.000Z']);
+
+  // Unchecking A at this node clears only A; B stays here and its timestamp does not churn.
+  const onlyB = await service.setTeachingProgress({ courseId: course.id, nodeId: sectionId, classIds: [classB.id], now: '2026-12-14T10:00:00.000Z', baseRevision: both.data.revision });
+  assert.equal(onlyB.ok, true);
+  assert.equal(onlyB.data.teachingClasses[0].currentNodeId, null);
+  assert.equal(onlyB.data.teachingClasses[0].progressAt, null);
+  assert.equal(onlyB.data.teachingClasses[1].currentNodeId, sectionId);
+  assert.equal(onlyB.data.teachingClasses[1].progressAt, '2026-12-14T09:00:00.000Z');
+
+  // Mark B at another node, rename it: the pointer moves with the stable class id and stable node id.
+  const movedB = await service.setTeachingProgress({ courseId: course.id, nodeId: leafId, classIds: [classB.id], now: '2026-12-14T11:00:00.000Z', baseRevision: onlyB.data.revision });
+  assert.equal(movedB.data.teachingClasses[1].currentNodeId, leafId);
+  const renamed = await service.renameTeachingClass({ courseId: course.id, classId: classB.id, name: '软件2602（专升本）', now: '2026-12-14T11:05:00.000Z', baseRevision: movedB.data.revision });
+  assert.equal(renamed.ok, true);
+  assert.equal(renamed.data.teachingClasses[1].name, '软件2602（专升本）');
+  assert.equal(renamed.data.teachingClasses[1].currentNodeId, leafId);
+  assert.equal(renamed.data.teachingClasses[1].progressAt, '2026-12-14T11:00:00.000Z');
+  const badRename = await service.renameTeachingClass({ courseId: course.id, classId: classA.id, name: ' 软件2602（专升本） ', baseRevision: renamed.data.revision });
+  assert.equal(badRename.ok, false);
+  assert.equal(badRename.code, 'class-name-exists');
+  const removed = await service.removeTeachingClass({ courseId: course.id, classId: classA.id, baseRevision: renamed.data.revision });
+  assert.equal(removed.ok, true);
+  assert.deepEqual(removed.data.teachingClasses.map((item) => item.id), [classB.id]);
+  assert.equal(removed.data.nodes[0].title, '第1章', 'removing a class never touches course content');
+});
+
+test('teaching progress validates targets and clears only classes whose referenced node disappears', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  let state = await service.addNode({ courseId: course.id, parentId: null, title: '第1章', baseRevision: course.revision });
+  const chapterId = state.data.nodes[0].id;
+  state = await service.addNode({ courseId: course.id, parentId: chapterId, title: '1.1', hours: 2, baseRevision: state.data.revision });
+  const sectionId = state.data.nodes[0].children[0].id;
+  state = await service.addNode({ courseId: course.id, parentId: sectionId, title: '1.1.1 知识点', baseRevision: state.data.revision });
+  const leafId = state.data.nodes[0].children[0].children[0].id;
+  state = await service.addTeachingClass({ courseId: course.id, name: '班A', baseRevision: state.data.revision });
+  const aId = state.data.teachingClasses[0].id;
+  state = await service.addTeachingClass({ courseId: course.id, name: '班B', baseRevision: state.data.revision });
+  const bId = state.data.teachingClasses[1].id;
+  state = await service.setTeachingProgress({ courseId: course.id, nodeId: leafId, classIds: [aId], baseRevision: state.data.revision });
+  state = await service.setTeachingProgress({ courseId: course.id, nodeId: sectionId, classIds: [bId], baseRevision: state.data.revision });
+  const missingNode = await service.setTeachingProgress({ courseId: course.id, nodeId: 'nope', classIds: [aId], baseRevision: state.data.revision });
+  assert.equal(missingNode.ok, false);
+  assert.equal(missingNode.code, 'node-not-found');
+  const missingClass = await service.setTeachingProgress({ courseId: course.id, nodeId: sectionId, classIds: ['tc-nope'], baseRevision: state.data.revision });
+  assert.equal(missingClass.ok, false);
+  assert.equal(missingClass.code, 'class-not-found');
+  const blank = await service.addTeachingClass({ courseId: course.id, name: '   ', baseRevision: state.data.revision });
+  assert.equal(blank.ok, false);
+  assert.equal(blank.code, 'invalid-input');
+
+  // Deleting the third-level leaf clears A (was pointing at it), leaves B pointing at its still-existing parent.
+  const removedLeaf = await service.removeNode({ courseId: course.id, nodeId: leafId, baseRevision: state.data.revision });
+  assert.equal(removedLeaf.ok, true);
+  assert.equal(removedLeaf.data.teachingClasses[0].currentNodeId, null);
+  assert.equal(removedLeaf.data.teachingClasses[0].progressAt, null);
+  assert.equal(removedLeaf.data.teachingClasses[1].currentNodeId, sectionId);
+  // Deleting the section also clears B.
+  const removedSection = await service.removeNode({ courseId: course.id, nodeId: sectionId, baseRevision: removedLeaf.data.revision });
+  assert.equal(removedSection.ok, true);
+  assert.equal(removedSection.data.teachingClasses[1].currentNodeId, null);
+});
+
 test('deleting a course moves it to the trash, restores it, and purges after 30 days', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);
