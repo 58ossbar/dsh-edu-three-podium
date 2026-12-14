@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MAX_NUMBERED_DEPTH, nodeNumbers, nodeOrdinal } from '../lib/numbering.js';
+import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, nodeOrdinal, numberedLabel } from '../lib/numbering.js';
 
 const tree = () => [
   { id: 'a', title: '同名章节', children: [
@@ -53,6 +53,30 @@ test('tree renderer reads the computed number from the row wrapper, not the raw 
   assert.doesNotMatch(source, /row\.number/, 'row is the stored node and has no display number');
   assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/);
   assert.match(source, /out\.push\(\{ node: item, depth, number: numbers\.get\(item\.id\) \?\? '' \}\)/, 'rebuilding visibleRows must carry the number forward');
+});
+
+test('numbered labels and depths support right-pane navigation and the depth cap', () => {
+  const nodes = tree();
+  assert.equal(nodeDepth(nodes, 'a'), 0);
+  assert.equal(nodeDepth(nodes, 'a1'), 1);
+  assert.equal(nodeDepth(nodes, 'a1b'), 2);
+  assert.equal(nodeDepth(nodes, 'too-deep'), 3);
+  assert.equal(nodeDepth(nodes, 'missing'), -1);
+  assert.equal(numberedLabel('第一章 绪论', '1'), '1 第一章 绪论');
+  assert.equal(numberedLabel('习题', '1.1.2'), '1.1.2 习题');
+  assert.equal(numberedLabel('', '2.1'), '2.1 （未命名）');
+  assert.equal(numberedLabel('更深', ''), '更深');
+});
+
+test('right pane uses live ordinals and exposes quick append and guarded child button', () => {
+  const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  assert.match(source, /numberedLabel\(node\.title, ordinals\.get\(node\.id\) \?\? ''\)/);
+  assert.match(source, /className: 'lw-node-heading'[\s\S]{0,260}className: 'lw-node-no'/);
+  assert.match(source, /numberedLabel\(project\.title, number\)/);
+  assert.match(source, /onAppend: \(target\) => openAppendNode\(target\)/);
+  assert.match(source, /'\+ 追加节点'/);
+  assert.match(source, /最多三级编号（1 → 1\.1 → 1\.1\.1），不能再添加下级节点/);
+  assert.match(source, /\.lw-item > \.lw-node-no \{ margin-right:-4px; \}/);
 });
 
 test('duplicate node names are kept as-is and never used as keys', () => {

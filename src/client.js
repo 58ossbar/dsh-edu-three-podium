@@ -5,7 +5,7 @@
  */
 import { createRichText, textToHtml } from './RichText.js';
 import { marked } from 'marked';
-import { nodeNumbers } from '../lib/numbering.js';
+import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
 
 export function factory(require) {
     const React = require('react');
@@ -276,6 +276,9 @@ export function factory(require) {
 .lw-item-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-node-no { flex:none; min-width:24px; padding:0 5px; border-radius:4px; background:var(--lw-soft); color:var(--lw-muted); font-size:10.5px; font-weight:600; line-height:1.65; text-align:center; font-variant-numeric:tabular-nums; }
 .lw-item-on .lw-node-no { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, transparent); }
+.lw-item > .lw-node-no { margin-right:-4px; }
+.lw-node-heading { display:flex; align-items:center; gap:2px; min-width:0; margin-top:2px; }
+.lw-action-reason { margin-top:6px; font-size:11px; line-height:1.6; color:var(--lw-muted); }
 .lw-item-meta { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lw-dot { width:6px; height:6px; border-radius:50%; flex:none; }
 .lw-dot-idle { border:1.2px solid var(--lw-muted); opacity:.45; }
@@ -543,11 +546,13 @@ export function factory(require) {
       return null;
     };
 
-    const pathTitles = (nodes, id, trail = []) => {
+    const pathTitles = (nodes, id, trail = [], numbers = null) => {
+      // The right-hand breadcrumb uses the same live ordinals as the tree.
+      const ordinals = numbers ?? nodeNumbers(nodes ?? []);
       for (const node of nodes || []) {
-        const next = [...trail, node.title];
+        const next = [...trail, numberedLabel(node.title, ordinals.get(node.id) ?? '')];
         if (node.id === id) return next.join(' / ');
-        const hit = pathTitles(node.children, id, next);
+        const hit = pathTitles(node.children, id, next, ordinals);
         if (hit) return hit;
       }
       return '';
@@ -1585,7 +1590,7 @@ export function factory(require) {
         if (!course) return [];
         const needle = query.trim().toLowerCase();
         if (needle) {
-          return rows.filter(({ node: item }) => (item.title || '').toLowerCase().includes(needle));
+          return rows.filter(({ node: item, number }) => (item.title || '').toLowerCase().includes(needle) || String(number).includes(needle));
         }
         const out = [];
         // Rebuild visibility from the raw tree, but keep the number already
@@ -2386,6 +2391,7 @@ export function factory(require) {
                       },
                       onReveal: (target) => void call('reveal', { path: target, mode: 'file' }),
                       onAddChild: (target) => openAddNode(target),
+                      onAppend: (target) => openAppendNode(target),
                       onEditHours: openEditHours,
                       onOpenHomework: () => {
                         setNodeId(null);
@@ -2476,7 +2482,12 @@ export function factory(require) {
               const levels = pack?.levels ?? [];
               const levelIndex = levels.findIndex((level) => level.key === target.levelKey);
               const childLevelRaw = levels[levelIndex + 1];
-              const childLevel = childLevelRaw && !childLevelRaw.generated ? childLevelRaw : null;
+              const targetGenerated = Boolean(levels[levelIndex]?.generated);
+              let childBlockedReason = '';
+              if (targetGenerated) childBlockedReason = '自动生成的节点不能再添加下级';
+              else if (!childLevelRaw) childBlockedReason = '已经是最后一级，不能再添加下级节点';
+              else if (childLevelRaw.generated) childBlockedReason = `${childLevelRaw.name}由学时自动生成，改上级学时即可`;
+              else if (nodeDepth(course.nodes ?? [], target.id) + 1 >= MAX_NUMBERED_DEPTH) childBlockedReason = '最多三级编号（1 → 1.1 → 1.1.1），不能再添加下级节点';
               const walk = (list) => {
                 if ((list ?? []).some((item) => item.id === target.id)) return list;
                 for (const item of list ?? []) {
@@ -2501,7 +2512,7 @@ export function factory(require) {
                     },
                     onMouseDown: (event) => event.stopPropagation(),
                   },
-                  !levels[levelIndex]?.generated
+                  !targetGenerated
                     ? h(
                         'button',
                         {
@@ -2513,16 +2524,18 @@ export function factory(require) {
                       )
                     : null,
                   h('button', { className: 'lw-ctx-item', onClick: () => { close(); openRenameNode(target); } }, '重命名'),
-                  childLevel
-                    ? h(
-                        'button',
-                        {
-                          className: 'lw-ctx-item',
-                          title: `在「${target.title || '（未命名）'}」下面添加下一级节点`,
-                          onClick: () => { close(); openAddNode(target); },
-                        },
-                        `添加下级${childLevel.name}`,
-                      )
+                  h(
+                    'button',
+                    {
+                      className: 'lw-ctx-item',
+                      disabled: Boolean(childBlockedReason),
+                      title: childBlockedReason || `在「${target.title || '（未命名）'}」下面添加下一级节点`,
+                      onClick: () => { close(); openAddNode(target); },
+                    },
+                    childLevelRaw ? `添加下级${childLevelRaw.name}` : '添加下级',
+                  ),
+                  childBlockedReason && !targetGenerated
+                    ? h('div', { className: 'lw-ctx-note' }, childBlockedReason)
                     : null,
                   levels[levelIndex]?.hours
                     ? h(
@@ -3253,9 +3266,10 @@ export function factory(require) {
 
       if (detail) {
         const flat = [];
+        const flatNumbers = nodeNumbers(detail.nodes ?? []);
         const walk = (nodes, depth) => {
           for (const node of nodes ?? []) {
-            flat.push({ node, depth });
+            flat.push({ node, depth, number: flatNumbers.get(node.id) ?? '' });
             walk(node.children, depth + 1);
           }
         };
@@ -3329,6 +3343,7 @@ export function factory(require) {
                     style: { '--lw-indent': `${8 + entry.depth * 18}px` },
                     onClick: () => setNodeId(entry.node.id),
                   },
+                  entry.number ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号' }, entry.number) : null,
                   h('span', { className: 'lw-item-title' }, entry.node.title || '（未命名）'),
                   entry.node.hours ? h('span', { className: 'lw-item-meta' }, `${entry.node.hours} 学时`) : null,
                 ),
@@ -3492,7 +3507,7 @@ export function factory(require) {
     }
 
     /** One skeleton node: its own prose, plus the real files it uses. */
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onAddChild, onAppend, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState('');
       const [picked, setPicked] = useState([]);
@@ -3500,7 +3515,20 @@ export function factory(require) {
       const [picking, setPicking] = useState(false);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const resources = node.resources ?? [];
-      const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? '节点';
+      const levelsList = pack?.levels ?? [];
+      const ownLevel = levelsList.find((level) => level.key === node.levelKey);
+      const levelName = ownLevel?.name ?? '节点';
+      const nodeOrdinals = nodeNumbers(course.nodes ?? []);
+      const nodeNumber = nodeOrdinals.get(node.id) ?? '';
+      const levelIndex = levelsList.findIndex((level) => level.key === node.levelKey);
+      const nextLevelRaw = levelIndex >= 0 ? levelsList[levelIndex + 1] : undefined;
+      const appendReason = ownLevel?.generated ? `${levelName}由学时自动生成，不能手工新增同级节点` : '';
+      let addChildReason = '';
+      if (ownLevel?.generated) addChildReason = '自动生成的节点不能再添加下级';
+      else if (!nextLevelRaw) addChildReason = '已经是最后一级，不能再添加下级节点';
+      else if (nextLevelRaw.generated) addChildReason = `${nextLevelRaw.name}由学时自动生成，改上级学时即可`;
+      else if (nodeDepth(course.nodes ?? [], node.id) + 1 >= MAX_NUMBERED_DEPTH) addChildReason = '最多三级编号（1 → 1.1 → 1.1.1），不能再添加下级节点';
+      const childButtonLabel = nextLevelRaw ? `+ 添加下级${nextLevelRaw.name}` : '+ 添加下级';
 
       const saveResources = (next) => void mutate('node', { op: 'update', nodeId: node.id, patch: { resources: next } });
 
@@ -3544,7 +3572,12 @@ export function factory(require) {
           'div',
           { className: 'lw-node-head' },
           h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id)),
-          h('div', { className: 'lw-mid-title' }, node.title || '（未命名）'),
+          h(
+            'div',
+            { className: 'lw-node-heading' },
+            nodeNumber ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号' }, nodeNumber) : null,
+            h('div', { className: 'lw-mid-title' }, node.title || '（未命名）'),
+          ),
           h(
             'div',
             { className: 'lw-chips' },
@@ -3568,9 +3601,36 @@ export function factory(require) {
           h(
             'div',
             { style: { display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' } },
+            onAppend
+              ? h(
+                  'button',
+                  {
+                    className: 'lw-btn lw-btn-primary',
+                    disabled: Boolean(appendReason),
+                    title: appendReason || '在选中节点下面追加一个同级节点',
+                    onClick: () => onAppend(node),
+                  },
+                  '+ 追加节点',
+                )
+              : null,
+            onAddChild
+              ? h(
+                  'button',
+                  {
+                    className: 'lw-btn',
+                    disabled: Boolean(addChildReason),
+                    title: addChildReason || `在「${node.title || '（未命名）'}」下面添加下一级节点`,
+                    onClick: () => onAddChild(node),
+                  },
+                  childButtonLabel,
+                )
+              : null,
             h('button', { className: 'lw-btn', onClick: () => onRename?.() }, '重命名'),
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除'),
           ),
+          appendReason || addChildReason
+            ? h('div', { className: 'lw-action-reason' }, appendReason || addChildReason)
+            : null,
         ),
         h(
           'div',
@@ -4251,10 +4311,11 @@ export function factory(require) {
         }
       };
 
+      const ordinals = nodeNumbers(course.nodes ?? []);
       const nodeChoices = rows
         .filter(({ node }) => (course.packId ? true : true))
         .slice(0, 400)
-        .map(({ node, depth }) => ({ value: node.id, label: `${'　'.repeat(depth)}${node.title || '未命名'}` }));
+        .map(({ node, depth, number }) => ({ value: node.id, label: `${'　'.repeat(depth)}${numberedLabel(node.title, number)}` }));
 
       const openSchedule = (assignment) => {
         setDialog({
@@ -4732,7 +4793,7 @@ export function factory(require) {
                                                       ? `${record.date} ${record.time || ''}`
                                                       : '时间待定',
                                                   )
-                                                : h('td', null, node?.title ?? '—'),
+                                                : h('td', null, node ? numberedLabel(node.title, ordinals.get(node.id) ?? '') : '—'),
                                               isExam
                                                 ? h(
                                                     'td',
@@ -5624,6 +5685,7 @@ export function factory(require) {
     function Overview({ course, pack, progress, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
+      const ordinals = nodeNumbers(course.nodes ?? []);
       const levels = pack?.levels ?? [];
       const unitLevel = levels[levels.length - 1];
       const lessonLevel = unitLevel?.key ?? 'section';
@@ -5673,7 +5735,7 @@ export function factory(require) {
       const projectStats = (course.nodes ?? []).map((project) => {
         const own = collect(project.children ?? [], lessonLevel);
         const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
-        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0 };
+        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0, number: ordinals.get(project.id) ?? '' };
       });
 
       const stats = [tasks ? `${tasks} ${taskName}` : null, `${lessons} ${unitName}`, `${hours} 学时`].filter(Boolean);
@@ -5746,11 +5808,11 @@ export function factory(require) {
             h('div', { className: 'lw-ov-cap' }, '各项目进度'),
             projectStats.length === 0
               ? h('div', { className: 'lw-empty-block' }, '骨架还是空的：先添加项目 / 任务 / 课时。')
-              : projectStats.map(({ project, total, done, ratio }) =>
+              : projectStats.map(({ project, total, done, ratio, number }) =>
                   h(
                     'div',
                     { key: project.id, className: 'lw-ov-row', onClick: () => onOpenNode(project.id) },
-                    h('span', { className: 'lw-ov-row-title' }, project.title || '未命名'),
+                    h('span', { className: 'lw-ov-row-title' }, numberedLabel(project.title, number)),
                     h('span', { className: 'lw-track lw-ov-track' }, h('i', { style: { width: `${Math.round(ratio * 100)}%` } })),
                     h('span', { className: 'lw-count' }, `${done}/${total}`),
                   ),
