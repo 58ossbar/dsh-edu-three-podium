@@ -4,6 +4,8 @@ import {
   newCourse,
   findNode,
   insertNode,
+  insertSiblingAfter,
+  normalizeSiblingOrders,
   removeNodeById,
   nodeTitlePath,
   validateLevelKey,
@@ -64,6 +66,32 @@ test('insertNode appends under a parent without mutating input', () => {
   assert.equal(next[0].children.length, 1);
   assert.equal(nodes[0].children.length, 0);
   assert.throws(() => insertNode(nodes, 'missing', node('t2', 'task')), /parent not found/);
+});
+
+test('insertSiblingAfter puts the new node directly after its same-level target', () => {
+  const nodes = [
+    node('p1', 'project', [node('t1', 'task'), node('t2', 'task')]),
+    node('p2', 'project'),
+  ];
+  const afterChild = insertSiblingAfter(nodes, 't1', node('t3', 'task'));
+  assert.deepEqual(afterChild[0].children.map((item) => item.id), ['t1', 't3', 't2']);
+  assert.deepEqual(nodes[0].children.map((item) => item.id), ['t1', 't2'], 'the original tree is untouched');
+  assert.deepEqual(afterChild[1].children, []);
+  const afterRoot = insertSiblingAfter(nodes, 'p1', node('p3', 'project'));
+  assert.deepEqual(afterRoot.map((item) => item.id), ['p1', 'p3', 'p2']);
+  assert.throws(() => insertSiblingAfter(nodes, 'missing', node('x', 'task')), /sibling not found/);
+});
+
+test('normalizeSiblingOrders rewrites stored order at every depth from array positions', () => {
+  const nodes = [
+    { ...node('p1', 'project', [node('t1', 'task'), node('t2', 'task')]), order: 8 },
+    { ...node('p2', 'project'), order: 12 },
+  ];
+  nodes[0].children[1].order = 6;
+  const next = normalizeSiblingOrders(nodes);
+  assert.deepEqual(next.map((item) => item.order), [1, 2]);
+  assert.deepEqual(next[0].children.map((item) => item.order), [1, 2]);
+  assert.equal(nodes[0].order, 8, 'input is not mutated');
 });
 
 test('walkNodes visits depth first in order', () => {

@@ -182,6 +182,154 @@ test('moveNode swaps siblings, renumbers order and refuses the edges', async () 
   assert.deepEqual(edge.data.nodes.map((node) => node.title), ['第二章', '第一章']);
 });
 
+test('appendNode adds a same-level sibling directly below the selected node', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  let state = await service.addNode({ courseId: course.id, parentId: null, title: '第1章 甲', baseRevision: course.revision });
+  state = await service.addNode({ courseId: course.id, parentId: null, title: '第2章 乙', baseRevision: state.data.revision });
+  const [ch1, ch2] = state.data.nodes;
+  state = await service.addNode({ courseId: course.id, parentId: ch1.id, title: '习题', baseRevision: state.data.revision });
+  state = await service.addNode({ courseId: course.id, parentId: ch1.id, title: '习题', baseRevision: state.data.revision });
+  const [first, second] = state.data.nodes[0].children;
+
+  const appended = await service.appendNode({
+    courseId: course.id,
+    nodeId: first.id,
+    title: '同名节点也保留',
+    hours: 3,
+    baseRevision: state.data.revision,
+  });
+  assert.equal(appended.ok, true);
+  const chapter = appended.data.nodes[0];
+  assert.deepEqual(chapter.children.map((node) => node.title), ['习题', '同名节点也保留', '习题']);
+  assert.deepEqual(chapter.children.map((node) => node.order), [1, 2, 3]);
+  const inserted = chapter.children[1];
+  assert.notEqual(inserted.id, first.id);
+  assert.equal(inserted.levelKey, first.levelKey, 'the new node is at the same level as the selected one');
+  assert.equal(inserted.hours, 3);
+  assert.deepEqual(inserted.children, []);
+  assert.deepEqual(appended.data.nodes[1].children, [], 'the following chapter is not used as parent');
+  assert.equal(appended.data.nodes[1].id, ch2.id);
+  assert.equal(chapter.children[0].title, '习题', 'an existing duplicate name stays untouched');
+  assert.equal(chapter.children[2].id, second.id);
+
+  const renamed = await service.updateNode({
+    courseId: course.id,
+    nodeId: inserted.id,
+    patch: { title: '改名后的节点' },
+    baseRevision: appended.data.revision,
+  });
+  assert.equal(renamed.ok, true);
+  assert.deepEqual(renamed.data.nodes[0].children.map((node) => node.title), ['习题', '改名后的节点', '习题']);
+
+  // Appending after a top-level chapter stays at top level and goes immediately after it.
+  const appendedChapter = await service.appendNode({
+    courseId: course.id,
+    nodeId: ch1.id,
+    title: '第1.5章 插入章',
+    baseRevision: renamed.data.revision,
+  });
+  assert.equal(appendedChapter.ok, true);
+  assert.deepEqual(appendedChapter.data.nodes.map((node) => node.title), ['第1章 甲', '第1.5章 插入章', '第2章 乙']);
+  assert.deepEqual(appendedChapter.data.nodes.map((node) => node.order), [1, 2, 3]);
+  assert.deepEqual(appendedChapter.data.nodes[1].children, []);
+});
+
+test('appendNode rejects a missing target and nodes owned by automatic lesson generation', async () => {
+  const { service } = await freshService();
+  const pack = {
+    id: 'custom-module-unit',
+    name: '模块 → 单元 → 课时',
+    levels: [
+      { key: 'level1', name: '模块', hours: false },
+      { key: 'level2', name: '单元', hours: true },
+      { key: 'level3', name: '课时', hours: false, generated: 'from-parent-hours' },
+    ],
+    artifacts: [],
+    courseFields: [{ key: 'name', name: '课程名称', type: 'text', required: true }],
+  };
+  assert.equal((await service.savePack({ pack })).ok, true);
+  const created = await service.createCourse({ packId: pack.id, fields: { name: '自定义结构课' } });
+  let state = await service.addNode({ courseId: created.data.id, parentId: null, title: '模块一', baseRevision: created.data.revision });
+  const moduleId = state.data.nodes[0].id;
+  state = await service.addNode({ courseId: created.data.id, parentId: moduleId, title: '单元一', hours: 2, baseRevision: state.data.revision });
+  const lessonId = state.data.nodes[0].children[0].children[0].id;
+  const missing = await service.appendNode({ courseId: created.data.id, nodeId: 'nope', title: '不会创建', baseRevision: state.data.revision });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, 'node-not-found');
+  const generated = await service.appendNode({ courseId: created.data.id, nodeId: lessonId, title: '手工课时', baseRevision: state.data.revision });
+  assert.equal(generated.ok, false);
+  assert.equal(generated.code, 'generated-level');
+});
+
+test('node numbering depth caps manual additions at the third numbered level', async () => {
+  const { service } = await freshService();
+  const pack = {
+    id: 'four-manual-levels',
+    name: '四级结构',
+    levels: [
+      { key: 'l1', name: '一级', hours: false },
+      { key: 'l2', name: '二级', hours: false },
+      { key: 'l3', name: '三级', hours: false },
+      { key: 'l4', name: '四级', hours: false },
+    ],
+    artifacts: [],
+    courseFields: [{ key: 'name', name: '课程名称', type: 'text', required: true }],
+  };
+  assert.equal((await service.savePack({ pack })).ok, true);
+  const created = await service.createCourse({ packId: pack.id, fields: { name: '层级上限测试' } });
+  let state = await service.addNode({ courseId: created.data.id, parentId: null, title: '1', baseRevision: created.data.revision });
+  let parentId = state.data.nodes[0].id;
+  state = await service.addNode({ courseId: created.data.id, parentId, title: '1.1', baseRevision: state.data.revision });
+  const secondId = state.data.nodes[0].children[0].id;
+  state = await service.addNode({ courseId: created.data.id, parentId: secondId, title: '1.1.1', baseRevision: state.data.revision });
+  const thirdId = state.data.nodes[0].children[0].children[0].id;
+  // A sibling at the third numbered level is fine.
+  const sibling = await service.appendNode({ courseId: created.data.id, nodeId: thirdId, title: '1.1.2', baseRevision: state.data.revision });
+  assert.equal(sibling.ok, true);
+  assert.deepEqual(sibling.data.nodes[0].children[0].children.map((node) => node.title), ['1.1.1', '1.1.2']);
+  // Going one level deeper is refused, so 1.1.1.1 is never created.
+  const deeper = await service.addNode({ courseId: created.data.id, parentId: thirdId, title: '1.1.1.1', baseRevision: sibling.data.revision });
+  assert.equal(deeper.ok, false);
+  assert.equal(deeper.code, 'max-depth');
+  assert.match(deeper.message, /最多三级/);
+  assert.equal(findTitle(sibling.data.nodes, '1.1.1.1'), false);
+  assert.equal(sibling.data.nodes[0].children[0].children[0].id, thirdId);
+});
+
+function findTitle(nodes, title) {
+  for (const node of nodes ?? []) {
+    if (node.title === title) return true;
+    if (findTitle(node.children, title)) return true;
+  }
+  return false;
+}
+
+test('moveNode reorders nested siblings up and down while other branches stay put', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  let state = await service.addNode({ courseId: course.id, parentId: null, title: '第一章', baseRevision: course.revision });
+  state = await service.addNode({ courseId: course.id, parentId: null, title: '第二章', baseRevision: state.data.revision });
+  const ch1 = state.data.nodes[0].id;
+  for (const title of ['1.1 甲', '1.2 乙', '1.3 丙']) {
+    state = await service.addNode({ courseId: course.id, parentId: ch1, title, baseRevision: state.data.revision });
+  }
+  const siblingIds = () => state.data.nodes[0].children.map((node) => node.id);
+  const [a, b, c] = siblingIds();
+  const down = await service.moveNode({ courseId: course.id, nodeId: a, direction: 'down', baseRevision: state.data.revision });
+  assert.equal(down.ok, true);
+  state = down;
+  assert.deepEqual(siblingIds(), [b, a, c]);
+  assert.deepEqual(state.data.nodes[0].children.map((node) => node.order), [1, 2, 3]);
+  assert.deepEqual(state.data.nodes.map((node) => node.title), ['第一章', '第二章'], 'root order is unchanged');
+  const up = await service.moveNode({ courseId: course.id, nodeId: c, direction: 'up', baseRevision: state.data.revision });
+  assert.equal(up.ok, true);
+  state = up;
+  assert.deepEqual(siblingIds(), [b, c, a]);
+  assert.deepEqual(state.data.nodes[0].children.map((node) => node.order), [1, 2, 3]);
+  assert.notEqual(state.data.nodes[1].id, ch1);
+});
+
 test('deleting a course moves it to the trash, restores it, and purges after 30 days', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);

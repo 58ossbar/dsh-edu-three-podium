@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX_NUMBERED_DEPTH, nodeNumbers, nodeOrdinal } from '../lib/numbering.js';
+
+const tree = () => [
+  { id: 'a', title: '同名章节', children: [
+    { id: 'a1', title: '第一节', children: [
+      { id: 'a1a', title: '一、要点', children: [{ id: 'too-deep', title: '更深', children: [] }] },
+      { id: 'a1b', title: '二、练习', children: [] },
+    ] },
+    { id: 'a2', title: '第二节', children: [] },
+  ] },
+  { id: 'b', title: '同名章节', children: [] },
+];
+
+test('auto numbers follow current positions at most three levels deep', () => {
+  assert.equal(MAX_NUMBERED_DEPTH, 3);
+  const numbers = nodeNumbers(tree());
+  assert.deepEqual([...numbers.entries()], [
+    ['a', '1'], ['a1', '1.1'], ['a1a', '1.1.1'], ['a1b', '1.1.2'], ['a2', '1.2'], ['b', '2'],
+  ]);
+  assert.equal(nodeOrdinal(tree(), 'too-deep'), '', 'a fourth level is left unnumbered');
+});
+
+test('adding, removing and moving nodes renumber the view without editing titles', () => {
+  const nodes = tree();
+  const rawTitles = JSON.stringify(nodes.map((item) => item.title));
+  nodes.unshift({ id: 'new', title: '新插入的同级', children: [] });
+  assert.equal(nodeOrdinal(nodes, 'new'), '1');
+  assert.equal(nodeOrdinal(nodes, 'a'), '2');
+  assert.equal(nodeOrdinal(nodes, 'a1'), '2.1');
+  assert.equal(nodeOrdinal(nodes, 'a1a'), '2.1.1');
+  assert.equal(nodeOrdinal(nodes, 'b'), '3');
+  // Moving the old second chapter above the old first one swaps their ordinals.
+  const [fresh, a, b] = nodes;
+  const moved = [fresh, b, a];
+  assert.equal(nodeOrdinal(moved, 'a'), '3');
+  assert.equal(nodeOrdinal(moved, 'a1b'), '3.1.2');
+  assert.equal(JSON.stringify([a.title, b.title]), rawTitles);
+  // Deleting 1.1 promotes the old 1.2 to 1.1 in the next render.
+  a.children.splice(0, 1);
+  assert.equal(nodeOrdinal(moved, 'a2'), '3.1');
+  assert.equal(a2TitleOf(moved), '第二节');
+});
+function a2TitleOf(nodes) {
+  return nodes.find((item) => item.id === 'a').children[0].title;
+}
+
+test('duplicate node names are kept as-is and never used as keys', () => {
+  const nodes = tree();
+  assert.equal(nodes[0].title, nodes[1].title, 'two chapters may share a title');
+  const sameName = [
+    { id: 'x1', title: '习题', children: [] },
+    { id: 'x2', title: '习题', children: [] },
+  ];
+  assert.equal(nodeOrdinal(sameName, 'x1'), '1');
+  assert.equal(nodeOrdinal(sameName, 'x2'), '2');
+});

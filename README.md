@@ -6,7 +6,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 - 包名：`dsh-edu-three-podium`
-- 版本：`0.4.x`
+- 版本：`0.5.x`
 - 许可：MIT
 - 面板：三尺讲台（`sidebar.panellist` + `main`）
 
@@ -41,6 +41,7 @@ git clone https://github.com/58ossbar/dsh-edu-three-podium.git
 - 三种结构：章 → 节（系统讲授）、项目 → 任务（任务驱动）、实训项目 → 单元（实操），层级名称可自定义。
 - 最细一层就是教学单元，**学时是它的属性**，改学时即变课时数。
 - 粘贴教材目录自动建骨架（识别 `第1章` / `1.1` / `一、`），也可把目录拍照交给 Agent 读出。
+- 树节点按当前位置自动编号：`1` → `1.1` → `1.1.1`，最多三级；增删、上移、下移后编号自动重排。编号只用于显示，不写进名称；允许重名，名称可随时修改。
 
 **教材正文与资料**
 
@@ -102,7 +103,7 @@ backups/                备份 zip
 ```bash
 npm install
 npm run build                 # 组件检查 + 作用域检查 + 打包 dist/client.js
-npm test                      # node:test 套件（71 个）
+npm test                      # node:test 套件（80 个）
 node scripts/check-scope.mjs  # 静态查未定义标识符与 TDZ
 ```
 

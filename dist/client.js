@@ -28476,6 +28476,23 @@ Please report this to https://github.com/markedjs/marked.`;
   var dr = S.parse;
   var gr = y.lex;
 
+  // lib/numbering.js
+  var MAX_NUMBERED_DEPTH = 3;
+  function nodeNumbers(nodes) {
+    const numbers = /* @__PURE__ */ new Map();
+    const walk = (list, prefix, depth) => {
+      if (!Array.isArray(list) || depth >= MAX_NUMBERED_DEPTH) return;
+      list.forEach((node, index) => {
+        if (!node) return;
+        const parts = [...prefix, String(index + 1)];
+        if (node.id) numbers.set(node.id, parts.join("."));
+        walk(node.children ?? [], parts, depth + 1);
+      });
+    };
+    walk(nodes, [], 0);
+    return numbers;
+  }
+
   // src/client.js
   function factory(require2) {
     const React = require2("react");
@@ -28739,6 +28756,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-item:hover { background:var(--lw-soft); }
 .lw-item-on { background:var(--lw-soft); font-weight:600; }
 .lw-item-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-node-no { flex:none; min-width:24px; padding:0 5px; border-radius:4px; background:var(--lw-soft); color:var(--lw-muted); font-size:10.5px; font-weight:600; line-height:1.65; text-align:center; font-variant-numeric:tabular-nums; }
+.lw-item-on .lw-node-no { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, transparent); }
 .lw-item-meta { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lw-dot { width:6px; height:6px; border-radius:50%; flex:none; }
 .lw-dot-idle { border:1.2px solid var(--lw-muted); opacity:.45; }
@@ -29047,10 +29066,11 @@ Please report this to https://github.com/markedjs/marked.`;
         h3("image", { href: PODIUM_LOGO, width: 256, height: 256, filter: "url(#podium-tint-mark)" })
       );
     }
-    function buildTreeRows(nodes, out = [], depth = 0) {
+    function buildTreeRows(nodes, out = [], depth = 0, numbers = null) {
+      const ordinals = numbers ?? nodeNumbers(nodes);
       for (const node of nodes || []) {
-        out.push({ node, depth });
-        buildTreeRows(node.children, out, depth + 1);
+        out.push({ node, depth, number: ordinals.get(node.id) ?? "" });
+        buildTreeRows(node.children, out, depth + 1, ordinals);
       }
       return out;
     }
@@ -30092,7 +30112,7 @@ Please report this to https://github.com/markedjs/marked.`;
           return;
         }
         const fields = [
-          { key: "title", label: `${level.name}名称`, placeholder: `例如 ${level.name}1 认识C语言` }
+          { key: "title", label: `${level.name}名称`, placeholder: "输入节点名称，编号会自动生成" }
         ];
         if (level?.hours) fields.push({ key: "hours", label: "学时数", placeholder: "留空表示暂无" });
         setDialog({
@@ -30106,6 +30126,35 @@ Please report this to https://github.com/markedjs/marked.`;
               op: "add",
               parentId: parent ? parent.id : null,
               title: values.title,
+              ...Number.isFinite(hours) ? { hours } : {}
+            });
+          }
+        });
+      };
+      const openAppendNode = (target = node) => {
+        if (!pack || !target) return;
+        const level = (pack.levels ?? []).find((entry) => entry.key === target.levelKey);
+        if (!level || level.generated) {
+          setError("这一层由学时自动生成，不能手工新增同级节点。");
+          return;
+        }
+        const fields = [
+          { key: "title", label: `${level.name}名称`, placeholder: "输入节点名称，编号会自动生成" }
+        ];
+        if (level.hours) fields.push({ key: "hours", label: "学时数", placeholder: "留空表示暂无" });
+        setDialog({
+          title: `新增${level.name}`,
+          hint: `将在「${target.title || "（未命名）"}」下面添加一个同级的${level.name}，编号按新位置自动生成`,
+          fields,
+          confirm: "创建",
+          onSubmit: (values) => {
+            const title = String(values.title ?? "").trim();
+            if (!title) return;
+            const hours = values.hours ? Number(values.hours) : void 0;
+            void mutate("node", {
+              op: "append",
+              nodeId: target.id,
+              title,
               ...Number.isFinite(hours) ? { hours } : {}
             });
           }
@@ -30514,7 +30563,8 @@ Please report this to https://github.com/markedjs/marked.`;
                     open ? "▾" : "▸"
                   ) : h3("span", { className: "lw-spacer-i" }),
                   h3("span", { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
-                  h3("span", { className: "lw-item-title" }, row.title || "（未命名）"),
+                  row.number ? h3("span", { className: "lw-node-no", title: "按当前位置自动编号", "aria-label": `序号 ${row.number}` }, row.number) : null,
+                  h3("span", { className: "lw-item-title", title: row.title || "" }, row.title || "（未命名）"),
                   pct === null ? null : h3(
                     "span",
                     { className: `lw-pct ${pct === 100 ? "lw-pct-full" : ""}`, title: `${c.done}/${c.total} 已审` },
@@ -30727,17 +30777,33 @@ Please report this to https://github.com/markedjs/marked.`;
                 },
                 onMouseDown: (event) => event.stopPropagation()
               },
+              !levels[levelIndex2]?.generated ? h3(
+                "button",
+                {
+                  className: "lw-ctx-item",
+                  title: "在选中节点下面追加一个同级节点",
+                  onClick: () => {
+                    close2();
+                    openAppendNode(target);
+                  }
+                },
+                "新增"
+              ) : null,
               h3("button", { className: "lw-ctx-item", onClick: () => {
                 close2();
                 openRenameNode(target);
               } }, "重命名"),
               childLevel ? h3(
                 "button",
-                { className: "lw-ctx-item", onClick: () => {
-                  close2();
-                  openAddNode(target);
-                } },
-                `添加${childLevel.name}`
+                {
+                  className: "lw-ctx-item",
+                  title: `在「${target.title || "（未命名）"}」下面添加下一级节点`,
+                  onClick: () => {
+                    close2();
+                    openAddNode(target);
+                  }
+                },
+                `添加下级${childLevel.name}`
               ) : null,
               levels[levelIndex2]?.hours ? h3(
                 "button",
