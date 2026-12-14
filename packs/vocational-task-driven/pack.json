@@ -17,6 +17,13 @@
       "plural": "任务",
       "hours": true,
       "min": 1
+    },
+    {
+      "key": "subtask",
+      "name": "子任务",
+      "plural": "子任务",
+      "hours": false,
+      "min": 0
     }
   ],
   "courseFields": [

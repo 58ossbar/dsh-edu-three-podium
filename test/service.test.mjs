@@ -589,32 +589,35 @@ test('addNode persists and returns the updated course', async () => {
   assert.equal(r.data.nodes[0].title, '第1章 概述');
 });
 
-test('addNode refuses to go deeper than the pack allows', async () => {
+test('builtin packs allow children at 1.1 -> 1.1.1, 1.1.2 but refuse a fourth level', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
-  const { data: withSection } = await service.addNode({
-    courseId: course.id,
-    parentId: null,
-    title: '第1章',
-    baseRevision: course.revision,
-  });
-  const chapterId = withSection.nodes[0].id;
-  const { data: withLesson } = await service.addNode({
-    courseId: course.id,
-    parentId: chapterId,
-    title: '1.1 概述',
-    baseRevision: withSection.revision,
-  });
-  const sectionId = withLesson.nodes[0].children[0].id;
-  const tooDeep = await service.addNode({
-    courseId: course.id,
-    parentId: sectionId,
-    title: '再来一层',
-    baseRevision: withLesson.revision,
-  });
-  // 章 -> 节 is the whole chain now: there is no deeper level to add.
+  const withChapter = await service.addNode({ courseId: course.id, parentId: null, title: '第1章', baseRevision: course.revision });
+  const chapterId = withChapter.data.nodes[0].id;
+  const withSection = await service.addNode({ courseId: course.id, parentId: chapterId, title: '1.1 概述', hours: 2, baseRevision: withChapter.data.revision });
+  const sectionId = withSection.data.nodes[0].children[0].id;
+  const withFirst = await service.addNode({ courseId: course.id, parentId: sectionId, title: '1.1.1 第一点', baseRevision: withSection.data.revision });
+  assert.equal(withFirst.ok, true, '章节式内置包 supports a third numbered level');
+  const section = withFirst.data.nodes[0].children[0];
+  assert.equal(section.hours, 2, 'adding sub-points does not change the section hours');
+  assert.equal(section.children.length, 1);
+  assert.equal(section.children[0].levelKey, 'knowledge-point');
+  assert.equal(section.children[0].order, 1);
+  const withSecond = await service.addNode({ courseId: course.id, parentId: sectionId, title: '1.1.2 第二点', baseRevision: withFirst.data.revision });
+  assert.equal(withSecond.ok, true);
+  const children = withSecond.data.nodes[0].children[0].children;
+  assert.deepEqual(children.map((node) => node.title), ['1.1.1 第一点', '1.1.2 第二点']);
+  assert.deepEqual(children.map((node) => node.order), [1, 2]);
+  const tooDeep = await service.addNode({ courseId: course.id, parentId: children[0].id, title: '第四级', baseRevision: withSecond.data.revision });
   assert.equal(tooDeep.ok, false);
-  assert.equal(tooDeep.code, 'invalid-level');
+  assert.equal(tooDeep.code, 'max-depth');
+  assert.match(tooDeep.message, /最多三级/);
+  const appended = await service.appendNode({ courseId: course.id, nodeId: children[0].id, title: '1.1.3 同级追加', baseRevision: withSecond.data.revision });
+  assert.equal(appended.ok, true);
+  const list = appended.data.nodes[0].children[0].children;
+  assert.deepEqual(list.map((node) => node.title), ['1.1.1 第一点', '1.1.3 同级追加', '1.1.2 第二点']);
+  assert.deepEqual(list.map((node) => node.order), [1, 2, 3]);
+  assert.equal(list[1].levelKey, 'knowledge-point', 'right-click append stays on the same level');
 });
 
 test('stale baseRevision returns conflict with current data', async () => {

@@ -17,6 +17,13 @@
       "plural": "节",
       "hours": true,
       "min": 1
+    },
+    {
+      "key": "knowledge-point",
+      "name": "知识点",
+      "plural": "知识点",
+      "hours": false,
+      "min": 0
     }
   ],
   "courseFields": [

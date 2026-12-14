@@ -68,14 +68,17 @@ test('numbered labels and depths support right-pane navigation and the depth cap
   assert.equal(numberedLabel('更深', ''), '更深');
 });
 
-test('right pane uses live ordinals and exposes quick append and guarded child button', () => {
+test('right pane keeps numbers only; node creation lives in the tree context menu', () => {
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
   assert.match(source, /numberedLabel\(node\.title, ordinals\.get\(node\.id\) \?\? ''\)/);
   assert.match(source, /className: 'lw-node-heading'[\s\S]{0,260}className: 'lw-node-no'/);
   assert.match(source, /numberedLabel\(project\.title, number\)/);
-  assert.match(source, /onAppend: \(target\) => openAppendNode\(target\)/);
-  assert.match(source, /'\+ 追加节点'/);
-  assert.match(source, /最多三级编号（1 → 1\.1 → 1\.1\.1），不能再添加下级节点/);
+  assert.match(source, /\s'新增节点',\s/);
+  assert.match(source, /\s'追加节点',\s/);
+  assert.match(source, /openAddNode\(target\);\s*\},\s*\},\s*'新增节点'/);
+  assert.match(source, /openAppendNode\(target\);\s*\},\s*\},\s*'追加节点'/);
+  assert.doesNotMatch(source, /onAppend|onAddChild|\+ 追加节点|\+ 添加下级|lw-action-reason/);
+  assert.match(source, /最多三级编号（1 → 1\.1 → 1\.1\.1），不能再新增下级节点/);
   assert.match(source, /\.lw-item > \.lw-node-no \{ margin-right:-4px; \}/);
 });
 

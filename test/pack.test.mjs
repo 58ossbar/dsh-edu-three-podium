@@ -42,8 +42,9 @@ test('applies defaults to levels and hours', () => {
 
 test('accepts the builtin vocational pack', async () => {
   const pack = await loadPackDir(`${here}packs/vocational-task-driven`);
-  assert.equal(pack.levels.map((l) => l.key).join('>'), 'project>task');
-  assert.equal(pack.levels[1].hours, true, 'the deepest real level carries hours');
+  assert.equal(pack.levels.map((l) => l.key).join('>'), 'project>task>subtask');
+  assert.equal(pack.levels[1].hours, true, 'the task level carries hours');
+  assert.equal(pack.levels[2].hours, false, 'the optional third level is organisational only');
 });
 
 test('loads all three builtin packs', async () => {
@@ -52,6 +53,7 @@ test('loads all three builtin packs', async () => {
     packs.map((p) => p.id),
     ['practical-training', 'undergrad-lecture', 'vocational-task-driven'],
   );
+  assert.deepEqual(packs.map((p) => p.levels.length), [3, 3, 3], 'all builtins allow a third numbered level');
 });
 
 test('resolvePack prefers the user pack in the data root', async () => {

@@ -28775,7 +28775,6 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-item-on .lw-node-no { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, transparent); }
 .lw-item > .lw-node-no { margin-right:-4px; }
 .lw-node-heading { display:flex; align-items:center; gap:2px; min-width:0; margin-top:2px; }
-.lw-action-reason { margin-top:6px; font-size:11px; line-height:1.6; color:var(--lw-muted); }
 .lw-item-meta { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lw-dot { width:6px; height:6px; border-radius:50%; flex:none; }
 .lw-dot-idle { border:1.2px solid var(--lw-muted); opacity:.45; }
@@ -30115,20 +30114,28 @@ Please report this to https://github.com/markedjs/marked.`;
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
       const levelIndex = node ? (pack?.levels ?? []).findIndex((l3) => l3.key === node.levelKey) : -1;
       const rootLevel = pack?.levels?.[0] ?? null;
-      const addableChildOf = (parent) => {
-        const levels = pack?.levels ?? [];
-        const index = parent == null ? -1 : levels.findIndex((level) => level.key === parent.levelKey);
+      const addChildState = (parent) => {
+        if (!pack) return { level: null, reason: "" };
+        if (!parent) return rootLevel ? { level: rootLevel, reason: "" } : { level: null, reason: "这门课还没有可新增的层级" };
+        const levels = pack.levels ?? [];
+        const index = levels.findIndex((level) => level.key === parent.levelKey);
+        const own = levels[index];
+        if (own?.generated) return { level: null, reason: `${own.name}由学时自动生成，不能手工新增下级节点` };
+        if (nodeDepth(course?.nodes ?? [], parent.id) + 1 >= MAX_NUMBERED_DEPTH) {
+          return { level: null, reason: "最多三级编号（1 → 1.1 → 1.1.1），不能再新增下级节点" };
+        }
         const next = levels[index + 1];
-        return next && !next.generated ? next : null;
+        if (!next) return { level: null, reason: "已经是最后一级，不能再新增节点" };
+        if (next.generated) return { level: null, reason: `${next.name}由学时自动生成，改上级学时即可` };
+        return { level: next, reason: "" };
       };
       const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode && !examMode);
       const openAddNode = (parent = node) => {
         if (!pack) return;
-        const level = parent ? addableChildOf(parent) : rootLevel;
+        const state = addChildState(parent);
+        const level = state.level;
         if (!level) {
-          setError(
-            `${parent?.title ? `「${parent.title}」下面` : "这一层"}没有可手工添加的节点：课时由学时自动生成，请修改上一级的学时数。`
-          );
+          setError(state.reason || "这里不能新增节点");
           return;
         }
         const fields = [
@@ -30136,16 +30143,18 @@ Please report this to https://github.com/markedjs/marked.`;
         ];
         if (level?.hours) fields.push({ key: "hours", label: "学时数", placeholder: "留空表示暂无" });
         setDialog({
-          title: `新增${level.name}`,
-          hint: parent ? `将添加在「${parent.title}」下` : "将添加为顶层节点",
+          title: "新增节点",
+          hint: parent ? `将在「${parent.title || "（未命名）"}」下面新增下一级${level.name}，编号按新位置自动生成` : `将新增为一级${level.name}，编号自动生成`,
           fields,
           confirm: "创建",
           onSubmit: (values) => {
+            const title = String(values.title ?? "").trim();
+            if (!title) return;
             const hours = values.hours ? Number(values.hours) : void 0;
             void mutate("node", {
               op: "add",
               parentId: parent ? parent.id : null,
-              title: values.title,
+              title,
               ...Number.isFinite(hours) ? { hours } : {}
             });
           }
@@ -30163,8 +30172,8 @@ Please report this to https://github.com/markedjs/marked.`;
         ];
         if (level.hours) fields.push({ key: "hours", label: "学时数", placeholder: "留空表示暂无" });
         setDialog({
-          title: `新增${level.name}`,
-          hint: `将在「${target.title || "（未命名）"}」下面添加一个同级的${level.name}，编号按新位置自动生成`,
+          title: "追加节点",
+          hint: `将在「${target.title || "（未命名）"}」后面追加一个同级的${level.name}，编号按新位置自动生成`,
           fields,
           confirm: "创建",
           onSubmit: (values) => {
@@ -30597,7 +30606,7 @@ Please report this to https://github.com/markedjs/marked.`;
               h3(
                 "div",
                 { style: { padding: "10px 18px 4px" } },
-                h3("button", { className: "lw-btn", onClick: () => openAddNode(null) }, `+ 添加${rootLevel?.name ?? "节点"}`)
+                h3("button", { className: "lw-btn", onClick: () => openAddNode(null), title: "新增一级节点（课程下面最外层的节点）" }, `+ 新增一级${rootLevel?.name ?? "节点"}`)
               )
             ) : null
           ),
@@ -30695,8 +30704,6 @@ Please report this to https://github.com/markedjs/marked.`;
                 return result.ok && Array.isArray(result.data) ? result.data : [];
               },
               onReveal: (target) => void call("reveal", { path: target, mode: "file" }),
-              onAddChild: (target) => openAddNode(target),
-              onAppend: (target) => openAppendNode(target),
               onEditHours: openEditHours,
               onOpenHomework: () => {
                 setNodeId(null);
@@ -30772,13 +30779,9 @@ Please report this to https://github.com/markedjs/marked.`;
           if (!target) return null;
           const levels = pack?.levels ?? [];
           const levelIndex2 = levels.findIndex((level) => level.key === target.levelKey);
-          const childLevelRaw = levels[levelIndex2 + 1];
           const targetGenerated = Boolean(levels[levelIndex2]?.generated);
-          let childBlockedReason = "";
-          if (targetGenerated) childBlockedReason = "自动生成的节点不能再添加下级";
-          else if (!childLevelRaw) childBlockedReason = "已经是最后一级，不能再添加下级节点";
-          else if (childLevelRaw.generated) childBlockedReason = `${childLevelRaw.name}由学时自动生成，改上级学时即可`;
-          else if (nodeDepth(course.nodes ?? [], target.id) + 1 >= MAX_NUMBERED_DEPTH) childBlockedReason = "最多三级编号（1 → 1.1 → 1.1.1），不能再添加下级节点";
+          const addChild = addChildState(target);
+          const childBlockedReason = addChild.reason;
           const walk = (list) => {
             if ((list ?? []).some((item) => item.id === target.id)) return list;
             for (const item of list ?? []) {
@@ -30803,36 +30806,36 @@ Please report this to https://github.com/markedjs/marked.`;
                 },
                 onMouseDown: (event) => event.stopPropagation()
               },
-              !targetGenerated ? h3(
-                "button",
-                {
-                  className: "lw-ctx-item",
-                  title: "在选中节点下面追加一个同级节点",
-                  onClick: () => {
-                    close2();
-                    openAppendNode(target);
-                  }
-                },
-                "新增"
-              ) : null,
-              h3("button", { className: "lw-ctx-item", onClick: () => {
-                close2();
-                openRenameNode(target);
-              } }, "重命名"),
               h3(
                 "button",
                 {
                   className: "lw-ctx-item",
                   disabled: Boolean(childBlockedReason),
-                  title: childBlockedReason || `在「${target.title || "（未命名）"}」下面添加下一级节点`,
+                  title: childBlockedReason || `在「${target.title || "（未命名）"}」下面新增下一级${addChild.level?.name ?? "节点"}`,
                   onClick: () => {
                     close2();
                     openAddNode(target);
                   }
                 },
-                childLevelRaw ? `添加下级${childLevelRaw.name}` : "添加下级"
+                "新增节点"
               ),
               childBlockedReason && !targetGenerated ? h3("div", { className: "lw-ctx-note" }, childBlockedReason) : null,
+              !targetGenerated ? h3(
+                "button",
+                {
+                  className: "lw-ctx-item",
+                  title: "在选中节点正下方追加一个同级节点",
+                  onClick: () => {
+                    close2();
+                    openAppendNode(target);
+                  }
+                },
+                "追加节点"
+              ) : null,
+              h3("button", { className: "lw-ctx-item", onClick: () => {
+                close2();
+                openRenameNode(target);
+              } }, "重命名"),
               levels[levelIndex2]?.hours ? h3(
                 "button",
                 { className: "lw-ctx-item", onClick: () => {
@@ -31709,7 +31712,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onAddChild, onAppend, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState("");
       const [picked, setPicked] = useState([]);
@@ -31717,20 +31720,9 @@ Please report this to https://github.com/markedjs/marked.`;
       const [picking, setPicking] = useState(false);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const resources = node.resources ?? [];
-      const levelsList = pack?.levels ?? [];
-      const ownLevel = levelsList.find((level) => level.key === node.levelKey);
-      const levelName = ownLevel?.name ?? "节点";
+      const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
       const nodeOrdinals = nodeNumbers(course.nodes ?? []);
       const nodeNumber = nodeOrdinals.get(node.id) ?? "";
-      const levelIndex = levelsList.findIndex((level) => level.key === node.levelKey);
-      const nextLevelRaw = levelIndex >= 0 ? levelsList[levelIndex + 1] : void 0;
-      const appendReason = ownLevel?.generated ? `${levelName}由学时自动生成，不能手工新增同级节点` : "";
-      let addChildReason = "";
-      if (ownLevel?.generated) addChildReason = "自动生成的节点不能再添加下级";
-      else if (!nextLevelRaw) addChildReason = "已经是最后一级，不能再添加下级节点";
-      else if (nextLevelRaw.generated) addChildReason = `${nextLevelRaw.name}由学时自动生成，改上级学时即可`;
-      else if (nodeDepth(course.nodes ?? [], node.id) + 1 >= MAX_NUMBERED_DEPTH) addChildReason = "最多三级编号（1 → 1.1 → 1.1.1），不能再添加下级节点";
-      const childButtonLabel = nextLevelRaw ? `+ 添加下级${nextLevelRaw.name}` : "+ 添加下级";
       const saveResources = (next) => void mutate("node", { op: "update", nodeId: node.id, patch: { resources: next } });
       const attachPath = (name, filePath) => {
         if (resources.some((item) => item.path === filePath)) return;
@@ -31794,30 +31786,9 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             { style: { display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" } },
-            onAppend ? h3(
-              "button",
-              {
-                className: "lw-btn lw-btn-primary",
-                disabled: Boolean(appendReason),
-                title: appendReason || "在选中节点下面追加一个同级节点",
-                onClick: () => onAppend(node)
-              },
-              "+ 追加节点"
-            ) : null,
-            onAddChild ? h3(
-              "button",
-              {
-                className: "lw-btn",
-                disabled: Boolean(addChildReason),
-                title: addChildReason || `在「${node.title || "（未命名）"}」下面添加下一级节点`,
-                onClick: () => onAddChild(node)
-              },
-              childButtonLabel
-            ) : null,
             h3("button", { className: "lw-btn", onClick: () => onRename?.() }, "重命名"),
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.() }, "删除")
-          ),
-          appendReason || addChildReason ? h3("div", { className: "lw-action-reason" }, appendReason || addChildReason) : null
+          )
         ),
         h3(
           "div",
