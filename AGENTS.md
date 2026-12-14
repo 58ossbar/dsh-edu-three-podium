@@ -18,7 +18,7 @@
 
 ```bash
 npm run build     # check-components + check-scope + 打包
-npm test          # node:test 套件（当前 87 个）
+npm test          # node:test 套件（当前 86 个）
 ```
 
 - `scripts/check-components.mjs`：防止 JSX 引用了不存在的组件
