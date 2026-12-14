@@ -6,6 +6,7 @@
 import { createRichText, textToHtml } from './RichText.js';
 import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
+import { hiddenRootCount, isEffectivelyHidden, isHidden } from '../lib/tree-visibility.js';
 
 export function factory(require) {
     const React = require('react');
@@ -288,6 +289,11 @@ export function factory(require) {
 .lw-node[data-depth='1'] { background:linear-gradient(to right, transparent 0, transparent 26px, var(--lw-line) 26px, var(--lw-line) 27px, transparent 27px); }
 .lw-node[data-depth='2'] { background:linear-gradient(to right, transparent 0, transparent 44px, var(--lw-line) 44px, var(--lw-line) 45px, transparent 45px); }
 .lw-node-orphan { opacity:.42; }
+.lw-node-hidden { opacity:.42; }
+.lw-hidden-tag { flex:none; font-size:9.5px; line-height:1.5; padding:0 5px; border-radius:999px; color:var(--lw-muted); background:var(--lw-soft); }
+.lw-hidden-toggle { margin-left:auto; border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:10.5px; font-weight:500; cursor:pointer; padding:1px 4px; border-radius:4px; white-space:nowrap; }
+.lw-hidden-toggle:hover { color:var(--lw-text); background:var(--lw-soft); }
+.lw-hidden-toggle-on { color:var(--lw-accent); font-weight:600; }
 .lw-empty-block { margin:22px 18px; padding:22px 16px; border:1px dashed var(--lw-line); border-radius:10px; text-align:center; font-size:12px; color:var(--lw-muted); line-height:1.7; }
 .lw-mid-head { padding:2px 22px 14px; }
 .lw-crumb { font-size:11px; color:var(--lw-muted); margin-bottom:6px; }
@@ -639,6 +645,8 @@ export function factory(require) {
           return {};
         }
       });
+      // Temporary view mode: hidden roots are shown dimmed so they can be restored.
+      const [showHidden, setShowHidden] = useState(false);
       const [query, setQuery] = useState('');
       const [focusMode, setFocusMode] = useState(false);
       const [treeCollapsed, setTreeCollapsed] = useState(false);
@@ -1566,6 +1574,7 @@ export function factory(require) {
       );
 
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
+      const hiddenCount = hiddenRootCount(course?.nodes ?? []);
       const courseRows = Array.isArray(courses) ? courses : [];
       const packList = Array.isArray(packs) ? packs : [];
 
@@ -1583,27 +1592,27 @@ export function factory(require) {
         }
       }, [collapsed]);
 
-      // Collapsed branches are skipped while walking; a search overrides the
-      // collapsed state so a match is always visible.
+      // Hidden roots (and their whole subtree) are omitted from normal navigation.
+      // "显示已隐藏" temporarily shows them dimmed so the teacher can restore them.
+      // Ordinals still come from the full tree, so hiding never renumbers a chapter.
       const visibleRows = useMemo(() => {
         if (!course) return [];
         const needle = query.trim().toLowerCase();
-        if (needle) {
-          return rows.filter(({ node: item, number }) => (item.title || '').toLowerCase().includes(needle) || String(number).includes(needle));
-        }
         const out = [];
-        // Rebuild visibility from the raw tree, but keep the number already
-        // computed by buildTreeRows so the badge survives collapsed branches.
         const numbers = new Map(rows.map(({ node: item, number }) => [item.id, number]));
-        const walk = (list, depth) => {
+        const walk = (list, depth, inheritedHidden) => {
           for (const item of list ?? []) {
-            out.push({ node: item, depth, number: numbers.get(item.id) ?? '' });
-            if (!collapsed[item.id]) walk(item.children, depth + 1);
+            const hidden = inheritedHidden || isHidden(item);
+            if (hidden && !showHidden) continue;
+            const number = numbers.get(item.id) ?? '';
+            const matches = !needle || (item.title || '').toLowerCase().includes(needle) || number.includes(needle);
+            if (matches) out.push({ node: item, depth, number, hidden });
+            if (needle || !collapsed[item.id]) walk(item.children, depth + 1, hidden);
           }
         };
-        walk(course.nodes, 0);
+        walk(course.nodes, 0, false);
         return out;
-      }, [course, rows, query, collapsed]);
+      }, [course, rows, query, collapsed, showHidden]);
 
       // Per-node completion: how many artifacts the subtree still owes, and how
       // many of those are already reviewed or exported. Mirrors the percentage
@@ -1857,6 +1866,31 @@ export function factory(require) {
       const moveNode = (target, direction) => {
         if (!target) return;
         void mutate('node', { op: 'move', nodeId: target.id, direction });
+      };
+
+      const coversNode = (root, id) => Boolean(id) && (root.id === id || (root.children ?? []).some((child) => coversNode(child, id)));
+
+      /** 设置不可见/可见：只改一级节点的显示标记，子节点继承，不删除任何内容。 */
+      const setNodeHidden = (target, hidden) => {
+        if (!target) return;
+        if (hidden) {
+          const editingInside =
+            (nodeId && coversNode(target, nodeId)) ||
+            (artifact?.anchorNodeId && coversNode(target, artifact.anchorNodeId));
+          if (editingInside) {
+            setNodeId(null);
+            setArtifactId(null);
+          }
+        }
+        void mutate('node', { op: 'update', nodeId: target.id, patch: { hidden } });
+      };
+
+      const toggleShowHidden = () => {
+        if (showHidden && course) {
+          if (nodeId && isEffectivelyHidden(course.nodes ?? [], nodeId)) setNodeId(null);
+          if (artifact?.anchorNodeId && isEffectivelyHidden(course.nodes ?? [], artifact.anchorNodeId)) setArtifactId(null);
+        }
+        setShowHidden((value) => !value);
       };
 
       const runDiag = useCallback(async () => {
@@ -2174,7 +2208,20 @@ export function factory(require) {
                       h(
                         'div',
                         { className: 'lw-cap' },
-                        (pack?.levels ?? []).map((level) => level.name).join(' / ') || TEXT.skeleton,
+                        h('span', null, (pack?.levels ?? []).map((level) => level.name).join(' / ') || TEXT.skeleton),
+                        hiddenCount > 0
+                          ? h(
+                              'button',
+                              {
+                                className: `lw-hidden-toggle ${showHidden ? 'lw-hidden-toggle-on' : ''}`,
+                                title: showHidden
+                                  ? '正在临时显示已隐藏的一级节点，右键可设为可见；关掉后恢复隐藏'
+                                  : '临时显示已隐藏的一级节点，便于右键恢复可见',
+                                onClick: toggleShowHidden,
+                              },
+                              showHidden ? `收起已隐藏（${hiddenCount}）` : `显示已隐藏（${hiddenCount}）`,
+                            )
+                          : null,
                       ),
                       h(
                         'div',
@@ -2230,7 +2277,7 @@ export function factory(require) {
                           '折叠',
                         ),
                       ),
-                      visibleRows.map(({ node: row, depth, number: rowNumber }) => {
+                      visibleRows.map(({ node: row, depth, number: rowNumber, hidden: rowHidden }) => {
                         const children = row.children ?? [];
                         const open = !collapsed[row.id];
                         const c = completion[row.id] ?? { done: 0, total: 0 };
@@ -2239,7 +2286,7 @@ export function factory(require) {
                           'div',
                           {
                             key: row.id,
-                            className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''}`,
+                            className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''} ${rowHidden ? 'lw-node-hidden' : ''}`,
                             style: { '--lw-indent': `${8 + depth * 18}px` },
                             'data-depth': depth,
                             onClick: () => selectNode(row.id),
@@ -2268,7 +2315,8 @@ export function factory(require) {
                           rowNumber
                             ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号', 'aria-label': `序号 ${rowNumber}` }, rowNumber)
                             : null,
-                          h('span', { className: 'lw-item-title', title: row.title || '' }, row.title || '（未命名）'),
+                          h('span', { className: 'lw-item-title', title: rowHidden ? `已隐藏：${row.title || '（未命名）'}` : row.title || '' }, row.title || '（未命名）'),
+                          rowHidden ? h('span', { className: 'lw-hidden-tag', title: '右键可设置可见' }, '已隐藏') : null,
                           pct === null
                             ? null
                             : h(
@@ -2493,6 +2541,7 @@ export function factory(require) {
               const targetGenerated = Boolean(levels[levelIndex]?.generated);
               const addChild = addChildState(target);
               const childBlockedReason = addChild.reason;
+              const isTopLevelNode = nodeDepth(course.nodes ?? [], target.id) === 0;
               const walk = (list) => {
                 if ((list ?? []).some((item) => item.id === target.id)) return list;
                 for (const item of list ?? []) {
@@ -2539,6 +2588,19 @@ export function factory(require) {
                           onClick: () => { close(); openAppendNode(target); },
                         },
                         '追加节点',
+                      )
+                    : null,
+                  isTopLevelNode
+                    ? h(
+                        'button',
+                        {
+                          className: 'lw-ctx-item',
+                          title: target.hidden === true
+                            ? '恢复显示这个一级节点及其子节点'
+                            : '隐藏这个一级节点，其下所有子节点同时不可见；可随时恢复',
+                          onClick: () => { close(); setNodeHidden(target, target.hidden !== true); },
+                        },
+                        target.hidden === true ? '设置可见' : '设置不可见',
                       )
                     : null,
                   h('button', { className: 'lw-ctx-item', onClick: () => { close(); openRenameNode(target); } }, '重命名'),
@@ -5653,6 +5715,7 @@ export function factory(require) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const ordinals = nodeNumbers(course.nodes ?? []);
+      const hiddenRoots = hiddenRootCount(course.nodes ?? []);
       const levels = pack?.levels ?? [];
       const unitLevel = levels[levels.length - 1];
       const lessonLevel = unitLevel?.key ?? 'section';
@@ -5699,8 +5762,17 @@ export function factory(require) {
         .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
         .slice(0, 5);
 
-      const projectStats = (course.nodes ?? []).map((project) => {
-        const own = collect(project.children ?? [], lessonLevel);
+      const leafNodes = (list, out = []) => {
+        for (const item of list ?? []) {
+          if ((item.children ?? []).length === 0) out.push(item);
+          else leafNodes(item.children, out);
+        }
+        return out;
+      };
+      const projectStats = (course.nodes ?? []).filter((project) => !isHidden(project)).map((project) => {
+        // With an optional third level, a chapter's current teaching units are its
+        // leaves: sections without children, plus any third-level children under them.
+        const own = leafNodes(project.children ?? []);
         const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
         return { project, total: own.length, done, ratio: own.length ? done / own.length : 0, number: ordinals.get(project.id) ?? '' };
       });
@@ -5774,7 +5846,13 @@ export function factory(require) {
             null,
             h('div', { className: 'lw-ov-cap' }, '各项目进度'),
             projectStats.length === 0
-              ? h('div', { className: 'lw-empty-block' }, '骨架还是空的：先添加项目 / 任务 / 课时。')
+              ? h(
+                  'div',
+                  { className: 'lw-empty-block' },
+                  hiddenRoots > 0
+                    ? `当前 ${hiddenRoots} 个一级节点已隐藏；可在左侧点「显示已隐藏」恢复可见。`
+                    : '骨架还是空的：先添加项目 / 任务 / 课时。',
+                )
               : projectStats.map(({ project, total, done, ratio, number }) =>
                   h(
                     'div',
