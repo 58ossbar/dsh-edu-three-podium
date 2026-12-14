@@ -6,7 +6,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 - 包名：`dsh-edu-three-podium`
-- 版本：`0.3.x`
+- 版本：`0.4.x`
 - 许可：MIT
 - 面板：三尺讲台（`sidebar.panellist` + `main`）
 
@@ -66,8 +66,11 @@ git clone https://github.com/58ossbar/dsh-edu-three-podium.git
 
 **我学的课（课程包）**
 
-- 导入同事导出的课程备份 `.zip`，作为只读的「课程包」浏览：总览、结构、资料库、作业库、考试题库。
-- 附件随包带过来，路径自动改写，不混入自己的课程列表。
+- 导入同事导出的课程备份 `.zip`，附件随包带过来，路径自动改写。
+- 卡片显示**原创作者**，用和自己课程同一套封面设计，角标 `学 · 课程包`。
+- 打开是**同一套课程视图**（总览 / 结构 / 资料库 / 作业库 / 考试题库），标题旁标「只读」，任何写操作都会提示而不是静默失败。
+- 要上课就点「采用」：复制成我自己的课，**题库与试卷原样带过来**（只是未布置），对方的班级与考试安排记录被丢弃，卡片上记 `取自 <原作者>`。
+
 
 **安全网**
 
@@ -99,9 +102,11 @@ backups/                备份 zip
 ```bash
 npm install
 npm run build                 # 组件检查 + 作用域检查 + 打包 dist/client.js
-npm test                      # node:test 套件
-node scripts/check-scope.mjs  # 静态查未定义标识符（AST）
+npm test                      # node:test 套件（71 个）
+node scripts/check-scope.mjs  # 静态查未定义标识符与 TDZ
 ```
+
+**改完功能必须同步文档**，规则和清单见 [AGENTS.md](AGENTS.md)：用户可见功能改 `README.md` + `docs/DETAIL.md`，数据布局改 `docs/DATA.md`，工具动作改 `lib/tool.js` 的描述字符串。
 
 - `src/client.js`（含 `src/RichText.js`）是客户端源码，`dist/client.js` 是构建产物，**已提交**，安装者不需要构建。
 - React 由宿主模块表提供；TipTap 与 ProseMirror 打进包里。
