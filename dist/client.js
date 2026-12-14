@@ -31116,7 +31116,7 @@ Please report this to https://github.com/markedjs/marked.`;
           const left = Math.max(8, menu.x - 176);
           return h3(
             "div",
-            { className: "lw-menu", style: { position: "fixed", top, left, zIndex: 2147483e3 } },
+            { className: "lw-menu", style: { position: "fixed", top, left, right: "auto", width: "max-content", minWidth: 0, zIndex: 2147483e3 } },
             row(entry.pinned ? "取消置顶" : "置顶到最前", () => onPin?.(entry)),
             row("编辑信息", () => onEdit?.(entry)),
             row("版本历史", () => onVersions?.(entry)),
