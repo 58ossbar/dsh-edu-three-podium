@@ -76,6 +76,7 @@ export function factory(require) {
 .lw-btn-ghost:hover { color:var(--lw-text); background:var(--lw-soft); }
 .lw-head { display:flex; align-items:center; gap:14px; padding:12px 24px 10px; }
 .lw-head-title { font-size:17px; font-weight:650; letter-spacing:.01em; line-height:1.2; }
+.lw-badge-readonly { font-size:11px; font-weight:600; color:var(--lw-accent); border:1px solid color-mix(in srgb, var(--lw-accent) 40%, transparent); border-radius:6px; padding:1px 7px; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-head-sub { margin-top:4px; font-size:12px; color:var(--lw-muted); }
 .lw-grow { flex:1; }
 .lw-progress { display:flex; align-items:center; gap:9px; }
@@ -634,6 +635,8 @@ export function factory(require) {
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
       const [packHint, setPackHint] = useState('');
+      // set when the open course came from a package: { teacher, source, id }
+      const [importedInfo, setImportedInfo] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -716,6 +719,7 @@ export function factory(require) {
             return;
           }
           const next = result.data.course;
+          setImportedInfo(null);
           setCourse(next);
           setPack(result.data.pack);
           // Reloading after a write must not yank the reader out of the field
@@ -726,6 +730,32 @@ export function factory(require) {
           );
           const done = await call('progress', { courseId });
           setProgress(done.ok ? done.data : null);
+        },
+        [call],
+      );
+
+      /** Open a course package with the same view used for my own courses. */
+      const openPackage = useCallback(
+        async (item) => {
+          const result = await call('importedget', { importedId: item.id });
+          if (!result.ok) {
+            setError(result.message ?? '打不开这个课程包');
+            return;
+          }
+          const next = result.data.course;
+          setCourse(next);
+          setImportedInfo({
+            teacher: next.fields?.teacher || item.teacher || '',
+            term: next.fields?.term || item.term || '',
+            name: next.fields?.name || item.name || '',
+            id: item.id,
+            source: item.importedFrom ?? '',
+          });
+          setNodeId(null);
+          setArtifactId(null);
+          const pack = next.packId ? await call('pack', { packId: next.packId }) : null;
+          setPack(pack?.ok ? pack.data : null);
+          setProgress(null);
         },
         [call],
       );
@@ -755,7 +785,7 @@ export function factory(require) {
         if (sessionId) void bootstrap();
       }, [sessionId]);
 
-      const mutate = useCallback(
+      const mutateRaw = useCallback(
         async (action, payload) => {
           if (!course) return null;
           setBusy(true);
@@ -1411,6 +1441,16 @@ export function factory(require) {
         [call, refreshCourses],
       );
 
+      // A package is read-only: route every write through a notice instead of the host.
+      const mutate = useCallback(
+        async (action, payload) => {
+          if (!importedInfo) return mutateRaw(action, payload);
+          setNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
+          return null;
+        },
+        [importedInfo, mutateRaw],
+      );
+
       const openTrash = useCallback(async () => {
         const result = await call('trash', {});
         setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
@@ -1837,7 +1877,7 @@ export function factory(require) {
                     setProgress(null);
                   },
                 },
-                '← 课程',
+                importedInfo ? '← 课程包' : '← 课程',
               )
             : null,
           course
@@ -1854,12 +1894,26 @@ export function factory(require) {
           h(
             'div',
             null,
-            h('div', { className: 'lw-head-title' }, course?.fields?.name || '活教材'),
+            h(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+              h('div', { className: 'lw-head-title' }, course?.fields?.name || '活教材'),
+              importedInfo
+                ? h('span', { className: 'lw-badge-readonly', title: '这是别人共享的课程包' }, '只读')
+                : null,
+            ),
             h(
               'div',
               { className: 'lw-head-sub' },
               course
-                ? [pack?.name, course.fields?.term, `${progress?.totalHours ?? 0} 学时`].filter(Boolean).join(' · ')
+                ? [
+                    importedInfo ? '原创作者：' + (importedInfo.teacher || '未署名') + ' · 只读课程包' : null,
+                    pack?.name,
+                    course.fields?.term,
+                    `${progress?.totalHours ?? 0} 学时`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
                 : courseRows.length > 0
                   ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课`
                   : '从课程标准到每一课时',
@@ -1999,6 +2053,7 @@ export function factory(require) {
             : h(Home, {
               call,
               onNotice: (value) => setNotice(value),
+              onOpenPackage: (item) => void openPackage(item),
               courses: visibleCourses,
               query: galleryQuery,
               onQuery: setGalleryQuery,
@@ -2923,7 +2978,7 @@ export function factory(require) {
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ call, onNotice, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
+    function Home({ call, onNotice, onOpenPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState('teach');
       const [devOpen, setDevOpen] = useState(false);
       return h(
@@ -3015,7 +3070,7 @@ export function factory(require) {
                     ),
                   ),
                 )
-            : h(ImportedPackages, { call, onNotice: onNotice ?? (() => {}) }),
+            : h(ImportedPackages, { call, onNotice: onNotice ?? (() => {}), onOpenPackage: onOpenPackage ?? null }),
           connecting
             ? h('div', { className: 'lw-pick-hint', style: { textAlign: 'center', marginTop: 8 } }, '（正在连接当前会话…）')
             : null,
@@ -3032,7 +3087,7 @@ export function factory(require) {
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
     /** "我学的课" is the drawer for course packages other teachers hand over. */
-    function ImportedPackages({ call, onNotice }) {
+    function ImportedPackages({ call, onNotice, onOpenPackage }) {
       const [items, setItems] = useState(null);
       const [busy, setBusy] = useState(false);
       const [detail, setDetail] = useState(null);
@@ -3079,6 +3134,10 @@ export function factory(require) {
       };
 
       const open = async (item) => {
+        if (onOpenPackage) {
+          onOpenPackage(item);
+          return;
+        }
         try {
           const result = await call('importedget', { importedId: item.id });
           if (!result.ok) {

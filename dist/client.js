@@ -28542,6 +28542,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-btn-ghost:hover { color:var(--lw-text); background:var(--lw-soft); }
 .lw-head { display:flex; align-items:center; gap:14px; padding:12px 24px 10px; }
 .lw-head-title { font-size:17px; font-weight:650; letter-spacing:.01em; line-height:1.2; }
+.lw-badge-readonly { font-size:11px; font-weight:600; color:var(--lw-accent); border:1px solid color-mix(in srgb, var(--lw-accent) 40%, transparent); border-radius:6px; padding:1px 7px; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-head-sub { margin-top:4px; font-size:12px; color:var(--lw-muted); }
 .lw-grow { flex:1; }
 .lw-progress { display:flex; align-items:center; gap:9px; }
@@ -29088,6 +29089,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
       const [packHint, setPackHint] = useState("");
+      const [importedInfo, setImportedInfo] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
@@ -29157,6 +29159,7 @@ Please report this to https://github.com/markedjs/marked.`;
             return;
           }
           const next = result.data.course;
+          setImportedInfo(null);
           setCourse(next);
           setPack(result.data.pack);
           setNodeId((current) => current && findNode(next.nodes ?? [], current) ? current : null);
@@ -29165,6 +29168,30 @@ Please report this to https://github.com/markedjs/marked.`;
           );
           const done = await call("progress", { courseId });
           setProgress(done.ok ? done.data : null);
+        },
+        [call]
+      );
+      const openPackage = useCallback(
+        async (item) => {
+          const result = await call("importedget", { importedId: item.id });
+          if (!result.ok) {
+            setError(result.message ?? "打不开这个课程包");
+            return;
+          }
+          const next = result.data.course;
+          setCourse(next);
+          setImportedInfo({
+            teacher: next.fields?.teacher || item.teacher || "",
+            term: next.fields?.term || item.term || "",
+            name: next.fields?.name || item.name || "",
+            id: item.id,
+            source: item.importedFrom ?? ""
+          });
+          setNodeId(null);
+          setArtifactId(null);
+          const pack2 = next.packId ? await call("pack", { packId: next.packId }) : null;
+          setPack(pack2?.ok ? pack2.data : null);
+          setProgress(null);
         },
         [call]
       );
@@ -29188,7 +29215,7 @@ Please report this to https://github.com/markedjs/marked.`;
       useEffect(() => {
         if (sessionId) void bootstrap();
       }, [sessionId]);
-      const mutate = useCallback(
+      const mutateRaw = useCallback(
         async (action, payload) => {
           if (!course) return null;
           setBusy(true);
@@ -29801,6 +29828,14 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call, refreshCourses]
       );
+      const mutate = useCallback(
+        async (action, payload) => {
+          if (!importedInfo) return mutateRaw(action, payload);
+          setNotice({ text: "这是别人共享的课程包，只能查看，不能修改" });
+          return null;
+        },
+        [importedInfo, mutateRaw]
+      );
       const openTrash = useCallback(async () => {
         const result = await call("trash", {});
         setTrashItems(result.ok && Array.isArray(result.data) ? result.data : []);
@@ -30187,7 +30222,7 @@ Please report this to https://github.com/markedjs/marked.`;
                 setProgress(null);
               }
             },
-            "← 课程"
+            importedInfo ? "← 课程包" : "← 课程"
           ) : null,
           course ? h3(
             "button",
@@ -30201,11 +30236,21 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             null,
-            h3("div", { className: "lw-head-title" }, course?.fields?.name || "活教材"),
+            h3(
+              "div",
+              { style: { display: "flex", alignItems: "center", gap: 8 } },
+              h3("div", { className: "lw-head-title" }, course?.fields?.name || "活教材"),
+              importedInfo ? h3("span", { className: "lw-badge-readonly", title: "这是别人共享的课程包" }, "只读") : null
+            ),
             h3(
               "div",
               { className: "lw-head-sub" },
-              course ? [pack?.name, course.fields?.term, `${progress?.totalHours ?? 0} 学时`].filter(Boolean).join(" · ") : courseRows.length > 0 ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课` : "从课程标准到每一课时"
+              course ? [
+                importedInfo ? "原创作者：" + (importedInfo.teacher || "未署名") + " · 只读课程包" : null,
+                pack?.name,
+                course.fields?.term,
+                `${progress?.totalHours ?? 0} 学时`
+              ].filter(Boolean).join(" · ") : courseRows.length > 0 ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课` : "从课程标准到每一课时"
             )
           ),
           h3("div", { className: "lw-grow" }),
@@ -30326,6 +30371,7 @@ Please report this to https://github.com/markedjs/marked.`;
         }) : h3(Home, {
           call,
           onNotice: (value) => setNotice(value),
+          onOpenPackage: (item) => void openPackage(item),
           courses: visibleCourses,
           query: galleryQuery,
           onQuery: setGalleryQuery,
@@ -31155,7 +31201,7 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function Home({ call, onNotice, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
+    function Home({ call, onNotice, onOpenPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState("teach");
       const [devOpen, setDevOpen] = useState(false);
       return h3(
@@ -31242,14 +31288,14 @@ Please report this to https://github.com/markedjs/marked.`;
               )
             )
           ) : h3(ImportedPackages, { call, onNotice: onNotice ?? (() => {
-          }) }),
+          }), onOpenPackage: onOpenPackage ?? null }),
           connecting ? h3("div", { className: "lw-pick-hint", style: { textAlign: "center", marginTop: 8 } }, "（正在连接当前会话…）") : null
         )
       );
     }
     const escapeHtml = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-    function ImportedPackages({ call, onNotice }) {
+    function ImportedPackages({ call, onNotice, onOpenPackage }) {
       const [items, setItems] = useState(null);
       const [busy, setBusy] = useState(false);
       const [detail, setDetail] = useState(null);
@@ -31291,6 +31337,10 @@ Please report this to https://github.com/markedjs/marked.`;
         reader.readAsDataURL(file);
       };
       const open = async (item) => {
+        if (onOpenPackage) {
+          onOpenPackage(item);
+          return;
+        }
         try {
           const result = await call("importedget", { importedId: item.id });
           if (!result.ok) {
