@@ -31090,14 +31090,40 @@ Please report this to https://github.com/markedjs/marked.`;
       };
     };
     function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
-      const [menuId, setMenuId] = useState(null);
+      const [menu, setMenu] = useState(null);
       if (courses.length === 0) {
         return h3("div", { className: "lw-gallery" }, h3("div", { className: "lw-empty-block" }, "没有匹配的课程"));
       }
       return h3(
         "div",
         { className: "lw-gallery" },
-        menuId ? h3("div", { className: "lw-menu-mask", onClick: () => setMenuId(null) }) : null,
+        menu ? h3("div", { className: "lw-menu-mask", onClick: () => setMenu(null) }) : null,
+        menu ? (() => {
+          const entry = courses.find((item) => item.id === menu.id);
+          if (!entry) return null;
+          const row = (label, run3, danger) => h3(
+            "button",
+            {
+              className: danger ? "lw-menu-item lw-menu-danger" : "lw-menu-item",
+              onClick: () => {
+                setMenu(null);
+                run3();
+              }
+            },
+            label
+          );
+          const top = Math.max(8, Math.min(menu.y, (window.innerHeight || 800) - 220));
+          const left = Math.max(8, menu.x - 176);
+          return h3(
+            "div",
+            { className: "lw-menu", style: { position: "fixed", top, left, zIndex: 2147483e3 } },
+            row(entry.pinned ? "取消置顶" : "置顶到最前", () => onPin?.(entry)),
+            row("编辑信息", () => onEdit?.(entry)),
+            row("版本历史", () => onVersions?.(entry)),
+            row("备份这门课", () => onBackupCourse?.(entry)),
+            row("删除课程", () => onDelete?.(entry), true)
+          );
+        })() : null,
         h3(
           "div",
           { className: "lw-gallery-grid" },
@@ -31109,7 +31135,7 @@ Please report this to https://github.com/markedjs/marked.`;
             const ratio = total > 0 ? done / total : 0;
             return h3(
               "div",
-              { key: entry.id, className: `lw-course ${menuId === entry.id ? "lw-course-menu-open" : ""}` },
+              { key: entry.id, className: `lw-course ${menu?.id === entry.id ? "lw-course-menu-open" : ""}` },
               h3(
                 "div",
                 {
@@ -31138,69 +31164,13 @@ Please report this to https://github.com/markedjs/marked.`;
                         className: "lw-more",
                         title: "更多操作",
                         "aria-label": "更多操作",
-                        onClick: () => setMenuId(menuId === entry.id ? null : entry.id)
+                        onClick: (event) => {
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          setMenu(menu?.id === entry.id ? null : { id: entry.id, x: rect.right, y: rect.bottom + 6 });
+                        }
                       },
                       "⋯"
-                    ),
-                    menuId === entry.id ? h3(
-                      "div",
-                      { className: "lw-menu" },
-                      h3(
-                        "button",
-                        {
-                          className: "lw-menu-item",
-                          onClick: () => {
-                            setMenuId(null);
-                            onPin?.(entry);
-                          }
-                        },
-                        entry.pinned ? "取消置顶" : "置顶到最前"
-                      ),
-                      h3(
-                        "button",
-                        {
-                          className: "lw-menu-item",
-                          onClick: () => {
-                            setMenuId(null);
-                            onEdit?.(entry);
-                          }
-                        },
-                        "编辑信息"
-                      ),
-                      h3(
-                        "button",
-                        {
-                          className: "lw-menu-item",
-                          onClick: () => {
-                            setMenuId(null);
-                            onVersions?.(entry);
-                          }
-                        },
-                        "版本历史"
-                      ),
-                      h3(
-                        "button",
-                        {
-                          className: "lw-menu-item",
-                          onClick: () => {
-                            setMenuId(null);
-                            onBackupCourse?.(entry);
-                          }
-                        },
-                        "备份这门课"
-                      ),
-                      h3(
-                        "button",
-                        {
-                          className: "lw-menu-item lw-menu-danger",
-                          onClick: () => {
-                            setMenuId(null);
-                            onDelete?.(entry);
-                          }
-                        },
-                        "删除课程"
-                      )
-                    ) : null
+                    )
                   )
                 ),
                 h3(
