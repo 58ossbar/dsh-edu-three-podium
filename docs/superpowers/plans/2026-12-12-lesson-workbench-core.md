@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 包名 `@local/dsh-lesson-workbench`，bundle 插槽 id 同名；`"type": "module"`，无构建步骤，无 `dependencies`。
+- 包名 `@local/dsh-edu-three-podium`，bundle 插槽 id 同名；`"type": "module"`，无构建步骤，无 `dependencies`。
 - 数据根目录默认 `<os.homedir()>/Documents/备课工作台`，可由 `Config.workspaceDir` 覆盖；**不跟随会话 cwd**。
 - Client **绝不写文件**；一切写入走 `/lesson` 命令。
 - 每次写入必须带 `baseRevision`，与文件里 `revision` 不符则拒绝并回传当前数据。
@@ -56,11 +56,11 @@
 
 - [ ] **Step 1: 写 manifest**
 
-`package.json`：`name` `@local/dsh-lesson-workbench`、`version` `0.1.0`、`private: true`、`type: module`、`exports` 含 `.`/`./client`/`./locale/*.json`/`./icon`、`files` 列出 `index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`docs`、`icon.svg`、`lib`、`packs`；`dsh.bundle.patch` 指 `./cordis.patch.yml`；`dsh.client` 为 `{ platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-sidebar-right'] }`。
+`package.json`：`name` `@local/dsh-edu-three-podium`、`version` `0.1.0`、`private: true`、`type: module`、`exports` 含 `.`/`./client`/`./locale/*.json`/`./icon`、`files` 列出 `index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`docs`、`icon.svg`、`lib`、`packs`；`dsh.bundle.patch` 指 `./cordis.patch.yml`；`dsh.client` 为 `{ platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-sidebar-right'] }`。
 
 - [ ] **Step 2: 写 patch 与两个 entry**
 
-`cordis.patch.yml` 插入一行 `id: lesson-workbench`、`name: '@local/dsh-lesson-workbench'`、`config: {}`。`index.js` 导出 `export function apply(ctx, config) {}`（暂空）。`client.js` 用 `window.__ModuleLoader__.load({ id, factory(require) })` 注册一个 tab 类型 + body，body 渲染一行文字 `"备课工作台"`。
+`cordis.patch.yml` 插入一行 `id: lesson-workbench`、`name: '@local/dsh-edu-three-podium'`、`config: {}`。`index.js` 导出 `export function apply(ctx, config) {}`（暂空）。`client.js` 用 `window.__ModuleLoader__.load({ id, factory(require) })` 注册一个 tab 类型 + body，body 渲染一行文字 `"备课工作台"`。
 
 - [ ] **Step 3: 写展示资源**
 
@@ -639,7 +639,7 @@ git add -A && git commit -m "chore: verification notes, readme and details"
 
 **Interfaces:**
 - Consumes: PortableGit（`tools/PortableGit/cmd/git.exe`）、用户提供的 PAT
-- Produces: 公开仓库 `dsh-lesson-workbench`，默认分支 `main`，含上述全部内容
+- Produces: 公开仓库 `dsh-edu-three-podium`，默认分支 `main`，含上述全部内容
 
 - [ ] **Step 1: 写许可证与忽略规则**
 
@@ -651,7 +651,7 @@ MIT，版权行 `Copyright (c) 2026 <用户姓名>`。`.gitignore` 排除 `node_
 
 - [ ] **Step 3: 建远端并推送**
 
-用 PAT 调 GitHub API 建公开仓库（`POST /user/repos`，`auto_init: false`），再 `git remote add origin https://<PAT>@github.com/<login>/dsh-lesson-workbench.git`、`push -u origin main`。推送成功后把 remote URL 改回不含 token 的形式。
+用 PAT 调 GitHub API 建公开仓库（`POST /user/repos`，`auto_init: false`），再 `git remote add origin https://<PAT>@github.com/<login>/dsh-edu-three-podium.git`、`push -u origin main`。推送成功后把 remote URL 改回不含 token 的形式。
 
 PAT 只从环境变量读，**不得**写进任何文件或提交历史。
 

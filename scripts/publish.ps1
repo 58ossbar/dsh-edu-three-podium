@@ -4,11 +4,11 @@
 # written to a file or to the git history.
 #
 #   $env:GITHUB_TOKEN = "<your PAT with repo scope>"
-#   pwsh -File scripts/publish.ps1 -Login <your-github-login> -Repo dsh-lesson-workbench
+#   pwsh -File scripts/publish.ps1 -Login <your-github-login> -Repo dsh-edu-three-podium
 #
 param(
   [Parameter(Mandatory = $true)][string]$Login,
-  [string]$Repo = 'dsh-lesson-workbench',
+  [string]$Repo = 'dsh-edu-three-podium',
   [string]$Git = "$PSScriptRoot\..\..\tools\PortableGit\cmd\git.exe",
   [string]$Branch = 'main'
 )
@@ -27,7 +27,7 @@ Push-Location $root
 try {
   $headers = @{
     Authorization          = "Bearer $($env:GITHUB_TOKEN)"
-    'User-Agent'           = 'dsh-lesson-workbench'
+    'User-Agent'           = 'dsh-edu-three-podium'
     Accept                 = 'application/vnd.github+json'
   }
 

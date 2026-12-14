@@ -1,4 +1,4 @@
-# 备课工作台（dsh-lesson-workbench）设计文档 v2
+# 备课工作台（dsh-edu-three-podium）设计文档 v2
 
 - 日期：2026-12-12
 - 状态：待批准（v2：从"一个工具"升级为"规范可插拔的平台"）
@@ -291,7 +291,7 @@ service 类默认导出，`apply` 内注册全部资源与清理。
 
 ### 11.2 Client（`client.js`）
 
-- tab 类型：`ctx.sidebarRightTabs.register({ id:'@local/dsh-lesson-workbench', kind:'lesson-workbench', title, guide })`；body 注册到 `sidebar.right.pane.tab`。
+- tab 类型：`ctx.sidebarRightTabs.register({ id:'@local/dsh-edu-three-podium', kind:'lesson-workbench', title, guide })`；body 注册到 `sidebar.right.pane.tab`。
 - 默认进全屏（dockkit 支持 fullscreen），三栏：
 
 ```
@@ -371,5 +371,5 @@ Agent 落稿 → 文件变 → 面板自动刷新。
 ## 15. 验证与发布
 
 - 每阶段：装进 profile、真实页面点开、按验收项走一遍；观察不到的（深色主题细节等）如实标注未验证。
-- 发布：PortableGit → 配 `user.name`/`user.email` 与 PAT → 公开仓库 `dsh-lesson-workbench` → MIT → 推 `main`。
+- 发布：PortableGit → 配 `user.name`/`user.email` 与 PAT → 公开仓库 `dsh-edu-three-podium` → MIT → 推 `main`。
 - README：装什么、怎么装、三套规范包怎么选、怎么导入自己学校的包、数据放哪、怎么导出、怎么升级。
