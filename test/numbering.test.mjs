@@ -49,13 +49,16 @@ function a2TitleOf(nodes) {
 
 test('tree renderer reads the computed number from the row wrapper, not the raw node', () => {
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
-  assert.match(source, /visibleRows\.map\(\(\{ node: row, depth, number: rowNumber, hidden: rowHidden \}\) => \{/);
+  assert.match(source, /visibleRows\.map\(\(\{ node: row, depth, number: rowNumber, hidden: rowHidden, directHidden: rowDirectHidden \}\) => \{/);
   assert.doesNotMatch(source, /row\.number/, 'row is the stored node and has no display number');
   assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/);
-  assert.match(source, /out\.push\(\{ node: item, depth, number, hidden \}\)/, 'rebuilding visibleRows must carry the number and inherited hidden state forward');
-  assert.match(source, /const hidden = inheritedHidden \|\| isHidden\(item\);\s*if \(hidden && !showHidden\) continue;/);
+  assert.match(source, /out\.push\(\{ node: item, depth, number, hidden, directHidden \}\)/, 'rebuilding visibleRows must carry the number and inherited hidden state forward');
+  assert.match(source, /const directHidden = isHidden\(item\);\s*const hidden = inheritedHidden \|\| directHidden;/);
+  assert.match(source, /rowDirectHidden \? '已隐藏' : '随上级隐藏'/);
+  assert.match(source, /filter:grayscale\(1\)/);
   assert.match(source, /'设置不可见'/);
-  assert.match(source, /hiddenRootCount\(course\?\.nodes \?\? \[\]\)/);
+  assert.doesNotMatch(source, /showHidden|hiddenRootCount|lw-hidden-toggle|lw-action-reason/);
+  assert.match(source, /target\.hidden === true \? '设置可见' : '设置不可见'/);
 });
 
 test('numbered labels and depths support right-pane navigation and the depth cap', () => {
@@ -74,7 +77,9 @@ test('numbered labels and depths support right-pane navigation and the depth cap
 test('right pane keeps numbers only; node creation lives in the tree context menu', () => {
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
   assert.match(source, /numberedLabel\(node\.title, ordinals\.get\(node\.id\) \?\? ''\)/);
-  assert.match(source, /className: 'lw-node-heading'[\s\S]{0,260}className: 'lw-node-no'/);
+  assert.match(source, /className: \`lw-node-heading \$\{nodeHidden \? 'lw-node-heading-hidden' : ''\}\`[\s\S]{0,320}className: 'lw-node-no'/);
+  assert.match(source, /nodeDirectHidden \? '已隐藏' : '随上级隐藏'/);
+  assert.match(source, /lw-ov-row-hidden/);
   assert.match(source, /numberedLabel\(project\.title, number\)/);
   assert.match(source, /\s'新增节点',\s/);
   assert.match(source, /\s'追加节点',\s/);

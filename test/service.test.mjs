@@ -330,7 +330,7 @@ test('moveNode reorders nested siblings up and down while other branches stay pu
   assert.notEqual(state.data.nodes[1].id, ch1);
 });
 
-test('hidden is a restorable top-level flag: descendants stay intact and cannot be hidden directly', async () => {
+test('hidden is a restorable presentation flag on any node; descendants and data stay intact', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
   let state = await service.addNode({ courseId: course.id, parentId: null, title: '第1章 保留的名字', baseRevision: course.revision });
@@ -338,19 +338,29 @@ test('hidden is a restorable top-level flag: descendants stay intact and cannot 
   state = await service.addNode({ courseId: course.id, parentId: chapterId, title: '1.1 节', hours: 2, baseRevision: state.data.revision });
   const sectionId = state.data.nodes[0].children[0].id;
   state = await service.addNode({ courseId: course.id, parentId: sectionId, title: '1.1.1 知识点', baseRevision: state.data.revision });
+  const leafId = state.data.nodes[0].children[0].children[0].id;
   const before = JSON.stringify(state.data.nodes[0].children);
   const hidden = await service.updateNode({ courseId: course.id, nodeId: chapterId, patch: { hidden: true }, baseRevision: state.data.revision });
   assert.equal(hidden.ok, true);
   assert.equal(hidden.data.nodes[0].hidden, true);
   assert.equal(hidden.data.nodes[0].title, '第1章 保留的名字');
   assert.equal(JSON.stringify(hidden.data.nodes[0].children), before, 'hiding never edits or removes descendants');
+  // Any level can carry its own hidden flag: the section and leaf keep their own marks/fields.
   const nested = await service.updateNode({ courseId: course.id, nodeId: sectionId, patch: { hidden: true }, baseRevision: hidden.data.revision });
-  assert.equal(nested.ok, false);
-  assert.equal(nested.code, 'invalid-hidden-target');
-  const shown = await service.updateNode({ courseId: course.id, nodeId: chapterId, patch: { hidden: false }, baseRevision: hidden.data.revision });
+  assert.equal(nested.ok, true);
+  assert.equal(nested.data.nodes[0].children[0].hidden, true);
+  assert.equal(nested.data.nodes[0].children[0].children[0].hidden, undefined);
+  assert.equal(JSON.stringify(nested.data.nodes[0].children[0].children), JSON.stringify(JSON.parse(before)[0].children));
+  const leafHidden = await service.updateNode({ courseId: course.id, nodeId: leafId, patch: { hidden: true }, baseRevision: nested.data.revision });
+  assert.equal(leafHidden.ok, true);
+  assert.equal(leafHidden.data.nodes[0].children[0].children[0].hidden, true);
+  assert.equal(leafHidden.data.nodes[0].children[0].children[0].title, '1.1.1 知识点');
+  // Restoring the parent clears only its own flag; children keep their explicit marks.
+  const shown = await service.updateNode({ courseId: course.id, nodeId: chapterId, patch: { hidden: false }, baseRevision: leafHidden.data.revision });
   assert.equal(shown.ok, true);
   assert.equal(shown.data.nodes[0].hidden, false);
-  assert.equal(JSON.stringify(shown.data.nodes[0].children), before);
+  assert.equal(shown.data.nodes[0].children[0].hidden, true);
+  assert.equal(shown.data.nodes[0].children[0].children[0].hidden, true);
 });
 
 test('deleting a course moves it to the trash, restores it, and purges after 30 days', async () => {

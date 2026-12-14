@@ -28522,9 +28522,6 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     return null;
   }
-  function hiddenRootCount(nodes) {
-    return (nodes ?? []).filter((node) => isHidden(node)).length;
-  }
 
   // src/client.js
   function factory(require2) {
@@ -28793,6 +28790,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-item-on .lw-node-no { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, transparent); }
 .lw-item > .lw-node-no { margin-right:-4px; }
 .lw-node-heading { display:flex; align-items:center; gap:2px; min-width:0; margin-top:2px; }
+.lw-node-heading-hidden .lw-mid-title { color:var(--lw-muted); }
+.lw-node-heading-hidden .lw-mid-title + .lw-hidden-tag { margin-left:4px; }
 .lw-item-meta { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lw-dot { width:6px; height:6px; border-radius:50%; flex:none; }
 .lw-dot-idle { border:1.2px solid var(--lw-muted); opacity:.45; }
@@ -28803,11 +28802,13 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-node[data-depth='1'] { background:linear-gradient(to right, transparent 0, transparent 26px, var(--lw-line) 26px, var(--lw-line) 27px, transparent 27px); }
 .lw-node[data-depth='2'] { background:linear-gradient(to right, transparent 0, transparent 44px, var(--lw-line) 44px, var(--lw-line) 45px, transparent 45px); }
 .lw-node-orphan { opacity:.42; }
-.lw-node-hidden { opacity:.42; }
-.lw-hidden-tag { flex:none; font-size:9.5px; line-height:1.5; padding:0 5px; border-radius:999px; color:var(--lw-muted); background:var(--lw-soft); }
-.lw-hidden-toggle { margin-left:auto; border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:10.5px; font-weight:500; cursor:pointer; padding:1px 4px; border-radius:4px; white-space:nowrap; }
-.lw-hidden-toggle:hover { color:var(--lw-text); background:var(--lw-soft); }
-.lw-hidden-toggle-on { color:var(--lw-accent); font-weight:600; }
+.lw-node-hidden { opacity:.5; filter:grayscale(1); }
+.lw-node-hidden.lw-item-on { opacity:.74; }
+.lw-ov-row-hidden { opacity:.5; filter:grayscale(1); }
+.lw-ov-row-hidden:hover { opacity:.72; }
+.lw-node-hidden .lw-item-title { color:var(--lw-muted); }
+.lw-node-hidden .lw-dot { opacity:.35; }
+.lw-hidden-tag { flex:none; font-size:9.5px; line-height:1.5; padding:0 5px; border-radius:999px; color:var(--lw-muted); background:var(--lw-soft); border:1px dashed color-mix(in srgb, var(--lw-muted) 45%, transparent); white-space:nowrap; }
 .lw-empty-block { margin:22px 18px; padding:22px 16px; border:1px dashed var(--lw-line); border-radius:10px; text-align:center; font-size:12px; color:var(--lw-muted); line-height:1.7; }
 .lw-mid-head { padding:2px 22px 14px; }
 .lw-crumb { font-size:11px; color:var(--lw-muted); margin-bottom:6px; }
@@ -29143,7 +29144,6 @@ Please report this to https://github.com/markedjs/marked.`;
           return {};
         }
       });
-      const [showHidden, setShowHidden] = useState(false);
       const [query, setQuery] = useState("");
       const [focusMode, setFocusMode] = useState(false);
       const [treeCollapsed, setTreeCollapsed] = useState(false);
@@ -29994,7 +29994,6 @@ Please report this to https://github.com/markedjs/marked.`;
         [call, openCourse]
       );
       const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
-      const hiddenCount = hiddenRootCount(course?.nodes ?? []);
       const courseRows = Array.isArray(courses) ? courses : [];
       const packList = Array.isArray(packs) ? packs : [];
       const visibleCourses = useMemo(() => {
@@ -30015,17 +30014,17 @@ Please report this to https://github.com/markedjs/marked.`;
         const numbers = new Map(rows.map(({ node: item, number }) => [item.id, number]));
         const walk = (list, depth, inheritedHidden) => {
           for (const item of list ?? []) {
-            const hidden = inheritedHidden || isHidden(item);
-            if (hidden && !showHidden) continue;
+            const directHidden = isHidden(item);
+            const hidden = inheritedHidden || directHidden;
             const number = numbers.get(item.id) ?? "";
             const matches2 = !needle || (item.title || "").toLowerCase().includes(needle) || number.includes(needle);
-            if (matches2) out.push({ node: item, depth, number, hidden });
+            if (matches2) out.push({ node: item, depth, number, hidden, directHidden });
             if (needle || !collapsed[item.id]) walk(item.children, depth + 1, hidden);
           }
         };
         walk(course.nodes, 0, false);
         return out;
-      }, [course, rows, query, collapsed, showHidden]);
+      }, [course, rows, query, collapsed]);
       const completion = useMemo(() => {
         if (!course || !pack) return {};
         const result = {};
@@ -30268,13 +30267,6 @@ Please report this to https://github.com/markedjs/marked.`;
           }
         }
         void mutate("node", { op: "update", nodeId: target.id, patch: { hidden } });
-      };
-      const toggleShowHidden = () => {
-        if (showHidden && course) {
-          if (nodeId && isEffectivelyHidden(course.nodes ?? [], nodeId)) setNodeId(null);
-          if (artifact?.anchorNodeId && isEffectivelyHidden(course.nodes ?? [], artifact.anchorNodeId)) setArtifactId(null);
-        }
-        setShowHidden((value) => !value);
       };
       const runDiag = useCallback(async () => {
         let namespaces = "(unavailable)";
@@ -30550,16 +30542,7 @@ Please report this to https://github.com/markedjs/marked.`;
               h3(
                 "div",
                 { className: "lw-cap" },
-                h3("span", null, (pack?.levels ?? []).map((level) => level.name).join(" / ") || TEXT.skeleton),
-                hiddenCount > 0 ? h3(
-                  "button",
-                  {
-                    className: `lw-hidden-toggle ${showHidden ? "lw-hidden-toggle-on" : ""}`,
-                    title: showHidden ? "正在临时显示已隐藏的一级节点，右键可设为可见；关掉后恢复隐藏" : "临时显示已隐藏的一级节点，便于右键恢复可见",
-                    onClick: toggleShowHidden
-                  },
-                  showHidden ? `收起已隐藏（${hiddenCount}）` : `显示已隐藏（${hiddenCount}）`
-                ) : null
+                (pack?.levels ?? []).map((level) => level.name).join(" / ") || TEXT.skeleton
               ),
               h3(
                 "div",
@@ -30613,7 +30596,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   "折叠"
                 )
               ),
-              visibleRows.map(({ node: row, depth, number: rowNumber, hidden: rowHidden }) => {
+              visibleRows.map(({ node: row, depth, number: rowNumber, hidden: rowHidden, directHidden: rowDirectHidden }) => {
                 const children = row.children ?? [];
                 const open = !collapsed[row.id];
                 const c = completion[row.id] ?? { done: 0, total: 0 };
@@ -30622,7 +30605,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   "div",
                   {
                     key: row.id,
-                    className: `lw-item lw-node ${row.id === nodeId ? "lw-item-on" : ""} ${row.orphaned ? "lw-node-orphan" : ""} ${rowHidden ? "lw-node-hidden" : ""}`,
+                    className: `lw-item lw-node ${row.id === nodeId ? "lw-item-on" : ""} ${row.orphaned ? "lw-node-orphan" : ""} ${rowHidden ? "lw-node-hidden" : ""} ${rowDirectHidden ? "lw-node-hidden-self" : ""}`,
                     style: { "--lw-indent": `${8 + depth * 18}px` },
                     "data-depth": depth,
                     onClick: () => selectNode(row.id),
@@ -30647,8 +30630,15 @@ Please report this to https://github.com/markedjs/marked.`;
                   ) : h3("span", { className: "lw-spacer-i" }),
                   h3("span", { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
                   rowNumber ? h3("span", { className: "lw-node-no", title: "按当前位置自动编号", "aria-label": `序号 ${rowNumber}` }, rowNumber) : null,
-                  h3("span", { className: "lw-item-title", title: rowHidden ? `已隐藏：${row.title || "（未命名）"}` : row.title || "" }, row.title || "（未命名）"),
-                  rowHidden ? h3("span", { className: "lw-hidden-tag", title: "右键可设置可见" }, "已隐藏") : null,
+                  h3("span", { className: "lw-item-title", title: rowHidden ? `${rowDirectHidden ? "已设为不可见" : "随上级节点不可见"}：${row.title || "（未命名）"}` : row.title || "" }, row.title || "（未命名）"),
+                  rowHidden ? h3(
+                    "span",
+                    {
+                      className: "lw-hidden-tag",
+                      title: rowDirectHidden ? "已设为不可见，右键可设置可见" : "上级节点已设为不可见；可在本节点右键单独设置"
+                    },
+                    rowDirectHidden ? "已隐藏" : "随上级隐藏"
+                  ) : null,
                   pct === null ? null : h3(
                     "span",
                     { className: `lw-pct ${pct === 100 ? "lw-pct-full" : ""}`, title: `${c.done}/${c.total} 已审` },
@@ -30837,7 +30827,7 @@ Please report this to https://github.com/markedjs/marked.`;
           const targetGenerated = Boolean(levels[levelIndex2]?.generated);
           const addChild = addChildState(target);
           const childBlockedReason = addChild.reason;
-          const isTopLevelNode = nodeDepth(course.nodes ?? [], target.id) === 0;
+          const inheritedHidden = target.hidden !== true && isEffectivelyHidden(course.nodes ?? [], target.id) === true;
           const walk = (list) => {
             if ((list ?? []).some((item) => item.id === target.id)) return list;
             for (const item of list ?? []) {
@@ -30888,18 +30878,18 @@ Please report this to https://github.com/markedjs/marked.`;
                 },
                 "追加节点"
               ) : null,
-              isTopLevelNode ? h3(
+              h3(
                 "button",
                 {
                   className: "lw-ctx-item",
-                  title: target.hidden === true ? "恢复显示这个一级节点及其子节点" : "隐藏这个一级节点，其下所有子节点同时不可见；可随时恢复",
+                  title: target.hidden === true ? "取消这个节点自身的隐藏标记；若上级仍隐藏，它仍随上级显示为灰色" : inheritedHidden ? "当前随上级隐藏；设为不可见后，即使上级恢复可见，本节点仍保持隐藏" : "设为不可见：本节点及下级显示为灰色，可随时恢复",
                   onClick: () => {
                     close2();
                     setNodeHidden(target, target.hidden !== true);
                   }
                 },
                 target.hidden === true ? "设置可见" : "设置不可见"
-              ) : null,
+              ),
               h3("button", { className: "lw-ctx-item", onClick: () => {
                 close2();
                 openRenameNode(target);
@@ -31791,6 +31781,8 @@ Please report this to https://github.com/markedjs/marked.`;
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
       const nodeOrdinals = nodeNumbers(course.nodes ?? []);
       const nodeNumber = nodeOrdinals.get(node.id) ?? "";
+      const nodeDirectHidden = isHidden(node);
+      const nodeHidden = isEffectivelyHidden(course.nodes ?? [], node.id) === true;
       const saveResources = (next) => void mutate("node", { op: "update", nodeId: node.id, patch: { resources: next } });
       const attachPath = (name, filePath) => {
         if (resources.some((item) => item.path === filePath)) return;
@@ -31831,9 +31823,10 @@ Please report this to https://github.com/markedjs/marked.`;
           h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
           h3(
             "div",
-            { className: "lw-node-heading" },
+            { className: `lw-node-heading ${nodeHidden ? "lw-node-heading-hidden" : ""}` },
             nodeNumber ? h3("span", { className: "lw-node-no", title: "按当前位置自动编号" }, nodeNumber) : null,
-            h3("div", { className: "lw-mid-title" }, node.title || "（未命名）")
+            h3("div", { className: "lw-mid-title" }, node.title || "（未命名）"),
+            nodeHidden ? h3("span", { className: "lw-hidden-tag" }, nodeDirectHidden ? "已隐藏" : "随上级隐藏") : null
           ),
           h3(
             "div",
@@ -33676,7 +33669,6 @@ Please report this to https://github.com/markedjs/marked.`;
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const ordinals = nodeNumbers(course.nodes ?? []);
-      const hiddenRoots = hiddenRootCount(course.nodes ?? []);
       const levels = pack?.levels ?? [];
       const unitLevel = levels[levels.length - 1];
       const lessonLevel = unitLevel?.key ?? "section";
@@ -33717,10 +33709,10 @@ Please report this to https://github.com/markedjs/marked.`;
         }
         return out;
       };
-      const projectStats = (course.nodes ?? []).filter((project) => !isHidden(project)).map((project) => {
+      const projectStats = (course.nodes ?? []).map((project) => {
         const own = leafNodes(project.children ?? []);
         const done = own.filter((lesson) => artifacts.some((item) => item.anchorNodeId === lesson.id)).length;
-        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0, number: ordinals.get(project.id) ?? "" };
+        return { project, total: own.length, done, ratio: own.length ? done / own.length : 0, number: ordinals.get(project.id) ?? "", hidden: isHidden(project) };
       });
       const stats = [tasks ? `${tasks} ${taskName}` : null, `${lessons} ${unitName}`, `${hours} 学时`].filter(Boolean);
       return h3(
@@ -33785,15 +33777,17 @@ Please report this to https://github.com/markedjs/marked.`;
             "div",
             null,
             h3("div", { className: "lw-ov-cap" }, "各项目进度"),
-            projectStats.length === 0 ? h3(
-              "div",
-              { className: "lw-empty-block" },
-              hiddenRoots > 0 ? `当前 ${hiddenRoots} 个一级节点已隐藏；可在左侧点「显示已隐藏」恢复可见。` : "骨架还是空的：先添加项目 / 任务 / 课时。"
-            ) : projectStats.map(
-              ({ project, total, done, ratio, number }) => h3(
+            projectStats.length === 0 ? h3("div", { className: "lw-empty-block" }, "骨架还是空的：先添加项目 / 任务 / 课时。") : projectStats.map(
+              ({ project, total, done, ratio, number, hidden }) => h3(
                 "div",
-                { key: project.id, className: "lw-ov-row", onClick: () => onOpenNode(project.id) },
+                {
+                  key: project.id,
+                  className: `lw-ov-row ${hidden ? "lw-ov-row-hidden" : ""}`,
+                  title: hidden ? "这个一级节点已设为不可见（仅灰色标注，内容仍保留）" : void 0,
+                  onClick: () => onOpenNode(project.id)
+                },
                 h3("span", { className: "lw-ov-row-title" }, numberedLabel(project.title, number)),
+                hidden ? h3("span", { className: "lw-hidden-tag" }, "已隐藏") : null,
                 h3("span", { className: "lw-track lw-ov-track" }, h3("i", { style: { width: `${Math.round(ratio * 100)}%` } })),
                 h3("span", { className: "lw-count" }, `${done}/${total}`)
               )
