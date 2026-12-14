@@ -227,6 +227,7 @@ export function factory(require) {
 .lw-progress-track { height:4px; border-radius:99px; background:var(--lw-soft); overflow:hidden; }
 .lw-progress-bar { height:100%; width:38%; border-radius:99px; background:var(--lw-accent); animation:lw-slide 1.1s ease-in-out infinite; }
 @keyframes lw-slide { 0% { transform:translateX(-40%); } 100% { transform:translateX(280%); } }
+.lw-chip-origin { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 35%, transparent); background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
 .lw-package-author { display:flex; align-items:center; gap:5px; margin-top:5px; font-size:11.5px; color:var(--lw-muted); }
 .lw-package-author b { font-weight:600; color:var(--lw-text); }
 .lw-package-author-label { color:var(--lw-muted); }
@@ -788,6 +789,24 @@ export function factory(require) {
       useEffect(() => {
         if (sessionId) void bootstrap();
       }, [sessionId]);
+
+      /** Copy a package into my own course list, keeping its origin on the record. */
+      const adoptPackage = useCallback(
+        async (item) => {
+          const result = await call('importedadopt', { importedId: item.id });
+          if (!result.ok) {
+            setError(result.message ?? '采用失败');
+            return;
+          }
+          setNotice({
+            text: `已采用为我的课：${result.data.name}（来源：${result.data.origin?.teacher || '未署名'}）`,
+          });
+          setImportedInfo(null);
+          await bootstrap();
+          await openCourse(result.data.courseId);
+        },
+        [call, bootstrap, openCourse],
+      );
 
       const mutateRaw = useCallback(
         async (action, payload) => {
@@ -2058,6 +2077,7 @@ export function factory(require) {
               call,
               onNotice: (value) => setNotice(value),
               onOpenPackage: (item) => void openPackage(item),
+              onAdoptPackage: (item) => void adoptPackage(item),
               courses: visibleCourses,
               query: galleryQuery,
               onQuery: setGalleryQuery,
@@ -2875,7 +2895,7 @@ export function factory(require) {
                   },
                 },
                 h('span', null, initial),
-                h('span', { className: 'lw-cover-badge' }, entry.pinned ? '教 · 置顶' : '教'),
+                h('span', { className: 'lw-cover-badge' }, entry.pinned ? '教 · 置顶' : entry.origin ? '教 · 采用' : '教'),
               ),
               h(
                 'div',
@@ -2982,7 +3002,7 @@ export function factory(require) {
     }
 
     /** The 三尺讲台 home: brand, the two tabs, and whichever course list applies. */
-    function Home({ call, onNotice, onOpenPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
+    function Home({ call, onNotice, onOpenPackage, onAdoptPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [tab, setTab] = useState('teach');
       const [devOpen, setDevOpen] = useState(false);
       return h(
@@ -3074,7 +3094,7 @@ export function factory(require) {
                     ),
                   ),
                 )
-            : h(ImportedPackages, { call, onNotice: onNotice ?? (() => {}), onOpenPackage: onOpenPackage ?? null }),
+            : h(ImportedPackages, { call, onNotice: onNotice ?? (() => {}), onOpenPackage: onOpenPackage ?? null, onAdopt: onAdoptPackage ?? null }),
           connecting
             ? h('div', { className: 'lw-pick-hint', style: { textAlign: 'center', marginTop: 8 } }, '（正在连接当前会话…）')
             : null,
@@ -3091,7 +3111,7 @@ export function factory(require) {
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
     /** "我学的课" is the drawer for course packages other teachers hand over. */
-    function ImportedPackages({ call, onNotice, onOpenPackage }) {
+    function ImportedPackages({ call, onNotice, onOpenPackage, onAdopt }) {
       const [items, setItems] = useState(null);
       const [busy, setBusy] = useState(false);
       const [detail, setDetail] = useState(null);
@@ -3410,6 +3430,15 @@ export function factory(require) {
                         'div',
                         { className: 'lw-course-foot', onClick: (event) => event.stopPropagation() },
                         h('button', { className: 'lw-btn lw-btn-primary lw-btn-compact', onClick: () => void open(item) }, '打开'),
+                        h(
+                          'button',
+                          {
+                            className: 'lw-btn lw-btn-ghost lw-btn-compact',
+                            onClick: () => (onAdopt ? onAdopt(item) : onNotice({ text: '采用功能未连接' })),
+                            title: '复制成我自己的课，可以布置作业、安排考试',
+                          },
+                          '采用',
+                        ),
                         h('div', { className: 'lw-grow' }),
                         h(
                           'button',
