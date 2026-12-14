@@ -29235,6 +29235,14 @@ Please report this to https://github.com/markedjs/marked.`;
         },
         [call, course, openCourse]
       );
+      const mutate = useCallback(
+        async (action, payload) => {
+          if (!importedInfo) return mutateRaw(action, payload);
+          setNotice({ text: "这是别人共享的课程包，只能查看，不能修改" });
+          return null;
+        },
+        [importedInfo, mutateRaw]
+      );
       const loadMedia = useCallback(
         async (filePath) => {
           let files = null;
@@ -29827,14 +29835,6 @@ Please report this to https://github.com/markedjs/marked.`;
           }
         },
         [call, refreshCourses]
-      );
-      const mutate = useCallback(
-        async (action, payload) => {
-          if (!importedInfo) return mutateRaw(action, payload);
-          setNotice({ text: "这是别人共享的课程包，只能查看，不能修改" });
-          return null;
-        },
-        [importedInfo, mutateRaw]
       );
       const openTrash = useCallback(async () => {
         const result = await call("trash", {});

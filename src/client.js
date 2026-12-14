@@ -806,6 +806,16 @@ export function factory(require) {
         [call, course, openCourse],
       );
 
+      // A package is read-only: route every write through a notice instead of the host.
+      const mutate = useCallback(
+        async (action, payload) => {
+          if (!importedInfo) return mutateRaw(action, payload);
+          setNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
+          return null;
+        },
+        [importedInfo, mutateRaw],
+      );
+
       // Media bytes come through the read-only workspace file remote; the panel
       // turns them into blob URLs so pictures and clips render inline.
       const loadMedia = useCallback(
@@ -1439,16 +1449,6 @@ export function factory(require) {
           }
         },
         [call, refreshCourses],
-      );
-
-      // A package is read-only: route every write through a notice instead of the host.
-      const mutate = useCallback(
-        async (action, payload) => {
-          if (!importedInfo) return mutateRaw(action, payload);
-          setNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
-          return null;
-        },
-        [importedInfo, mutateRaw],
       );
 
       const openTrash = useCallback(async () => {
