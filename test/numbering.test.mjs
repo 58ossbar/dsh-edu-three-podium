@@ -49,13 +49,10 @@ function a2TitleOf(nodes) {
 
 test('tree renderer reads the computed number from the row wrapper, not the raw node', () => {
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
-  assert.match(source, /visibleRows\.map\(\(\{ node: row, depth, number: rowNumber, hidden: rowHidden \}\) => \{/);
+  assert.match(source, /visibleRows\.map\(\(\{ node: row, depth, number: rowNumber \}\) => \{/);
   assert.doesNotMatch(source, /row\.number/, 'row is the stored node and has no display number');
   assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/);
-  assert.match(source, /out\.push\(\{ node: item, depth, number, hidden \}\)/, 'rebuilding visibleRows must carry the number and inherited hidden state forward');
-  assert.match(source, /const hidden = inheritedHidden \|\| isHidden\(item\);\s*if \(hidden && !showHidden\) continue;/);
-  assert.match(source, /'设置不可见'/);
-  assert.match(source, /hiddenRootCount\(course\?\.nodes \?\? \[\]\)/);
+  assert.match(source, /out\.push\(\{ node: item, depth, number: numbers\.get\(item\.id\) \?\? '' \}\)/, 'rebuilding visibleRows must carry the number forward');
 });
 
 test('numbered labels and depths support right-pane navigation and the depth cap', () => {

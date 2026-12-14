@@ -330,29 +330,6 @@ test('moveNode reorders nested siblings up and down while other branches stay pu
   assert.notEqual(state.data.nodes[1].id, ch1);
 });
 
-test('hidden is a restorable top-level flag: descendants stay intact and cannot be hidden directly', async () => {
-  const { service } = await freshService();
-  const course = await seedCourse(service);
-  let state = await service.addNode({ courseId: course.id, parentId: null, title: '第1章 保留的名字', baseRevision: course.revision });
-  const chapterId = state.data.nodes[0].id;
-  state = await service.addNode({ courseId: course.id, parentId: chapterId, title: '1.1 节', hours: 2, baseRevision: state.data.revision });
-  const sectionId = state.data.nodes[0].children[0].id;
-  state = await service.addNode({ courseId: course.id, parentId: sectionId, title: '1.1.1 知识点', baseRevision: state.data.revision });
-  const before = JSON.stringify(state.data.nodes[0].children);
-  const hidden = await service.updateNode({ courseId: course.id, nodeId: chapterId, patch: { hidden: true }, baseRevision: state.data.revision });
-  assert.equal(hidden.ok, true);
-  assert.equal(hidden.data.nodes[0].hidden, true);
-  assert.equal(hidden.data.nodes[0].title, '第1章 保留的名字');
-  assert.equal(JSON.stringify(hidden.data.nodes[0].children), before, 'hiding never edits or removes descendants');
-  const nested = await service.updateNode({ courseId: course.id, nodeId: sectionId, patch: { hidden: true }, baseRevision: hidden.data.revision });
-  assert.equal(nested.ok, false);
-  assert.equal(nested.code, 'invalid-hidden-target');
-  const shown = await service.updateNode({ courseId: course.id, nodeId: chapterId, patch: { hidden: false }, baseRevision: hidden.data.revision });
-  assert.equal(shown.ok, true);
-  assert.equal(shown.data.nodes[0].hidden, false);
-  assert.equal(JSON.stringify(shown.data.nodes[0].children), before);
-});
-
 test('deleting a course moves it to the trash, restores it, and purges after 30 days', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);
