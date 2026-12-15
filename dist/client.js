@@ -31186,7 +31186,7 @@ Please report this to https://github.com/markedjs/marked.`;
                     }
                   },
                   h3("span", null, (values.name || "课").trim().slice(0, 1)),
-                  h3("span", { className: "lw-cover-badge" }, "教")
+                  h3("span", { className: "lw-cover-badge" }, "自编")
                 ),
                 h3(
                   "div",
@@ -31514,7 +31514,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   }
                 },
                 h3("span", null, initial),
-                h3("span", { className: "lw-cover-badge" }, entry.pinned ? "教 · 置顶" : entry.origin ? "教 · 采用" : "教")
+                h3("span", { className: "lw-cover-badge" }, entry.pinned ? "自编 · 置顶" : entry.origin ? "自编 · 采用" : "自编")
               ),
               h3(
                 "div",
@@ -34503,7 +34503,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   }
                 },
                 h3("span", null, initial),
-                h3("span", { className: "lw-cover-badge" }, "教")
+                h3("span", { className: "lw-cover-badge" }, "自编")
               ),
               h3(
                 "div",

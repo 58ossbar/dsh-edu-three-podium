@@ -2850,7 +2850,7 @@ export function factory(require) {
                         },
                       },
                       h('span', null, (values.name || '课').trim().slice(0, 1)),
-                      h('span', { className: 'lw-cover-badge' }, '教'),
+                      h('span', { className: 'lw-cover-badge' }, '自编'),
                     ),
                     h(
                       'div',
@@ -3237,7 +3237,7 @@ export function factory(require) {
                   },
                 },
                 h('span', null, initial),
-                h('span', { className: 'lw-cover-badge' }, entry.pinned ? '教 · 置顶' : entry.origin ? '教 · 采用' : '教'),
+                h('span', { className: 'lw-cover-badge' }, entry.pinned ? '自编 · 置顶' : entry.origin ? '自编 · 采用' : '自编'),
               ),
               h(
                 'div',
@@ -6569,7 +6569,7 @@ export function factory(require) {
                 },
               },
               h('span', null, initial),
-              h('span', { className: 'lw-cover-badge' }, '教'),
+              h('span', { className: 'lw-cover-badge' }, '自编'),
             ),
             h(
               'div',
