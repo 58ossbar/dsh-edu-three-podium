@@ -388,7 +388,8 @@ export function factory(require) {
 .lw-doccard-rename:hover { color:var(--lw-accent); background:var(--lw-soft); }
 .lw-doccard-body { display:flex; align-items:baseline; gap:4px; }
 .lw-doccard-num { font-size:20px; font-weight:650; letter-spacing:-.02em; }
-.lw-doccard-actions { margin-top:6px; display:flex; gap:6px; }
+.lw-doccard-actions { margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; }
+.lw-doccard-file { font-size:12px; font-weight:600; line-height:1.5; word-break:break-all; color:var(--lw-text); }
 .lw-pill-muted { background:color-mix(in srgb, var(--lw-muted) 14%, transparent); color:var(--lw-muted); }
 .lw-ov-cols { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:26px; }
 .lw-ov-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--lw-line); cursor:pointer; font-size:12.5px; }
@@ -1102,6 +1103,37 @@ export function factory(require) {
         };
         input.click();
       }, [call, course, loadAssets]);
+
+      // File-first course documents: upload into the same media folder as the
+      // library, then link that file onto the document slot.
+      const uploadDocFile = useCallback(
+        (definition) => {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            setBusy(true);
+            try {
+              const base64 = await fileToBase64(file);
+              const result = await call('mediaimport', { courseId: course?.id, fileName: file.name, base64 });
+              if (!result.ok) {
+                setError(result.message ?? `上传失败：${file.name}`);
+                return;
+              }
+              const linked = await mutate('artifactfile', { kind: definition.key, path: result.data.path });
+              if (linked) setNotice({ text: `已关联「${file.name}」` });
+              await loadAssets();
+            } catch (failure) {
+              setError(`上传失败：${failure?.message ?? failure}`);
+            } finally {
+              setBusy(false);
+            }
+          };
+          input.click();
+        },
+        [call, course, mutate, loadAssets],
+      );
 
       const deleteAsset = useCallback(
         async (asset) => {
@@ -2595,6 +2627,7 @@ export function factory(require) {
                          definition: (pack.artifacts ?? []).find((entry) => entry.key === artifact.kind),
                          mutate,
                          onBack: () => setArtifactId(null),
+                         onOpenFile: (filePath) => void call('reveal', { path: filePath, mode: 'file' }),
                        })
                      : h('div', { className: 'lw-empty-block', style: { marginTop: 26 } }, TEXT.selectArtifact),
               ),
@@ -2666,6 +2699,11 @@ export function factory(require) {
                           void mutate('update', { patch: { artifactNames: { [definition.key]: name } } });
                         },
                       }),
+                    assets,
+                    onUploadDocFile: uploadDocFile,
+                    onLinkDocFile: (definition, asset) => void mutate('artifactfile', { kind: definition.key, path: asset.path }),
+                    onClearDocFile: (definition) => void mutate('artifactfile', { kind: definition.key, path: null }),
+                    onOpenDocFile: (filePath) => void call('reveal', { path: filePath, mode: 'file' }),
                   })
                 : null,
             ),
@@ -5891,7 +5929,8 @@ export function factory(require) {
     };
 
     /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup, assets, onUploadDocFile, onLinkDocFile, onClearDocFile, onOpenDocFile }) {
+      const [filePickerKind, setFilePickerKind] = useState(null);
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const ordinals = nodeNumbers(course.nodes ?? []);
@@ -5969,6 +6008,8 @@ export function factory(require) {
           { className: 'lw-docgrid' },
           definitions.map((definition) => {
             const doc = courseDocOf(definition.key);
+            const file = doc?.file ?? null;
+            const hasDoc = Boolean(doc);
             const filled = filledOf(doc, definition);
             const total = (definition.sections ?? []).length;
             const nodeLevel = nodeCountOf(definition.key);
@@ -5993,18 +6034,52 @@ export function factory(require) {
               h(
                 'div',
                 { className: 'lw-doccard-body' },
-                doc
-                  ? h('span', { className: 'lw-doccard-num' }, `${filled}/${total}`)
-                  : h('span', { className: 'lw-count' }, '未开始'),
-                doc ? h('span', { className: 'lw-count' }, ' 段已填写') : null,
+                file
+                  ? h('span', { className: 'lw-doccard-file', title: file.name }, `已关联：${file.name}`)
+                  : hasDoc
+                    ? h('span', { className: 'lw-doccard-num' }, `${filled}/${total}`)
+                    : h('span', { className: 'lw-count' }, '还没关联文件'),
+                !file && hasDoc ? h('span', { className: 'lw-count' }, ' 段已填写') : null,
               ),
               h('div', { className: 'lw-count' }, nodeLevel > 0 ? `节点级另有 ${nodeLevel} 份` : '节点级暂无'),
               h(
                 'div',
                 { className: 'lw-doccard-actions' },
-                doc
-                  ? h('button', { className: 'lw-btn', onClick: () => onOpenDoc(doc) }, '打开')
-                  : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onCreateDoc(definition.key) }, '新建'),
+                file
+                  ? h('button', { className: 'lw-btn', onClick: () => onOpenDocFile?.(file.path) }, '打开')
+                  : hasDoc
+                    ? h('button', { className: 'lw-btn', onClick: () => onOpenDoc(doc) }, '打开')
+                    : null,
+                h(
+                  'button',
+                  {
+                    className: !file && !hasDoc ? 'lw-btn lw-btn-primary' : 'lw-btn lw-btn-ghost',
+                    title: file ? '上传一份新文件替换现在这份' : '上传学校自己的 Word / PPT / PDF 等文件',
+                    onClick: () => onUploadDocFile?.(definition),
+                  },
+                  file ? '更换' : '上传文件',
+                ),
+                h(
+                  'button',
+                  { className: 'lw-btn lw-btn-ghost', onClick: () => setFilePickerKind(definition.key) },
+                  file ? '从资料库换' : '从资料库选',
+                ),
+                file
+                  ? h(
+                      'button',
+                      {
+                        className: 'lw-btn lw-btn-ghost',
+                        style: { color: '#dc2626' },
+                        onClick: () => onClearDocFile?.(definition),
+                      },
+                      '取消关联',
+                    )
+                  : null,
+                file
+                  ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onOpenDoc(doc) }, '结构化填写')
+                  : hasDoc
+                    ? null
+                    : h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onCreateDoc(definition.key) }, '结构化填写'),
               ),
             );
           }),
@@ -6103,11 +6178,55 @@ export function factory(require) {
             '备份 / 迁移',
           ),
         ),
+        filePickerKind
+          ? h(
+              'div',
+              { className: 'lw-mask', onClick: () => setFilePickerKind(null) },
+              h(
+                'div',
+                { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
+                h(
+                  'div',
+                  { className: 'lw-modal-head' },
+                  h(
+                    'div',
+                    { style: { flex: 1, minWidth: 0 } },
+                    h('div', { className: 'lw-mid-title' }, '从资料库选一份文件'),
+                    h('div', { className: 'lw-count' }, '选中的文件会关联到这份课程文档；资料库里没有的话，先点「上传文件」。'),
+                  ),
+                  h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setFilePickerKind(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { style: { padding: '10px 18px 16px', display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflow: 'auto' } },
+                  (assets ?? []).length === 0
+                    ? h('div', { className: 'lw-count' }, '资料库还是空的：先点「上传文件」传一份。')
+                    : (assets ?? []).map((asset) =>
+                        h(
+                          'button',
+                          {
+                            key: asset.path,
+                            className: 'lw-btn lw-btn-ghost',
+                            style: { justifyContent: 'space-between', textAlign: 'left' },
+                            onClick: () => {
+                              const definition = definitions.find((item) => item.key === filePickerKind);
+                              setFilePickerKind(null);
+                              if (definition) onLinkDocFile?.(definition, asset);
+                            },
+                          },
+                          h('span', null, asset.name.replace(/^[a-z0-9]+-/, '')),
+                          h('span', { className: 'lw-count' }, formatSize(asset.size)),
+                        ),
+                      ),
+                ),
+              ),
+            )
+          : null,
       );
     }
 
     /** A course-level document (no anchor node) edited on its own. */
-    function CourseDocPanel({ course, artifact, definition, mutate, onBack }) {
+    function CourseDocPanel({ course, artifact, definition, mutate, onBack, onOpenFile }) {
       return h(
         'div',
         { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
@@ -6125,6 +6244,18 @@ export function factory(require) {
             { style: { display: 'flex', gap: 6, marginTop: 10 } },
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBack }, '← 总览'),
           ),
+          artifact.file
+            ? h(
+                'div',
+                { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' } },
+                h('span', { className: 'lw-doccard-file', title: artifact.file.name }, `已关联：${artifact.file.name}`),
+                h(
+                  'button',
+                  { className: 'lw-btn lw-btn-ghost lw-btn-compact', onClick: () => onOpenFile?.(artifact.file.path) },
+                  '打开文件',
+                ),
+              )
+            : null,
         ),
         h(
           'div',
