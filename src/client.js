@@ -304,7 +304,7 @@ export function factory(require) {
 .lw-class-tag { flex:none; max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:999px; padding:1px 6px; font-size:9.5px; font-weight:650; line-height:1.55; color:var(--tc-color); background:color-mix(in srgb, var(--tc-color) 11%, transparent); border:1px solid color-mix(in srgb, var(--tc-color) 32%, transparent); }
 .lw-item.lw-node-current { background:color-mix(in srgb, var(--lw-accent) 8%, transparent); box-shadow:inset 2px 0 0 var(--lw-accent); }
 .lw-item.lw-node-current:hover, .lw-item.lw-node-current.lw-item-on { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); }
-.lw-progress-check { flex:none; color:#16a34a; font-size:11px; font-weight:750; line-height:1; }
+.lw-progress-check { flex:none; color:var(--tc-color,#16a34a); font-size:11px; font-weight:750; line-height:1; }
 .lw-class-board { margin:4px 0 20px; }
 .lw-class-board-cap { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .lw-class-empty { margin-top:6px; padding:11px 13px; border:1px dashed var(--lw-line); border-radius:9px; font-size:11.5px; color:var(--lw-muted); line-height:1.7; }
@@ -2402,7 +2402,7 @@ export function factory(require) {
                           {
                             key: row.id,
                             className: `lw-item lw-node ${row.id === nodeId ? 'lw-item-on' : ''} ${row.orphaned ? 'lw-node-orphan' : ''} ${rowIsCurrent ? 'lw-node-current' : ''} ${rowIsDone ? 'lw-node-done' : ''}`,
-                            style: { '--lw-indent': `${8 + depth * 18}px` },
+                            style: { '--lw-indent': `${8 + depth * 18}px`, ...(activeClass ? { '--tc-color': activeClass.color } : {}) },
                             'data-depth': depth,
                             onClick: () => selectNode(row.id),
                             onContextMenu: (event) => {
