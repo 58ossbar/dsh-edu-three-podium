@@ -114,6 +114,8 @@ file: { path, name, size, attachedAt }
 - 该位的课程级 artifact 有 `file` → 这一位记 **1**；
 - 否则 → `已填段数 / 该定义的总段数`（与「段已填写」同一套 `isFilled` 判定；没有记录记 0）。
 
+（`file` 指向的文件必须真实存在才算数，见「边界」的失效语义。）
+
 **总进度 = 四个位分值的平均**，四舍五入成百分比。
 
 | 情况 | 进度 |
@@ -131,13 +133,19 @@ file: { path, name, size, attachedAt }
 
 - 旧 artifact 没有 `file` → 完全按原来的结构化口径算；不需要迁移。
 - 已有结构化内容在关联文件后**保留**，不因上传而清空；两者并存，进度按文件优先。
-- 课程包导出/导入：media 文件夹本来就整包作为 attachments 导出（`collectAttachments` 扫 media 目录），artifact 随 course 一起走。**若现有导入会改写资料库路径，`file.path` 要一起改写**——builder 需核对这条链路。
+- 课程包导出/导入：media 文件夹本来就整包作为 attachments 导出（`collectAttachments` 扫 media 目录），artifact 随 course 一起走。
+  - **已核查**：`importedImport` 的 v1 包分支把 attachments 复制到 `imported-media/<id>/`，并用 `repoint` 改写 `node.resources` / `node.media`；旧格式包分支同样只改节点；`importedAdopt` 把文件复制到 `media/<nextId>/` 并只重写 `node.resources`。
+  - **这三处的路径重指向要一并覆盖 `artifact.file.path`**（按 basename 在新目录里找同名文件，改写为复制后的路径），否则导入/采用后文档位仍指向发送者机器的旧路径。
+  - `buildSnapshot`/变更日志目前用 `valuesHash` 记录 artifact，可考虑把 `file` 的存在/名字纳入（细节由 builder 定）。
 - 版本/回收站不需要特殊处理（文件在 media 里，引用即可）。
 
 ### 边界
 
 - 文件 > 25MB / 同名已存在 → 沿用 `mediaimport` 现有错误文案。
-- 引用的文件被删除 → 卡片显示「未关联」，不再指向不存在的路径。
+- **同一份资料库文件允许被多个文档位引用**（不做唯一占用校验）：`setArtifactFile` 不检查重复；「从资料库选」列表不过滤；`assetDelete` 要清掉该课程里所有引用此 path 的 `artifact.file`。
+- **引用文件消失后的语义**：`artifact.file` 是唯一事实来源。有效性看该 path 的文件当前是否存在（`listCourses` 计算进度时做一次存在性检查）。
+  - 通过资料库「删除」→ `assetDelete` 当场清掉所有引用它的 `artifact.file`（数据写回，卡片回到未关联）。
+  - 其它途径（外部手工删、还原覆盖等）→ 不写数据、不改 `artifact.file`；读取时文件不在就视为未关联、这一位不计分，卡片显示「文件不在了」，可重新上传或取消关联。若同路径文件回来（还原备份、手工放回），关联自动恢复。
 - 文档名冲突、revision 冲突 → 沿用现有 `mutate` 的错误处理与重试提示。
 
 ### 测试
