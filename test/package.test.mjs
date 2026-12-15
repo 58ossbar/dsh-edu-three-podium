@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACKAGE_FORMAT, PACKAGE_SPEC_VERSION, sha256Hex, buildSnapshot, diffSnapshots } from '../lib/package.js';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  PACKAGE_FORMAT, PACKAGE_SPEC_VERSION, sha256Hex, buildSnapshot, diffSnapshots,
+  buildCourseContent, collectAttachments, renderChangelog,
+} from '../lib/package.js';
 
 const mkNode = (id, patch = {}) => ({ id, levelKey: 'section', title: id, order: 1, children: [], ...patch });
 const mkCourse = (nodes, patch = {}) => ({
@@ -105,4 +111,59 @@ test('course fields, artifactNames, objectives, artifacts and assignments produc
   assert.ok(d.entries.some((e) => e.kind === 'artifact' && e.action === 'added' && e.id === 'ar1'));
   assert.ok(d.entries.some((e) => e.kind === 'assignment' && e.action === 'added' && e.id === 'as1'));
   assert.deepEqual(d.counts, countsOf(d.entries));
+});
+
+test('buildCourseContent keeps node fields wholesale and drops deployment-only data', () => {
+  const node = mkNode('a', { hours: 2, hoursOverride: 3, content: '正文', contentHtml: '<p>正文</p>',
+    resources: [{ path: 'C:\\m\\a.txt' }], media: [{ kind: 'video', path: 'C:\\m\\v.mp4' }],
+    orphaned: true, objectiveIds: ['o'], custom: 'keep' });
+  const course = {
+    id: 'c1', revision: 7, packId: 'undergrad-lecture', fields: { name: 'C语言' }, objectives: ['o'],
+    nodes: [node], artifacts: [], assignmentLibrary: [], artifactNames: { plan: '实施方案' },
+    teachingClasses: [{ id: 'tc' }], homework: [{ id: 'hw' }], exams: [], outlineDraft: {}, origin: {}, updatedAt: 'x',
+  };
+  const content = buildCourseContent(course);
+  assert.equal(content.schema, PACKAGE_FORMAT);
+  assert.deepEqual(Object.keys(content).sort(), ['artifactNames', 'artifacts', 'assignmentLibrary', 'fields', 'nodes', 'objectives', 'packId', 'schema']);
+  assert.equal(content.nodes[0].hoursOverride, 3);
+  assert.equal(content.nodes[0].media.length, 1);
+  assert.equal(content.nodes[0].orphaned, true);
+  assert.equal(content.nodes[0].objectiveIds[0], 'o');
+  assert.equal(content.nodes[0].custom, 'keep');
+  assert.equal('teachingClasses' in content, false);
+  assert.equal('homework' in content, false);
+});
+
+test('collectAttachments hashes every media file sorted, and tolerates a missing directory', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-att-'));
+  await fs.writeFile(path.join(dir, 'b.txt'), 'world');
+  await fs.writeFile(path.join(dir, 'a.txt'), 'hello');
+  const out = await collectAttachments(dir);
+  assert.deepEqual(out.map((a) => a.name), ['a.txt', 'b.txt']);
+  assert.equal(out[0].sha256, sha256Hex('hello'));
+  assert.equal(out[0].bytes, 5);
+  assert.deepEqual(await collectAttachments(path.join(dir, 'missing')), []);
+});
+
+test('renderChangelog lists versions newest-first with grouped changes', () => {
+  const text = renderChangelog({ courseName: 'C语言程序设计', history: [
+    { version: 1, at: '2026-12-14T02:00:00.000Z', counts: { added: 0, updated: 0, removed: 0 }, entries: [] },
+    { version: 2, at: '2026-12-15T04:00:00.000Z', counts: { added: 1, updated: 1, removed: 1 }, entries: [
+      { kind: 'node', action: 'added', id: 'n2', label: '第2章' },
+      { kind: 'node', action: 'updated', id: 'n1', label: '1.1', changes: ['正文', '学时 1→2'] },
+      { kind: 'node', action: 'removed', id: 'n3', label: '旧节' },
+    ] },
+  ] });
+  assert.ok(text.indexOf('第 2 版') < text.indexOf('第 1 版'));
+  assert.ok(text.includes('## 第 2 版 · 2026-12-15T04:00:00.000Z'));
+  assert.ok(text.includes('比上一版：新增 1 · 修改 1 · 删除 1'));
+  assert.ok(text.includes('### 新增\n- 第2章'));
+  assert.ok(text.includes('- 1.1：正文、学时 1→2'));
+  assert.ok(text.includes('首次导出'));
+  const unchanged = renderChangelog({ courseName: 'x', history: [
+    { version: 1, at: 't', counts: { added: 0, updated: 0, removed: 0 }, entries: [] },
+    { version: 2, at: 't2', counts: { added: 0, updated: 0, removed: 0 }, entries: [] },
+  ] });
+  assert.ok(unchanged.includes('比上一版：无变化'));
+  assert.ok(renderChangelog({ courseName: '', history: [] }).includes('未命名课程'));
 });
