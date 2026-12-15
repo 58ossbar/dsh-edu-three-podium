@@ -236,3 +236,63 @@ test('restoreBackup accepts a v1 package in copy mode; assets mode is refused', 
   assert.equal(again.ok, true);
   assert.equal((await target.listCourses()).data.length, 2);
 });
+
+test('v1 manifest must name a version, a course id and list course.json', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-manifest-'));
+  await unzipTo(exported.data.path, tmp);
+  const manifestPath = path.join(tmp, 'manifest.json');
+  const good = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+  const cases = [
+    { ...good, version: undefined },
+    { ...good, course: { ...good.course, id: '' } },
+    { ...good, files: good.files.filter((f) => f.path !== 'course.json') },
+  ];
+  for (const bad of cases) {
+    await fs.writeFile(manifestPath, JSON.stringify(bad, null, 2));
+    const zip = await zipFrom(tmp, path.join(os.tmpdir(), `lw-bad-manifest-${Date.now()}-${Math.random().toString(36).slice(2, 5)}.zip`));
+    const { service: learner } = await freshService();
+    const result = await learner.importedImport({ archivePath: zip });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'package-corrupt');
+  }
+});
+
+test('only attachments listed in manifest are copied on import', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-extra-'));
+  await unzipTo(exported.data.path, tmp);
+  await fs.mkdir(path.join(tmp, 'attachments'), { recursive: true });
+  await fs.writeFile(path.join(tmp, 'attachments', 'extra.txt'), 'sneaky');
+  const zip = await zipFrom(tmp, path.join(os.tmpdir(), `lw-extra-${Date.now()}.zip`));
+  const { service: learner } = await freshService();
+  const result = await learner.importedImport({ archivePath: zip });
+  assert.equal(result.ok, true, result.message);
+  const list = await learner.importedList();
+  const assets = await learner.importedAssets({ importedId: list.data.items[0].id });
+  assert.equal(assets.data.some((item) => item.name === 'extra.txt'), false);
+});
+
+test('restoreBackup replace keeps a pre-import snapshot and takes the new content', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+  const { service: target } = await freshService();
+  const first = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy' });
+  assert.equal(first.ok, true, first.message);
+  const loaded = await sender.getCourse({ courseId: course.id });
+  await sender.updateCourse({ courseId: course.id, patch: { fields: { name: '第2版课程' } }, baseRevision: loaded.data.course.revision });
+  const second = await sender.backupCourse({ courseId: course.id });
+  const replaced = await target.restoreBackup({ archivePath: second.data.path, mode: 'replace' });
+  assert.equal(replaced.ok, true, replaced.message);
+  assert.equal(replaced.data.imported[0].replaced, true);
+  const list = await target.listCourses();
+  assert.equal(list.data.length, 1);
+  assert.equal(list.data[0].name, '第2版课程');
+  const versions = await target.versions({ courseId: course.id });
+  assert.ok(versions.data.versions.some((item) => item.kind === 'pre-import'));
+});

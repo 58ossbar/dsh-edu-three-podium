@@ -3622,7 +3622,7 @@ export function factory(require) {
               'div',
               null,
               h('div', { className: 'lw-mid-title' }, detail.fields?.name ?? '课程包'),
-              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? '第 ' + detail.packageMeta.version + ' 版' : null, '只读']
+              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? '第 ' + detail.packageMeta.version + ' 版' : null, detail.packageMeta?.exportedAt ? '导出于 ' + String(detail.packageMeta.exportedAt).replace('T', ' ').slice(0, 16) : null, '只读']
                 .filter(Boolean)
                 .join(' · ')),
             ),
@@ -3720,7 +3720,7 @@ export function factory(require) {
                         h('span', { className: 'lw-chip' }, `${item.chapters} 章`),
                         h('span', { className: 'lw-chip' }, `${item.hours} 学时`),
                         item.version != null ? h('span', { className: 'lw-chip' }, '第 ' + item.version + ' 版') : null,
-                        item.changes ? h('span', { className: 'lw-chip' }, '较上版 +' + item.changes.added + ' ~' + item.changes.updated + ' -' + item.changes.removed) : null,
+                        item.changes?.from != null ? h('span', { className: 'lw-chip' }, '较上版 +' + item.changes.added + ' ~' + item.changes.updated + ' -' + item.changes.removed) : null,
                       ),
                       h(
                         'div',

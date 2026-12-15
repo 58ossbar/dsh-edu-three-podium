@@ -167,3 +167,22 @@ test('renderChangelog lists versions newest-first with grouped changes', () => {
   assert.ok(unchanged.includes('比上一版：无变化'));
   assert.ok(renderChangelog({ courseName: '', history: [] }).includes('未命名课程'));
 });
+
+test('a levelKey-only change still produces a node updated entry', () => {
+  const before = buildSnapshot(mkCourse([mkNode('a', { levelKey: 'section' })]));
+  const after = buildSnapshot(mkCourse([mkNode('a', { levelKey: 'chapter' })]));
+  const d = diffSnapshots(before, after);
+  assert.equal(d.entries.length, 1);
+  assert.equal(d.entries[0].action, 'updated');
+  assert.ok(d.entries[0].changes.includes('层级 section→chapter'));
+});
+
+test('renderChangelog keeps the subtree note on a removed entry', () => {
+  const text = renderChangelog({ courseName: 'x', history: [
+    { version: 1, at: 't', counts: { added: 0, updated: 0, removed: 0 }, entries: [] },
+    { version: 2, at: 't2', counts: { added: 0, updated: 0, removed: 1 }, entries: [
+      { kind: 'node', action: 'removed', id: 'c', label: '旧章', changes: ['含 3 个子节点'] },
+    ] },
+  ] });
+  assert.ok(text.includes('- 旧章：含 3 个子节点'));
+});

@@ -31861,7 +31861,7 @@ Please report this to https://github.com/markedjs/marked.`;
               "div",
               null,
               h3("div", { className: "lw-mid-title" }, detail.fields?.name ?? "课程包"),
-              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? "第 " + detail.packageMeta.version + " 版" : null, "只读"].filter(Boolean).join(" · "))
+              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? "第 " + detail.packageMeta.version + " 版" : null, detail.packageMeta?.exportedAt ? "导出于 " + String(detail.packageMeta.exportedAt).replace("T", " ").slice(0, 16) : null, "只读"].filter(Boolean).join(" · "))
             ),
             h3(
               "div",
@@ -31954,7 +31954,7 @@ Please report this to https://github.com/markedjs/marked.`;
                     h3("span", { className: "lw-chip" }, `${item.chapters} 章`),
                     h3("span", { className: "lw-chip" }, `${item.hours} 学时`),
                     item.version != null ? h3("span", { className: "lw-chip" }, "第 " + item.version + " 版") : null,
-                    item.changes ? h3("span", { className: "lw-chip" }, "较上版 +" + item.changes.added + " ~" + item.changes.updated + " -" + item.changes.removed) : null
+                    item.changes?.from != null ? h3("span", { className: "lw-chip" }, "较上版 +" + item.changes.added + " ~" + item.changes.updated + " -" + item.changes.removed) : null
                   ),
                   h3(
                     "div",
