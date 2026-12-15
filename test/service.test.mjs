@@ -848,6 +848,18 @@ test('a linked file that is gone from disk no longer counts toward progress', as
   assert.equal((await service.listCourses()).data[0].docProgress, 0);
 });
 
+test('deleting a library file clears every course-document link to it', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const media = await service.mediaImport({ courseId: course.id, fileName: '教案.docx', base64: Buffer.from('x').toString('base64') });
+  const first = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  await service.setArtifactFile({ courseId: course.id, kind: 'case', path: media.data.path, baseRevision: first.data.revision });
+  assert.equal((await service.assetDelete({ path: media.data.path })).ok, true);
+  const got = await service.getCourse({ courseId: course.id });
+  assert.equal(got.data.course.artifacts.some((a) => a.file), false, 'no artifact points at the deleted file anymore');
+  assert.equal((await service.listCourses()).data[0].docProgress, 0);
+});
+
 test('setArtifactFile links a course document to a file in its media folder and can clear it', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
