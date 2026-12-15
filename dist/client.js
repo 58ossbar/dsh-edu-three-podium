@@ -28541,13 +28541,13 @@ Please report this to https://github.com/markedjs/marked.`;
     if (!current) return empty2;
     const completedIds = /* @__PURE__ */ new Set();
     for (const node of m.order) {
-      if (m.meta.get(node.id).end < current.start) completedIds.add(node.id);
+      if (m.meta.get(node.id).end <= current.end) completedIds.add(node.id);
     }
     let coveredCount = 0;
     for (const leaf of m.leaves) {
-      if (m.meta.get(leaf.id).end < current.start || leaf.id === currentNodeId) coveredCount += 1;
+      if (m.meta.get(leaf.id).start <= current.end) coveredCount += 1;
     }
-    const next = m.leaves.find((leaf) => m.meta.get(leaf.id).start > current.start) ?? null;
+    const next = m.leaves.find((leaf) => m.meta.get(leaf.id).start > current.end) ?? null;
     return {
       started: true,
       currentNodeId,

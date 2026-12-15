@@ -19,24 +19,37 @@ test('sequenceMetrics lists pre-order nodes, subtree ranges, and teaching leaves
   for (const color of CLASS_COLORS) assert.match(color, /^#[0-9a-f]{6}$/);
 });
 
-test('a leaf pointer covers through itself, marks only earlier subtrees done, and finds the next leaf', () => {
+test('a leaf pointer covers through itself and completes the ancestors whose subtree ends there', () => {
   const p = classProgress(tree(), 'a2a');
   assert.equal(p.started, true);
   assert.equal(p.total, 5);
-  assert.deepEqual([...p.completedIds], ['a1'], 'the earlier sibling leaf is done; ancestors are not marked done');
+  assert.deepEqual([...p.completedIds], ['a1', 'a2', 'a2a'], 'a1 and the marked leaf are done; a2 is done because its last leaf is reached');
   assert.equal(p.coveredCount, 2, 'a1 plus the current leaf a2a are covered');
   assert.equal(p.percent, 40);
   assert.equal(p.nextNodeId, 'a2b');
   assert.equal(p.currentNodeId, 'a2a');
 });
 
-test('marking an internal chapter shows it in progress and next points inside its subtree', () => {
+test('marking a chapter completes that chapter and its whole subtree', () => {
   const p = classProgress(tree(), 'b');
-  assert.deepEqual([...p.completedIds], ['a', 'a1', 'a2', 'a2a', 'a2b'], 'the whole earlier chapter is done');
-  assert.equal(p.coveredCount, 3, 'leaf count: three earlier leaves; chapter b itself is not a leaf');
-  assert.equal(p.percent, 60);
-  assert.equal(p.nextNodeId, 'b1');
+  assert.deepEqual([...p.completedIds], ['a', 'a1', 'a2', 'a2a', 'a2b', 'b', 'b1', 'b2']);
+  assert.equal(p.coveredCount, 5);
+  assert.equal(p.percent, 100);
+  assert.equal(p.nextNodeId, null);
   assert.equal(p.currentNodeId, 'b');
+});
+
+test('marking a middle chapter counts its subtree and the next leaf is after it', () => {
+  const nodes = [
+    { id: 'x', title: '第1章', children: [leaf('x1', '1.1')] },
+    { id: 'y', title: '第2章', children: [leaf('y1', '2.1'), leaf('y2', '2.2')] },
+    { id: 'z', title: '第3章', children: [leaf('z1', '3.1')] },
+  ];
+  const p = classProgress(nodes, 'y');
+  assert.deepEqual([...p.completedIds], ['x', 'x1', 'y', 'y1', 'y2']);
+  assert.equal(p.coveredCount, 3);
+  assert.equal(p.percent, 75);
+  assert.equal(p.nextNodeId, 'z1');
 });
 
 test('reaching the final leaf reports 100 percent and no next node', () => {
@@ -45,7 +58,8 @@ test('reaching the final leaf reports 100 percent and no next node', () => {
   assert.equal(p.percent, 100);
   assert.equal(p.nextNodeId, null);
   assert.equal(p.completedIds.has('b1'), true);
-  assert.equal(p.completedIds.has('b2'), false, 'the current leaf stays current rather than done');
+  assert.equal(p.completedIds.has('b2'), true, 'the marked final leaf is complete too');
+  assert.equal(p.completedIds.has('b'), true, 'and so is its chapter');
 });
 
 test('unstarted, missing, and empty-tree states are safe', () => {
