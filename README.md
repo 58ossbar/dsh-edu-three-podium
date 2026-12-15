@@ -6,7 +6,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 - 包名：`dsh-edu-three-podium`
-- 版本：`0.5.x`
+- 版本：`0.6.x`
 - 许可：MIT
 - 面板：三尺讲台（`sidebar.panellist` + `main`）
 
@@ -77,6 +77,7 @@ git clone https://github.com/58ossbar/dsh-edu-three-podium.git
 
 **我学的课（课程包）**
 
+- **导出的是 `course-package/v1` 标准包**（`manifest.json` 校验、`course.json` 内容、`attachments/` 附件、`changelog.md` + `changes.json` 变更日志）；每次导出自动升版，并列出自上次导出以来的增改删；导入会校验文件完整性并显示版本与变更摘要。
 - 导入同事导出的课程备份 `.zip`，附件随包带过来，路径自动改写。
 - 卡片显示**原创作者**，用和自己课程同一套封面设计，角标 `学 · 课程包`。
 - 打开是**同一套课程视图**（总览 / 结构 / 资料库 / 作业库 / 考试题库），标题旁标「只读」，任何写操作都会提示而不是静默失败。
@@ -106,6 +107,7 @@ exports/<课程名>/        导出的 docx / md / html
 trash/<courseId>.json   回收站（保留 30 天）
 versions/<courseId>/    版本快照
 backups/                备份 zip
+package-state/<courseId>.json  上次导出课程包的内容快照与版本历史
 ```
 
 ## 开发
@@ -113,7 +115,7 @@ backups/                备份 zip
 ```bash
 npm install
 npm run build                 # 组件检查 + 作用域检查 + 打包 dist/client.js
-npm test                      # node:test 套件（91 个）
+npm test                      # node:test 套件（109 个）
 node scripts/check-scope.mjs  # 静态查未定义标识符与 TDZ
 ```
 

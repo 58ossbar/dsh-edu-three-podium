@@ -19,6 +19,7 @@
   versions/<课程 id>/          版本快照
   trash/                      回收站（保留 30 天）
   backups/                    备份 zip
+  package-state/<课程 id>.json  上次导出课程包的内容快照与版本历史
 ```
 
 全部是普通文件，纯 JSON + 原始附件。可以直接进 git、同步盘，或整个目录拷走。
@@ -44,6 +45,23 @@
 | 手工 | 直接拷 `Documents/备课工作台/` 整个目录（先关 DSH） |
 
 **附件路径会跟着走**：导入课程包时会把被引用的附件复制到 `imported-media/` 并改写路径；采用时再复制到 `media/<新课程 id>/` 并再次改写。所以对方电脑上的绝对路径不会留在你的数据里。
+
+### 课程包标准（`course-package/v1`）
+
+「导出课程包」打出的 zip 是单门课的标准交换格式：
+
+```
+manifest.json   格式/版本/课程概要 + files[].{path,bytes,sha256}
+course.json     可共享内容：packId / fields / objectives / nodes / artifacts / artifactNames / assignmentLibrary
+attachments/    附件原文件
+changelog.md    累积变更日志（最新在前）
+changes.json    本次相对上一版的变更（entries + counts）
+```
+
+- 版本是整数：首次导出 1，之后每次导出 +1；`packageId` 跨次导出不变。版本与上次快照存在 `package-state/<课程 id>.json`。
+- 只带课程内容，不带发送方的 `teachingClasses`、`homework`、`exams`、`outlineDraft`、`origin` 等本地/教学记录。
+- 导入时按 `manifest.json` 的 `files[]` 校验文件存在、字节数与 sha256，不符即拒绝（`package-corrupt`）。
+- 旧备份布局（`courses/*.json` + `media/<id>/`）仍可导入；v1 包也能走「恢复备份」。
 
 ## 四、当前的边界
 
