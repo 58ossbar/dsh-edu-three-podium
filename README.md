@@ -6,7 +6,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 - 包名：`dsh-edu-three-podium`
-- 版本：`0.6.x`
+- 版本：`0.7.x`
 - 许可：MIT
 - 面板：三尺讲台（`sidebar.panellist` + `main`）
 
@@ -62,6 +62,8 @@ git clone https://github.com/58ossbar/dsh-edu-three-podium.git
 **课程文档**
 
 - 教学实施方案、任务书、教案、课件、案例，整门课各一份结构化文档，文档名可按学校口径改。
+- **文件优先**：文档位可直接上传学校自己的 Word / PPT / PDF（或从资料库选一份关联），可打开 / 更换 / 取消关联；结构化填写保留。
+- 卡片底部的进度按四个文档位算：有关联文件算 1，否则按已填段数 ÷ 总段数；四个都有才是 100%。
 
 **作业库**
 
@@ -115,7 +117,7 @@ package-state/<courseId>.json  上次导出课程包的内容快照与版本历�
 ```bash
 npm install
 npm run build                 # 组件检查 + 作用域检查 + 打包 dist/client.js
-npm test                      # node:test 套件（116 个）
+npm test                      # node:test 套件（121 个）
 node scripts/check-scope.mjs  # 静态查未定义标识符与 TDZ
 ```
 
