@@ -296,3 +296,26 @@ test('restoreBackup replace keeps a pre-import snapshot and takes the new conten
   const versions = await target.versions({ courseId: course.id });
   assert.ok(versions.data.versions.some((item) => item.kind === 'pre-import'));
 });
+
+test('imported and adopted packages repoint course-document files to their own media folders', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const media = await sender.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
+  await sender.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  const exported = await sender.backupCourse({ courseId: course.id });
+
+  const { service: learner } = await freshService();
+  const imported = await learner.importedImport({ archivePath: exported.data.path });
+  assert.equal(imported.ok, true, imported.message);
+  const item = (await learner.importedList()).data.items[0];
+  const importedCourse = (await learner.importedGet({ importedId: item.id })).data.course;
+  const importedPlan = importedCourse.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
+  assert.ok(importedPlan.file.path.includes('imported-media'));
+  assert.ok((await fs.stat(importedPlan.file.path)).size > 0);
+
+  const adopted = await learner.importedAdopt({ importedId: item.id });
+  const adoptedCourse = (await learner.getCourse({ courseId: adopted.data.courseId })).data.course;
+  const adoptedPlan = adoptedCourse.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
+  assert.ok(adoptedPlan.file.path.includes(path.join('media', adopted.data.courseId)));
+  assert.ok((await fs.stat(adoptedPlan.file.path)).size > 0);
+});
