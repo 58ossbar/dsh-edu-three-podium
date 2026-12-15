@@ -3208,9 +3208,7 @@ export function factory(require) {
             const hue = hueOf(entry.name);
             const initial = (entry.name || '课').trim().slice(0, 1);
             const total = entry.artifacts ?? 0;
-            const docFilled = entry.docFilled ?? 0;
-            const docTotal = entry.docTotal ?? 0;
-            const ratio = docTotal > 0 ? docFilled / docTotal : 0;
+            const ratio = Math.min(1, Math.max(0, entry.docProgress ?? 0));
             return h(
               'div',
               { key: entry.id, className: `lw-course ${menu?.id === entry.id ? 'lw-course-menu-open' : ''}` },
@@ -3267,7 +3265,7 @@ export function factory(require) {
                   'div',
                   { className: 'lw-course-foot' },
                   h('div', { className: 'lw-mini-track' }, h('i', { style: { width: `${Math.round(ratio * 100)}%` } })),
-                  h('span', { className: 'lw-course-pct', title: `${docFilled}/${docTotal} 段已填写` }, `${Math.round(ratio * 100)}%`),
+                  h('span', { className: 'lw-course-pct', title: '课程文档完成度（有文件或已填写越多的文档位占比）' }, `${Math.round(ratio * 100)}%`),
                 ),
               ),
             );

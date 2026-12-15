@@ -815,26 +815,37 @@ test('getCourse returns the course with its pack and total hours', async () => {
   assert.equal(data.totalHours, 0);
 });
 
-test('listCourses reports document fill totals for the gallery progress', async () => {
+test('listCourses reports course-document progress: files count as done, section fill is proportional', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
   let listed = await service.listCourses();
-  assert.equal(listed.data[0].docTotal, 23, '4 + 9 + 4 + 6 sections across the four course documents');
-  assert.equal(listed.data[0].docFilled, 0);
+  assert.equal(listed.data[0].docProgress, 0);
+  assert.equal('docFilled' in listed.data[0], false);
 
-  const created = await service.upsertArtifact({
-    courseId: course.id, kind: 'plan', anchorNodeId: null, baseRevision: course.revision,
-  });
-  const plan = created.data.artifacts.find((item) => item.kind === 'plan' && item.anchorNodeId === null);
-  await service.patchArtifactValues({
-    courseId: course.id, artifactId: plan.id, values: { basic: '课程概述', 'goals.value': '目标一' },
-    baseRevision: created.data.revision,
-  });
-
+  const media = await service.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
+  const set = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
   listed = await service.listCourses();
-  assert.equal(listed.data[0].docFilled, 2, 'two plan sections filled');
-  assert.equal(listed.data[0].docTotal, 23);
-  assert.equal(listed.data[0].finished, 0, 'review status is unrelated; fill is what the card shows');
+  assert.equal(listed.data[0].docProgress, 0.25, 'one of four document slots has a file');
+
+  const cleared = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: null, baseRevision: set.data.revision });
+  const plan = cleared.data.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
+  const patched = await service.patchArtifactValues({ courseId: course.id, artifactId: plan.id, values: { basic: '概述', 'goals.value': '目标' }, baseRevision: cleared.data.revision });
+  listed = await service.listCourses();
+  assert.ok(Math.abs(listed.data[0].docProgress - 0.125) < 1e-9, '2 of 4 plan sections filled = 1/8 overall');
+
+  await service.patchArtifactValues({ courseId: course.id, artifactId: plan.id, values: { design: '设计', assess: '考核' }, baseRevision: patched.data.revision });
+  listed = await service.listCourses();
+  assert.equal(listed.data[0].docProgress, 0.25, 'the whole plan filled = one full slot');
+});
+
+test('a linked file that is gone from disk no longer counts toward progress', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const media = await service.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
+  await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  assert.equal((await service.listCourses()).data[0].docProgress, 0.25);
+  await fs.rm(media.data.path, { force: true });
+  assert.equal((await service.listCourses()).data[0].docProgress, 0);
 });
 
 test('setArtifactFile links a course document to a file in its media folder and can clear it', async () => {
