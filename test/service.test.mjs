@@ -814,3 +814,25 @@ test('getCourse returns the course with its pack and total hours', async () => {
   assert.equal(data.pack.id, 'undergrad-lecture');
   assert.equal(data.totalHours, 0);
 });
+
+test('listCourses reports document fill totals for the gallery progress', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  let listed = await service.listCourses();
+  assert.equal(listed.data[0].docTotal, 23, '4 + 9 + 4 + 6 sections across the four course documents');
+  assert.equal(listed.data[0].docFilled, 0);
+
+  const created = await service.upsertArtifact({
+    courseId: course.id, kind: 'plan', anchorNodeId: null, baseRevision: course.revision,
+  });
+  const plan = created.data.artifacts.find((item) => item.kind === 'plan' && item.anchorNodeId === null);
+  await service.patchArtifactValues({
+    courseId: course.id, artifactId: plan.id, values: { basic: '课程概述', 'goals.value': '目标一' },
+    baseRevision: created.data.revision,
+  });
+
+  listed = await service.listCourses();
+  assert.equal(listed.data[0].docFilled, 2, 'two plan sections filled');
+  assert.equal(listed.data[0].docTotal, 23);
+  assert.equal(listed.data[0].finished, 0, 'review status is unrelated; fill is what the card shows');
+});

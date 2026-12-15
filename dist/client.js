@@ -29312,6 +29312,8 @@ Please report this to https://github.com/markedjs/marked.`;
           );
           const done = await call("progress", { courseId });
           setProgress(done.ok ? done.data : null);
+          const listed = await call("list", {});
+          if (listed.ok && Array.isArray(listed.data)) setCourses(listed.data);
         },
         [call]
       );
@@ -31483,8 +31485,9 @@ Please report this to https://github.com/markedjs/marked.`;
             const hue = hueOf(entry.name);
             const initial = (entry.name || "课").trim().slice(0, 1);
             const total = entry.artifacts ?? 0;
-            const done = entry.finished ?? 0;
-            const ratio = total > 0 ? done / total : 0;
+            const docFilled = entry.docFilled ?? 0;
+            const docTotal = entry.docTotal ?? 0;
+            const ratio = docTotal > 0 ? docFilled / docTotal : 0;
             return h3(
               "div",
               { key: entry.id, className: `lw-course ${menu?.id === entry.id ? "lw-course-menu-open" : ""}` },
@@ -31539,7 +31542,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   "div",
                   { className: "lw-course-foot" },
                   h3("div", { className: "lw-mini-track" }, h3("i", { style: { width: `${Math.round(ratio * 100)}%` } })),
-                  h3("span", { className: "lw-course-pct" }, `${Math.round(ratio * 100)}%`)
+                  h3("span", { className: "lw-course-pct", title: `${docFilled}/${docTotal} 段已填写` }, `${Math.round(ratio * 100)}%`)
                 )
               )
             );

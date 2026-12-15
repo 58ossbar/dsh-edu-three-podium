@@ -798,6 +798,10 @@ export function factory(require) {
           );
           const done = await call('progress', { courseId });
           setProgress(done.ok ? done.data : null);
+          // Keep the gallery summaries (material count, document fill ratio) in step
+          // with the course that was just edited.
+          const listed = await call('list', {});
+          if (listed.ok && Array.isArray(listed.data)) setCourses(listed.data);
         },
         [call],
       );
@@ -3204,8 +3208,9 @@ export function factory(require) {
             const hue = hueOf(entry.name);
             const initial = (entry.name || '课').trim().slice(0, 1);
             const total = entry.artifacts ?? 0;
-            const done = entry.finished ?? 0;
-            const ratio = total > 0 ? done / total : 0;
+            const docFilled = entry.docFilled ?? 0;
+            const docTotal = entry.docTotal ?? 0;
+            const ratio = docTotal > 0 ? docFilled / docTotal : 0;
             return h(
               'div',
               { key: entry.id, className: `lw-course ${menu?.id === entry.id ? 'lw-course-menu-open' : ''}` },
@@ -3262,7 +3267,7 @@ export function factory(require) {
                   'div',
                   { className: 'lw-course-foot' },
                   h('div', { className: 'lw-mini-track' }, h('i', { style: { width: `${Math.round(ratio * 100)}%` } })),
-                  h('span', { className: 'lw-course-pct' }, `${Math.round(ratio * 100)}%`),
+                  h('span', { className: 'lw-course-pct', title: `${docFilled}/${docTotal} 段已填写` }, `${Math.round(ratio * 100)}%`),
                 ),
               ),
             );
