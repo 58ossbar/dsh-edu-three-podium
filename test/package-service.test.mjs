@@ -218,3 +218,21 @@ test('the legacy backup layout still imports and adopt clears the sender teachin
   const after = await learner.getCourse({ courseId: adopted.data.courseId });
   assert.deepEqual(after.data.course.teachingClasses, []);
 });
+
+test('restoreBackup accepts a v1 package in copy mode; assets mode is refused', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+  const { service: target, dataRoot: targetRoot } = await freshService();
+  const restored = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy' });
+  assert.equal(restored.ok, true, restored.message);
+  assert.equal(restored.data.courses, 1);
+  const listed = await target.listCourses();
+  assert.equal(listed.data.length, 1);
+  assert.equal(listed.data[0].name, 'C语言程序设计');
+  const assets = await target.restoreBackup({ archivePath: exported.data.path, mode: 'assets' });
+  assert.equal(assets.ok, false);
+  const again = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy' });
+  assert.equal(again.ok, true);
+  assert.equal((await target.listCourses()).data.length, 2);
+});
