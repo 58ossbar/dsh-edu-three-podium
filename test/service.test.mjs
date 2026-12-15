@@ -836,3 +836,39 @@ test('listCourses reports document fill totals for the gallery progress', async 
   assert.equal(listed.data[0].docTotal, 23);
   assert.equal(listed.data[0].finished, 0, 'review status is unrelated; fill is what the card shows');
 });
+
+test('setArtifactFile links a course document to a file in its media folder and can clear it', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const media = await service.mediaImport({
+    courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64'),
+  });
+  const set = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  assert.equal(set.ok, true, set.message);
+  const doc = set.data.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
+  assert.equal(doc.file.path, path.resolve(media.data.path));
+  assert.equal(doc.file.name, '教学实施方案.docx');
+  assert.equal(doc.file.size, 3);
+  assert.match(doc.file.attachedAt, /^\d{4}-/);
+
+  const stale = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  assert.equal(stale.code, 'revision-conflict');
+
+  const cleared = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: null, baseRevision: set.data.revision });
+  assert.equal(cleared.ok, true);
+  assert.equal(cleared.data.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId).file, undefined);
+});
+
+test('setArtifactFile refuses a path outside this course media folder or a missing file', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const escape = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: path.join(dataRoot, 'index.json'), baseRevision: course.revision });
+  assert.equal(escape.ok, false);
+  assert.equal(escape.code, 'outside-media');
+  const missing = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: path.join(dataRoot, 'media', course.id, 'nope.docx'), baseRevision: course.revision });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, 'file-missing');
+  const unknown = await service.setArtifactFile({ courseId: course.id, kind: 'nope', path: null, baseRevision: course.revision });
+  assert.equal(unknown.ok, false);
+  assert.equal(unknown.code, 'unknown-kind');
+});
