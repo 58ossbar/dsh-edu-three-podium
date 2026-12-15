@@ -28695,8 +28695,6 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-chev { width:14px; flex:none; display:grid; place-items:center; font-size:9px; color:var(--lw-muted); opacity:.75; border-radius:3px; }
 .lw-chev:hover { background:color-mix(in srgb, var(--lw-muted) 18%, transparent); opacity:1; }
 .lw-spacer-i { width:14px; flex:none; }
-.lw-pct { font-size:10px; font-variant-numeric:tabular-nums; color:var(--lw-muted); background:var(--lw-soft); border-radius:999px; padding:1px 6px; flex:none; }
-.lw-pct-full { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 12%, transparent); }
 .lw-portal { grid-column:2 / -1; overflow:auto; padding:22px 26px 40px; }
 .lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
 .lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
@@ -30123,25 +30121,6 @@ Please report this to https://github.com/markedjs/marked.`;
         walk(course.nodes, 0);
         return out;
       }, [course, rows, query, collapsed]);
-      const completion = useMemo(() => {
-        if (!course || !pack) return {};
-        const result = {};
-        const walk = (node2) => {
-          const expected = (pack.artifacts ?? []).filter((definition) => definition.scope === node2.levelKey).length;
-          const own = (course.artifacts ?? []).filter((item) => item.anchorNodeId === node2.id);
-          let total = expected;
-          let done = own.filter((item) => item.status === "reviewed" || item.status === "exported").length;
-          for (const child of node2.children ?? []) {
-            const sub = walk(child);
-            total += sub.total;
-            done += sub.done;
-          }
-          result[node2.id] = { done, total };
-          return { done, total };
-        };
-        for (const node2 of course.nodes ?? []) walk(node2);
-        return result;
-      }, [course, pack]);
       const toggleCollapse = useCallback((id) => {
         setCollapsed((current) => {
           const next = { ...current };
@@ -30782,8 +30761,6 @@ Please report this to https://github.com/markedjs/marked.`;
               visibleRows.map(({ node: row, depth, number: rowNumber }) => {
                 const children = row.children ?? [];
                 const open = !collapsed[row.id];
-                const c = completion[row.id] ?? { done: 0, total: 0 };
-                const pct = c.total > 0 ? Math.round(c.done / c.total * 100) : null;
                 const currentClasses = classStates.filter(({ cls }) => cls.currentNodeId === row.id);
                 const shownClasses = activeClass ? currentClasses.filter(({ cls }) => cls.id === activeClass.cls.id) : currentClasses;
                 const rowIsCurrent = shownClasses.length > 0;
@@ -30835,11 +30812,6 @@ Please report this to https://github.com/markedjs/marked.`;
                       )
                     )
                   ) : null,
-                  pct === null ? null : h3(
-                    "span",
-                    { className: `lw-pct ${pct === 100 ? "lw-pct-full" : ""}`, title: `${c.done}/${c.total} 已审` },
-                    `${pct}%`
-                  ),
                   row.hours ? h3("span", { className: "lw-item-meta" }, `${row.hours} 学时`) : null,
                   row.orphaned ? h3("span", { className: "lw-item-meta" }, TEXT.orphaned) : null
                 );
