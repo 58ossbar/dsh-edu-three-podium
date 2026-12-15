@@ -75,7 +75,7 @@ test('right pane keeps numbers only; node creation lives in the tree context men
   assert.doesNotMatch(source, /各项目进度|最近编辑|课时级明细在左侧骨架里/);
   assert.match(source, /各班授课进度/);
   assert.match(source, /'备份 \/ 迁移'/);
-  assert.match(source, /'备份这门课'/);
+  assert.match(source, /'导出课程包'/);
   assert.match(source, /\s'新增节点',\s/);
   assert.match(source, /\s'追加节点',\s/);
   assert.match(source, /openAddNode\(target\);\s*\},\s*\},\s*'新增节点'/);
