@@ -190,8 +190,8 @@ export function factory(require) {
 .lw-course { display:flex; flex-direction:column; position:relative; border:1px solid var(--lw-line); border-radius:12px; cursor:pointer; background:transparent; text-align:left; padding:0; font:inherit; color:inherit; transition:border-color .14s ease, box-shadow .14s ease, transform .14s ease; }
 .lw-course:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); box-shadow:0 8px 24px rgba(15,23,42,.09); transform:translateY(-2px); }
 .lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; border-radius:11px 11px 0 0; overflow:hidden; }
-.lw-cover-badge { position:absolute; top:0; right:0; width:98px; height:98px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:1; pointer-events:none; }
-.lw-cover-badge > i { position:absolute; left:62px; top:34px; transform:translate(-50%,-50%) rotate(45deg); font-style:normal; white-space:nowrap; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:#1f2328; line-height:1; }
+.lw-cover-badge { position:absolute; top:0; right:0; width:58px; height:58px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:1; }
+.lw-cover-badge > i { position:absolute; left:37px; top:21px; transform:translate(-50%,-50%) rotate(45deg); font-style:normal; white-space:nowrap; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:#1f2328; line-height:1; }
 .lw-course-body { flex:1; display:flex; flex-direction:column; padding:13px 15px 15px; }
 .lw-course-name { font-size:13.5px; font-weight:620; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
 .lw-course-titlerow { display:flex; align-items:center; gap:6px; }
@@ -261,8 +261,8 @@ export function factory(require) {
 .lw-req { color:#dc2626; margin-left:3px; }
 .lw-cover-preview { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--lw-line); }
 .lw-cover-sm { width:104px; aspect-ratio:16 / 9; border-radius:7px; font-size:15px; flex:none; }
-.lw-cover-sm .lw-cover-badge { width:60px; height:60px; }
-.lw-cover-sm .lw-cover-badge > i { left:38px; top:21px; font-size:8.5px; letter-spacing:.03em; }
+.lw-cover-sm .lw-cover-badge { width:40px; height:40px; }
+.lw-cover-sm .lw-cover-badge > i { left:25px; top:14px; font-size:8.5px; letter-spacing:.03em; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -3220,7 +3220,7 @@ export function factory(require) {
                   },
                 },
                 h('span', null, initial),
-                h('span', { className: 'lw-cover-badge' }, h('i', null, entry.pinned ? '原创 · 置顶' : entry.origin ? '原创 · 采用' : '原创')),
+                h('span', { className: 'lw-cover-badge', title: entry.pinned ? '原创 · 置顶' : entry.origin ? '原创 · 采用' : '原创' }, h('i', null, '原创')),
               ),
               h(
                 'div',
