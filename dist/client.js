@@ -29234,6 +29234,11 @@ Please report this to https://github.com/markedjs/marked.`;
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
       useEffect(() => {
+        if (!error) return void 0;
+        const timer = setTimeout(() => setError(null), 8e3);
+        return () => clearTimeout(timer);
+      }, [error]);
+      useEffect(() => {
         const pick = (snapshot) => {
           const id = snapshot?.key ?? snapshot?.id ?? snapshot?.sessionId;
           return typeof id === "string" && id.length > 0 ? id : null;
@@ -29374,6 +29379,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const mutateRaw = useCallback(
         async (action, payload) => {
           if (!course) return null;
+          setError(null);
           setBusy(true);
           const result = await call(action, { courseId: course.id, baseRevision: course.revision, ...payload });
           setBusy(false);
@@ -30612,7 +30618,12 @@ Please report this to https://github.com/markedjs/marked.`;
           course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
         course ? h3("div", { className: "lw-rule" }) : null,
-        error ? h3("div", { className: "lw-err" }, error) : null,
+        error ? h3(
+          "div",
+          { className: "lw-err", style: { display: "flex", alignItems: "flex-start", gap: 10 } },
+          h3("span", { style: { flex: 1 } }, error),
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setError(null) }, "关闭")
+        ) : null,
         notice ? h3(
           "div",
           { className: "lw-notice" },

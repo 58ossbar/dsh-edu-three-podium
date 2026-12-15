@@ -703,6 +703,13 @@ export function factory(require) {
       const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
 
+      // Error banners can be dismissed and clear themselves after a while.
+      useEffect(() => {
+        if (!error) return undefined;
+        const timer = setTimeout(() => setError(null), 8000);
+        return () => clearTimeout(timer);
+      }, [error]);
+
       useEffect(() => {
         // The scope adapter's current binding source carries either a
         // `getSnapshot()` or a plain `value`, depending on the Harness build.
@@ -868,6 +875,7 @@ export function factory(require) {
       const mutateRaw = useCallback(
         async (action, payload) => {
           if (!course) return null;
+          setError(null);
           setBusy(true);
           const result = await call(action, { courseId: course.id, baseRevision: course.revision, ...payload });
           setBusy(false);
@@ -2221,7 +2229,14 @@ export function factory(require) {
           course ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => void openCreate() }, TEXT.newCourse),
         ),
         course ? h('div', { className: 'lw-rule' }) : null,
-        error ? h('div', { className: 'lw-err' }, error) : null,
+        error
+          ? h(
+              'div',
+              { className: 'lw-err', style: { display: 'flex', alignItems: 'flex-start', gap: 10 } },
+              h('span', { style: { flex: 1 } }, error),
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setError(null) }, '关闭'),
+            )
+          : null,
         notice
           ? h(
               'div',
