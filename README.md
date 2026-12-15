@@ -75,7 +75,7 @@ git clone https://github.com/58ossbar/dsh-edu-three-podium.git
 - 安排考试：日期、开始时间、时长、考场、多个班。
 - 导出的卷子带卷头：课程、满分、时长，以及考试时间与考场信息。
 
-**我学的课（课程包）**
+**共享课程（课程包）**
 
 - **导出的是 `course-package/v1` 标准包**（`manifest.json` 校验、`course.json` 内容、`attachments/` 附件、`changelog.md` + `changes.json` 变更日志）；每次导出自动升版，并列出自上次导出以来的增改删；导入会校验文件完整性并显示版本与变更摘要。
 - 导入同事导出的课程备份 `.zip`，附件随包带过来，路径自动改写。

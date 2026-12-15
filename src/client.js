@@ -221,6 +221,7 @@ export function factory(require) {
 .lw-tab:hover { color:var(--lw-text); }
 .lw-tab-on { color:var(--lw-text); }
 .lw-tab-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2.5px; border-radius:2px; background:var(--lw-accent); }
+.lw-tab-hint { margin-left:auto; align-self:center; font-size:11.5px; color:var(--lw-muted); }
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
 .lw-pack-list-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
 .lw-pack-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
@@ -3345,15 +3346,16 @@ export function factory(require) {
           'div',
           { className: 'lw-tabs' },
           [
-            ['teach', '我教的课'],
-            ['learn', '我学的课'],
-          ].map(([key, label]) =>
+            ['teach', '自编课程', '自己编写教学材料'],
+            ['learn', '共享课程', '同事教过，拿来直接用'],
+          ].map(([key, label, hint]) =>
             h(
               'button',
-              { key, className: `lw-tab ${tab === key ? 'lw-tab-on' : ''}`, onClick: () => setTab(key) },
+              { key, title: hint, className: `lw-tab ${tab === key ? 'lw-tab-on' : ''}`, onClick: () => setTab(key) },
               label,
             ),
           ),
+          h('span', { className: 'lw-tab-hint' }, tab === 'teach' ? '自己编写教学材料' : '同事教过，拿来直接用'),
         ),
         h(
           'div',
@@ -3397,7 +3399,7 @@ export function factory(require) {
         .split(/\n{2,}/)
         .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
         .join('');
-    /** "我学的课" is the drawer for course packages other teachers hand over. */
+    /** "共享课程" is the drawer for course packages other teachers hand over. */
     function ImportedPackages({ call, onNotice, onOpenPackage, onAdopt }) {
       const [items, setItems] = useState(null);
       const [busy, setBusy] = useState(false);
@@ -3660,11 +3662,11 @@ export function factory(require) {
               'div',
               { className: 'lw-learn-empty' },
               h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
-              h('div', { className: 'lw-welcome-title' }, '还没有在学的课'),
+              h('div', { className: 'lw-welcome-title' }, '还没有共享课程'),
               h(
                 'div',
                 { className: 'lw-welcome-sub' },
-                '这里放你作为学员参加或旁听的课程。当前版本只做「我教的课」，学员视角等有课程共享之后再来。',
+                '同事把教过的课导出成课程包（.zip）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。',
               ),
               h(
                 'button',
@@ -3701,7 +3703,7 @@ export function factory(require) {
                         },
                       },
                       h('span', null, initial),
-                      h('span', { className: 'lw-cover-badge' }, '学 · 课程包'),
+                      h('span', { className: 'lw-cover-badge' }, '共享 · 课程包'),
                     ),
                     h(
                       'div',
