@@ -136,3 +136,85 @@ test('package-state persists the snapshot and history per course', async () => {
   assert.ok(Array.isArray(state.snapshot.nodes));
   assert.equal(state.history.length, 1);
 });
+
+test('importedImport validates a v1 package, keeps packageMeta, repoints attachments, and adopt clears teaching records', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const c1 = await sender.addNode({ courseId: course.id, parentId: null, title: '第1章', baseRevision: course.revision });
+  const c2 = await sender.addNode({ courseId: course.id, parentId: c1.data.nodes[0].id, title: '1.1', hours: 1, baseRevision: c1.data.revision });
+  const section = c2.data.nodes[0].children[0];
+  const media = await sender.mediaImport({ courseId: course.id, fileName: '第1章 讲义 资料.txt', base64: Buffer.from('hello').toString('base64') });
+  const c3 = await sender.updateNode({ courseId: course.id, nodeId: section.id,
+    patch: { resources: [{ id: 'r1', name: '讲义', path: media.data.path, kind: 'file' }] }, baseRevision: c2.data.revision });
+  await sender.addTeachingClass({ courseId: course.id, name: '软件2601', baseRevision: c3.data.revision });
+  const exported = await sender.backupCourse({ courseId: course.id });
+
+  const { service: learner } = await freshService();
+  const imported = await learner.importedImport({ archivePath: exported.data.path });
+  assert.equal(imported.ok, true, imported.message);
+  assert.equal(imported.data.imported, 1);
+  assert.equal(imported.data.packages[0].version, 1);
+  const list = await learner.importedList();
+  const item = list.data.items[0];
+  assert.equal(item.version, 1);
+  assert.equal(item.changes.added >= 0, true);
+  const got = await learner.importedGet({ importedId: item.id });
+  const record = got.data.course;
+  assert.equal(record.packageMeta.version, 1);
+  assert.deepEqual(record.teachingClasses, []);
+  const resPath = record.nodes[0].children[0].resources[0].path;
+  assert.ok(resPath.includes('imported-media'));
+  assert.ok((await fs.stat(resPath)).size > 0);
+  const adopted = await learner.importedAdopt({ importedId: item.id });
+  assert.equal(adopted.ok, true, adopted.message);
+  const after = await learner.getCourse({ courseId: adopted.data.courseId });
+  assert.deepEqual(after.data.course.teachingClasses, []);
+  assert.deepEqual(after.data.course.homework, []);
+  assert.deepEqual(after.data.course.exams, []);
+  assert.equal(after.data.course.origin.packageVersion, 1);
+  assert.equal('packageMeta' in after.data.course, false);
+});
+
+test('tampered or escaping manifests are refused without changing imported/', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-tamper-'));
+  await unzipTo(exported.data.path, tmp);
+  await fs.appendFile(path.join(tmp, 'course.json'), ' ');
+  const tampered = await zipFrom(tmp, path.join(os.tmpdir(), `lw-tampered-${Date.now()}.zip`));
+  const { service: learner } = await freshService();
+  const before = await learner.importedList();
+  const bad = await learner.importedImport({ archivePath: tampered });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, 'package-corrupt');
+  assert.match(bad.message, /course\.json/);
+  assert.equal((await learner.importedList()).data.items.length, before.data.items.length);
+
+  const tmp2 = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-escape-'));
+  await unzipTo(exported.data.path, tmp2);
+  await fs.writeFile(path.join(os.tmpdir(), 'escape-ok.txt'), 'x');
+  const manifest = JSON.parse(await fs.readFile(path.join(tmp2, 'manifest.json'), 'utf8'));
+  manifest.files.push({ path: '../escape-ok.txt', bytes: 1, sha256: sha256Hex('x') });
+  await fs.writeFile(path.join(tmp2, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  const escapeZip = await zipFrom(tmp2, path.join(os.tmpdir(), `lw-escape-${Date.now()}.zip`));
+  const escape = await learner.importedImport({ archivePath: escapeZip });
+  assert.equal(escape.ok, false);
+  assert.equal(escape.code, 'package-corrupt');
+});
+
+test('the legacy backup layout still imports and adopt clears the sender teaching classes', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const added = await sender.addTeachingClass({ courseId: course.id, name: '软件2601', baseRevision: course.revision });
+  const backup = await sender.backup({ includeMedia: true });
+  const { service: learner } = await freshService();
+  const imported = await learner.importedImport({ archivePath: backup.data.path });
+  assert.equal(imported.ok, true, imported.message);
+  assert.equal(imported.data.imported, 1);
+  const list = await learner.importedList();
+  const adopted = await learner.importedAdopt({ importedId: list.data.items[0].id });
+  assert.equal(adopted.ok, true);
+  const after = await learner.getCourse({ courseId: adopted.data.courseId });
+  assert.deepEqual(after.data.course.teachingClasses, []);
+});
