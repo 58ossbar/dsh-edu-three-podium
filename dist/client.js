@@ -28712,8 +28712,6 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-continue:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
 .lw-project-row { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:12px; }
 .lw-project-name { width:280px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-mini-track { flex:1; height:5px; border-radius:3px; background:var(--lw-soft); overflow:hidden; }
-.lw-mini-track > i { display:block; height:100%; background:var(--lw-accent); border-radius:3px; }
 .lw-book { grid-column:2 / -1; overflow:auto; padding:24px 34px 60px; }
 .lw-book-title { font-size:18px; font-weight:650; }
 .lw-book-sub { margin-top:6px; font-size:11.5px; color:var(--lw-muted); }
@@ -28756,7 +28754,6 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-course-menu-open { z-index:40; }
 .lw-course-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
 .lw-course-foot { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:13px; }
-.lw-course-pct { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; width:32px; text-align:right; flex:none; }
 .lw-search.lw-gallery-search { width:220px; flex:none; }
 .lw-home { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
 .lw-brand { display:flex; align-items:center; gap:12px; padding:20px 26px 6px; }
@@ -31531,8 +31528,6 @@ Please report this to https://github.com/markedjs/marked.`;
           courses.map((entry) => {
             const hue = hueOf(entry.name);
             const initial = (entry.name || "课").trim().slice(0, 1);
-            const total = entry.artifacts ?? 0;
-            const ratio = Math.min(1, Math.max(0, entry.docProgress ?? 0));
             return h3(
               "div",
               { key: entry.id, className: `lw-course ${menu?.id === entry.id ? "lw-course-menu-open" : ""}` },
@@ -31580,14 +31575,7 @@ Please report this to https://github.com/markedjs/marked.`;
                   { className: "lw-course-chips" },
                   h3("span", { className: "lw-chip" }, entry.term || "未定学期"),
                   h3("span", { className: "lw-chip" }, `${entry.units ?? 0} 单元`),
-                  h3("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`),
-                  h3("span", { className: "lw-chip" }, `${total} 份材料`)
-                ),
-                h3(
-                  "div",
-                  { className: "lw-course-foot" },
-                  h3("div", { className: "lw-mini-track" }, h3("i", { style: { width: `${Math.round(ratio * 100)}%` } })),
-                  h3("span", { className: "lw-course-pct", title: "课程文档完成度（有文件或已填写越多的文档位占比）" }, `${Math.round(ratio * 100)}%`)
+                  h3("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`)
                 )
               )
             );
