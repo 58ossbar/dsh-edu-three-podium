@@ -222,7 +222,6 @@ export function factory(require) {
 .lw-tab-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2.5px; border-radius:2px; background:var(--lw-accent); }
 .lw-tab-hint { margin-left:auto; align-self:center; font-size:11.5px; color:var(--lw-muted); }
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
-.lw-pack-list-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
 .lw-pack-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
 .lw-pack-progress { flex:1; min-width:160px; margin-right:8px; }
 .lw-pack-progress-text { font-size:11.5px; color:var(--lw-muted); margin-bottom:5px; }
@@ -3339,6 +3338,17 @@ export function factory(require) {
             ),
           ),
           h('span', { className: 'lw-tab-hint' }, tab === 'teach' ? '自己编写教学材料' : '同事教过，拿来直接用'),
+          tab === 'learn'
+            ? h(
+                'button',
+                {
+                  className: 'lw-btn lw-btn-primary lw-btn-compact',
+                  style: { alignSelf: 'center' },
+                  onClick: () => document.getElementById('lw-import-file')?.click(),
+                },
+                '导入课程包',
+              )
+            : null,
         ),
         h(
           'div',
@@ -3466,6 +3476,7 @@ export function factory(require) {
       };
 
       const fileInput = h('input', {
+        id: 'lw-import-file',
         ref: inputRef,
         type: 'file',
         accept: '.zip',
@@ -3660,12 +3671,6 @@ export function factory(require) {
           : h(
               'div',
               null,
-              h(
-                'div',
-                { className: 'lw-pack-list-head' },
-                h('div', { className: 'lw-grow' }),
-                h('button', { className: 'lw-btn lw-btn-primary', disabled: busy, onClick: pick }, busy ? '导入中…' : '导入课程包'),
-              ),
               h(
                 'div',
                 { className: 'lw-gallery-grid' },
