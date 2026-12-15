@@ -319,3 +319,21 @@ test('imported and adopted packages repoint course-document files to their own m
   assert.ok(adoptedPlan.file.path.includes(path.join('media', adopted.data.courseId)));
   assert.ok((await fs.stat(adoptedPlan.file.path)).size > 0);
 });
+
+test('restoreBackup of a legacy backup repoints course-document files to the restored course media', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const media = await sender.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
+  await sender.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  const backup = await sender.backup({ includeMedia: true });
+
+  const { service: target } = await freshService();
+  const restored = await target.restoreBackup({ archivePath: backup.data.path, mode: 'copy' });
+  assert.equal(restored.ok, true, restored.message);
+  const listed = (await target.listCourses()).data;
+  assert.equal(listed.length, 1);
+  const restoredCourse = (await target.getCourse({ courseId: listed[0].id })).data.course;
+  const plan = restoredCourse.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
+  assert.ok(plan.file.path.includes(path.join('media', restoredCourse.id)), 'points at the restored course media folder');
+  assert.ok((await fs.stat(plan.file.path)).size > 0);
+});

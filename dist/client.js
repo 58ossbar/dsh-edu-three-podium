@@ -29233,6 +29233,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [assets, setAssets] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
+      const [missingFileIds, setMissingFileIds] = useState([]);
       useEffect(() => {
         if (!error) return void 0;
         const timer = setTimeout(() => setError(null), 8e3);
@@ -29313,6 +29314,7 @@ Please report this to https://github.com/markedjs/marked.`;
           );
           const done = await call("progress", { courseId });
           setProgress(done.ok ? done.data : null);
+          setMissingFileIds(result.data.missingFileIds ?? []);
           const listed = await call("list", {});
           if (listed.ok && Array.isArray(listed.data)) setCourses(listed.data);
         },
@@ -29586,6 +29588,10 @@ Please report this to https://github.com/markedjs/marked.`;
       }, [call, course, loadAssets]);
       const uploadDocFile = useCallback(
         (definition) => {
+          if (importedInfo) {
+            setNotice({ text: "这是别人共享的课程包，只能查看，不能修改" });
+            return;
+          }
           const input = document.createElement("input");
           input.type = "file";
           input.onchange = async () => {
@@ -29610,7 +29616,7 @@ Please report this to https://github.com/markedjs/marked.`;
           };
           input.click();
         },
-        [call, course, mutate, loadAssets]
+        [call, course, mutate, loadAssets, importedInfo]
       );
       const deleteAsset = useCallback(
         async (asset) => {
@@ -29619,9 +29625,10 @@ Please report this to https://github.com/markedjs/marked.`;
             setError(result.message ?? "删除失败");
             return;
           }
+          if (course?.id) await openCourse(course.id);
           await loadAssets();
         },
-        [call, loadAssets]
+        [call, course, loadAssets, openCourse]
       );
       useEffect(() => {
         if (course?.id) void loadAssets();
@@ -30962,7 +30969,10 @@ Please report this to https://github.com/markedjs/marked.`;
               definition: (pack.artifacts ?? []).find((entry) => entry.key === artifact.kind),
               mutate,
               onBack: () => setArtifactId(null),
-              onOpenFile: (filePath) => void call("reveal", { path: filePath, mode: "file" })
+              onOpenFile: (filePath) => void call("reveal", { path: filePath, mode: "file" }),
+              missingFileIds,
+              onUploadDocFile: uploadDocFile,
+              onClearDocFile: (definition) => void mutate("artifactfile", { kind: definition.key, path: null })
             }) : h3("div", { className: "lw-empty-block", style: { marginTop: 26 } }, TEXT.selectArtifact)
           ),
           homeworkMode && course ? h3(HomeworkPanel, {
@@ -31025,6 +31035,8 @@ Please report this to https://github.com/markedjs/marked.`;
               }
             }),
             assets,
+            missingFileIds,
+            readOnly: Boolean(importedInfo),
             onUploadDocFile: uploadDocFile,
             onLinkDocFile: (definition, asset) => void mutate("artifactfile", { kind: definition.key, path: asset.path }),
             onClearDocFile: (definition) => void mutate("artifactfile", { kind: definition.key, path: null }),
@@ -33909,7 +33921,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
       return index >= 0 ? `${levels[index].name}级` : "节点级";
     };
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup, assets, onUploadDocFile, onLinkDocFile, onClearDocFile, onOpenDocFile }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup, assets, missingFileIds, readOnly, onUploadDocFile, onLinkDocFile, onClearDocFile, onOpenDocFile }) {
       const [filePickerKind, setFilePickerKind] = useState(null);
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
@@ -33978,6 +33990,8 @@ Please report this to https://github.com/markedjs/marked.`;
           definitions.map((definition) => {
             const doc3 = courseDocOf(definition.key);
             const file = doc3?.file ?? null;
+            const fileMissing = Boolean(file && doc3 && (missingFileIds ?? []).includes(doc3.id));
+            const usableFile = file && !fileMissing;
             const hasDoc = Boolean(doc3);
             const filled = filledOf(doc3, definition);
             const total = (definition.sections ?? []).length;
@@ -34003,38 +34017,62 @@ Please report this to https://github.com/markedjs/marked.`;
               h3(
                 "div",
                 { className: "lw-doccard-body" },
-                file ? h3("span", { className: "lw-doccard-file", title: file.name }, `已关联：${file.name}`) : hasDoc ? h3("span", { className: "lw-doccard-num" }, `${filled}/${total}`) : h3("span", { className: "lw-count" }, "还没关联文件"),
+                file ? h3(
+                  "span",
+                  {
+                    className: "lw-doccard-file",
+                    title: file.name,
+                    style: fileMissing ? { color: "#b91c1c" } : void 0
+                  },
+                  fileMissing ? `文件不在了：${file.name}` : `已关联：${file.name}`
+                ) : hasDoc ? h3("span", { className: "lw-doccard-num" }, `${filled}/${total}`) : h3("span", { className: "lw-count" }, "还没关联文件"),
                 !file && hasDoc ? h3("span", { className: "lw-count" }, " 段已填写") : null
               ),
               h3("div", { className: "lw-count" }, nodeLevel > 0 ? `节点级另有 ${nodeLevel} 份` : "节点级暂无"),
               h3(
                 "div",
                 { className: "lw-doccard-actions" },
-                file ? h3("button", { className: "lw-btn", onClick: () => onOpenDocFile?.(file.path) }, "打开") : hasDoc ? h3("button", { className: "lw-btn", onClick: () => onOpenDoc(doc3) }, "打开") : null,
-                h3(
-                  "button",
-                  {
-                    className: !file && !hasDoc ? "lw-btn lw-btn-primary" : "lw-btn lw-btn-ghost",
-                    title: file ? "上传一份新文件替换现在这份" : "上传学校自己的 Word / PPT / PDF 等文件",
-                    onClick: () => onUploadDocFile?.(definition)
-                  },
-                  file ? "更换" : "上传文件"
-                ),
-                h3(
-                  "button",
-                  { className: "lw-btn lw-btn-ghost", onClick: () => setFilePickerKind(definition.key) },
-                  file ? "从资料库换" : "从资料库选"
-                ),
-                file ? h3(
-                  "button",
-                  {
-                    className: "lw-btn lw-btn-ghost",
-                    style: { color: "#dc2626" },
-                    onClick: () => onClearDocFile?.(definition)
-                  },
-                  "取消关联"
-                ) : null,
-                file ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onOpenDoc(doc3) }, "结构化填写") : hasDoc ? null : h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onCreateDoc(definition.key) }, "结构化填写")
+                usableFile ? h3("button", { className: "lw-btn", onClick: () => onOpenDocFile?.(file.path) }, "打开") : !file && hasDoc ? h3("button", { className: "lw-btn", onClick: () => onOpenDoc(doc3) }, "打开") : null,
+                readOnly ? null : [
+                  h3(
+                    "button",
+                    {
+                      key: "upload",
+                      className: !file && !hasDoc ? "lw-btn lw-btn-primary" : "lw-btn lw-btn-ghost",
+                      title: file ? "上传一份新文件替换现在这份" : "上传学校自己的 Word / PPT / PDF 等文件",
+                      onClick: () => onUploadDocFile?.(definition)
+                    },
+                    file ? "更换" : "上传文件"
+                  ),
+                  h3(
+                    "button",
+                    {
+                      key: "pick",
+                      className: "lw-btn lw-btn-ghost",
+                      onClick: () => setFilePickerKind(definition.key)
+                    },
+                    file ? "从资料库换" : "从资料库选"
+                  ),
+                  file ? h3(
+                    "button",
+                    {
+                      key: "clear",
+                      className: "lw-btn lw-btn-ghost",
+                      style: { color: "#dc2626" },
+                      onClick: () => onClearDocFile?.(definition)
+                    },
+                    "取消关联"
+                  ) : null,
+                  file || !hasDoc ? h3(
+                    "button",
+                    {
+                      key: "structured",
+                      className: "lw-btn lw-btn-ghost",
+                      onClick: () => hasDoc ? onOpenDoc(doc3) : onCreateDoc(definition.key)
+                    },
+                    "结构化填写"
+                  ) : null
+                ]
               )
             );
           })
@@ -34173,7 +34211,9 @@ Please report this to https://github.com/markedjs/marked.`;
         ) : null
       );
     }
-    function CourseDocPanel({ course, artifact, definition, mutate, onBack, onOpenFile }) {
+    function CourseDocPanel({ course, artifact, definition, mutate, onBack, onOpenFile, missingFileIds, onUploadDocFile, onClearDocFile }) {
+      const fileMissing = Boolean(artifact.file && (missingFileIds ?? []).includes(artifact.id));
+      const kindKey = definition?.key ?? artifact.kind;
       return h3(
         "div",
         { style: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0 } },
@@ -34194,11 +34234,33 @@ Please report this to https://github.com/markedjs/marked.`;
           artifact.file ? h3(
             "div",
             { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 10, flexWrap: "wrap" } },
-            h3("span", { className: "lw-doccard-file", title: artifact.file.name }, `已关联：${artifact.file.name}`),
             h3(
+              "span",
+              {
+                className: "lw-doccard-file",
+                title: artifact.file.name,
+                style: fileMissing ? { color: "#b91c1c" } : void 0
+              },
+              fileMissing ? `文件不在了：${artifact.file.name}` : `已关联：${artifact.file.name}`
+            ),
+            fileMissing ? null : h3(
               "button",
               { className: "lw-btn lw-btn-ghost lw-btn-compact", onClick: () => onOpenFile?.(artifact.file.path) },
               "打开文件"
+            ),
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-ghost lw-btn-compact", onClick: () => onUploadDocFile?.({ key: kindKey }) },
+              "更换"
+            ),
+            h3(
+              "button",
+              {
+                className: "lw-btn lw-btn-ghost lw-btn-compact",
+                style: { color: "#dc2626" },
+                onClick: () => onClearDocFile?.({ key: kindKey })
+              },
+              "取消关联"
             )
           ) : null
         ),

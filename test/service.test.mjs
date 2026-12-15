@@ -860,6 +860,17 @@ test('deleting a library file clears every course-document link to it', async ()
   assert.equal((await service.listCourses()).data[0].docProgress, 0);
 });
 
+test('getCourse reports document files that are missing on disk', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const media = await service.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
+  const set = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
+  const plan = set.data.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
+  assert.deepEqual((await service.getCourse({ courseId: course.id })).data.missingFileIds, []);
+  await fs.rm(media.data.path, { force: true });
+  assert.deepEqual((await service.getCourse({ courseId: course.id })).data.missingFileIds, [plan.id]);
+});
+
 test('setArtifactFile links a course document to a file in its media folder and can clear it', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
