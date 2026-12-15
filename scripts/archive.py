@@ -29,15 +29,18 @@ def pack(root, out, skip_media=False, skip_exports=False):
     files = 0
     total = 0
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    provided = os.path.exists(os.path.join(root, MANIFEST))
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        manifest = {
-            "app": APP,
-            "version": 1,
-            "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "includeMedia": not skip_media,
-            "includeExports": not skip_exports,
-        }
-        zf.writestr(MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2))
+        # A caller may stage its own manifest (e.g. course-package/v1); keep it.
+        if not provided:
+            manifest = {
+                "app": APP,
+                "version": 1,
+                "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "includeMedia": not skip_media,
+                "includeExports": not skip_exports,
+            }
+            zf.writestr(MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2))
         for base, dirs, names in os.walk(root):
             rel = os.path.relpath(base, root)
             if rel == ".":
@@ -51,7 +54,7 @@ def pack(root, out, skip_media=False, skip_exports=False):
             for name in names:
                 full = os.path.join(base, name)
                 relpath = os.path.relpath(full, root).replace(os.sep, "/")
-                if relpath == MANIFEST:
+                if relpath == MANIFEST and not provided:
                     continue
                 try:
                     zf.write(full, relpath)
@@ -73,8 +76,6 @@ def unpack(archive, dest):
             target = os.path.abspath(os.path.join(dest, info.filename))
             # Never write outside the destination, even with a hostile archive.
             if not target.startswith(root + os.sep) and target != root:
-                continue
-            if info.filename == MANIFEST:
                 continue
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with zf.open(info) as src, open(target, "wb") as out:
