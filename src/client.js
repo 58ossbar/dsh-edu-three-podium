@@ -3663,7 +3663,6 @@ export function factory(require) {
               h(
                 'div',
                 { className: 'lw-pack-list-head' },
-                h('div', { className: 'lw-cap' }, `课程包 ${list.length} 份`),
                 h('div', { className: 'lw-grow' }),
                 h('button', { className: 'lw-btn lw-btn-primary', disabled: busy, onClick: pick }, busy ? '导入中…' : '导入课程包'),
               ),

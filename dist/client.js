@@ -31899,7 +31899,6 @@ Please report this to https://github.com/markedjs/marked.`;
           h3(
             "div",
             { className: "lw-pack-list-head" },
-            h3("div", { className: "lw-cap" }, `课程包 ${list.length} 份`),
             h3("div", { className: "lw-grow" }),
             h3("button", { className: "lw-btn lw-btn-primary", disabled: busy, onClick: pick }, busy ? "导入中…" : "导入课程包")
           ),
