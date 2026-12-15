@@ -29857,14 +29857,16 @@ Please report this to https://github.com/markedjs/marked.`;
         async (entry) => {
           setBusy(true);
           try {
-            const result = await call("backupcourse", { courseId: entry.id, includeVersions: true });
+            const result = await call("backupcourse", { courseId: entry.id });
             if (!result.ok) {
               setError(result.message ?? "打包这门课失败");
               return;
             }
+            const d = result.data;
+            const ch = d.changes ?? { added: 0, updated: 0, removed: 0 };
             setNotice({
-              text: `已打包「${entry.name}」：${result.data.files} 个文件 · ${Math.round(result.data.bytes / 1024)} KB · ${result.data.path}`,
-              path: result.data.path
+              text: `已导出课程包「${entry.name}」· v${d.version} · 新增 ${ch.added} · 修改 ${ch.updated} · 删除 ${ch.removed} · ${Math.round(d.bytes / 1024)} KB · ${d.path}`,
+              path: d.path
             });
           } finally {
             setBusy(false);
@@ -31485,7 +31487,7 @@ Please report this to https://github.com/markedjs/marked.`;
             row(entry.pinned ? "取消置顶" : "置顶到最前", () => onPin?.(entry)),
             row("编辑信息", () => onEdit?.(entry)),
             row("版本历史", () => onVersions?.(entry)),
-            row("备份这门课", () => onBackupCourse?.(entry)),
+            row("导出课程包", () => onBackupCourse?.(entry)),
             row("删除课程", () => onDelete?.(entry), true)
           );
         })() : null,
@@ -31682,7 +31684,9 @@ Please report this to https://github.com/markedjs/marked.`;
                 onNotice({ text: result.message ?? "导入失败" });
                 return;
               }
-              onNotice({ text: `已导入 ${result.data.imported} 门课程包` });
+              const packs = result.data.packages ?? [];
+              const brief = packs.filter((p) => p.version != null).map((p) => `${p.name} 第 ${p.version} 版（+${p.added} ~${p.updated} -${p.removed}）`).join("；");
+              onNotice({ text: `已导入 ${result.data.imported} 门课程包${brief ? `：${brief}` : ""}` });
               await load();
             } catch (error) {
               onNotice({ text: `导入失败：${error?.message ?? error}` });
@@ -31857,7 +31861,7 @@ Please report this to https://github.com/markedjs/marked.`;
               "div",
               null,
               h3("div", { className: "lw-mid-title" }, detail.fields?.name ?? "课程包"),
-              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term, "只读"].filter(Boolean).join(" · "))
+              h3("div", { className: "lw-count" }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? "第 " + detail.packageMeta.version + " 版" : null, "只读"].filter(Boolean).join(" · "))
             ),
             h3(
               "div",
@@ -31948,7 +31952,9 @@ Please report this to https://github.com/markedjs/marked.`;
                     { className: "lw-course-chips" },
                     h3("span", { className: "lw-chip" }, item.term || "未定学期"),
                     h3("span", { className: "lw-chip" }, `${item.chapters} 章`),
-                    h3("span", { className: "lw-chip" }, `${item.hours} 学时`)
+                    h3("span", { className: "lw-chip" }, `${item.hours} 学时`),
+                    item.version != null ? h3("span", { className: "lw-chip" }, "第 " + item.version + " 版") : null,
+                    item.changes ? h3("span", { className: "lw-chip" }, "较上版 +" + item.changes.added + " ~" + item.changes.updated + " -" + item.changes.removed) : null
                   ),
                   h3(
                     "div",
