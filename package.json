@@ -1,6 +1,6 @@
 {
   "name": "dsh-edu-three-podium",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "description": "三尺讲台是教师的 DSH 备课工作台：课程骨架、教材正文、节点资料、课程文档、作业库、试卷库（AI 组卷与安排考试）、课程包（采用他人课程继续教学）、资料库、版本与备份迁移、按班级记录授课进度，数据为本地纯 JSON。",
   "license": "MIT",
