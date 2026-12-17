@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASS_COLORS, classProgress, sequenceMetrics } from '../lib/teaching-progress.js';
+import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
 
 const leaf = (id, title) => ({ id, title, children: [] });
 const tree = () => [
@@ -30,16 +30,16 @@ test('a leaf pointer ticks only nodes before it; the marked leaf still counts as
   assert.equal(p.currentNodeId, 'a2a');
 });
 
-test('marking a chapter ticks only nodes before it, while its whole subtree counts as covered', () => {
+test('marking a chapter means the class reached it: only earlier lessons are covered', () => {
   const p = classProgress(tree(), 'b');
   assert.deepEqual([...p.completedIds], ['a', 'a1', 'a2', 'a2a', 'a2b']);
-  assert.equal(p.coveredCount, 5);
-  assert.equal(p.percent, 100);
-  assert.equal(p.nextNodeId, null);
+  assert.equal(p.coveredCount, 3, 'the marked chapter is still ahead, not taught');
+  assert.equal(p.percent, 60);
+  assert.equal(p.nextNodeId, 'b1', 'next stop is the first lesson of the marked chapter');
   assert.equal(p.currentNodeId, 'b');
 });
 
-test('marking a middle chapter counts its subtree and the next leaf is after it', () => {
+test('marking a middle chapter keeps its lessons untaught and points at its first leaf', () => {
   const nodes = [
     { id: 'x', title: '第1章', children: [leaf('x1', '1.1')] },
     { id: 'y', title: '第2章', children: [leaf('y1', '2.1'), leaf('y2', '2.2')] },
@@ -47,9 +47,9 @@ test('marking a middle chapter counts its subtree and the next leaf is after it'
   ];
   const p = classProgress(nodes, 'y');
   assert.deepEqual([...p.completedIds], ['x', 'x1']);
-  assert.equal(p.coveredCount, 3);
-  assert.equal(p.percent, 75);
-  assert.equal(p.nextNodeId, 'z1');
+  assert.equal(p.coveredCount, 1);
+  assert.equal(p.percent, 25);
+  assert.equal(p.nextNodeId, 'y1');
 });
 
 test('reaching the final leaf reports 100 percent and no next node', () => {
@@ -60,6 +60,23 @@ test('reaching the final leaf reports 100 percent and no next node', () => {
   assert.equal(p.completedIds.has('b1'), true);
   assert.equal(p.completedIds.has('b2'), false, 'the marked final leaf itself is not ticked');
   assert.equal(p.completedIds.has('b'), true, 'everything before it is ticked');
+});
+
+test('hours view counts lesson hours, not lesson nodes', () => {
+  const nodes = [
+    { id: 'a', title: '第1章', levelKey: 'chapter', children: [
+      { id: 'a1', levelKey: 'section', hours: 2, children: [] },
+      { id: 'a2', levelKey: 'section', hours: 1, children: [] },
+    ] },
+    { id: 'b', title: '第2章', levelKey: 'chapter', children: [
+      { id: 'b1', levelKey: 'section', hours: 1, children: [] },
+    ] },
+  ];
+  const pack = { levels: [{ key: 'chapter' }, { key: 'section', hours: true }] };
+  const metrics = sequenceMetrics(nodes);
+  assert.deepEqual(classProgressHours(nodes, 'b', metrics, pack), { covered: 3, total: 4, percent: 75 });
+  assert.deepEqual(classProgressHours(nodes, 'a2', metrics, pack), { covered: 3, total: 4, percent: 75 });
+  assert.deepEqual(classProgressHours(nodes, null, metrics, pack), { covered: 0, total: 4, percent: 0 });
 });
 
 test('unstarted, missing, and empty-tree states are safe', () => {

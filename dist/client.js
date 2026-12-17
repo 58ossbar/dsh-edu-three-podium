@@ -28508,6 +28508,15 @@ Please report this to https://github.com/markedjs/marked.`;
     return number ? `${number} ${name}` : name;
   }
 
+  // lib/hours.js
+  function nodeHours(pack, node) {
+    const level = (pack?.levels ?? []).find((entry) => entry.key === node.levelKey);
+    if (!level || level.generated) return 0;
+    if (typeof node.hoursOverride === "number") return node.hoursOverride;
+    if (level.hours) return typeof node.hours === "number" ? node.hours : 0;
+    return (node.children ?? []).reduce((sum, child) => sum + nodeHours(pack, child), 0);
+  }
+
   // lib/teaching-progress.js
   var CLASS_COLORS = ["#2563eb", "#059669", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#c026d3", "#65a30d"];
   function sequenceMetrics(nodes) {
@@ -28543,11 +28552,13 @@ Please report this to https://github.com/markedjs/marked.`;
     for (const node of m.order) {
       if (m.meta.get(node.id).start < current.start) completedIds.add(node.id);
     }
+    const markedIsLeaf = current.leaf === true;
     let coveredCount = 0;
     for (const leaf of m.leaves) {
-      if (m.meta.get(leaf.id).start <= current.end) coveredCount += 1;
+      const start = m.meta.get(leaf.id).start;
+      if (start < current.start || markedIsLeaf && start === current.start) coveredCount += 1;
     }
-    const next = m.leaves.find((leaf) => m.meta.get(leaf.id).start > current.end) ?? null;
+    const next = markedIsLeaf ? m.leaves.find((leaf) => m.meta.get(leaf.id).start > current.start) ?? null : m.leaves.find((leaf) => m.meta.get(leaf.id).start >= current.start) ?? null;
     return {
       started: true,
       currentNodeId,
@@ -28558,6 +28569,20 @@ Please report this to https://github.com/markedjs/marked.`;
       percent: total > 0 ? Math.round(coveredCount / total * 100) : 0,
       metrics: m
     };
+  }
+  function classProgressHours(nodes, currentNodeId, metrics = null, pack = null) {
+    const m = metrics ?? sequenceMetrics(nodes);
+    const hoursOf = (node) => pack ? nodeHours(pack, node) : 1;
+    const total = m.leaves.reduce((sum, leaf) => sum + hoursOf(leaf), 0);
+    const current = currentNodeId ? m.meta.get(currentNodeId) : null;
+    let covered = 0;
+    if (current) {
+      for (const leaf of m.leaves) {
+        const start = m.meta.get(leaf.id).start;
+        if (start < current.start || current.leaf && start === current.start) covered += hoursOf(leaf);
+      }
+    }
+    return { covered, total, percent: total > 0 ? Math.round(covered / total * 100) : 0 };
   }
 
   // src/client.js
@@ -28732,7 +28757,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-media-audio { width:100%; }
 .lw-media-miss { font-size:11px; color:var(--lw-muted); word-break:break-all; }
 .lw-gallery { flex:1; min-height:0; overflow:auto; padding:20px 26px 40px; }
-.lw-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; max-width:1220px; margin:0 auto; }
+.lw-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; max-width:1220px; margin:0; }
 .lw-course { display:flex; flex-direction:column; position:relative; border:1px solid var(--lw-line); border-radius:12px; cursor:pointer; background:transparent; text-align:left; padding:0; font:inherit; color:inherit; transition:border-color .14s ease, box-shadow .14s ease, transform .14s ease; }
 .lw-course:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); box-shadow:0 8px 24px rgba(15,23,42,.09); transform:translateY(-2px); }
 .lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; border-radius:11px 11px 0 0; overflow:hidden; }
@@ -28943,6 +28968,17 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-ov-track { width:90px; flex:none; }
 .lw-assets { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.lw-library { display:grid; grid-template-columns:180px 1fr; gap:14px; align-items:start; }
+.lw-library-side { border:1px solid var(--lw-line); border-radius:10px; padding:10px; background:var(--lw-soft); }
+.lw-library-side-title { font-size:12px; font-weight:650; color:var(--lw-muted); padding:2px 6px 8px; }
+.lw-library-folder { display:flex; align-items:center; gap:6px; width:100%; border:0; background:transparent; color:var(--lw-text); font-size:12.5px; padding:7px 8px; border-radius:6px; cursor:pointer; text-align:left; }
+.lw-library-folder:hover { background:var(--lw-line); }
+.lw-library-folder-on { background:#e0f2fe; color:#0369a1; font-weight:600; }
+.lw-library-folder-count { margin-left:auto; color:var(--lw-muted); font-size:11px; }
+.lw-library-main { min-width:0; }
+.lw-library-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--lw-line); }
+.lw-library-crumb { padding:10px 2px; font-size:13px; font-weight:600; }
+.lw-library-search { width:220px; }
 .lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
 .lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); white-space:nowrap; }
 .lw-filetable td { padding:8px 10px; border-bottom:1px solid var(--lw-line); }
@@ -29189,6 +29225,29 @@ Please report this to https://github.com/markedjs/marked.`;
         return false;
       }
     };
+    const saveAssetToDisk = async (call, asset, onNotice) => {
+      const tell = (text, path) => onNotice?.({ text, ...path ? { path } : {} });
+      tell("正在打开另存为…");
+      const watchdog = setTimeout(() => {
+        tell("另存为窗口可能被挡住：请在任务栏找一下「另存为」对话框");
+      }, 3e4);
+      try {
+        const result = await call("assetsaveas", { path: asset.path });
+        if (!result.ok) {
+          tell(`另存为失败：${result.message ?? result.code}`);
+          return;
+        }
+        if (result.data?.cancelled) {
+          tell("已取消另存为");
+          return;
+        }
+        tell(`已另存到：${result.data.path}`, result.data.path);
+      } catch (error) {
+        tell(`另存为失败：${error?.message ?? error}`);
+      } finally {
+        clearTimeout(watchdog);
+      }
+    };
     function Workbench({ ctx }) {
       useStyles();
       const [sessionId, setSessionId] = useState(null);
@@ -29228,6 +29287,7 @@ Please report this to https://github.com/markedjs/marked.`;
       const [versionList, setVersionList] = useState([]);
       const [trashItems, setTrashItems] = useState([]);
       const [assets, setAssets] = useState([]);
+      const [libraryFolders, setLibraryFolders] = useState([]);
       const [galleryQuery, setGalleryQuery] = useState("");
       const [dialog, setDialog] = useState(null);
       const [missingFileIds, setMissingFileIds] = useState([]);
@@ -29557,9 +29617,39 @@ Please report this to https://github.com/markedjs/marked.`;
       }, [call, packs]);
       const loadAssets = useCallback(async () => {
         if (!course) return;
-        const result = await call("assets", { courseId: course.id });
-        setAssets(result.ok && Array.isArray(result.data) ? result.data : []);
+        const result = await call("library", { courseId: course.id });
+        if (result.ok) {
+          setAssets(Array.isArray(result.data?.files) ? result.data.files : []);
+          setLibraryFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
+        }
       }, [call, course]);
+      const promptText = useCallback((title, hint, initial, onSubmit) => {
+        setDialog({
+          title,
+          hint,
+          fields: [{ key: "value", label: "名称", value: initial ?? "" }],
+          confirm: "确定",
+          onSubmit: (values) => {
+            const value = String(values.value ?? "").trim();
+            if (value) onSubmit(value);
+          }
+        });
+      }, []);
+      const libraryAction = useCallback(
+        async (action, payload) => {
+          const result = await call(action, payload);
+          if (!result.ok) setNotice({ text: `操作失败：${result.message ?? result.code}` });
+          await loadAssets();
+        },
+        [call, loadAssets]
+      );
+      const onFolderAdd = useCallback(
+        (name) => libraryAction("libraryfolderadd", { courseId: course?.id, name }),
+        [libraryAction, course]
+      );
+      const onRenameAsset = useCallback((asset, name) => libraryAction("libraryrename", { path: asset.path, name }), [libraryAction]);
+      const onMoveAssets = useCallback((paths, folderId) => libraryAction("librarymove", { paths, folderId }), [libraryAction]);
+      const onCopyAssets = useCallback((paths, folderId) => libraryAction("librarycopy", { paths, folderId }), [libraryAction]);
       const uploadAssets = useCallback(() => {
         const input = document.createElement("input");
         input.type = "file";
@@ -29970,6 +30060,10 @@ Please report this to https://github.com/markedjs/marked.`;
         })();
       };
       const openBackup = useCallback(() => setImportOpen(true), []);
+      const saveAssetAs = useCallback(
+        (asset) => saveAssetToDisk(call, asset, setNotice),
+        [call]
+      );
       const doBackup = useCallback(
         async ({ includeMedia, courseIds }) => {
           setBusy(true);
@@ -30563,12 +30657,6 @@ Please report this to https://github.com/markedjs/marked.`;
             value: galleryQuery,
             onChange: (event) => setGalleryQuery(event.target.value)
           }),
-          progress && progress.lessons > 0 ? h3(
-            "div",
-            { className: "lw-progress" },
-            h3("div", { className: "lw-track" }, h3("i", { style: { width: `${Math.round(progress.ratio * 100)}%` } })),
-            h3("div", { className: "lw-progress-num" }, `${progress.done}/${progress.lessons} ${TEXT.lessons}`)
-          ) : null,
           course ? h3(
             "div",
             { className: "lw-seg" },
@@ -30987,15 +31075,18 @@ Please report this to https://github.com/markedjs/marked.`;
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport
           }) : null,
-          assetsMode && course ? h3(AssetsPanel, {
+          assetsMode && course ? h3(LibraryPanel, {
             assets,
+            folders: libraryFolders,
             onUpload: uploadAssets,
             onDelete: (asset) => void deleteAsset(asset),
             onOpen: (asset) => void call("reveal", { path: asset.path, mode: "file" }),
-            onCopy: (asset) => {
-              void navigator.clipboard?.writeText(asset.path);
-              setNotice({ text: `已复制路径：${asset.path}` });
-            }
+            onSaveAs: (asset) => void saveAssetAs(asset),
+            onRename: (asset, name) => void onRenameAsset(asset, name),
+            onFolderAdd: (name) => void onFolderAdd(name),
+            onMove: (paths, folderId) => void onMoveAssets(paths, folderId),
+            onCopy: (paths, folderId) => void onCopyAssets(paths, folderId),
+            onPrompt: promptText
           }) : null,
           showPortal ? h3(Overview, {
             course,
@@ -31816,12 +31907,20 @@ Please report this to https://github.com/markedjs/marked.`;
             });
           }
           if (tab === "assets") {
-            return h3(AssetsPanel, {
+            return h3(LibraryPanel, {
               assets,
+              folders: [],
+              readOnly: true,
               onUpload: readOnly,
               onDelete: readOnly,
               onOpen: (asset) => void call("reveal", { path: asset.path, mode: "file" }),
-              onCopy: (asset) => void navigator.clipboard?.writeText(asset.path)
+              onSaveAs: (asset) => void saveAssetToDisk(call, asset, onNotice),
+              onRename: readOnly,
+              onFolderAdd: readOnly,
+              onMove: readOnly,
+              onCopy: readOnly,
+              onPrompt: () => {
+              }
             });
           }
           if (tab === "homework") {
@@ -33697,34 +33796,47 @@ Please report this to https://github.com/markedjs/marked.`;
         )
       );
     }
-    function AssetsPanel({ assets, onUpload, onDelete, onOpen, onCopy }) {
-      const [view, setView] = React.useState("list");
-      const [page, setPage] = React.useState(0);
-      const [sizeText, setSizeText] = React.useState("30");
+    function LibraryPanel({ assets, folders, onUpload, onDelete, onOpen, onSaveAs, onRename, onFolderAdd, onMove, onCopy, onPrompt, readOnly }) {
+      const [folderId, setFolderId] = React.useState("");
+      const [query, setQuery] = React.useState("");
       const [sort, setSort] = React.useState({ key: "updatedAt", dir: "desc" });
-      const pageSize = Math.min(500, Math.max(1, Math.round(Number(sizeText) || 30)));
-      const perPage = pageSize;
-      const label = (asset) => asset.name.replace(/^[a-z0-9]+-/, "");
+      const [selected, setSelected] = React.useState([]);
+      const [targetOp, setTargetOp] = React.useState(null);
+      const [page, setPage] = React.useState(0);
+      const list = Array.isArray(assets) ? assets : [];
+      const dirs = Array.isArray(folders) ? folders : [];
+      const fileLabel = (asset) => asset.label || String(asset.name ?? "").replace(/^[a-z0-9]+-/, "");
+      const countIn = (id) => id ? list.filter((asset) => (asset.folderId || "") === id).length : list.length;
       const sorted = React.useMemo(() => {
+        const text = query.trim().toLowerCase();
         const value = (asset) => {
-          if (sort.key === "name") return label(asset).toLowerCase();
-          if (sort.key === "ext") return extOf(label(asset)).toLowerCase();
+          if (sort.key === "name") return fileLabel(asset).toLowerCase();
+          if (sort.key === "ext") return extOf(fileLabel(asset)).toLowerCase();
           if (sort.key === "size") return Number(asset.size) || 0;
           return String(asset.updatedAt ?? "");
         };
-        const list = [...assets].sort((a, b) => {
+        const rows = list.filter(
+          (asset) => (!folderId || (asset.folderId || "") === folderId) && (!text || fileLabel(asset).toLowerCase().includes(text))
+        );
+        rows.sort((a, b) => {
           const left = value(a);
           const right = value(b);
-          if (left === right) return 0;
-          return left < right ? -1 : 1;
+          return left === right ? 0 : left < right ? -1 : 1;
         });
-        return sort.dir === "asc" ? list : list.reverse();
-      }, [assets, sort]);
+        return sort.dir === "asc" ? rows : rows.reverse();
+      }, [list, folderId, query, sort]);
+      const perPage = 30;
       const totalPages = Math.max(1, Math.ceil(sorted.length / perPage));
       const current = Math.min(page, totalPages - 1);
       const slice2 = sorted.slice(current * perPage, current * perPage + perPage);
-      const toggleSort = (key) => setSort((currentSort) => ({ key, dir: currentSort.key === key && currentSort.dir === "asc" ? "desc" : "asc" }));
-      const head = (key, label2, width) => h3(
+      const chosen = selected.filter((id) => sorted.some((asset) => asset.path === id));
+      const toggle = (asset) => {
+        setSelected(
+          (before) => before.includes(asset.path) ? before.filter((item) => item !== asset.path) : [...before, asset.path]
+        );
+      };
+      const toggleSort = (key) => setSort((before) => ({ key, dir: before.key === key && before.dir === "asc" ? "desc" : "asc" }));
+      const head = (key, title, width) => h3(
         "th",
         { style: width ? { width } : void 0 },
         h3(
@@ -33734,169 +33846,186 @@ Please report this to https://github.com/markedjs/marked.`;
             onClick: () => toggleSort(key),
             title: "按这一列排序"
           },
-          label2,
+          title,
           h3("span", { className: "lw-sort-arrow" }, sort.key === key ? sort.dir === "asc" ? "▲" : "▼" : "")
         )
       );
-      const pager = () => {
-        if (assets.length === 0) return null;
-        return h3(
-          "div",
-          { className: "lw-pager" },
-          h3("span", { className: "lw-count" }, `共 ${sorted.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
-          h3("span", { className: "lw-grow" }),
-          h3("span", { className: "lw-count" }, "每页"),
-          h3("input", {
-            className: "lw-input lw-pagesize",
-            type: "number",
-            min: 1,
-            max: 500,
-            value: sizeText,
-            onChange: (event) => {
-              setSizeText(event.target.value);
-              setPage(0);
-            }
-          }),
-          h3("span", { className: "lw-count" }, "条"),
-          [30, 50, 100].map(
-            (size) => h3(
-              "button",
-              {
-                key: size,
-                className: `lw-page ${pageSize === size ? "lw-page-on" : ""}`,
-                onClick: () => {
-                  setSizeText(String(size));
-                  setPage(0);
-                }
-              },
-              String(size)
-            )
-          ),
-          h3("span", { className: "lw-tool-sep" }),
-          h3(
-            "button",
-            { className: "lw-btn lw-btn-ghost", disabled: current === 0, onClick: () => setPage(current - 1) },
-            "上一页"
-          ),
-          Array.from({ length: totalPages }, (_, index) => index).filter((index) => Math.abs(index - current) <= 2 || index === 0 || index === totalPages - 1).map(
-            (index) => h3(
-              "button",
-              {
-                key: index,
-                className: `lw-page ${index === current ? "lw-page-on" : ""}`,
-                onClick: () => setPage(index)
-              },
-              String(index + 1)
-            )
-          ),
-          h3(
-            "button",
-            { className: "lw-btn lw-btn-ghost", disabled: current >= totalPages - 1, onClick: () => setPage(current + 1) },
-            "下一页"
-          )
-        );
+      const folderButton = (id, name, count) => h3(
+        "button",
+        {
+          key: id || "all",
+          className: `lw-library-folder ${folderId === id ? "lw-library-folder-on" : ""}`,
+          onClick: () => {
+            setFolderId(id);
+            setPage(0);
+            setSelected([]);
+          }
+        },
+        "▣",
+        name,
+        h3("span", { className: "lw-library-folder-count" }, String(count))
+      );
+      const applyTarget = (id) => {
+        if (!chosen.length) return;
+        (targetOp === "copy" ? onCopy : onMove)(chosen, id);
+        setSelected([]);
+        setTargetOp(null);
       };
+      const batchDelete = () => {
+        for (const target of chosen) {
+          const asset = list.find((item) => item.path === target);
+          if (asset) onDelete(asset);
+        }
+        setSelected([]);
+      };
+      const targetModal = targetOp ? h3(
+        "div",
+        { className: "lw-mask", onClick: () => setTargetOp(null) },
+        h3(
+          "div",
+          { className: "lw-modal", onClick: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-modal-head" },
+            h3("h3", null, targetOp === "copy" ? "复制到文件夹" : "移动到文件夹"),
+            h3("button", { className: "lw-modal-close", onClick: () => setTargetOp(null) }, "×")
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-body" },
+            h3(
+              "button",
+              { className: "lw-library-folder", onClick: () => applyTarget(null) },
+              "全部（不归类）"
+            ),
+            dirs.map(
+              (folder) => h3(
+                "button",
+                { key: folder.id, className: "lw-library-folder", onClick: () => applyTarget(folder.id) },
+                "▣",
+                folder.name
+              )
+            )
+          )
+        )
+      ) : null;
       return h3(
         "div",
         { className: "lw-assets" },
         h3(
           "div",
           { className: "lw-assets-head" },
-          h3(
-            "div",
-            null,
-            h3("div", { className: "lw-mid-title" }, "资料库"),
-            h3("div", { className: "lw-count", style: { marginTop: 4 } }, `${assets.length} 个文件 · 任意格式都可以上传`)
-          ),
+          h3("div", { className: "lw-mid-title" }, "资料库"),
           h3("div", { className: "lw-grow" }),
           h3(
             "div",
-            { className: "lw-seg" },
-            h3(
+            null,
+            h3("div", { className: "lw-count" }, `${list.length} 个文件 · 任意格式都可以上传`)
+          )
+        ),
+        h3(
+          "div",
+          { className: "lw-library" },
+          h3(
+            "div",
+            { className: "lw-library-side" },
+            h3("div", { className: "lw-library-side-title" }, "云盘目录"),
+            folderButton("", "全部", list.length),
+            dirs.map((folder) => folderButton(folder.id, folder.name, countIn(folder.id))),
+            readOnly ? null : h3(
               "button",
-              { className: `lw-seg-item ${view === "list" ? "lw-seg-on" : ""}`, onClick: () => setView("list") },
-              "列表"
-            ),
-            h3(
-              "button",
-              { className: `lw-seg-item ${view === "grid" ? "lw-seg-on" : ""}`, onClick: () => setView("grid") },
-              "图标"
+              {
+                className: "lw-library-folder",
+                onClick: () => onPrompt("新建文件夹", "分类只用于整理，不会改动磁盘上的文件。", "", (name) => onFolderAdd(name))
+              },
+              "＋ 新建文件夹"
             )
           ),
-          h3("button", { className: "lw-btn lw-btn-primary", onClick: onUpload }, "+ 上传文件")
-        ),
-        assets.length === 0 ? h3(
-          "div",
-          { className: "lw-empty-block" },
-          "还没有资料。点「上传文件」把课件、视频、图片、PDF 放进来，它们会存进这门课的资料目录。"
-        ) : h3(
-          "div",
-          null,
-          pager(),
-          view === "grid" ? h3(
+          h3(
             "div",
-            { className: "lw-files-grid" },
-            slice2.map(
-              (asset) => h3(
-                "div",
-                { key: asset.path, className: "lw-filetile" },
-                h3("div", { className: "lw-filetile-ext" }, extOf(label(asset))),
-                h3("div", { className: "lw-filetile-name", title: label(asset) }, label(asset)),
-                h3("div", { className: "lw-count" }, `${formatSize(asset.size)} · ${relativeTime(asset.updatedAt)}`),
-                h3(
-                  "div",
-                  { className: "lw-filetile-actions" },
-                  h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onOpen(asset) }, "打开"),
-                  h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onCopy(asset) }, "复制路径"),
-                  h3(
-                    "button",
-                    { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, onClick: () => onDelete(asset) },
-                    "删除"
-                  )
-                )
-              )
-            )
-          ) : h3(
-            "table",
-            { className: "lw-filetable" },
+            { className: "lw-library-main" },
             h3(
-              "thead",
-              null,
+              "div",
+              { className: "lw-library-toolbar" },
+              readOnly ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: onUpload }, "上传文件"),
+              h3("button", { className: "lw-btn lw-btn-ghost", disabled: !chosen.length, onClick: () => setTargetOp("copy") }, "复制到"),
+              h3("button", { className: "lw-btn lw-btn-ghost", disabled: !chosen.length, onClick: () => setTargetOp("move") }, "移动到"),
               h3(
-                "tr",
-                null,
-                head("name", "文件名"),
-                head("ext", "类型", 80),
-                head("size", "大小", 100),
-                head("updatedAt", "上传时间", 140),
-                h3("th", { style: { width: 200 } }, "操作")
-              )
+                "button",
+                { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, disabled: !chosen.length || readOnly, onClick: batchDelete },
+                "删除"
+              ),
+              h3("input", {
+                className: "lw-input lw-library-search",
+                placeholder: "搜索文件",
+                value: query,
+                onChange: (event) => {
+                  setQuery(event.target.value);
+                  setPage(0);
+                  setSelected([]);
+                }
+              })
             ),
-            h3(
-              "tbody",
-              null,
-              slice2.map(
-                (asset) => h3(
+            h3("div", { className: "lw-library-crumb" }, folderId ? dirs.find((folder) => folder.id === folderId)?.name || "全部" : "全部"),
+            sorted.length === 0 ? h3("div", { className: "lw-empty-block" }, "这个文件夹还没有文件。") : h3(
+              "table",
+              { className: "lw-filetable" },
+              h3(
+                "thead",
+                null,
+                h3(
                   "tr",
-                  { key: asset.path },
-                  h3("td", { title: label(asset) }, label(asset)),
-                  h3("td", null, extOf(label(asset))),
-                  h3("td", null, formatSize(asset.size)),
-                  h3("td", null, relativeTime(asset.updatedAt)),
-                  h3(
-                    "td",
-                    null,
-                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onOpen(asset) }, "打开"),
-                    h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onCopy(asset) }, "复制路径"),
+                  null,
+                  h3("th", { style: { width: 36 } }, ""),
+                  head("name", "名称"),
+                  head("updatedAt", "上次修改时间", 160),
+                  head("size", "大小", 90),
+                  h3("th", { style: { width: 260 } }, "操作")
+                )
+              ),
+              h3(
+                "tbody",
+                null,
+                slice2.map(
+                  (asset) => h3(
+                    "tr",
+                    { key: asset.path },
+                    h3("td", null, h3("input", { type: "checkbox", checked: chosen.includes(asset.path), onChange: () => toggle(asset) })),
+                    h3("td", { title: fileLabel(asset) }, h3("span", { className: "lw-file-ext" }, extOf(fileLabel(asset))), " ", fileLabel(asset)),
+                    h3("td", null, new Date(asset.updatedAt).toLocaleString("zh-CN", { hour12: false })),
+                    h3("td", null, formatSize(asset.size)),
                     h3(
-                      "button",
-                      { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, onClick: () => onDelete(asset) },
-                      "删除"
+                      "td",
+                      null,
+                      readOnly ? null : h3(
+                        "button",
+                        {
+                          className: "lw-btn lw-btn-ghost",
+                          onClick: () => onPrompt("重命名", "改资料库里显示的名字；磁盘上的文件名不变，课程里的引用也不会断。", fileLabel(asset), (name) => onRename(asset, name))
+                        },
+                        "重命名"
+                      ),
+                      h3(
+                        "button",
+                        { className: "lw-btn lw-btn-ghost", style: { color: "#dc2626" }, disabled: readOnly, onClick: () => onDelete(asset) },
+                        "删除"
+                      ),
+                      h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onSaveAs(asset) }, "另存为"),
+                      h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onOpen(asset) }, "打开")
                     )
                   )
                 )
               )
-            )
+            ),
+            totalPages > 1 ? h3(
+              "div",
+              { className: "lw-pager" },
+              h3("span", { className: "lw-count" }, `共 ${sorted.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
+              h3("span", { className: "lw-grow" }),
+              h3("button", { className: "lw-btn lw-btn-ghost", disabled: current === 0, onClick: () => setPage(current - 1) }, "上一页"),
+              h3("button", { className: "lw-btn lw-btn-ghost", disabled: current >= totalPages - 1, onClick: () => setPage(current + 1) }, "下一页")
+            ) : null,
+            targetModal
           )
         )
       );
@@ -33916,11 +34045,22 @@ Please report this to https://github.com/markedjs/marked.`;
       const ordinals = nodeNumbers(course.nodes ?? []);
       const classList = Array.isArray(course.teachingClasses) ? course.teachingClasses : [];
       const classMetrics = sequenceMetrics(course.nodes ?? []);
-      const classStates = classList.map((cls, index) => ({
-        cls,
-        color: CLASS_COLORS[index % CLASS_COLORS.length],
-        progress: classProgress(course.nodes ?? [], cls.currentNodeId, classMetrics)
-      }));
+      const classStates = classList.map((cls, index) => {
+        const state = classProgress(course.nodes ?? [], cls.currentNodeId, classMetrics);
+        const hours2 = classProgressHours(course.nodes ?? [], cls.currentNodeId, classMetrics, pack);
+        const total = hours2.total || progress?.totalHours || 0;
+        const covered = hours2.covered;
+        return {
+          cls,
+          color: CLASS_COLORS[index % CLASS_COLORS.length],
+          progress: {
+            ...state,
+            coveredCount: covered,
+            total,
+            percent: total > 0 ? Math.round(covered / total * 100) : 0
+          }
+        };
+      });
       const labelOfNode = (id) => {
         const found2 = findNode(course.nodes ?? [], id);
         return found2 ? numberedLabel(found2.title, ordinals.get(id) ?? "") : "";
@@ -33978,12 +34118,7 @@ Please report this to https://github.com/markedjs/marked.`;
           definitions.map((definition) => {
             const doc3 = courseDocOf(definition.key);
             const file = doc3?.file ?? null;
-            const fileMissing = Boolean(file && doc3 && (missingFileIds ?? []).includes(doc3.id));
-            const usableFile = file && !fileMissing;
             const hasDoc = Boolean(doc3);
-            const filled = filledOf(doc3, definition);
-            const total = (definition.sections ?? []).length;
-            const nodeLevel = nodeCountOf(definition.key);
             return h3(
               "div",
               { key: definition.key, className: "lw-doccard" },
@@ -34004,34 +34139,8 @@ Please report this to https://github.com/markedjs/marked.`;
               ),
               h3(
                 "div",
-                { className: "lw-doccard-body" },
-                file ? h3(
-                  "span",
-                  {
-                    className: "lw-doccard-file",
-                    title: file.name,
-                    style: fileMissing ? { color: "#b91c1c" } : void 0
-                  },
-                  fileMissing ? `文件不在了：${file.name}` : `已关联：${file.name}`
-                ) : hasDoc ? h3("span", { className: "lw-doccard-num" }, `${filled}/${total}`) : h3("span", { className: "lw-count" }, "还没关联文件"),
-                !file && hasDoc ? h3("span", { className: "lw-count" }, " 段已填写") : null
-              ),
-              h3("div", { className: "lw-count" }, nodeLevel > 0 ? `节点级另有 ${nodeLevel} 份` : "节点级暂无"),
-              h3(
-                "div",
                 { className: "lw-doccard-actions" },
-                usableFile ? h3("button", { className: "lw-btn", onClick: () => onOpenDocFile?.(file.path) }, "打开") : !file && hasDoc ? h3("button", { className: "lw-btn", onClick: () => onOpenDoc(doc3) }, "打开") : null,
                 readOnly ? null : [
-                  h3(
-                    "button",
-                    {
-                      key: "upload",
-                      className: !file && !hasDoc ? "lw-btn lw-btn-primary" : "lw-btn lw-btn-ghost",
-                      title: file ? "上传一份新文件替换现在这份" : "上传学校自己的 Word / PPT / PDF 等文件",
-                      onClick: () => onUploadDocFile?.(definition)
-                    },
-                    file ? "更换" : "上传文件"
-                  ),
                   h3(
                     "button",
                     {

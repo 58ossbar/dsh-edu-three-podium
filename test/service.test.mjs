@@ -660,6 +660,66 @@ test('uploading the same file name twice is refused', async () => {
   assert.equal(files.data.length, 2);
 });
 
+test('library folders, display names, move and copy keep file paths intact', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const file = await service.mediaImport({
+    courseId: course.id, fileName: '课件.pdf', base64: Buffer.from('pdf').toString('base64'),
+  });
+
+  const initial = await service.library({ courseId: course.id });
+  assert.equal(initial.ok, true, initial.message);
+  assert.ok(initial.data.folders.some((folder) => folder.name === '讲义PPT'));
+  assert.equal(initial.data.files[0].label, '课件.pdf');
+  assert.equal(initial.data.files[0].folderId, null);
+
+  const added = await service.libraryFolderAdd({ courseId: course.id, name: '自定义' });
+  assert.equal(added.ok, true, added.message);
+  const moved = await service.libraryMove({ paths: [file.data.path], folderId: added.data.id });
+  assert.equal(moved.ok, true, moved.message);
+  assert.equal((await service.library({ courseId: course.id })).data.files[0].folderId, added.data.id);
+
+  const renamed = await service.libraryRename({ path: file.data.path, name: '新版课件.pdf' });
+  assert.equal(renamed.ok, true, renamed.message);
+  const copied = await service.libraryCopy({ paths: [file.data.path], folderId: null });
+  assert.equal(copied.ok, true, copied.message);
+  const files = (await service.library({ courseId: course.id })).data.files;
+  assert.equal(files.length, 2);
+  assert.ok(files.some((item) => item.label === '新版课件.pdf'));
+  assert.ok(files.some((item) => item.label === '新版课件 副本.pdf'));
+  assert.equal(await fs.readFile(file.data.path, 'utf8'), 'pdf', 'the original path and content are untouched');
+
+  await service.assetDelete({ path: file.data.path });
+  assert.equal((await service.library({ courseId: course.id })).data.files.length, 1, 'metadata entry is cleaned up');
+});
+
+test('assetSaveAs copies a library file into a chosen folder without touching the original', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const file = await service.mediaImport({
+    courseId: course.id, fileName: '讲义.docx', base64: Buffer.from('lesson').toString('base64'),
+  });
+  const targetDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-saveas-'));
+
+  const first = await service.assetSaveAs({ path: file.data.path, targetDir });
+  assert.equal(first.ok, true, first.message);
+  assert.equal(path.basename(first.data.path), path.basename(file.data.path).replace(/^[a-z0-9]+-/, ''));
+  assert.equal(await fs.readFile(first.data.path, 'utf8'), 'lesson');
+  assert.equal(await fs.readFile(file.data.path, 'utf8'), 'lesson', 'the library copy stays');
+
+  const second = await service.assetSaveAs({ path: file.data.path, targetDir });
+  assert.equal(second.ok, true, second.message);
+  assert.match(path.basename(second.data.path), / \(2\)\.docx$/, 'a repeat save does not overwrite');
+
+  const outside = await service.assetSaveAs({ path: path.join(os.tmpdir(), 'x.txt'), targetDir });
+  assert.equal(outside.ok, false);
+  assert.equal(outside.code, 'outside-data-root');
+
+  const missing = await service.assetSaveAs({ path: path.join(dataRoot, 'media', 'shared', 'nope.txt'), targetDir });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, 'not-found');
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();
