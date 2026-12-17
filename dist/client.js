@@ -29318,7 +29318,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h3("path", { d: shapes[name] ?? shapes.folder })
       );
     }
-    function Resizer({ className, style: style2, onDelta, onDone }) {
+    function Resizer({ className, style: style2, onStart, onLive, onDone }) {
       const drag = React.useRef(null);
       return h3("div", {
         className: `lw-resizer ${className ?? ""}`,
@@ -29327,24 +29327,25 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         onPointerDown: (event) => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { x: event.clientX };
+          drag.current = { x: event.clientX, width: onStart?.() ?? 0 };
           event.currentTarget.classList.add("lw-resizer-active");
         },
         onPointerMove: (event) => {
           if (!drag.current) return;
           const dx = event.clientX - drag.current.x;
-          drag.current.x = event.clientX;
-          if (dx) onDelta?.(dx);
+          if (!dx) return;
+          onLive?.(drag.current.width + dx);
         },
         onPointerUp: (event) => {
           if (!drag.current) return;
+          const width = drag.current.width + (event.clientX - drag.current.x);
           drag.current = null;
           try {
             event.currentTarget.releasePointerCapture(event.pointerId);
           } catch {
           }
           event.currentTarget.classList.remove("lw-resizer-active");
-          onDone?.();
+          onDone?.(width);
         }
       });
     }
@@ -29426,6 +29427,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           return { tree: 310, dir: 170 };
         }
       });
+      const colsRef = useRef(null);
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [templatesMode, setTemplatesMode] = useState(false);
@@ -30445,10 +30447,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         }
       }, [collapsed]);
       useEffect(() => {
-        try {
-          localStorage.setItem("lw.widths.v2", JSON.stringify(layoutWidths));
-        } catch {
-        }
+        const timer = setTimeout(() => {
+          try {
+            localStorage.setItem("lw.widths.v2", JSON.stringify(layoutWidths));
+          } catch {
+          }
+        }, 200);
+        return () => clearTimeout(timer);
       }, [layoutWidths]);
       useEffect(() => {
         try {
@@ -31032,13 +31037,21 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         }) : h3(
           "div",
           {
+            ref: colsRef,
             className: `lw-cols lw-cols-2 ${focusMode ? "lw-cols-focus" : ""} ${treeCollapsed ? "lw-cols-wide" : ""}`,
             style: treeCollapsed ? { gridTemplateColumns: "minmax(0,1fr)" } : { gridTemplateColumns: `${layoutWidths.tree}px minmax(0,1fr)` }
           },
           !treeCollapsed && !focusMode && course ? h3(Resizer, {
             className: "lw-resizer-tree",
             style: { left: layoutWidths.tree },
-            onDelta: (dx) => setLayoutWidths((current) => ({ ...current, tree: Math.max(200, Math.min(560, current.tree + dx)) }))
+            onStart: () => layoutWidths.tree,
+            onLive: (width) => {
+              const next = Math.max(200, Math.min(560, Math.round(width)));
+              if (colsRef.current) colsRef.current.style.gridTemplateColumns = `${next}px minmax(0,1fr)`;
+              const handle = colsRef.current?.querySelector(".lw-resizer-tree");
+              if (handle) handle.style.left = `${next}px`;
+            },
+            onDone: (width) => setLayoutWidths((current) => ({ ...current, tree: Math.max(200, Math.min(560, Math.round(width))) }))
           }) : null,
           treeCollapsed ? null : h3(
             "div",
@@ -34093,6 +34106,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [compact, setCompact] = React.useState(false);
       const [tight, setTight] = React.useState(false);
       const panelRef = React.useRef(null);
+      const libraryRef = React.useRef(null);
       React.useEffect(() => {
         const node = panelRef.current;
         if (!node || typeof ResizeObserver === "undefined") return void 0;
@@ -34353,6 +34367,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h3(
           "div",
           {
+            ref: libraryRef,
             className: `lw-library ${dirCollapsed ? "lw-library-dir-collapsed" : ""}`,
             style: { "--lw-dir-w": `${dirWidth}px` }
           },
@@ -34387,7 +34402,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             onDirWidth ? h3(Resizer, {
               className: "lw-resizer-dir",
               style: { left: "100%", transform: "translateX(-50%)" },
-              onDelta: (dx) => onDirWidth(dx)
+              onStart: () => dirWidth,
+              onLive: (width) => {
+                const next = Math.max(150, Math.min(360, Math.round(width)));
+                if (libraryRef.current) libraryRef.current.style.setProperty("--lw-dir-w", `${next}px`);
+              },
+              onDone: (width) => onDirWidth(Math.round(width) - dirWidth)
             }) : null
           ),
           h3(
@@ -34544,25 +34564,33 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [filePickerQuery, setFilePickerQuery] = useState("");
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
-      const ordinals = nodeNumbers(course.nodes ?? []);
+      const nodes = course.nodes ?? [];
       const classList = Array.isArray(course.teachingClasses) ? course.teachingClasses : [];
-      const classMetrics = sequenceMetrics(course.nodes ?? []);
-      const classStates = classList.map((cls, index) => {
-        const state = classProgress(course.nodes ?? [], cls.currentNodeId, classMetrics);
-        const hours = classProgressHours(course.nodes ?? [], cls.currentNodeId, classMetrics, pack);
-        const total = hours.total || progress?.totalHours || 0;
-        const covered = hours.covered;
-        return {
-          cls,
-          color: CLASS_COLORS[index % CLASS_COLORS.length],
-          progress: {
-            ...state,
-            coveredCount: covered,
-            total,
-            percent: total > 0 ? Math.round(covered / total * 100) : 0
-          }
-        };
-      });
+      const headerTotalHours = progress?.totalHours ?? 0;
+      const derived = useMemo(() => {
+        const ordinals2 = nodeNumbers(nodes);
+        const classMetrics2 = sequenceMetrics(nodes);
+        const classStates2 = classList.map((cls, index) => {
+          const state = classProgress(nodes, cls.currentNodeId, classMetrics2);
+          const hours = classProgressHours(nodes, cls.currentNodeId, classMetrics2, pack);
+          const total = hours.total || headerTotalHours || 0;
+          const covered = hours.covered;
+          return {
+            cls,
+            color: CLASS_COLORS[index % CLASS_COLORS.length],
+            progress: {
+              ...state,
+              coveredCount: covered,
+              total,
+              percent: total > 0 ? Math.round(covered / total * 100) : 0
+            }
+          };
+        });
+        return { ordinals: ordinals2, classStates: classStates2, classMetrics: classMetrics2 };
+      }, [nodes, classList, pack, headerTotalHours]);
+      const ordinals = derived.ordinals;
+      const classStates = derived.classStates;
+      const classMetrics = derived.classMetrics;
       const labelOfNode = (id) => {
         const found2 = findNode(course.nodes ?? [], id);
         return found2 ? numberedLabel(found2.title, ordinals.get(id) ?? "") : "";

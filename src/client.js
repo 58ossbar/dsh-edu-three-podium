@@ -6597,27 +6597,35 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [filePickerQuery, setFilePickerQuery] = useState('');
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
-      const ordinals = nodeNumbers(course.nodes ?? []);
+      const nodes = course.nodes ?? [];
       const classList = Array.isArray(course.teachingClasses) ? course.teachingClasses : [];
-      const classMetrics = sequenceMetrics(course.nodes ?? []);
-      // Show hours, not lesson nodes: one lesson can carry two hours, so the
-      // count would disagree with the total shown in the course header.
-      const classStates = classList.map((cls, index) => {
-        const state = classProgress(course.nodes ?? [], cls.currentNodeId, classMetrics);
-        const hours = classProgressHours(course.nodes ?? [], cls.currentNodeId, classMetrics, pack);
-        const total = hours.total || progress?.totalHours || 0;
-        const covered = hours.covered;
-        return {
-          cls,
-          color: CLASS_COLORS[index % CLASS_COLORS.length],
-          progress: {
-            ...state,
-            coveredCount: covered,
-            total,
-            percent: total > 0 ? Math.round((covered / total) * 100) : 0,
-          },
-        };
-      });
+      const headerTotalHours = progress?.totalHours ?? 0;
+      const derived = useMemo(() => {
+        const ordinals = nodeNumbers(nodes);
+        const classMetrics = sequenceMetrics(nodes);
+        // Show hours, not lesson nodes: one lesson can carry two hours, so the
+        // count would disagree with the total shown in the course header.
+        const classStates = classList.map((cls, index) => {
+          const state = classProgress(nodes, cls.currentNodeId, classMetrics);
+          const hours = classProgressHours(nodes, cls.currentNodeId, classMetrics, pack);
+          const total = hours.total || headerTotalHours || 0;
+          const covered = hours.covered;
+          return {
+            cls,
+            color: CLASS_COLORS[index % CLASS_COLORS.length],
+            progress: {
+              ...state,
+              coveredCount: covered,
+              total,
+              percent: total > 0 ? Math.round((covered / total) * 100) : 0,
+            },
+          };
+        });
+        return { ordinals, classStates, classMetrics };
+      }, [nodes, classList, pack, headerTotalHours]);
+      const ordinals = derived.ordinals;
+      const classStates = derived.classStates;
+      const classMetrics = derived.classMetrics;
       const labelOfNode = (id) => {
         const found = findNode(course.nodes ?? [], id);
         return found ? numberedLabel(found.title, ordinals.get(id) ?? '') : '';
