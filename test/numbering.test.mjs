@@ -51,8 +51,15 @@ test('tree renderer reads the computed number from the row wrapper, not the raw 
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
   assert.match(source, /visibleRows\.map\(\(\{ node: row, depth, number: rowNumber \}\) => \{/);
   assert.doesNotMatch(source, /row\.number/, 'row is the stored node and has no display number');
-  assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/);
   assert.match(source, /out\.push\(\{ node: item, depth, number: numbers\.get\(item\.id\) \?\? '' \}\)/, 'rebuilding visibleRows must carry the number forward');
+});
+
+test('left tree keeps the auto number beside a single +/− toggle icon', () => {
+  const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  assert.match(source, /className: 'lw-chev'[\s\S]{0,400}toggleCollapse\(row\.id\)/);
+  assert.match(source, /open \? '\S' : '\+'/);
+  assert.doesNotMatch(source, /lw-node-badge/, 'the status badge/folder icon is gone');
+  assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/, 'the computed auto number is still rendered in the tree');
 });
 
 test('numbered labels and depths support right-pane navigation and the depth cap', () => {
@@ -74,7 +81,7 @@ test('right pane keeps numbers only; node creation lives in the tree context men
   assert.match(source, /className: 'lw-node-heading'[\s\S]{0,260}className: 'lw-node-no'/);
   assert.doesNotMatch(source, /各项目进度|最近编辑|课时级明细在左侧骨架里/);
   assert.match(source, /各班授课进度/);
-  assert.match(source, /'备份 \/ 迁移'/);
+  assert.match(source, /'备份 \/ 恢复'/);
   assert.match(source, /'导出课程包'/);
   assert.match(source, /\s'新增节点',\s/);
   assert.match(source, /\s'追加节点',\s/);
@@ -82,7 +89,7 @@ test('right pane keeps numbers only; node creation lives in the tree context men
   assert.match(source, /openAppendNode\(target\);\s*\},\s*\},\s*'追加节点'/);
   assert.doesNotMatch(source, /onAppend|onAddChild|\+ 追加节点|\+ 添加下级|lw-action-reason/);
   assert.match(source, /最多三级编号（1 → 1\.1 → 1\.1\.1），不能再新增下级节点/);
-  assert.match(source, /\.lw-item > \.lw-node-no \{ margin-right:-4px; \}/);
+  assert.match(source, /\.lw-chev \{[^}]*border:1px solid var\(--lw-line\)/s, 'left tree uses a single +/− toggle');
 });
 
 test('duplicate node names are kept as-is and never used as keys', () => {

@@ -693,6 +693,95 @@ test('library folders, display names, move and copy keep file paths intact', asy
   assert.equal((await service.library({ courseId: course.id })).data.files.length, 1, 'metadata entry is cleaned up');
 });
 
+test('library folders can be renamed, reordered and deleted without losing files', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const file = await service.mediaImport({
+    courseId: course.id, fileName: '课件.pdf', base64: Buffer.from('pdf').toString('base64'),
+  });
+  const first = await service.libraryFolderAdd({ courseId: course.id, name: '甲' });
+  const second = await service.libraryFolderAdd({ courseId: course.id, name: '乙' });
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+
+  await service.libraryMove({ paths: [file.data.path], folderId: second.data.id });
+  const renamed = await service.libraryFolderRename({ courseId: course.id, folderId: second.data.id, name: '乙目录' });
+  assert.equal(renamed.ok, true, renamed.message);
+
+  const down = await service.libraryFolderMove({ courseId: course.id, folderId: first.data.id, direction: 'down' });
+  assert.equal(down.ok, true, down.message);
+  const ordered = (await service.library({ courseId: course.id })).data.folders.map((f) => f.name);
+  assert.ok(ordered.indexOf('乙目录') < ordered.indexOf('甲'), '甲 moved down below 乙目录');
+
+  const removed = await service.libraryFolderDelete({ courseId: course.id, folderId: second.data.id });
+  assert.equal(removed.ok, true, removed.message);
+  assert.equal(removed.data.unfiled, 1, 'files in a deleted folder return to 全部');
+  const after = (await service.library({ courseId: course.id })).data;
+  assert.deepEqual(after.folders.map((f) => f.name), ['微视频', '习题答案', '教学大纲', '任务书', '讲义PPT', '思维导图', '实施计划', '甲']);
+  assert.equal(after.files.length, 1);
+  assert.equal(after.files[0].folderId, null);
+  assert.equal(await fs.readFile(file.data.path, 'utf8'), 'pdf');
+});
+
+test('template library uploads, organises, uses and deletes Word templates', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+
+  const initial = await service.templates();
+  assert.equal(initial.ok, true, initial.message);
+  assert.ok(initial.data.folders.some((folder) => folder.name === '授课教案'));
+  assert.equal(initial.data.files.length, 0);
+
+  const tpl = await service.templateImport({
+    fileName: '湘信院教案模板.docx', base64: Buffer.from('word-template').toString('base64'),
+  });
+  assert.equal(tpl.ok, true, tpl.message);
+  assert.ok(tpl.data.path.startsWith(path.join(dataRoot, 'templates')));
+
+  const duplicate = await service.templateImport({
+    fileName: '湘信院教案模板.docx', base64: Buffer.from('again').toString('base64'),
+  });
+  assert.equal(duplicate.ok, false);
+  assert.equal(duplicate.code, 'duplicate');
+
+  let view = await service.templates();
+  assert.equal(view.data.files.length, 1);
+  assert.equal(view.data.files[0].label, '湘信院教案模板.docx');
+
+  const folder = await service.templateFolderAdd({ name: '湘信院专用' });
+  assert.equal(folder.ok, true, folder.message);
+  assert.equal((await service.templateMove({ paths: [tpl.data.path], folderId: folder.data.id })).ok, true);
+  view = await service.templates();
+  assert.equal(view.data.files[0].folderId, folder.data.id);
+
+  const renamed = await service.templateRename({ path: tpl.data.path, name: '2026 教案模板.docx' });
+  assert.equal(renamed.ok, true, renamed.message);
+  view = await service.templates();
+  assert.equal(view.data.files[0].label, '2026 教案模板.docx');
+  assert.equal(await fs.readFile(tpl.data.path, 'utf8'), 'word-template', 'display rename leaves the file intact');
+
+  const used = await service.templateUse({ path: tpl.data.path, courseId: course.id });
+  assert.equal(used.ok, true, used.message);
+  assert.ok(used.data.path.startsWith(path.join(dataRoot, 'media', course.id)));
+  assert.equal(await fs.readFile(used.data.path, 'utf8'), 'word-template', 'using a template copies it into the course media folder');
+  assert.equal((await service.library({ courseId: course.id })).data.files.length, 1, 'the copy shows up in the course library');
+
+  const movedFolder = await service.templateFolderMove({ folderId: folder.data.id, direction: 'up' });
+  assert.equal(movedFolder.ok, true);
+  const renamedFolder = await service.templateFolderRename({ folderId: folder.data.id, name: '本校模板' });
+  assert.equal(renamedFolder.ok, true);
+  assert.ok((await service.templates()).data.folders.some((item) => item.name === '本校模板'));
+
+  const deletedFolder = await service.templateFolderDelete({ folderId: folder.data.id });
+  assert.equal(deletedFolder.ok, true);
+  assert.equal(deletedFolder.data.unfiled, 1, 'templates in a deleted folder return to 全部');
+
+  const deleted = await service.templateDelete({ path: tpl.data.path });
+  assert.equal(deleted.ok, true, deleted.message);
+  assert.equal((await service.templates()).data.files.length, 0, 'metadata entry is cleaned up');
+  assert.equal(await fs.readFile(tpl.data.path, 'utf8').then(() => true).catch(() => false), false, 'the template file is gone');
+});
+
 test('assetSaveAs copies a library file into a chosen folder without touching the original', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);

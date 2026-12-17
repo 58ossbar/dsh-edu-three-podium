@@ -1,6 +1,7 @@
 /** Client half of the lesson workbench bundle.
  *
- * Built with esbuild into dist/client.js. equire('react') is the module
+ * Built with esbuild into dist/client.js. 
+equire('react') is the module
  * table's React, handed in by the loader — React is never bundled.
  */
 import { createRichText, textToHtml } from './RichText.js';
@@ -65,8 +66,8 @@ export function factory(require) {
     };
 
     const css = `
-.lw-root { --lw-accent: var(--dsw-alias-accent, #2f6feb); --lw-line: var(--dsw-alias-border-subtle, rgba(15,23,42,.09)); --lw-soft: var(--dsw-alias-bg-secondary, rgba(15,23,42,.035)); --lw-muted: var(--dsw-alias-text-secondary, #64748b); --lw-text: var(--dsw-alias-text-primary, #0f172a);
-  display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--dsw-alias-bg-primary, transparent); -webkit-font-smoothing:antialiased; }
+.lw-root { --lw-accent: var(--dsw-alias-accent, var(--brand, #2f6feb)); --lw-line: var(--dsw-alias-border-subtle, var(--line, rgba(15,23,42,.09))); --lw-soft: var(--dsw-alias-bg-secondary, var(--hover, rgba(15,23,42,.035))); --lw-muted: var(--dsw-alias-text-secondary, var(--ink-2, #64748b)); --lw-text: var(--dsw-alias-text-primary, var(--ink, #0f172a)); --lw-surface: var(--dsw-alias-bg-primary, var(--surface, #fff)); --lw-field: var(--dsw-alias-bg-primary, var(--field, var(--surface, #fff)));
+  display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--app-bg, var(--lw-surface)); -webkit-font-smoothing:antialiased; }
 .lw-root * { box-sizing:border-box; }
 .lw-btn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--lw-line); background:transparent; color:inherit; border-radius:7px; padding:5px 11px; font:inherit; font-size:12px; line-height:1.4; cursor:pointer; white-space:nowrap; transition:background .12s ease, border-color .12s ease, color .12s ease; }
 .lw-btn:hover { background:var(--lw-soft); }
@@ -74,6 +75,8 @@ export function factory(require) {
 .lw-btn:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
 .lw-btn-primary { border-color:var(--lw-accent); color:var(--lw-accent); }
 .lw-btn-primary:hover { background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-btn-backup { border-color:color-mix(in srgb, var(--lw-accent) 50%, var(--lw-line)); background:color-mix(in srgb, var(--lw-accent) 8%, transparent); color:var(--lw-accent); font-weight:600; }
+.lw-btn-backup:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 16%, transparent); }
 .lw-btn-ghost { border-color:transparent; color:var(--lw-muted); }
 .lw-btn-ghost:hover { color:var(--lw-text); background:var(--lw-soft); }
 .lw-head { display:flex; align-items:center; gap:14px; padding:12px 24px 10px; }
@@ -86,26 +89,35 @@ export function factory(require) {
 .lw-track > i { display:block; height:100%; border-radius:3px; background:var(--lw-accent); transition:width .3s ease; }
 .lw-progress-num { font-size:11px; color:var(--lw-muted); font-variant-numeric:tabular-nums; }
 .lw-rule { height:1px; background:var(--lw-line); margin:0 24px; }
-.lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; }
+.lw-cols { flex:1; min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr) 520px; position:relative; }
 .lw-cols-2 { grid-template-columns:310px minmax(0,1fr); }
 .lw-cols-wide { grid-template-columns:minmax(0,1fr); }
 .lw-tree-toggle { padding:2px 8px; font-size:14px; line-height:1; }
+.lw-resizer { position:absolute; top:0; bottom:0; width:9px; cursor:col-resize; z-index:5; display:grid; place-items:center; touch-action:none; }
+.lw-resizer::after { content:''; width:3px; height:34px; border-radius:3px; background:var(--lw-line); transition:background .12s ease; }
+.lw-resizer:hover::after, .lw-resizer-active::after { background:var(--lw-accent); }
+.lw-resizer-tree, .lw-resizer-dir { left:0; }
+.lw-dir-collapse { float:right; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--lw-line); background:var(--lw-surface); color:var(--lw-muted); padding:3px; border-radius:6px; cursor:pointer; transition:background .12s ease, color .12s ease, border-color .12s ease; }
+.lw-dir-collapse:hover { background:var(--lw-soft); color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-dir-rail { width:34px; flex:none; border:1px solid var(--lw-line); border-radius:12px; padding:8px 4px; background:var(--lw-soft); display:flex; flex-direction:column; align-items:center; gap:8px; }
+.lw-dir-rail-btn { border:0; background:transparent; color:var(--lw-muted); font-size:16px; line-height:1; padding:4px; border-radius:6px; cursor:pointer; writing-mode:vertical-rl; letter-spacing:2px; }
+.lw-dir-rail-btn:hover { background:var(--lw-surface); color:var(--lw-accent); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
 .lw-root { position:relative; }
-.lw-rich-max { position:absolute; inset:0; z-index:20; background-color:#fff; box-shadow:0 0 0 1px var(--lw-line); }
+.lw-rich-max { position:absolute; inset:0; z-index:20; background-color:var(--lw-surface); box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
 .lw-rich-max .lw-rich-toolbar { padding:8px 20px; border-bottom:1px solid var(--lw-line); }
 .lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:nowrap; min-width:0; }
 .lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; margin-left:auto; }
-.lw-menu-float { position:fixed; z-index:2147483000; min-width:176px; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); }
-.lw-link-pop { position:fixed; z-index:2147483000; left:50%; top:64px; transform:translateX(-50%); width:min(420px, 90vw); background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:10px; box-shadow:0 18px 44px rgba(15,23,42,.22); padding:12px; display:flex; flex-direction:column; gap:8px; }
+.lw-menu-float { position:fixed; z-index:2147483000; min-width:176px; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); }
+.lw-link-pop { position:fixed; z-index:2147483000; left:50%; top:64px; transform:translateX(-50%); width:min(420px, 90vw); background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:10px; box-shadow:0 18px 44px rgba(15,23,42,.22); padding:12px; display:flex; flex-direction:column; gap:8px; }
 .lw-link-title { font-size:12px; font-weight:600; color:var(--lw-muted); }
 .lw-link-actions { display:flex; justify-content:flex-end; gap:6px; }
 .lw-rich-max .lw-rich-host { flex:1; min-height:0; overflow:auto; }
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }
-.lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--dsw-alias-bg-primary,#fff); }
+.lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--lw-surface); }
 .lw-tool-group { display:flex; align-items:center; gap:2px; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
 .lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
@@ -144,14 +156,27 @@ export function factory(require) {
 .lw-cols-focus { grid-template-columns:minmax(0,1fr); }
 .lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
 .lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
-.lw-chev { width:14px; flex:none; display:grid; place-items:center; font-size:9px; color:var(--lw-muted); opacity:.75; border-radius:3px; }
-.lw-chev:hover { background:color-mix(in srgb, var(--lw-muted) 18%, transparent); opacity:1; }
-.lw-spacer-i { width:14px; flex:none; }
+.lw-chev { width:16px; height:16px; flex:none; display:grid; place-items:center; font-size:13px; font-weight:600; line-height:1; color:var(--lw-muted); border:1px solid var(--lw-line); border-radius:4px; background:var(--lw-surface); transition:background .12s ease, color .12s ease, border-color .12s ease; }
+.lw-chev:hover { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
+.lw-spacer-i { width:16px; flex:none; }
 .lw-portal { grid-column:2 / -1; overflow:auto; padding:22px 26px 40px; }
-.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
-.lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; }
+.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:4px; }
+@media (max-width:760px) { .lw-stat-row { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; background:var(--lw-surface); }
 .lw-stat-num { font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.1; }
 .lw-stat-label { margin-top:6px; font-size:11px; color:var(--lw-muted); }
+.lw-stat-hint { margin-top:2px; font-size:10.5px; color:var(--lw-muted); opacity:.75; }
+.lw-teach-hero { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:14px; padding:16px 20px; border:1px solid color-mix(in srgb, var(--tc-color, var(--lw-accent)) 30%, var(--lw-line)); border-radius:12px; background:linear-gradient(100deg, color-mix(in srgb, var(--tc-color, var(--lw-accent)) 9%, transparent), transparent 70%), var(--lw-surface); }
+.lw-teach-hero-main { min-width:0; flex:1; }
+.lw-teach-hero-label { font-size:10.5px; letter-spacing:.08em; color:var(--lw-muted); text-transform:uppercase; }
+.lw-teach-hero-title { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:16px; font-weight:650; }
+.lw-teach-hero-dot { width:9px; height:9px; border-radius:50%; background:var(--tc-color, var(--lw-accent)); flex:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--tc-color, var(--lw-accent)) 16%, transparent); }
+.lw-teach-hero-arrow { color:var(--lw-muted); font-weight:400; }
+.lw-teach-hero-sub { margin-top:5px; font-size:11.5px; color:var(--lw-muted); }
+.lw-teach-hero-actions { display:flex; gap:8px; flex:none; }
+.lw-teach-empty { margin-top:14px; padding:24px 20px; border:1px dashed var(--lw-line); border-radius:12px; text-align:center; }
+.lw-teach-empty-title { font-size:14px; font-weight:650; margin-bottom:6px; }
+.lw-teach-empty .lw-btn { margin-top:12px; }
 .lw-portal-sec { margin-top:26px; }
 .lw-portal-h { display:flex; align-items:baseline; gap:8px; margin-bottom:10px; font-size:13px; font-weight:620; }
 .lw-portal-h span { font-size:11px; font-weight:400; color:var(--lw-muted); }
@@ -196,7 +221,7 @@ export function factory(require) {
 .lw-more { flex:none; border:0; background:transparent; color:var(--lw-muted); font-size:15px; line-height:1; padding:3px 7px; border-radius:6px; cursor:pointer; }
 .lw-more:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-menu-wrap { position:relative; flex:none; }
-.lw-menu { position:absolute; right:0; top:calc(100% + 5px); z-index:30; min-width:158px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:9px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:5px; display:flex; flex-direction:column; gap:2px; }
+.lw-menu { position:absolute; right:0; top:calc(100% + 5px); z-index:30; min-width:158px; background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:9px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:5px; display:flex; flex-direction:column; gap:2px; }
 .lw-menu-item { text-align:left; border:0; background:transparent; font:inherit; font-size:12px; color:inherit; padding:7px 9px; border-radius:6px; cursor:pointer; white-space:nowrap; }
 .lw-menu-item:hover { background:var(--lw-soft); }
 .lw-menu-danger { color:#dc2626; }
@@ -230,7 +255,7 @@ export function factory(require) {
 .lw-package-author b { font-weight:600; color:var(--lw-text); }
 .lw-package-author-label { color:var(--lw-muted); }
 .lw-btn-compact { padding:4px 10px; font-size:11.5px; }
-.lw-pack-card { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; background:var(--dsw-alias-bg-primary,#fff); display:flex; flex-direction:column; gap:6px; }
+.lw-pack-card { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; background:var(--lw-surface); display:flex; flex-direction:column; gap:6px; }
 .lw-pack-name { font-size:13px; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-pack-meta { font-size:11.5px; color:var(--lw-muted); }
 .lw-pack-actions { display:flex; gap:6px; margin-top:2px; }
@@ -272,9 +297,8 @@ export function factory(require) {
 .lw-item:hover { background:var(--lw-soft); }
 .lw-item-on { background:var(--lw-soft); font-weight:600; }
 .lw-item-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-node-no { flex:none; min-width:24px; padding:0 5px; border-radius:4px; background:var(--lw-soft); color:var(--lw-muted); font-size:10.5px; font-weight:600; line-height:1.65; text-align:center; font-variant-numeric:tabular-nums; }
-.lw-item-on .lw-node-no { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, transparent); }
-.lw-item > .lw-node-no { margin-right:-4px; }
+.lw-node-no { flex:none; min-width:20px; color:var(--lw-muted); font-size:10.5px; font-weight:600; line-height:1.65; text-align:right; font-variant-numeric:tabular-nums; opacity:.7; }
+.lw-item-on .lw-node-no { color:var(--lw-accent); opacity:1; }
 .lw-node-heading { display:flex; align-items:center; gap:2px; min-width:0; margin-top:2px; }
 .lw-item-meta { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .lw-dot { width:6px; height:6px; border-radius:50%; flex:none; }
@@ -282,7 +306,8 @@ export function factory(require) {
 .lw-dot-draft { background:var(--lw-muted); }
 .lw-dot-done { background:var(--lw-accent); }
 .lw-dot-exported { border:1.5px solid var(--lw-accent); }
-.lw-node { padding-left:var(--lw-indent, 8px); }
+.lw-node { padding-left:var(--lw-indent, 8px); column-gap:4px; }
+.lw-node .lw-node-no { min-width:14px; text-align:center; margin-right:-2px; }
 .lw-node[data-depth='1'] { background:linear-gradient(to right, transparent 0, transparent 26px, var(--lw-line) 26px, var(--lw-line) 27px, transparent 27px); }
 .lw-node[data-depth='2'] { background:linear-gradient(to right, transparent 0, transparent 44px, var(--lw-line) 44px, var(--lw-line) 45px, transparent 45px); }
 .lw-node-orphan { opacity:.42; }
@@ -321,6 +346,8 @@ export function factory(require) {
 .lw-class-row-track > i { display:block; height:100%; border-radius:inherit; background:var(--tc-color); transition:width .3s ease; }
 .lw-class-row-now { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; font-size:11.5px; color:var(--lw-muted); line-height:1.6; }
 .lw-class-row-now b { font-weight:600; color:var(--lw-text); }
+.lw-class-goto { flex:none; margin-left:auto; border:1px solid color-mix(in srgb, var(--tc-color) 40%, var(--lw-line)); background:color-mix(in srgb, var(--tc-color) 7%, transparent); color:var(--tc-color); font-size:10.5px; line-height:1.5; padding:2px 8px; border-radius:999px; cursor:pointer; transition:background .12s ease; }
+.lw-class-goto:hover { background:color-mix(in srgb, var(--tc-color) 16%, transparent); }
 .lw-check-list { display:flex; flex-direction:column; gap:6px; margin-top:4px; max-height:240px; overflow:auto; }
 .lw-check-item { display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--lw-line); border-radius:8px; cursor:pointer; font-size:12.5px; }
 .lw-check-item:hover { background:var(--lw-soft); }
@@ -370,14 +397,35 @@ export function factory(require) {
 .lw-seg { display:inline-flex; padding:3px; gap:2px; border-radius:9px; background:var(--lw-soft); border:1px solid var(--lw-line); }
 .lw-seg-item { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; font-weight:600; padding:5px 14px; border-radius:7px; cursor:pointer; transition:background .12s ease,color .12s ease; }
 .lw-seg-item:hover { color:var(--lw-text); }
-.lw-seg-on { background:var(--dsw-alias-bg-primary,#fff); color:var(--lw-text); box-shadow:0 1px 3px rgba(15,23,42,.10); }
+.lw-seg-on { background:var(--lw-surface); color:var(--lw-text); box-shadow:0 1px 3px rgba(15,23,42,.10); }
+@keyframes lw-seg-pop { 0% { transform:translateY(0) scale(.96); opacity:.7; } 60% { transform:translateY(-2px) scale(1.03); } 100% { transform:translateY(-1px) scale(1); opacity:1; } }
+.lw-seg-raised { display:flex; flex:0 1 auto; max-width:100%; padding:4px; gap:2px; border-radius:10px; overflow-x:auto; overflow-y:hidden; scroll-behavior:smooth; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--lw-accent) 30%, var(--lw-line)) transparent;
+  background:linear-gradient(180deg, color-mix(in srgb, #fff 12%, var(--lw-soft)), var(--lw-soft));
+  border:1px solid var(--lw-line);
+  box-shadow:0 1px 2px rgba(15,23,42,.06), 0 4px 10px rgba(15,23,42,.06), inset 0 1px 0 rgba(255,255,255,.5);
+  transition:border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+.lw-seg-raised:hover { border-color:color-mix(in srgb, var(--lw-accent) 35%, var(--lw-line)); box-shadow:0 2px 4px rgba(15,23,42,.08), 0 6px 14px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.55); }
+.lw-seg-raised::-webkit-scrollbar { height:5px; }
+.lw-seg-raised::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--lw-accent) 35%, var(--lw-line)); border-radius:5px; }
+.lw-seg-raised .lw-seg-item { flex:none; position:relative; padding:6px 16px; border-radius:8px; white-space:nowrap;
+  transition:color .18s ease, background .18s ease; }
+.lw-seg-raised .lw-seg-item:hover { color:var(--lw-text); }
+.lw-seg-raised .lw-seg-on, .lw-seg-raised .lw-seg-on:hover {
+  background:var(--lw-surface);
+  color:var(--lw-accent);
+  animation:lw-seg-pop .2s ease;
+  box-shadow:0 2px 5px rgba(15,23,42,.14), 0 1px 2px rgba(15,23,42,.08), inset 0 0 0 1px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
 .lw-ov-hint { margin-top:14px; font-size:11.5px; color:var(--lw-muted); }
 .lw-overview { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
-.lw-cols-wide .lw-overview, .lw-cols-focus .lw-overview { grid-column: 1 / -1; }
+.lw-cols-wide .lw-overview, .lw-cols-focus .lw-overview,
+.lw-cols-wide .lw-assets, .lw-cols-focus .lw-assets,
+.lw-cols-wide .lw-homework, .lw-cols-focus .lw-homework,
+.lw-cols-wide .lw-portal, .lw-cols-focus .lw-portal,
+.lw-cols-wide .lw-book, .lw-cols-focus .lw-book { grid-column: 1 / -1; }
 .lw-ov-head { margin-bottom:14px; }
 .lw-ov-cap { font-size:11px; letter-spacing:.06em; color:var(--lw-muted); margin:18px 0 10px; }
 .lw-docgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
-.lw-doccard { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; background:var(--dsw-alias-bg-primary,#fff); }
+.lw-doccard { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; background:var(--lw-surface); }
 .lw-doccard-top { display:flex; align-items:center; gap:8px; }
 .lw-doccard-title { font-size:13px; font-weight:600; }
 .lw-doccard-rename { border:0; background:transparent; color:var(--lw-muted); font-size:11px; padding:1px 4px; border-radius:4px; cursor:pointer; opacity:0; transition:opacity .12s ease; }
@@ -395,10 +443,11 @@ export function factory(require) {
 .lw-ov-track { width:90px; flex:none; }
 .lw-assets { grid-column:2 / -1; overflow:auto; padding:22px 28px 48px; }
 .lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
-.lw-library { display:grid; grid-template-columns:210px minmax(0,1fr); gap:18px; align-items:start; }
-.lw-library-side { border:1px solid var(--lw-line); border-radius:14px; padding:12px 10px; background:linear-gradient(180deg, var(--lw-soft), transparent 56%), var(--dsw-alias-bg-primary,#fff); box-shadow:0 6px 22px rgba(15,23,42,.05); }
+.lw-library { display:grid; grid-template-columns:var(--lw-dir-w, 170px) minmax(0,1fr); gap:14px; align-items:start; }
+.lw-library-dir-collapsed { grid-template-columns:34px minmax(0,1fr); }
+.lw-library-side { position:relative; border:1px solid var(--lw-line); border-radius:14px; padding:10px 7px; background:linear-gradient(180deg, var(--lw-soft), transparent 56%), var(--lw-surface); box-shadow:0 6px 22px rgba(15,23,42,.05); }
 .lw-library-side-title { font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--lw-muted); padding:4px 10px 10px; }
-.lw-library-folder { position:relative; display:flex; align-items:center; gap:9px; width:100%; border:1px solid transparent; background:transparent; color:var(--lw-text); font-size:12.5px; padding:9px 10px; margin:2px 0; border-radius:9px; cursor:pointer; text-align:left; transition:background .12s ease, color .12s ease; }
+.lw-library-folder { position:relative; display:flex; align-items:center; gap:7px; width:100%; border:1px solid transparent; background:transparent; color:var(--lw-text); font-size:12px; padding:8px 7px; margin:2px 0; border-radius:9px; cursor:pointer; text-align:left; transition:background .12s ease, color .12s ease; }
 .lw-library-folder:hover { background:color-mix(in srgb, var(--lw-accent) 7%, transparent); }
 .lw-library-folder-on { background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); font-weight:650; }
 .lw-library-folder-on::before { content:''; position:absolute; left:0; top:9px; bottom:9px; width:3px; border-radius:3px; background:var(--lw-accent); }
@@ -408,14 +457,15 @@ export function factory(require) {
 .lw-library-folder-add { border-top:1px solid var(--lw-line); border-radius:0; margin-top:8px; padding-top:12px; color:var(--lw-muted); }
 .lw-library-folder-add .lw-library-folder-icon { background:transparent; border:1px dashed var(--lw-line); color:var(--lw-muted); }
 .lw-library-main { min-width:0; display:flex; flex-direction:column; gap:14px; }
-.lw-library-panel { border:1px solid var(--lw-line); border-radius:14px; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 6px 22px rgba(15,23,42,.05); overflow:hidden; }
+.lw-library-panel { border:1px solid var(--lw-line); border-radius:14px; background:var(--lw-surface); box-shadow:0 6px 22px rgba(15,23,42,.05); overflow:hidden; }
 .lw-library-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 14px; border-bottom:1px solid var(--lw-line); background:color-mix(in srgb, var(--lw-soft) 55%, transparent); }
 .lw-library-toolbar .lw-btn { border-radius:8px; }
 .lw-library-search { position:relative; width:220px; margin-left:auto; }
-.lw-library-search input { width:100%; height:32px; padding:0 12px 0 31px; border:1px solid var(--lw-line); border-radius:8px; background:var(--dsw-alias-bg-primary,#fff); font:inherit; font-size:12px; color:inherit; }
+.lw-library-search input { width:100%; height:32px; padding:0 12px 0 31px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); font:inherit; font-size:12px; color:inherit; }
 .lw-library-search input:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
 .lw-library-search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--lw-muted); font-size:13px; pointer-events:none; }
-.lw-library-crumb { display:flex; align-items:baseline; gap:10px; padding:14px 16px 2px; font-size:14px; font-weight:650; }
+.lw-library-bar { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; white-space:nowrap; padding:12px 16px 10px; border-bottom:1px solid var(--lw-line); }
+.lw-library-bar-title { font-size:14px; font-weight:650; }
 .lw-library-body { padding:6px 14px 14px; }
 .lw-filetable { width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; }
 .lw-filetable th { text-align:left; font-weight:600; font-size:11px; letter-spacing:.03em; color:var(--lw-muted); padding:9px 12px; background:var(--lw-soft); border-bottom:1px solid var(--lw-line); white-space:nowrap; }
@@ -426,20 +476,28 @@ export function factory(require) {
 .lw-filetable tbody tr:last-child td { border-bottom:0; }
 .lw-filetable tr:hover td { background:color-mix(in srgb, var(--lw-accent) 5%, transparent); }
 .lw-filetable .lw-btn { padding:3px 8px; font-size:11px; border-radius:6px; }
+.lw-filetable-compact .lw-col-size, .lw-filetable-compact .lw-cell-size { display:none; }
+.lw-filetable-compact .lw-col-time { width:150px !important; }
+.lw-filetable-tight .lw-col-time, .lw-filetable-tight .lw-cell-time { display:none; }
+.lw-filetable .lw-col-name { min-width:120px; }
 .lw-file-icon { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; margin-right:9px; flex:none; border-radius:7px; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); font-size:9px; font-weight:700; letter-spacing:.02em; vertical-align:middle; }
 .lw-library-empty { margin:14px; padding:38px 20px; text-align:center; border:1px dashed var(--lw-line); border-radius:12px; color:var(--lw-muted); font-size:12.5px; line-height:1.7; }
 .lw-files-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
-.lw-filetile { border:1px solid var(--lw-line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:6px; background:var(--dsw-alias-bg-primary,#fff); }
+.lw-filetile { border:1px solid var(--lw-line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:6px; background:var(--lw-surface); }
 .lw-filetile:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
 .lw-filetile-ext { font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--lw-accent); }
 .lw-filetile-name { font-size:12.5px; font-weight:560; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filetile-actions { display:flex; gap:2px; flex-wrap:wrap; margin-top:2px; }
 .lw-filetile .lw-btn { padding:1px 6px; font-size:11px; }
-.lw-pager { display:flex; align-items:center; gap:4px; padding:6px 0; }
+.lw-pager { display:flex; align-items:center; gap:6px; padding:6px 0; flex-wrap:nowrap; white-space:nowrap; }
 .lw-pager-top { margin-bottom:8px; }
+.lw-page-now { min-width:46px; text-align:center; font-variant-numeric:tabular-nums; }
+.lw-pager .lw-page { min-width:24px; }
 .lw-pager-bottom { margin-top:10px; }
 .lw-page { border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; min-width:26px; height:26px; border-radius:6px; cursor:pointer; }
 .lw-page:hover { color:var(--lw-text); }
+.lw-page-nav { display:inline-flex; align-items:center; justify-content:center; width:30px; min-width:30px; height:28px; color:var(--lw-text); }
+.lw-page-nav:hover:not(:disabled) { color:var(--lw-accent); border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
 .lw-page-on { border-color:var(--lw-accent); color:var(--lw-accent); font-weight:600; }
 .lw-sort { display:inline-flex; align-items:center; gap:3px; border:0; background:transparent; font:inherit; font-size:11px; font-weight:600; color:var(--lw-muted); cursor:pointer; padding:2px 0; }
 .lw-sort:hover { color:var(--lw-text); }
@@ -459,7 +517,7 @@ export function factory(require) {
 .lw-backrow { display:flex; align-items:center; gap:8px; padding:10px 22px 0; }
 .lw-homework { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-hw-editor { display:flex; flex-direction:column; gap:10px; padding:12px 0; }
-.lw-qcard { border:1px solid var(--lw-line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; background:var(--dsw-alias-bg-primary,#fff); }
+.lw-qcard { border:1px solid var(--lw-line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; background:var(--lw-surface); }
 .lw-qcard-sub { background:var(--lw-soft); border-style:dashed; }
 .lw-qcard-head { display:flex; align-items:center; gap:8px; }
 .lw-qcard-kind { font-size:11.5px; font-weight:600; color:var(--lw-muted); }
@@ -476,10 +534,10 @@ export function factory(require) {
 .lw-tag { display:inline-block; padding:1px 7px; border-radius:999px; background:var(--lw-soft); color:var(--lw-muted); font-size:11px; white-space:nowrap; }
 .lw-row-open { border:0; background:transparent; color:var(--lw-muted); cursor:pointer; padding:0; font-size:11px; line-height:1; }
 .lw-row-on { background:color-mix(in srgb, var(--lw-accent) 4%, transparent); }
-.lw-subtable { background:#fff; }
+.lw-subtable { background:var(--lw-surface); }
 .lw-pager { display:flex; align-items:center; gap:10px; }
 .lw-modal-preview { width:760px; max-height:88vh; }
-.lw-pv-paper { background:#fff; border:1px solid var(--lw-line); border-radius:8px; padding:18px 22px; font-size:12.5px; line-height:1.75; }
+.lw-pv-paper { background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:8px; padding:18px 22px; font-size:12.5px; line-height:1.75; }
 .lw-pv-item { padding:8px 0; border-bottom:1px dashed var(--lw-line); }
 .lw-pv-item:last-child { border-bottom:0; }
 .lw-pv-q { display:flex; gap:6px; font-weight:600; }
@@ -491,7 +549,7 @@ export function factory(require) {
 .lw-pv-foot { text-align:right; color:var(--lw-muted); font-size:11px; padding-top:10px; }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-ctx-mask { position:fixed; inset:0; z-index:60; }
-.lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
+.lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
 .lw-ctx-item { text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px; cursor:pointer; color:inherit; }
 .lw-ctx-item:hover:not(:disabled) { background:var(--lw-soft); }
 .lw-ctx-item:disabled { opacity:.38; cursor:default; }
@@ -503,7 +561,7 @@ export function factory(require) {
 .lw-resrow { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--lw-line); font-size:12.5px; }
 .lw-resext { font-size:10px; font-weight:700; letter-spacing:.04em; color:var(--lw-accent); min-width:34px; }
 .lw-resname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-picker { position:fixed; z-index:2147483001; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px, 90vw); max-height:70vh; overflow:auto; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.26); padding:10px 12px; }
+.lw-picker { position:fixed; z-index:2147483001; left:50%; top:50%; transform:translate(-50%,-50%); width:min(520px, 90vw); max-height:70vh; overflow:auto; background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.26); padding:10px 12px; }
 .lw-picker-head { display:flex; align-items:center; gap:8px; padding:2px 0 8px; font-size:13px; font-weight:600; border-bottom:1px solid var(--lw-line); margin-bottom:6px; }
 .lw-picker-row { display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 6px; border-radius:7px; cursor:pointer; color:inherit; }
 .lw-picker-row:hover:not(:disabled) { background:var(--lw-soft); }
@@ -529,7 +587,7 @@ export function factory(require) {
 .lw-dev-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.75; }
 .lw-dev-toggle:hover { color:var(--lw-text); background:var(--lw-soft); opacity:1; }
 .lw-dev-toggle-on { color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); opacity:1; }
-.lw-dev { position:absolute; right:18px; top:56px; z-index:55; width:min(560px, calc(100% - 36px)); border:1px solid var(--lw-line); border-radius:10px; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 16px 40px rgba(15,23,42,.16); overflow:hidden; }
+.lw-dev { position:absolute; right:18px; top:56px; z-index:55; width:min(560px, calc(100% - 36px)); border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); box-shadow:0 16px 40px rgba(15,23,42,.16); overflow:hidden; }
 .lw-dev-head { display:flex; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--lw-line); }
 .lw-dev-title { font-size:11.5px; font-weight:600; color:var(--lw-muted); }
 .lw-dev-close { border:0; background:transparent; font-size:16px; line-height:1; color:var(--lw-muted); cursor:pointer; padding:0 4px; }
@@ -551,12 +609,12 @@ export function factory(require) {
 .lw-export-sub { font-size:11.5px; color:var(--lw-muted); }
 .lw-export-fields { display:flex; gap:10px; flex-wrap:wrap; }
 .lw-export-field { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--lw-muted); }
-.lw-export-field select, .lw-export-field input { border:1px solid var(--lw-line); border-radius:7px; padding:6px 8px; font-size:12px; background:#fff; color:var(--lw-text); min-width:150px; }
+.lw-export-field select, .lw-export-field input { border:1px solid var(--lw-line); border-radius:7px; padding:6px 8px; font-size:12px; background:var(--lw-field); color:var(--lw-text); min-width:150px; }
 .lw-export-dir { flex:1; min-width:220px; }
 .lw-export-dir input { width:100%; }
 .lw-export-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
 .lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
-.lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--dsw-alias-bg-primary,#fff); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
+.lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
 .lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
 .lw-modal-head h3 { margin:0; font-size:15px; font-weight:650; }
 .lw-modal-close { border:0; background:transparent; color:var(--lw-muted); font-size:20px; line-height:1; cursor:pointer; padding:2px 6px; border-radius:6px; }
@@ -578,6 +636,17 @@ export function factory(require) {
 .lw-diag { max-width:1220px; margin:0 auto; padding:2px 4px 18px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; font-size:11px; color:var(--lw-muted); opacity:.78; }
 .lw-diag-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
 .lw-diag-pre { max-width:760px; text-align:left; white-space:pre-wrap; word-break:break-word; font-size:10.5px; line-height:1.6; background:var(--lw-soft); border-radius:8px; padding:9px 11px; margin:0; }
+/* Native controls follow the host theme for scrollbars, selects and autofill. */
+.lw-root { color-scheme:light; }
+html[data-theme='dark'] .lw-root { color-scheme:dark; }
+/* Dark theme: lift class-coloured text and keep controls legible on dark surfaces. */
+html[data-theme='dark'] .lw-root .lw-class-tag,
+html[data-theme='dark'] .lw-root .lw-class-chip-on .lw-class-chip-now,
+html[data-theme='dark'] .lw-root .lw-progress-check,
+html[data-theme='dark'] .lw-root .lw-class-goto { color:color-mix(in srgb, var(--tc-color) 60%, #fff); }
+html[data-theme='dark'] .lw-root .lw-node-no { opacity:.9; }
+html[data-theme='dark'] .lw-root .lw-stat-hint,
+html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 `;
 
     function useStyles() {
@@ -661,12 +730,16 @@ export function factory(require) {
     }
 
     /** Thin line icons for the material library; inherit currentColor. */
-    function LibIcon({ name, size = 15 }) {
+    function LibIcon({ name, size = 15, strokeWidth = 1.7 }) {
       const shapes = {
         folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.6 1.8h9.2A1.5 1.5 0 0 1 21 8.3v9.2a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
         grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
         plus: 'M12 5v14M5 12h14',
         search: 'M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6zM15.8 15.8 21 21',
+        left: 'M14.5 5.5 8 12l6.5 6.5',
+        right: 'M9.5 5.5 16 12l-6.5 6.5',
+        collapse: 'M11 6l-6 6 6 6M18 6l-6 6 6 6M4 5v14',
+        backup: 'M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 11h16M10 4h4',
       };
       return h(
         'svg',
@@ -676,7 +749,7 @@ export function factory(require) {
           height: size,
           fill: name === 'grid' ? 'currentColor' : 'none',
           stroke: 'currentColor',
-          strokeWidth: 1.7,
+          strokeWidth,
           strokeLinecap: 'round',
           strokeLinejoin: 'round',
           'aria-hidden': true,
@@ -684,6 +757,34 @@ export function factory(require) {
         },
         h('path', { d: shapes[name] ?? shapes.folder }),
       );
+    }
+
+    function Resizer({ className, style, onDelta, onDone }) {
+      const drag = React.useRef(null);
+      return h('div', {
+        className: `lw-resizer ${className ?? ''}`,
+        style,
+        title: '拖动调整宽度',
+        onPointerDown: (event) => {
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { x: event.clientX };
+          event.currentTarget.classList.add('lw-resizer-active');
+        },
+        onPointerMove: (event) => {
+          if (!drag.current) return;
+          const dx = event.clientX - drag.current.x;
+          drag.current.x = event.clientX;
+          if (dx) onDelta?.(dx);
+        },
+        onPointerUp: (event) => {
+          if (!drag.current) return;
+          drag.current = null;
+          try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
+          event.currentTarget.classList.remove('lw-resizer-active');
+          onDone?.();
+        },
+      });
     }
 
     function buildTreeRows(nodes, out = [], depth = 0, numbers = null) {
@@ -755,9 +856,27 @@ export function factory(require) {
       const [query, setQuery] = useState('');
       const [activeClassId, setActiveClassId] = useState(null);
       const [focusMode, setFocusMode] = useState(false);
-      const [treeCollapsed, setTreeCollapsed] = useState(false);
+      const [collapsedSides] = useState(() => {
+        try {
+          return JSON.parse(localStorage.getItem('lw.collapsedSides.v2') ?? '{}') ?? {};
+        } catch {
+          return {};
+        }
+      });
+      const [treeCollapsed, setTreeCollapsed] = useState(collapsedSides.tree !== false);
+      const [dirCollapsed, setDirCollapsed] = useState(Boolean(collapsedSides.dir));
+      const [layoutWidths, setLayoutWidths] = useState(() => {
+        try {
+          return { tree: 310, dir: 170, ...JSON.parse(localStorage.getItem('lw.widths.v2') ?? '{}') };
+        } catch {
+          return { tree: 310, dir: 170 };
+        }
+      });
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
+      const [templatesMode, setTemplatesMode] = useState(false);
+      const [templates, setTemplates] = useState([]);
+      const [templateFolders, setTemplateFolders] = useState([]);
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [examMode, setExamMode] = useState(false);
       const [nodeMenu, setNodeMenu] = useState(null);
@@ -1170,6 +1289,10 @@ export function factory(require) {
         });
       }, []);
 
+      const confirmText = useCallback((title, hint, label, onSubmit) => {
+        setDialog({ title, hint, fields: [], confirm: label, danger: true, onSubmit: () => onSubmit() });
+      }, []);
+
       const libraryAction = useCallback(
         async (action, payload) => {
           const result = await call(action, payload);
@@ -1181,6 +1304,18 @@ export function factory(require) {
 
       const onFolderAdd = useCallback(
         (name) => libraryAction('libraryfolderadd', { courseId: course?.id, name }),
+        [libraryAction, course],
+      );
+      const onFolderRename = useCallback(
+        (folderId, name) => libraryAction('libraryfolderrename', { courseId: course?.id, folderId, name }),
+        [libraryAction, course],
+      );
+      const onFolderDelete = useCallback(
+        (folderId) => libraryAction('libraryfolderdelete', { courseId: course?.id, folderId }),
+        [libraryAction, course],
+      );
+      const onFolderMove = useCallback(
+        (folderId, direction) => libraryAction('libraryfoldermove', { courseId: course?.id, folderId, direction }),
         [libraryAction, course],
       );
       const onRenameAsset = useCallback((asset, name) => libraryAction('libraryrename', { path: asset.path, name }), [libraryAction]);
@@ -1210,6 +1345,48 @@ export function factory(require) {
         };
         input.click();
       }, [call, course, loadAssets]);
+
+      const loadTemplates = useCallback(async () => {
+        const result = await call('templates');
+        if (result.ok) {
+          setTemplates(Array.isArray(result.data?.files) ? result.data.files : []);
+          setTemplateFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
+        }
+      }, [call]);
+
+      const templateAction = useCallback(
+        async (action, payload) => {
+          const result = await call(action, payload);
+          if (!result.ok) setNotice({ text: `操作失败：${result.message ?? result.code}` });
+          await loadTemplates();
+        },
+        [call, loadTemplates],
+      );
+
+      const uploadTemplates = useCallback(() => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        input.accept = '.doc,.docx,.pdf,.ppt,.pptx,.xls,.xlsx,.txt';
+        input.onchange = async () => {
+          const files = Array.from(input.files ?? []);
+          if (files.length === 0) return;
+          setBusy(true);
+          try {
+            for (const file of files) {
+              const base64 = await fileToBase64(file);
+              const result = await call('templateimport', { fileName: file.name, base64 });
+              if (!result.ok) setNotice({ text: result.message ?? `上传失败：${file.name}` });
+            }
+            await loadTemplates();
+          } catch (failure) {
+            setNotice({ text: `上传失败：${failure?.message ?? failure}` });
+          } finally {
+            setBusy(false);
+          }
+        };
+        input.click();
+      }, [call, loadTemplates]);
 
       // File-first course documents: upload into the same media folder as the
       // library, then link that file onto the document slot.
@@ -1812,6 +1989,25 @@ export function factory(require) {
         }
       }, [collapsed]);
 
+      useEffect(() => {
+        try {
+          localStorage.setItem('lw.widths.v2', JSON.stringify(layoutWidths));
+        } catch {
+          /* widths are a convenience, never a requirement */
+        }
+      }, [layoutWidths]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('lw.collapsedSides.v2', JSON.stringify({ tree: treeCollapsed, dir: dirCollapsed }));
+        } catch {
+          /* collapse state is a convenience, never a requirement */
+        }
+      }, [treeCollapsed, dirCollapsed]);
+
+      const setDirWidth = (delta) =>
+        setLayoutWidths((current) => ({ ...current, dir: Math.max(150, Math.min(360, current.dir + delta)) }));
+
       // Collapsed branches are skipped while walking; a search overrides the
       // collapsed state so a match is always visible.
       const visibleRows = useMemo(() => {
@@ -1951,7 +2147,7 @@ export function factory(require) {
       };
       // Nothing selected means the course-level portal is what the teacher wants:
       // what the course owes, what is done, and where to continue.
-      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !homeworkMode && !examMode);
+      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
@@ -2290,7 +2486,7 @@ export function factory(require) {
           course
             ? h(
                 'div',
-                { className: 'lw-seg' },
+                { className: 'lw-seg lw-seg-raised' },
                 h(
                   'button',
                   {
@@ -2299,6 +2495,7 @@ export function factory(require) {
                       setNodeId(null);
                       setArtifactId(null);
                       setAssetsMode(false);
+                      setTemplatesMode(false);
                       setHomeworkMode(false);
                       setExamMode(false);
                     },
@@ -2310,6 +2507,7 @@ export function factory(require) {
                   {
                     className: `lw-seg-item ${assetsMode ? 'lw-seg-on' : ''}`,
                     onClick: () => {
+                      setTemplatesMode(false);
                       setHomeworkMode(false);
                       setExamMode(false);
                       setAssetsMode(true);
@@ -2324,6 +2522,7 @@ export function factory(require) {
                     className: `lw-seg-item ${homeworkMode ? 'lw-seg-on' : ''}`,
                     onClick: () => {
                       setAssetsMode(false);
+                      setTemplatesMode(false);
                       setExamMode(false);
                       setNodeId(null);
                       setArtifactId(null);
@@ -2339,6 +2538,7 @@ export function factory(require) {
                     title: '试卷库：组卷、安排考试、导出学生版与教师版',
                     onClick: () => {
                       setAssetsMode(false);
+                      setTemplatesMode(false);
                       setHomeworkMode(false);
                       setNodeId(null);
                       setArtifactId(null);
@@ -2346,6 +2546,21 @@ export function factory(require) {
                     },
                   },
                   '考试题库',
+                ),
+                h(
+                  'button',
+                  {
+                    className: `lw-seg-item ${templatesMode ? 'lw-seg-on' : ''}`,
+                    title: '全校共用的模板库：上传各高校的 Word 模板，按分类整理',
+                    onClick: () => {
+                      setAssetsMode(false);
+                      setHomeworkMode(false);
+                      setExamMode(false);
+                      setTemplatesMode(true);
+                      void loadTemplates();
+                    },
+                  },
+                  '模板库',
                 ),
               )
             : null,
@@ -2439,8 +2654,17 @@ export function factory(require) {
                 className: `lw-cols lw-cols-2 ${focusMode ? 'lw-cols-focus' : ''} ${
                   treeCollapsed ? 'lw-cols-wide' : ''
                 }`,
-                style: treeCollapsed ? { gridTemplateColumns: 'minmax(0,1fr)' } : undefined,
+                style: treeCollapsed
+                  ? { gridTemplateColumns: 'minmax(0,1fr)' }
+                  : { gridTemplateColumns: `${layoutWidths.tree}px minmax(0,1fr)` },
               },
+              !treeCollapsed && !focusMode && course
+                ? h(Resizer, {
+                    className: 'lw-resizer-tree',
+                    style: { left: layoutWidths.tree },
+                    onDelta: (dx) => setLayoutWidths((current) => ({ ...current, tree: Math.max(200, Math.min(560, current.tree + dx)) })),
+                  })
+                : null,
               treeCollapsed
                 ? null
                 : h(
@@ -2570,10 +2794,9 @@ export function factory(require) {
                                     toggleCollapse(row.id);
                                   },
                                 },
-                                open ? '▾' : '▸',
-                              )
-                            : h('span', { className: 'lw-spacer-i' }),
-                          h('span', { className: `lw-dot lw-dot-${statusOfNode(course, row.id)}` }),
+                                open ? '−' : '+',
+                                )
+                                : h('span', { className: 'lw-spacer-i' }),
                           rowNumber
                             ? h('span', { className: 'lw-node-no', title: '按当前位置自动编号', 'aria-label': `序号 ${rowNumber}` }, rowNumber)
                             : null,
@@ -2617,7 +2840,7 @@ export function factory(require) {
                   className: 'lw-col',
                   style: {
                     ...(treeCollapsed ? { width: '100%', maxWidth: 'none' } : null),
-                    ...(showPortal || node || assetsMode || homeworkMode || examMode || (artifact && !node)
+                    ...(showPortal || node || assetsMode || templatesMode || homeworkMode || examMode || (artifact && !node)
                       ? { display: 'none' }
                       : null),
                   },
@@ -2703,7 +2926,7 @@ export function factory(require) {
               ),
               h(
                 'div',
-                { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || homeworkMode || examMode || !(node || artifact) ? { display: 'none' } : undefined },
+                { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || templatesMode || homeworkMode || examMode || !(node || artifact) ? { display: 'none' } : undefined },
                 node && pack
                   ? h(NodePanel, {
                       course,
@@ -2765,19 +2988,55 @@ export function factory(require) {
                     onExport: doHomeworkExport,
                   })
                 : null,
+              templatesMode
+                ? h(LibraryPanel, {
+                    templateMode: true,
+                    assets: templates,
+                    folders: templateFolders,
+                    dirWidth: layoutWidths.dir,
+                    onDirWidth: setDirWidth,
+                    dirCollapsed,
+                    onToggleDir: () => setDirCollapsed((value) => !value),
+                    onUpload: uploadTemplates,
+                    onDelete: (asset) => void templateAction('templatedelete', { path: asset.path }),
+                    onOpen: (asset) => void call('reveal', { path: asset.path, mode: 'file' }),
+                    onRename: (asset, name) => void templateAction('templaterename', { path: asset.path, name }),
+                    onFolderAdd: (name) => void templateAction('templatefolderadd', { name }),
+                    onFolderRename: (id, name) => void templateAction('templatefolderrename', { folderId: id, name }),
+                    onFolderDelete: (id) => void templateAction('templatefolderdelete', { folderId: id }),
+                    onFolderMove: (id, direction) => void templateAction('templatefoldermove', { folderId: id, direction }),
+                    onMove: (paths, folderId) => void templateAction('templatemove', { paths, folderId }),
+                    onUse: (asset) =>
+                      void (async () => {
+                        const result = await call('templateuse', { path: asset.path, courseId: course?.id });
+                        setNotice(result.ok ? { text: `已把模板复制进「${course?.fields?.name || '本课'}」的资料库，可据此新建文档` } : { text: `使用失败：${result.message ?? result.code}` });
+                        void loadAssets();
+                      })(),
+                    onPrompt: promptText,
+                    onConfirm: confirmText,
+                  })
+                : null,
               assetsMode && course
                 ? h(LibraryPanel, {
                     assets,
                     folders: libraryFolders,
+                    dirWidth: layoutWidths.dir,
+                    onDirWidth: setDirWidth,
+                    dirCollapsed,
+                    onToggleDir: () => setDirCollapsed((value) => !value),
                     onUpload: uploadAssets,
                     onDelete: (asset) => void deleteAsset(asset),
                     onOpen: (asset) => void call('reveal', { path: asset.path, mode: 'file' }),
                     onSaveAs: (asset) => void saveAssetAs(asset),
                     onRename: (asset, name) => void onRenameAsset(asset, name),
                     onFolderAdd: (name) => void onFolderAdd(name),
+                    onFolderRename: (id, name) => void onFolderRename(id, name),
+                    onFolderDelete: (id) => void onFolderDelete(id),
+                    onFolderMove: (id, direction) => void onFolderMove(id, direction),
                     onMove: (paths, folderId) => void onMoveAssets(paths, folderId),
                     onCopy: (paths, folderId) => void onCopyAssets(paths, folderId),
                     onPrompt: promptText,
+                    onConfirm: confirmText,
                   })
                 : null,
               showPortal
@@ -3463,7 +3722,7 @@ export function factory(require) {
             value: query,
             onChange: (event) => onQuery(event.target.value),
           }),
-          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBackup, title: '打包整个工作台，用于换电脑或备份' }, '备份/迁移'),
+          h('button', { className: 'lw-btn lw-btn-backup', onClick: onBackup, title: '把工作台打包备份，或从备份文件恢复课程' }, h(LibIcon, { name: 'backup', size: 13 }), '备份 / 恢复'),
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: onTrash, title: '回收站：删除的课程保留 30 天' }, '回收站'),
           h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程'),
           h(
@@ -3698,9 +3957,13 @@ export function factory(require) {
               onSaveAs: (asset) => void saveAssetToDisk(call, asset, onNotice),
               onRename: readOnly,
               onFolderAdd: readOnly,
+              onFolderRename: readOnly,
+              onFolderDelete: readOnly,
+              onFolderMove: readOnly,
               onMove: readOnly,
               onCopy: readOnly,
               onPrompt: () => {},
+              onConfirm: () => {},
             });
           }
           if (tab === 'homework') {
@@ -3783,7 +4046,7 @@ export function factory(require) {
             ),
             h(
               'div',
-              { className: 'lw-seg' },
+              { className: 'lw-seg lw-seg-raised' },
               [
                 ['overview', '总览'],
                 ['outline', '结构'],
@@ -5373,7 +5636,7 @@ export function factory(require) {
             h(
               'div',
               { style: { flex: 1, minWidth: 0 } },
-              h('h3', null, '备份 / 迁移'),
+              h('h3', null, '备份 / 恢复'),
               h(
                 'div',
                 { className: 'lw-modal-sub' },
@@ -5817,16 +6080,51 @@ export function factory(require) {
     }
 
     /** Cloud-style material library: folder sidebar, search, batch ops, table. */
-    function LibraryPanel({ assets, folders, onUpload, onDelete, onOpen, onSaveAs, onRename, onFolderAdd, onMove, onCopy, onPrompt, readOnly }) {
+    function LibraryPanel({ assets, folders, onUpload, onDelete, onOpen, onSaveAs, onRename, onFolderAdd, onFolderRename, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
       const [folderId, setFolderId] = React.useState('');
+      const [folderMenu, setFolderMenu] = React.useState(null);
       const [query, setQuery] = React.useState('');
       const [sort, setSort] = React.useState({ key: 'updatedAt', dir: 'desc' });
       const [selected, setSelected] = React.useState([]);
       const [targetOp, setTargetOp] = React.useState(null);
       const [page, setPage] = React.useState(0);
+      const [sizeText, setSizeText] = React.useState('30');
+      const [rowMenu, setRowMenu] = React.useState(null);
+      const [compact, setCompact] = React.useState(false);
+      const [tight, setTight] = React.useState(false);
+      const panelRef = React.useRef(null);
+      React.useEffect(() => {
+        const node = panelRef.current;
+        if (!node || typeof ResizeObserver === 'undefined') return undefined;
+        const measure = () => {
+          const width = node.clientWidth;
+          setCompact(width < 720);
+          setTight(width < 480);
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(node);
+        return () => observer.disconnect();
+      }, []);
       const list = Array.isArray(assets) ? assets : [];
       const dirs = Array.isArray(folders) ? folders : [];
+      const label = {
+        title: templateMode ? '模板库' : '资料库',
+        hint: templateMode ? '上传各高校的 Word 模板，按分类整理，全校共用' : '任意格式都可以上传',
+        dir: templateMode ? '模板分类' : '资料库目录',
+        upload: templateMode ? '上传模板' : '上传文件',
+        addFolder: templateMode ? '新建分类' : '新建文件夹',
+        empty: templateMode
+          ? '这个分类还没有模板。上传各高校的 Word 模板到这里，或换个分类看看。'
+          : '这个目录还没有文件。上传课件、视频、PDF 到这里，或换个分类看看。',
+      };
       const fileLabel = (asset) => asset.label || String(asset.name ?? '').replace(/^[a-z0-9]+-/, '');
+      const formatTime = (value) => {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        const pad = (number) => String(number).padStart(2, '0');
+        return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      };
       const countIn = (id) => (id ? list.filter((asset) => (asset.folderId || '') === id).length : list.length);
       const sorted = React.useMemo(() => {
         const text = query.trim().toLowerCase();
@@ -5848,7 +6146,8 @@ export function factory(require) {
         });
         return sort.dir === 'asc' ? rows : rows.reverse();
       }, [list, folderId, query, sort]);
-      const perPage = 30;
+      const pageSize = Math.min(500, Math.max(1, Math.round(Number(sizeText) || 30)));
+      const perPage = pageSize;
       const totalPages = Math.max(1, Math.ceil(sorted.length / perPage));
       const current = Math.min(page, totalPages - 1);
       const slice = sorted.slice(current * perPage, current * perPage + perPage);
@@ -5860,10 +6159,10 @@ export function factory(require) {
       };
       const toggleSort = (key) =>
         setSort((before) => ({ key, dir: before.key === key && before.dir === 'asc' ? 'desc' : 'asc' }));
-      const head = (key, title, width) =>
+      const head = (key, title, width, colClass) =>
         h(
           'th',
-          { style: width ? { width } : undefined },
+          { className: colClass, style: width ? { width } : undefined },
           h(
             'button',
             {
@@ -5886,10 +6185,16 @@ export function factory(require) {
               setPage(0);
               setSelected([]);
             },
+            onContextMenu: !readOnly && id
+              ? (event) => {
+                  event.preventDefault();
+                  setFolderMenu({ folderId: id, name, x: event.clientX, y: event.clientY });
+                }
+              : undefined,
           },
-          h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: id ? 'folder' : 'grid', size: 14 })),
+          h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: 'folder', size: 14 })),
           name,
-          h('span', { className: 'lw-library-folder-count' }, String(count)),
+          count === undefined ? null : h('span', { className: 'lw-library-folder-count' }, String(count)),
         );
       const applyTarget = (id) => {
         if (!chosen.length) return;
@@ -5904,6 +6209,116 @@ export function factory(require) {
         }
         setSelected([]);
       };
+      const folderMenuNode = folderMenu
+        ? (() => {
+            const index = dirs.findIndex((folder) => folder.id === folderMenu.folderId);
+            const close = () => setFolderMenu(null);
+            return h(
+              'div',
+              { className: 'lw-ctx-mask', onMouseDown: close },
+              h(
+                'div',
+                {
+                  className: 'lw-ctx',
+                  style: {
+                    left: Math.max(8, Math.min(folderMenu.x, (window.innerWidth || 900) - 190)),
+                    top: Math.max(8, Math.min(folderMenu.y, (window.innerHeight || 700) - 150)),
+                  },
+                  onMouseDown: (event) => event.stopPropagation(),
+                },
+                h('button', {
+                  className: 'lw-ctx-item',
+                  onClick: () => {
+                    const item = folderMenu;
+                    close();
+                    onPrompt('重命名目录', '只改显示名，不影响里面的文件。', item.name, (name) => onFolderRename(item.folderId, name));
+                  },
+                }, '重命名'),
+                h('button', {
+                  className: 'lw-ctx-item',
+                  disabled: index <= 0,
+                  onClick: () => { const id = folderMenu.folderId; close(); onFolderMove(id, 'up'); },
+                }, '上移'),
+                h('button', {
+                  className: 'lw-ctx-item',
+                  disabled: index < 0 || index >= dirs.length - 1,
+                  onClick: () => { const id = folderMenu.folderId; close(); onFolderMove(id, 'down'); },
+                }, '下移'),
+                h('button', {
+                  className: 'lw-ctx-item lw-ctx-danger',
+                  onClick: () => {
+                    const item = folderMenu;
+                    close();
+                    onConfirm('删除目录', `确定删除「${item.name}」吗？只删除这个分类，里面的文件不会删除，会回到「全部」。`, '删除', () => onFolderDelete(item.folderId));
+                  },
+                }, '删除'),
+              ),
+            );
+          })()
+        : null;
+
+      const actionDefs = (asset) => {
+        const defs = [{ key: 'open', label: '打开', run: () => onOpen(asset) }];
+        if (!readOnly) {
+          defs.push({ key: 'delete', label: '删除', danger: true, run: () => onDelete(asset) });
+          defs.push({
+            key: 'rename',
+            label: '重命名',
+            run: () =>
+              onPrompt('重命名', templateMode ? '只改模板库里显示的名字，磁盘文件名不变。' : '改资料库里显示的名字；磁盘上的文件名不变，课程里的引用也不会断。', fileLabel(asset), (name) => onRename(asset, name)),
+          });
+        }
+        if (templateMode) {
+          defs.push({ key: 'use', label: '用于本课', run: () => onUse?.(asset) });
+        } else {
+          defs.push({ key: 'saveas', label: '另存为', run: () => onSaveAs(asset) });
+        }
+        return defs;
+      };
+      const primaryCount = compact ? 1 : 2;
+      const actionSplit = (asset) => {
+        const defs = actionDefs(asset);
+        return { primary: defs.slice(0, primaryCount), more: defs.slice(primaryCount) };
+      };
+      const rowMenuNode = rowMenu
+        ? (() => {
+            const asset = list.find((item) => item.path === rowMenu.path);
+            const close = () => setRowMenu(null);
+            if (!asset) return null;
+            return h(
+              'div',
+              { className: 'lw-ctx-mask', onMouseDown: close },
+              h(
+                'div',
+                {
+                  className: 'lw-ctx',
+                  style: {
+                    left: Math.max(8, Math.min(rowMenu.x, (window.innerWidth || 900) - 190)),
+                    top: Math.max(8, Math.min(rowMenu.y, (window.innerHeight || 700) - 160)),
+                  },
+                  onMouseDown: (event) => event.stopPropagation(),
+                },
+                actionSplit(asset)
+                  .more
+                  .map((action) =>
+                    h(
+                      'button',
+                      {
+                        key: action.key,
+                        className: `lw-ctx-item ${action.danger ? 'lw-ctx-danger' : ''}`,
+                        onClick: () => {
+                          close();
+                          action.run();
+                        },
+                      },
+                      action.label,
+                    ),
+                  ),
+              ),
+            );
+          })()
+        : null;
+
       const targetModal = targetOp
         ? h(
             'div',
@@ -5944,22 +6359,38 @@ export function factory(require) {
         h(
           'div',
           { className: 'lw-assets-head' },
-          h('div', { className: 'lw-mid-title' }, '资料库'),
+          h('div', { className: 'lw-mid-title' }, label.title),
           h('div', { className: 'lw-grow' }),
-          h(
-            'div',
-            null,
-            h('div', { className: 'lw-count' }, `${list.length} 个文件 · 任意格式都可以上传`),
-          ),
+          h('div', { className: 'lw-count' }, label.hint),
         ),
         h(
           'div',
-          { className: 'lw-library' },
-          h(
+          {
+            className: `lw-library ${dirCollapsed ? 'lw-library-dir-collapsed' : ''}`,
+            style: { '--lw-dir-w': `${dirWidth}px` },
+          },
+          dirCollapsed
+            ? h(
+                'div',
+                { className: 'lw-dir-rail' },
+                h(
+                  'button',
+                  { className: 'lw-dir-rail-btn', title: `展开${label.dir}`, onClick: () => onToggleDir?.() },
+                  '目录 ›',
+                ),
+              )
+            : h(
             'div',
             { className: 'lw-library-side' },
-            h('div', { className: 'lw-library-side-title' }, '资料库目录'),
-            folderButton('', '全部', list.length),
+            h(
+              'div',
+              { className: 'lw-library-side-title' },
+              label.dir,
+              onToggleDir
+                ? h('button', { className: 'lw-dir-collapse', title: '收起目录', onClick: () => onToggleDir() }, h(LibIcon, { name: 'collapse', size: 15, strokeWidth: 2.2 }))
+                : null,
+            ),
+            folderButton('', '全部', undefined),
             dirs.map((folder) => folderButton(folder.id, folder.name, countIn(folder.id))),
             readOnly
               ? null
@@ -5968,20 +6399,27 @@ export function factory(require) {
                   {
                     className: 'lw-library-folder lw-library-folder-add',
                     onClick: () =>
-                      onPrompt('新建文件夹', '分类只用于整理，不会改动磁盘上的文件。', '', (name) => onFolderAdd(name)),
+                      onPrompt(label.addFolder, '分类只用于整理，不会改动磁盘上的文件。', '', (name) => onFolderAdd(name)),
                   },
                   h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: 'plus', size: 14 })),
-                  '新建文件夹',
+                  label.addFolder,
                 ),
+            onDirWidth
+              ? h(Resizer, {
+                  className: 'lw-resizer-dir',
+                  style: { left: '100%', transform: 'translateX(-50%)' },
+                  onDelta: (dx) => onDirWidth(dx),
+                })
+              : null,
           ),
           h(
             'div',
-            { className: 'lw-library-main lw-library-panel' },
+            { className: 'lw-library-main lw-library-panel', ref: panelRef },
             h(
               'div',
               { className: 'lw-library-toolbar' },
-              readOnly ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: onUpload }, '上传文件'),
-              h('button', { className: 'lw-btn lw-btn-ghost', disabled: !chosen.length, onClick: () => setTargetOp('copy') }, '复制到'),
+              readOnly ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: onUpload }, label.upload),
+              templateMode ? null : h('button', { className: 'lw-btn lw-btn-ghost', disabled: !chosen.length, onClick: () => setTargetOp('copy') }, '复制到'),
               h('button', { className: 'lw-btn lw-btn-ghost', disabled: !chosen.length, onClick: () => setTargetOp('move') }, '移动到'),
               h(
                 'button',
@@ -5993,7 +6431,7 @@ export function factory(require) {
                 { className: 'lw-library-search' },
                 h('span', { className: 'lw-library-search-icon' }, h(LibIcon, { name: 'search', size: 14 })),
                 h('input', {
-                  placeholder: '搜索文件',
+                  placeholder: templateMode ? '搜索模板' : '搜索文件',
                   value: query,
                   onChange: (event) => {
                     setQuery(event.target.value);
@@ -6003,20 +6441,44 @@ export function factory(require) {
                 }),
               ),
             ),
-            h(
-              'div',
-              { className: 'lw-library-crumb' },
-              folderId ? dirs.find((folder) => folder.id === folderId)?.name || '全部' : '全部',
-              h('span', { className: 'lw-count' }, `${sorted.length} 个文件`),
-            ),
-            h(
+              h(
+                'div',
+                { className: 'lw-library-bar' },
+                h('span', { className: 'lw-library-bar-title' }, folderId ? dirs.find((folder) => folder.id === folderId)?.name || '全部' : '全部'),
+                h('span', { className: 'lw-count' }, `共 ${sorted.length} 个`),
+                h('span', { className: 'lw-grow' }),
+                h('span', { className: 'lw-count' }, '每页'),
+                h('input', {
+                  className: 'lw-input lw-pagesize',
+                  type: 'number',
+                  min: 1,
+                  max: 500,
+                  value: sizeText,
+                  onChange: (event) => {
+                    setSizeText(event.target.value);
+                    setPage(0);
+                  },
+                }),
+                h(
+                  'button',
+                  { className: 'lw-page lw-page-nav', disabled: current === 0, title: '上一页', onClick: () => setPage(current - 1) },
+                  h(LibIcon, { name: 'left', size: 16 }),
+                ),
+                h('span', { className: 'lw-count lw-page-now' }, `${current + 1} / ${totalPages}`),
+                h(
+                  'button',
+                  { className: 'lw-page lw-page-nav', disabled: current >= totalPages - 1, title: '下一页', onClick: () => setPage(current + 1) },
+                  h(LibIcon, { name: 'right', size: 16 }),
+                ),
+              ),
+              h(
               'div',
               { className: 'lw-library-body' },
               sorted.length === 0
-                ? h('div', { className: 'lw-library-empty' }, '这个目录还没有文件。上传课件、视频、PDF 到这里，或换个分类看看。')
+                ? h('div', { className: 'lw-library-empty' }, label.empty)
                 : h(
                   'table',
-                  { className: 'lw-filetable' },
+                  { className: `lw-filetable ${compact ? 'lw-filetable-compact' : ''} ${tight ? 'lw-filetable-tight' : ''}` },
                   h(
                     'thead',
                     null,
@@ -6024,10 +6486,10 @@ export function factory(require) {
                       'tr',
                       null,
                       h('th', { style: { width: 36 } }, ''),
-                      head('name', '名称'),
-                      head('updatedAt', '上次修改时间', 160),
-                      head('size', '大小', 90),
-                      h('th', { style: { width: 260 } }, '操作'),
+                      head('name', '名称', undefined, 'lw-col-name'),
+                      head('updatedAt', '上次修改时间', 160, 'lw-col-time'),
+                      head('size', '大小', 90, 'lw-col-size'),
+                      h('th', { style: { width: compact ? 130 : 260 } }, '操作'),
                     ),
                   ),
                   h(
@@ -6044,46 +6506,53 @@ export function factory(require) {
                           h('span', { className: 'lw-file-icon' }, extOf(fileLabel(asset))),
                           h('span', { className: 'lw-file-name' }, fileLabel(asset)),
                         ),
-                        h('td', null, new Date(asset.updatedAt).toLocaleString('zh-CN', { hour12: false })),
-                        h('td', null, formatSize(asset.size)),
+                        h('td', { className: 'lw-cell-time' }, formatTime(asset.updatedAt)),
+                        h('td', { className: 'lw-cell-size' }, formatSize(asset.size)),
                         h(
                           'td',
                           null,
-                          readOnly
-                            ? null
-                            : h(
-                                'button',
-                                {
-                                  className: 'lw-btn lw-btn-ghost',
-                                  onClick: () =>
-                                    onPrompt('重命名', '改资料库里显示的名字；磁盘上的文件名不变，课程里的引用也不会断。', fileLabel(asset), (name) => onRename(asset, name)),
-                                },
-                                '重命名',
+                          (() => {
+                            const { primary, more } = actionSplit(asset);
+                            return h(
+                              'div',
+                              { style: { display: 'flex', gap: 4, alignItems: 'center' } },
+                              ...primary.map((action) =>
+                                h(
+                                  'button',
+                                  {
+                                    key: action.key,
+                                    className: 'lw-btn lw-btn-ghost',
+                                    style: action.danger ? { color: '#dc2626' } : undefined,
+                                    onClick: action.run,
+                                  },
+                                  action.label,
+                                ),
                               ),
-                          h(
-                            'button',
-                            { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, disabled: readOnly, onClick: () => onDelete(asset) },
-                            '删除',
-                          ),
-                          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onSaveAs(asset) }, '另存为'),
-                          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onOpen(asset) }, '打开'),
+                              more.length
+                                ? h(
+                                    'button',
+                                    {
+                                      className: 'lw-btn lw-btn-ghost',
+                                      title: '更多操作',
+                                      onClick: (event) => {
+                                        const rect = event.currentTarget.getBoundingClientRect();
+                                        setRowMenu({ path: asset.path, x: rect.right, y: rect.bottom + 4 });
+                                      },
+                                    },
+                                    '更多',
+                                  )
+                                : null,
+                            );
+                          })(),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              totalPages > 1
-                ? h(
-                    'div',
-                    { className: 'lw-pager' },
-                    h('span', { className: 'lw-count' }, `共 ${sorted.length} 个 · 第 ${current + 1} / ${totalPages} 页`),
-                    h('span', { className: 'lw-grow' }),
-                    h('button', { className: 'lw-btn lw-btn-ghost', disabled: current === 0, onClick: () => setPage(current - 1) }, '上一页'),
-                    h('button', { className: 'lw-btn lw-btn-ghost', disabled: current >= totalPages - 1, onClick: () => setPage(current + 1) }, '下一页'),
-                  )
-                : null,
             targetModal,
+            folderMenuNode,
+            rowMenuNode,
           ),
         ),
       );
@@ -6105,6 +6574,7 @@ export function factory(require) {
     /** Course home: what this course has, how far it got, where to go next. */
     function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup, assets, missingFileIds, readOnly, onUploadDocFile, onLinkDocFile, onClearDocFile, onOpenDocFile }) {
       const [filePickerKind, setFilePickerKind] = useState(null);
+      const [filePickerQuery, setFilePickerQuery] = useState('');
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const ordinals = nodeNumbers(course.nodes ?? []);
@@ -6132,24 +6602,6 @@ export function factory(require) {
         const found = findNode(course.nodes ?? [], id);
         return found ? numberedLabel(found.title, ordinals.get(id) ?? '') : '';
       };
-      const levels = pack?.levels ?? [];
-      const unitLevel = levels[levels.length - 1];
-      const lessonLevel = unitLevel?.key ?? 'section';
-      const unitName = unitLevel?.name ?? '节点';
-      const taskLevel = levels[1]?.key ?? 'task';
-      const taskName = levels[1]?.name ?? '节点';
-
-      const collect = (nodes, key, out = []) => {
-        (nodes ?? []).forEach((node) => {
-          if (node.levelKey === key) out.push(node);
-          collect(node.children, key, out);
-        });
-        return out;
-      };
-      const tasks = collect(course.nodes, taskLevel).length;
-      const lessons = collect(course.nodes, lessonLevel).length;
-      const hours = progress?.totalHours ?? 0;
-
       const courseDocOf = (kind) => artifacts.find((item) => item.kind === kind && !item.anchorNodeId) ?? null;
       // Values are stored with a suffix (`goals.value`, `assess.rows`), so a
       // section counts as filled when any of its shapes carries content.
@@ -6174,21 +6626,85 @@ export function factory(require) {
       };
       const nodeCountOf = (kind) => artifacts.filter((item) => item.kind === kind && item.anchorNodeId).length;
 
-      const stats = [tasks ? `${tasks} ${taskName}` : null, `${lessons} ${unitName}`, `${hours} 学时`].filter(Boolean);
+      // Teaching cockpit: the numbers and the next lesson a teacher checks first.
+      const classCount = classStates.length;
+      const avgPercent = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.percent, 0) / classCount) : 0;
+      const totalHours = progress?.totalHours ?? classStates[0]?.progress.total ?? 0;
+      const coveredHours = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.coveredCount, 0) / classCount) : 0;
+      const docReadyCount = definitions.filter((definition) => {
+        const doc = courseDocOf(definition.key);
+        return doc && (doc.file || filledOf(doc, definition) > 0);
+      }).length;
+      const focusState =
+        classStates.find((item) => item.cls.id === activeClassId)
+        ?? classStates.find((item) => item.progress.started)
+        ?? classStates[0]
+        ?? null;
+      const focusNodeId = focusState
+        ? (focusState.progress.nextNodeId ?? focusState.progress.currentNodeId ?? classMetrics.leaves[0]?.id ?? null)
+        : null;
 
       return h(
         'div',
         { className: 'lw-overview' },
         h(
           'div',
-          { className: 'lw-ov-head' },
-          h('div', { className: 'lw-mid-title' }, course.fields?.name || '课程'),
-          h(
-            'div',
-            { className: 'lw-count', style: { marginTop: 4 } },
-            [course.fields?.term, ...stats].filter(Boolean).join(' · '),
+          { className: 'lw-stat-row' },
+          ...[
+            { num: String(classCount), label: '授课班级', hint: classCount ? '个班在带' : '点下方添加班级' },
+            { num: `${avgPercent}%`, label: '平均进度', hint: classCount ? '各班已讲学时均值' : '暂无进度' },
+            { num: String(Math.max(0, totalHours - coveredHours)), label: '待讲学时', hint: `全程共 ${totalHours} 学时` },
+            { num: `${docReadyCount}/${definitions.length}`, label: '课程文档', hint: '已就绪 / 应准备' },
+          ].map((stat) =>
+            h(
+              'div',
+              { key: stat.label, className: 'lw-stat' },
+              h('div', { className: 'lw-stat-num' }, stat.num),
+              h('div', { className: 'lw-stat-label' }, stat.label),
+              h('div', { className: 'lw-stat-hint' }, stat.hint),
+            ),
           ),
         ),
+        focusState
+          ? h(
+              'div',
+              { className: 'lw-teach-hero', style: { '--tc-color': focusState.color } },
+              h(
+                'div',
+                { className: 'lw-teach-hero-main' },
+                h('div', { className: 'lw-teach-hero-label' }, '继续授课 · 下一站'),
+                h(
+                  'div',
+                  { className: 'lw-teach-hero-title' },
+                  h('span', { className: 'lw-teach-hero-dot' }),
+                  focusState.cls.name,
+                  h('span', { className: 'lw-teach-hero-arrow' }, '›'),
+                  focusNodeId ? labelOfNode(focusNodeId) || '（节点已删除）' : '还没有可讲的节点',
+                ),
+                h(
+                  'div',
+                  { className: 'lw-teach-hero-sub' },
+                  focusState.progress.started
+                    ? `已讲 ${focusState.progress.coveredCount}/${focusState.progress.total} 学时 · 完成 ${focusState.progress.percent}%`
+                    : '这个班还没开始，从第一节课讲起',
+                ),
+              ),
+              h(
+                'div',
+                { className: 'lw-teach-hero-actions' },
+                focusNodeId
+                  ? h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onOpenNode?.(focusNodeId) }, '打开这一节')
+                  : null,
+                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onOpenClass?.() }, '＋ 添加班级'),
+              ),
+            )
+          : h(
+              'div',
+              { className: 'lw-teach-empty' },
+              h('div', { className: 'lw-teach-empty-title' }, '开始你的授课安排'),
+              h('div', { className: 'lw-count' }, '添加一个授课班级，再在结构树里对节点标记「本班讲到这里」，这里就会成为你的教学看板。'),
+              h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onOpenClass?.() }, '＋ 添加第一个班级'),
+            ),
         h('div', { className: 'lw-ov-cap' }, '课程文档'),
         h(
           'div',
@@ -6226,7 +6742,10 @@ export function factory(require) {
                         {
                           key: 'pick',
                           className: 'lw-btn lw-btn-ghost',
-                          onClick: () => setFilePickerKind(definition.key),
+                          onClick: () => {
+                            setFilePickerQuery('');
+                            setFilePickerKind(definition.key);
+                          },
                         },
                         file ? '从资料库换' : '从资料库选',
                       ),
@@ -6337,6 +6856,20 @@ export function factory(require) {
                         { className: 'lw-class-row-now' },
                         h('span', null, '当前：', h('b', null, currentLabel)),
                         h('span', null, '下一站：', h('b', null, nextLabel)),
+                        progress.nextNodeId
+                          ? h(
+                              'button',
+                              {
+                                className: 'lw-class-goto',
+                                title: '打开下一站所在节点',
+                                onClick: (event) => {
+                                  event.stopPropagation();
+                                  onOpenNode?.(progress.nextNodeId);
+                                },
+                              },
+                              '去上课 ›',
+                            )
+                          : null,
                       ),
                     ),
                   );
@@ -6348,8 +6881,9 @@ export function factory(require) {
           { style: { display: 'flex', justifyContent: 'flex-end', marginTop: 14 } },
           h(
             'button',
-            { className: 'lw-btn lw-btn-ghost', onClick: onBackup, title: '打包整个工作台，用于换电脑或备份' },
-            '备份 / 迁移',
+            { className: 'lw-btn lw-btn-backup', onClick: onBackup, title: '把工作台打包备份，或从备份文件恢复课程' },
+            h(LibIcon, { name: 'backup', size: 13 }),
+            '备份 / 恢复',
           ),
         ),
         filePickerKind
@@ -6372,10 +6906,29 @@ export function factory(require) {
                 ),
                 h(
                   'div',
-                  { style: { padding: '10px 18px 16px', display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflow: 'auto' } },
-                  (assets ?? []).length === 0
-                    ? h('div', { className: 'lw-count' }, '资料库还是空的：先点「上传文件」传一份。')
-                    : (assets ?? []).map((asset) =>
+                  { style: { padding: '10px 18px 16px', display: 'flex', flexDirection: 'column', gap: 8 } },
+                  h('input', {
+                    className: 'lw-input',
+                    placeholder: '搜索文件名…',
+                    value: filePickerQuery,
+                    onChange: (event) => setFilePickerQuery(event.target.value),
+                  }),
+                  h(
+                    'div',
+                    { style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflow: 'auto' } },
+                    (() => {
+                      const query = filePickerQuery.trim().toLowerCase();
+                      const rows = (assets ?? []).filter((asset) => {
+                        const label = asset.label || asset.name.replace(/^[a-z0-9]+-/, '');
+                        return !query || label.toLowerCase().includes(query);
+                      });
+                      if ((assets ?? []).length === 0) {
+                        return h('div', { className: 'lw-count' }, '资料库还是空的：先点「上传文件」传一份。');
+                      }
+                      if (rows.length === 0) {
+                        return h('div', { className: 'lw-count' }, '没有匹配的文件，换个关键词试试。');
+                      }
+                      return rows.map((asset) =>
                         h(
                           'button',
                           {
@@ -6388,10 +6941,12 @@ export function factory(require) {
                               if (definition) onLinkDocFile?.(definition, asset);
                             },
                           },
-                          h('span', null, asset.name.replace(/^[a-z0-9]+-/, '')),
+                          h('span', null, asset.label || asset.name.replace(/^[a-z0-9]+-/, '')),
                           h('span', { className: 'lw-count' }, formatSize(asset.size)),
                         ),
-                      ),
+                      );
+                    })(),
+                  ),
                 ),
               ),
             )
