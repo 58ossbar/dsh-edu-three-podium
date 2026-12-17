@@ -421,13 +421,20 @@ export function factory(require) {
 .lw-cols-wide .lw-assets, .lw-cols-focus .lw-assets,
 .lw-cols-wide .lw-homework, .lw-cols-focus .lw-homework,
 .lw-cols-wide .lw-portal, .lw-cols-focus .lw-portal,
-.lw-cols-wide .lw-book, .lw-cols-focus .lw-book { grid-column: 1 / -1; }
+.lw-cols-wide .lw-book, .lw-cols-focus .lw-book,
+.lw-cols-wide .lw-tb-panel, .lw-cols-focus .lw-tb-panel { grid-column: 1 / -1; }
 .lw-ov-head { margin-bottom:14px; }
 .lw-ov-cap { font-size:11px; letter-spacing:.06em; color:var(--lw-muted); margin:18px 0 10px; }
 .lw-docgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
 .lw-doccard { border:1px solid var(--lw-line); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; background:var(--lw-surface); }
 .lw-doccard-top { display:flex; align-items:center; gap:8px; }
 .lw-doccard-title { font-size:13px; font-weight:600; }
+.lw-libcard { border:1px solid var(--lw-line); border-radius:11px; padding:13px 15px; display:flex; align-items:center; gap:11px; background:var(--lw-surface); transition:border-color .12s ease, transform .12s ease, box-shadow .12s ease; }
+.lw-libcard:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); transform:translateY(-1px); box-shadow:0 4px 14px rgba(15,23,42,.06); }
+.lw-libcard-icon { width:34px; height:34px; flex:none; display:grid; place-items:center; border-radius:9px; background:var(--lw-soft); color:var(--lw-accent); }
+.lw-libcard-main { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.lw-libcard-name { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-libcard-count { font-size:11px; color:var(--lw-muted); }
 .lw-doccard-rename { border:0; background:transparent; color:var(--lw-muted); font-size:11px; padding:1px 4px; border-radius:4px; cursor:pointer; opacity:0; transition:opacity .12s ease; }
 .lw-doccard:hover .lw-doccard-rename { opacity:.8; }
 .lw-doccard-rename:hover { color:var(--lw-accent); background:var(--lw-soft); }
@@ -453,6 +460,13 @@ export function factory(require) {
 .lw-library-folder-on::before { content:''; position:absolute; left:0; top:9px; bottom:9px; width:3px; border-radius:3px; background:var(--lw-accent); }
 .lw-library-folder-icon { width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; flex:none; border-radius:6px; background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-size:11px; }
 .lw-library-folder-on .lw-library-folder-icon { background:color-mix(in srgb, var(--lw-accent) 20%, transparent); }
+.lw-icon-picker { max-width:460px; }
+.lw-icon-grid { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px; padding:16px 18px 20px; }
+.lw-icon-option { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); color:var(--lw-muted); font:inherit; cursor:pointer; transition:border-color .12s ease, background .12s ease, color .12s ease; }
+.lw-icon-option:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
+.lw-icon-option-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 9%, var(--lw-surface)); color:var(--lw-accent); }
+.lw-icon-option-mark { width:34px; height:34px; display:grid; place-items:center; border-radius:8px; background:var(--lw-soft); }
+.lw-icon-option-label { font-size:10.5px; }
 .lw-library-folder-count { margin-left:auto; font-size:10.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:10px; padding:1px 7px; font-variant-numeric:tabular-nums; }
 .lw-library-folder-add { border-top:1px solid var(--lw-line); border-radius:0; margin-top:8px; padding-top:12px; color:var(--lw-muted); }
 .lw-library-folder-add .lw-library-folder-icon { background:transparent; border:1px dashed var(--lw-line); color:var(--lw-muted); }
@@ -729,6 +743,24 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
     }
 
+    /** Icons a library folder can show, with labels for the picker. Keys mirror LIBRARY_FOLDER_ICONS in lib/service.js. */
+    const FOLDER_ICONS = [
+      { key: 'folder', label: '文件夹' },
+      { key: 'book', label: '书本' },
+      { key: 'file', label: '文档' },
+      { key: 'image', label: '图片' },
+      { key: 'video', label: '视频' },
+      { key: 'audio', label: '音频' },
+      { key: 'code', label: '代码' },
+      { key: 'data', label: '数据' },
+      { key: 'calendar', label: '日历' },
+      { key: 'task', label: '任务' },
+      { key: 'star', label: '星标' },
+      { key: 'heart', label: '收藏' },
+      { key: 'tag', label: '标签' },
+      { key: 'grid', label: '网格' },
+    ];
+
     /** Thin line icons for the material library; inherit currentColor. */
     function LibIcon({ name, size = 15, strokeWidth = 1.7 }) {
       const shapes = {
@@ -740,6 +772,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         right: 'M9.5 5.5 16 12l-6.5 6.5',
         collapse: 'M11 6l-6 6 6 6M18 6l-6 6 6 6M4 5v14',
         backup: 'M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 11h16M10 4h4',
+        book: 'M4 5.5A1.5 1.5 0 0 1 5.5 4H11a1 1 0 0 1 1 1v14a1 1 0 0 0-1-1H5.5A1.5 1.5 0 0 0 4 19.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13a1 1 0 0 0-1 1v14a1 1 0 0 1 1-1h5.5a1.5 1.5 0 0 1 1.5 1.5z',
+        file: 'M6 3.5A1.5 1.5 0 0 1 7.5 2h7L19 6.5v14A1.5 1.5 0 0 1 17.5 22h-10A1.5 1.5 0 0 1 6 20.5zM14.5 2v5H19M9 12h6M9 16h6',
+        image: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 16l5-5 4 4 3-3 4 4M8.5 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+        video: 'M3 7.5A1.5 1.5 0 0 1 4.5 6h11A1.5 1.5 0 0 1 17 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 16.5zM17 10l4-2.5v9L17 14z',
+        audio: 'M9 17V5l11-2v12M9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+        code: 'M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14',
+        data: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 9.5h16M4 14.5h16M10 4v16',
+        calendar: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5zM4 10h16M8 3v4M16 3v4',
+        task: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5zM8 12l2.5 2.5L16 9',
+        star: 'M12 3.5l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9z',
+        heart: 'M12 20s-7.5-4.7-7.5-10A4.5 4.5 0 0 1 12 7.2 4.5 4.5 0 0 1 19.5 10c0 5.3-7.5 10-7.5 10z',
+        tag: 'M3.5 11.5V4.5A1 1 0 0 1 4.5 3.5h7l9 9-8 8zM8 8h.01',
       };
       return h(
         'svg',
@@ -893,6 +937,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [trashItems, setTrashItems] = useState([]);
       const [assets, setAssets] = useState([]);
       const [libraryFolders, setLibraryFolders] = useState([]);
+      const [libraryStartFolder, setLibraryStartFolder] = useState('');
       const [galleryQuery, setGalleryQuery] = useState('');
       const [dialog, setDialog] = useState(null);
       const [missingFileIds, setMissingFileIds] = useState([]);
@@ -1310,6 +1355,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
       const onFolderRename = useCallback(
         (folderId, name) => libraryAction('libraryfolderrename', { courseId: course?.id, folderId, name }),
+        [libraryAction, course],
+      );
+      const onFolderIcon = useCallback(
+        (folderId, icon) => libraryAction('libraryfoldericon', { courseId: course?.id, folderId, icon }),
         [libraryAction, course],
       );
       const onFolderDelete = useCallback(
@@ -2048,6 +2097,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         (id) => {
           setNodeId(id);
           setArtifactId(null);
+          // Selecting a node always lands on that node's editor, never a top-level panel.
+          setAssetsMode(false);
+          setTemplatesMode(false);
+          setHomeworkMode(false);
+          setExamMode(false);
           // Reveal the node: expand every ancestor on the way down.
           const ancestors = [];
           const walk = (list, trail) => {
@@ -2153,6 +2207,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       // Nothing selected means the course-level portal is what the teacher wants:
       // what the course owes, what is done, and where to continue.
       const showPortal = Boolean(course && !node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
+      // 活教材 is the textbook itself: the course tree plus the selected node's content.
+      // It is "on" whenever the teacher is reading/editing a node's body.
+      const showTextbook = Boolean(course && node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
@@ -2510,11 +2567,32 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 h(
                   'button',
                   {
+                    className: `lw-seg-item ${showTextbook ? 'lw-seg-on' : ''}`,
+                    title: '活教材：左边教材树，右边查看与编辑选中节的正文',
+                    onClick: () => {
+                      setArtifactId(null);
+                      setAssetsMode(false);
+                      setTemplatesMode(false);
+                      setHomeworkMode(false);
+                      setExamMode(false);
+                      // 没有正在看的节时，直接打开教材第一节，避免出现空白。
+                      if (!node) {
+                        const first = (course?.nodes ?? [])[0];
+                        if (first) selectNode(first.id);
+                      }
+                    },
+                  },
+                  '活教材',
+                ),
+                h(
+                  'button',
+                  {
                     className: `lw-seg-item ${assetsMode ? 'lw-seg-on' : ''}`,
                     onClick: () => {
                       setTemplatesMode(false);
                       setHomeworkMode(false);
                       setExamMode(false);
+                      setLibraryStartFolder('');
                       setAssetsMode(true);
                       void loadAssets();
                     },
@@ -3033,6 +3111,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 ? h(LibraryPanel, {
                     assets,
                     folders: libraryFolders,
+                    startFolderId: libraryStartFolder,
                     dirWidth: layoutWidths.dir,
                     onDirWidth: setDirWidth,
                     dirCollapsed,
@@ -3044,6 +3123,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     onRename: (asset, name) => void onRenameAsset(asset, name),
                     onFolderAdd: (name) => void onFolderAdd(name),
                     onFolderRename: (id, name) => void onFolderRename(id, name),
+                    onFolderIcon: (id, icon) => void onFolderIcon(id, icon),
                     onFolderDelete: (id) => void onFolderDelete(id),
                     onFolderMove: (id, direction) => void onFolderMove(id, direction),
                     onMove: (paths, folderId) => void onMoveAssets(paths, folderId),
@@ -3062,40 +3142,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     onOpenClass: () => openAddClass(),
                     onRenameClass: openRenameClass,
                     onRemoveClass: openRemoveClass,
-                    assetsCount: assets.length,
                     onOpenNode: selectNode,
-                    onOpenAssets: () => {
+                    onBackup: () => openBackup(),
+                    onOpenAssets: (folderId) => {
+                      setLibraryStartFolder(folderId || '');
                       setAssetsMode(true);
                       void loadAssets();
                     },
-                    onOpenDoc: (doc) => setArtifactId(doc.id),
-                    onCreateDoc: (kind) =>
-                      void (async () => {
-                        const updated = await mutate('artifact', { op: 'upsert', kind, anchorNodeId: null });
-                        const created = (updated?.artifacts ?? []).find((item) => item.kind === kind && !item.anchorNodeId);
-                        if (created) setArtifactId(created.id);
-                      })(),
-                    onBackup: () => openBackup(),
-                    onRenameDoc: (definition, current) =>
-                      setDialog({
-                        title: `把「${definition.name}」改成`,
-                        hint: '只改这门课里显示的名字，规范包本身不变；换一门课可以叫别的。',
-                        columns: 1,
-                        fields: [{ key: 'name', label: '文档名称', value: current }],
-                        confirm: '保存',
-                        onSubmit: (values) => {
-                          const name = String(values.name ?? '').trim();
-                          if (!name) return;
-                          void mutate('update', { patch: { artifactNames: { [definition.key]: name } } });
-                        },
-                      }),
                     assets,
-                    missingFileIds,
-                    readOnly: Boolean(importedInfo),
-                    onUploadDocFile: uploadDocFile,
-                    onLinkDocFile: (definition, asset) => void mutate('artifactfile', { kind: definition.key, path: asset.path }),
-                    onClearDocFile: (definition) => void mutate('artifactfile', { kind: definition.key, path: null }),
-                    onOpenDocFile: (filePath) => void call('reveal', { path: filePath, mode: 'file' }),
+                    folders: libraryFolders,
                   })
                 : null,
             ),
@@ -3949,6 +4004,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               course: detail,
               pack,
               progress: null,
+              readOnly: true,
               onCreateDoc: readOnly,
               onOpenDoc: () => setTab('outline'),
               onOpenNode: (id) => {
@@ -3971,6 +4027,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               onRename: readOnly,
               onFolderAdd: readOnly,
               onFolderRename: readOnly,
+              onFolderIcon: readOnly,
               onFolderDelete: readOnly,
               onFolderMove: readOnly,
               onMove: readOnly,
@@ -6093,9 +6150,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     }
 
     /** Cloud-style material library: folder sidebar, search, batch ops, table. */
-    function LibraryPanel({ assets, folders, onUpload, onDelete, onOpen, onSaveAs, onRename, onFolderAdd, onFolderRename, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
-      const [folderId, setFolderId] = React.useState('');
+    function LibraryPanel({ assets, folders, startFolderId = '', onUpload, onDelete, onOpen, onSaveAs, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
+      const [folderId, setFolderId] = React.useState(startFolderId);
       const [folderMenu, setFolderMenu] = React.useState(null);
+      const [iconPicker, setIconPicker] = React.useState(null);
       const [query, setQuery] = React.useState('');
       const [sort, setSort] = React.useState({ key: 'updatedAt', dir: 'desc' });
       const [selected, setSelected] = React.useState([]);
@@ -6188,7 +6246,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h('span', { className: 'lw-sort-arrow' }, sort.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : ''),
           ),
         );
-      const folderButton = (id, name, count, extraClass = '') =>
+      const folderButton = (id, name, count, icon = 'folder', extraClass = '') =>
         h(
           'button',
           {
@@ -6202,11 +6260,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             onContextMenu: !readOnly && id
               ? (event) => {
                   event.preventDefault();
-                  setFolderMenu({ folderId: id, name, x: event.clientX, y: event.clientY });
+                  setFolderMenu({ folderId: id, name, icon, x: event.clientX, y: event.clientY });
                 }
               : undefined,
           },
-          h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: 'folder', size: 14 })),
+          h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: icon || 'folder', size: 14 })),
           name,
           count === undefined ? null : h('span', { className: 'lw-library-folder-count' }, String(count)),
         );
@@ -6250,6 +6308,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 }, '重命名'),
                 h('button', {
                   className: 'lw-ctx-item',
+                  onClick: () => {
+                    const item = folderMenu;
+                    close();
+                    setIconPicker({ folderId: item.folderId, name: item.name, icon: item.icon || 'folder' });
+                  },
+                }, '更改图标'),
+                h('button', {
+                  className: 'lw-ctx-item',
                   disabled: index <= 0,
                   onClick: () => { const id = folderMenu.folderId; close(); onFolderMove(id, 'up'); },
                 }, '上移'),
@@ -6269,6 +6335,49 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               ),
             );
           })()
+        : null;
+
+      const iconPickerNode = iconPicker
+        ? h(
+            'div',
+            { className: 'lw-mask', onMouseDown: () => setIconPicker(null) },
+            h(
+              'div',
+              { className: 'lw-modal lw-icon-picker', onClick: (event) => event.stopPropagation() },
+              h(
+                'div',
+                { className: 'lw-modal-head' },
+                h(
+                  'div',
+                  null,
+                  h('div', { className: 'lw-mid-title' }, `为「${iconPicker.name}」选图标`),
+                  h('div', { className: 'lw-count' }, '选一个图标代表这个分类，方便在目录和总览里辨认。'),
+                ),
+                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setIconPicker(null) }, '关闭'),
+              ),
+              h(
+                'div',
+                { className: 'lw-icon-grid' },
+                FOLDER_ICONS.map((icon) =>
+                  h(
+                    'button',
+                    {
+                      key: icon.key,
+                      className: `lw-icon-option ${iconPicker.icon === icon.key ? 'lw-icon-option-on' : ''}`,
+                      title: icon.label,
+                      onClick: () => {
+                        const picked = iconPicker;
+                        setIconPicker(null);
+                        if (picked.icon !== icon.key) onFolderIcon?.(picked.folderId, icon.key);
+                      },
+                    },
+                    h('span', { className: 'lw-icon-option-mark' }, h(LibIcon, { name: icon.key, size: 20 })),
+                    h('span', { className: 'lw-icon-option-label' }, icon.label),
+                  ),
+                ),
+              ),
+            ),
+          )
         : null;
 
       const actionDefs = (asset) => {
@@ -6405,8 +6514,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 ? h('button', { className: 'lw-dir-collapse', title: '收起目录', onClick: () => onToggleDir() }, h(LibIcon, { name: 'collapse', size: 15, strokeWidth: 2.2 }))
                 : null,
             ),
-            folderButton('', '全部', undefined),
-            dirs.map((folder) => folderButton(folder.id, folder.name, countIn(folder.id))),
+            folderButton('', '全部', undefined, 'grid'),
+            dirs.map((folder) => folderButton(folder.id, folder.name, countIn(folder.id), folder.icon)),
             readOnly
               ? null
               : h(
@@ -6573,6 +6682,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             targetModal,
             folderMenuNode,
             rowMenuNode,
+            iconPickerNode,
           ),
         ),
       );
@@ -6592,9 +6702,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     };
 
     /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onCreateDoc, onOpenDoc, onOpenNode, onRenameDoc, onBackup, assets, missingFileIds, readOnly, onUploadDocFile, onLinkDocFile, onClearDocFile, onOpenDocFile }) {
-      const [filePickerKind, setFilePickerKind] = useState(null);
-      const [filePickerQuery, setFilePickerQuery] = useState('');
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, assets, folders }) {
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const nodes = course.nodes ?? [];
@@ -6626,6 +6734,27 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const ordinals = derived.ordinals;
       const classStates = derived.classStates;
       const classMetrics = derived.classMetrics;
+      // 资料库分类概览：罗列资料库目录，只统计每个分类的文件总数，不做文件关联。
+      const libFiles = Array.isArray(assets) ? assets : [];
+      const libDirs = Array.isArray(folders) ? folders : [];
+      const folderCards = libDirs.map((dir) =>
+        h(
+          'button',
+          {
+            key: dir.id || dir.name,
+            className: 'lw-libcard',
+            title: `打开资料库的「${dir.name}」分类`,
+            onClick: () => onOpenAssets?.(dir.id),
+          },
+          h('span', { className: 'lw-libcard-icon' }, h(LibIcon, { name: dir.icon || 'folder', size: 18 })),
+          h(
+            'span',
+            { className: 'lw-libcard-main' },
+            h('span', { className: 'lw-libcard-name' }, dir.name),
+            h('span', { className: 'lw-libcard-count' }, `${libFiles.filter((file) => (file.folderId || '') === (dir.id || '')).length} 个文件`),
+          ),
+        ),
+      );
       const labelOfNode = (id) => {
         const found = findNode(course.nodes ?? [], id);
         return found ? numberedLabel(found.title, ordinals.get(id) ?? '') : '';
@@ -6733,77 +6862,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               h('div', { className: 'lw-count' }, '添加一个授课班级，再在结构树里对节点标记「本班讲到这里」，这里就会成为你的教学看板。'),
               h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onOpenClass?.() }, '＋ 添加第一个班级'),
             ),
-        h('div', { className: 'lw-ov-cap' }, '课程文档'),
+        h('div', { className: 'lw-ov-cap' }, '资料库分类'),
         h(
           'div',
           { className: 'lw-docgrid' },
-          definitions.map((definition) => {
-            const doc = courseDocOf(definition.key);
-            const file = doc?.file ?? null;
-            const hasDoc = Boolean(doc);
-            return h(
-              'div',
-              { key: definition.key, className: 'lw-doccard' },
-              h(
-                'div',
-                { className: 'lw-doccard-top' },
-                h('div', { className: 'lw-doccard-title' }, docNameOf(course, definition)),
-                h(
-                  'button',
-                  {
-                    className: 'lw-doccard-rename',
-                    title: '改这个名字',
-                    onClick: () => onRenameDoc(definition, docNameOf(course, definition)),
-                  },
-                  '✎',
-                ),
-                h('span', { className: 'lw-pill lw-pill-muted' }, '课程级'),
-              ),
-              h(
-                'div',
-                { className: 'lw-doccard-actions' },
-                readOnly
-                  ? null
-                  : [
-                      h(
-                        'button',
-                        {
-                          key: 'pick',
-                          className: 'lw-btn lw-btn-ghost',
-                          onClick: () => {
-                            setFilePickerQuery('');
-                            setFilePickerKind(definition.key);
-                          },
-                        },
-                        file ? '从资料库换' : '从资料库选',
-                      ),
-                      file
-                        ? h(
-                            'button',
-                            {
-                              key: 'clear',
-                              className: 'lw-btn lw-btn-ghost',
-                              style: { color: '#dc2626' },
-                              onClick: () => onClearDocFile?.(definition),
-                            },
-                            '取消关联',
-                          )
-                        : null,
-                      file || !hasDoc
-                        ? h(
-                            'button',
-                            {
-                              key: 'structured',
-                              className: 'lw-btn lw-btn-ghost',
-                              onClick: () => (hasDoc ? onOpenDoc(doc) : onCreateDoc(definition.key)),
-                            },
-                            '结构化填写',
-                          )
-                        : null,
-                    ],
-              ),
-            );
-          }),
+          folderCards.length === 0
+            ? h('div', { className: 'lw-count', style: { padding: '14px 2px' } }, '资料库还没有分类。到「资料库」里新建文件夹并上传文件。')
+            : folderCards,
         ),
         h(
           'div',
@@ -6914,71 +6979,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             '备份 / 恢复',
           ),
         ),
-        filePickerKind
-          ? h(
-              'div',
-              { className: 'lw-mask', onClick: () => setFilePickerKind(null) },
-              h(
-                'div',
-                { className: 'lw-modal', onClick: (event) => event.stopPropagation() },
-                h(
-                  'div',
-                  { className: 'lw-modal-head' },
-                  h(
-                    'div',
-                    { style: { flex: 1, minWidth: 0 } },
-                    h('div', { className: 'lw-mid-title' }, '从资料库选一份文件'),
-                    h('div', { className: 'lw-count' }, '选中的文件会关联到这份课程文档；资料库里没有的话，先点「上传文件」。'),
-                  ),
-                  h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setFilePickerKind(null) }, '关闭'),
-                ),
-                h(
-                  'div',
-                  { style: { padding: '10px 18px 16px', display: 'flex', flexDirection: 'column', gap: 8 } },
-                  h('input', {
-                    className: 'lw-input',
-                    placeholder: '搜索文件名…',
-                    value: filePickerQuery,
-                    onChange: (event) => setFilePickerQuery(event.target.value),
-                  }),
-                  h(
-                    'div',
-                    { style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflow: 'auto' } },
-                    (() => {
-                      const query = filePickerQuery.trim().toLowerCase();
-                      const rows = (assets ?? []).filter((asset) => {
-                        const label = asset.label || asset.name.replace(/^[a-z0-9]+-/, '');
-                        return !query || label.toLowerCase().includes(query);
-                      });
-                      if ((assets ?? []).length === 0) {
-                        return h('div', { className: 'lw-count' }, '资料库还是空的：先点「上传文件」传一份。');
-                      }
-                      if (rows.length === 0) {
-                        return h('div', { className: 'lw-count' }, '没有匹配的文件，换个关键词试试。');
-                      }
-                      return rows.map((asset) =>
-                        h(
-                          'button',
-                          {
-                            key: asset.path,
-                            className: 'lw-btn lw-btn-ghost',
-                            style: { justifyContent: 'space-between', textAlign: 'left' },
-                            onClick: () => {
-                              const definition = definitions.find((item) => item.key === filePickerKind);
-                              setFilePickerKind(null);
-                              if (definition) onLinkDocFile?.(definition, asset);
-                            },
-                          },
-                          h('span', null, asset.label || asset.name.replace(/^[a-z0-9]+-/, '')),
-                          h('span', { className: 'lw-count' }, formatSize(asset.size)),
-                        ),
-                      );
-                    })(),
-                  ),
-                ),
-              ),
-            )
-          : null,
       );
     }
 

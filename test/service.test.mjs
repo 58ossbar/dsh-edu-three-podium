@@ -723,6 +723,29 @@ test('library folders can be renamed, reordered and deleted without losing files
   assert.equal(await fs.readFile(file.data.path, 'utf8'), 'pdf');
 });
 
+test('library folder icons can be changed, persisted and validated', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const folder = await service.libraryFolderAdd({ courseId: course.id, name: '图片资料' });
+  assert.equal(folder.ok, true);
+  assert.equal(folder.data.icon, 'folder', 'new folders start with the default icon');
+
+  const changed = await service.libraryFolderIcon({ courseId: course.id, folderId: folder.data.id, icon: 'image' });
+  assert.equal(changed.ok, true, changed.message);
+  assert.equal(changed.data.icon, 'image');
+
+  const listed = (await service.library({ courseId: course.id })).data.folders;
+  assert.equal(listed.find((f) => f.id === folder.data.id).icon, 'image', 'icon is returned by library()');
+
+  const bad = await service.libraryFolderIcon({ courseId: course.id, folderId: folder.data.id, icon: 'nope' });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, 'bad-icon');
+
+  const missing = await service.libraryFolderIcon({ courseId: course.id, folderId: 'missing', icon: 'star' });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, 'folder-not-found');
+});
+
 test('template library uploads, organises, uses and deletes Word templates', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);
@@ -967,6 +990,8 @@ test('getCourse returns the course with its pack and total hours', async () => {
 test('listCourses reports course-document progress: files count as done, section fill is proportional', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
+  const slots = (await service.getCourse({ courseId: course.id })).data.pack.artifacts.length;
+  const oneSlot = Math.round((1 / slots) * 10000) / 10000;
   let listed = await service.listCourses();
   assert.equal(listed.data[0].docProgress, 0);
   assert.equal('docFilled' in listed.data[0], false);
@@ -974,25 +999,27 @@ test('listCourses reports course-document progress: files count as done, section
   const media = await service.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
   const set = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
   listed = await service.listCourses();
-  assert.equal(listed.data[0].docProgress, 0.25, 'one of four document slots has a file');
+  assert.ok(Math.abs(listed.data[0].docProgress - oneSlot) < 1e-9, 'one document slot with a file counts as done');
 
   const cleared = await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: null, baseRevision: set.data.revision });
   const plan = cleared.data.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
   const patched = await service.patchArtifactValues({ courseId: course.id, artifactId: plan.id, values: { basic: '概述', 'goals.value': '目标' }, baseRevision: cleared.data.revision });
   listed = await service.listCourses();
-  assert.ok(Math.abs(listed.data[0].docProgress - 0.125) < 1e-9, '2 of 4 plan sections filled = 1/8 overall');
+  assert.ok(Math.abs(listed.data[0].docProgress - Math.round((0.5 / slots) * 10000) / 10000) < 1e-9, '2 of 4 plan sections filled = half a slot');
 
   await service.patchArtifactValues({ courseId: course.id, artifactId: plan.id, values: { design: '设计', assess: '考核' }, baseRevision: patched.data.revision });
   listed = await service.listCourses();
-  assert.equal(listed.data[0].docProgress, 0.25, 'the whole plan filled = one full slot');
+  assert.ok(Math.abs(listed.data[0].docProgress - oneSlot) < 1e-9, 'the whole plan filled = one full slot');
 });
 
 test('a linked file that is gone from disk no longer counts toward progress', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
+  const slots = (await service.getCourse({ courseId: course.id })).data.pack.artifacts.length;
+  const oneSlot = Math.round((1 / slots) * 10000) / 10000;
   const media = await service.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
   await service.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
-  assert.equal((await service.listCourses()).data[0].docProgress, 0.25);
+  assert.ok(Math.abs((await service.listCourses()).data[0].docProgress - oneSlot) < 1e-9);
   await fs.rm(media.data.path, { force: true });
   assert.equal((await service.listCourses()).data[0].docProgress, 0);
 });

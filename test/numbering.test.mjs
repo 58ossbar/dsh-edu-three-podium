@@ -92,6 +92,33 @@ test('right pane keeps numbers only; node creation lives in the tree context men
   assert.match(source, /\.lw-chev \{[^}]*border:1px solid var\(--lw-line\)/s, 'left tree uses a single +/− toggle');
 });
 
+test('活教材 is the tree + node content view, not a separate artifact panel', () => {
+  const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  // 活教材 is a top-level tab right after 总览.
+  assert.match(source, /'总览',[\s\S]{0,2000}'活教材',[\s\S]{0,2000}'资料库'/);
+  // It lights up while a node's content is being viewed/edited (no separate mode flag or panel).
+  assert.match(source, /const showTextbook = Boolean\(course && node && !artifact && !assetsMode/);
+  assert.match(source, /className: `lw-seg-item \$\{showTextbook \? 'lw-seg-on' : ''\}`/);
+  assert.doesNotMatch(source, /textbookMode|function TextbookPanel/);
+  // No textbook artifact was added to the course documents.
+  assert.doesNotMatch(source, /item\.key === 'textbook'|kind: 'textbook'/);
+  // The overview lists 资料库分类 (folder + file count) and has no 活教材 link card / no file-association grid.
+  assert.match(source, /h\('div', \{ className: 'lw-ov-cap' \}, '资料库分类'\)/);
+  assert.match(source, /const folderCards = libDirs\.map\(/);
+  assert.match(source, /lw-libcard-icon/);
+  assert.match(source, /h\(LibIcon, \{ name: dir\.icon \|\| 'folder', size: 18 \}\)/);
+  assert.match(source, /个文件`/);
+  // Categories can be given an icon via the folder context menu.
+  assert.match(source, /const FOLDER_ICONS = \[/);
+  assert.match(source, /'更改图标'/);
+  assert.match(source, /libraryfoldericon/);
+  // Category cards no longer repeat the "资料库分类" pill.
+  assert.doesNotMatch(source, /lw-pill lw-pill-muted' \}, '资料库分类'/);
+  assert.doesNotMatch(source, /lw-tb-link|onCreateDoc\?\.\('textbook'\)/);
+  // Clicking a tree node always clears panel modes so the node editor opens.
+  assert.match(source, /const selectNode = useCallback\([\s\S]{0,400}setAssetsMode\(false\)/);
+});
+
 test('duplicate node names are kept as-is and never used as keys', () => {
   const nodes = tree();
   assert.equal(nodes[0].title, nodes[1].title, 'two chapters may share a title');
