@@ -121,7 +121,11 @@ package-state/<courseId>.json  上次导出课程包的内容快照与版本历�
 ```bash
 npm install
 npm run build                 # 组件检查 + 作用域检查 + 打包 dist/client.js
+<<<<<<< HEAD
 npm test                      # node:test 套件（134 个）
+=======
+npm test                      # node:test 套件（131 个，130 通过 + 1 跳过）
+>>>>>>> f83ef5b785a0a557b78ba4526c733d2f0e8598ea
 node scripts/check-scope.mjs  # 静态查未定义标识符与 TDZ
 ```
 

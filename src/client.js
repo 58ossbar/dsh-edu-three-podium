@@ -759,7 +759,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
     }
 
-    function Resizer({ className, style, onDelta, onDone }) {
+    function Resizer({ className, style, onStart, onLive, onDone }) {
       const drag = React.useRef(null);
       return h('div', {
         className: `lw-resizer ${className ?? ''}`,
@@ -768,21 +768,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         onPointerDown: (event) => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { x: event.clientX };
+          drag.current = { x: event.clientX, width: onStart?.() ?? 0 };
           event.currentTarget.classList.add('lw-resizer-active');
         },
         onPointerMove: (event) => {
           if (!drag.current) return;
           const dx = event.clientX - drag.current.x;
-          drag.current.x = event.clientX;
-          if (dx) onDelta?.(dx);
+          if (!dx) return;
+          onLive?.(drag.current.width + dx);
         },
         onPointerUp: (event) => {
           if (!drag.current) return;
+          const width = drag.current.width + (event.clientX - drag.current.x);
           drag.current = null;
           try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
           event.currentTarget.classList.remove('lw-resizer-active');
-          onDone?.();
+          onDone?.(width);
         },
       });
     }
@@ -872,6 +873,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           return { tree: 310, dir: 170 };
         }
       });
+      const colsRef = useRef(null);
       const [notice, setNotice] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [templatesMode, setTemplatesMode] = useState(false);
@@ -1990,11 +1992,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       }, [collapsed]);
 
       useEffect(() => {
-        try {
-          localStorage.setItem('lw.widths.v2', JSON.stringify(layoutWidths));
-        } catch {
-          /* widths are a convenience, never a requirement */
-        }
+        const timer = setTimeout(() => {
+          try {
+            localStorage.setItem('lw.widths.v2', JSON.stringify(layoutWidths));
+          } catch {
+            /* widths are a convenience, never a requirement */
+          }
+        }, 200);
+        return () => clearTimeout(timer);
       }, [layoutWidths]);
 
       useEffect(() => {
@@ -2651,6 +2656,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           : h(
               'div',
               {
+                ref: colsRef,
                 className: `lw-cols lw-cols-2 ${focusMode ? 'lw-cols-focus' : ''} ${
                   treeCollapsed ? 'lw-cols-wide' : ''
                 }`,
@@ -2662,7 +2668,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 ? h(Resizer, {
                     className: 'lw-resizer-tree',
                     style: { left: layoutWidths.tree },
-                    onDelta: (dx) => setLayoutWidths((current) => ({ ...current, tree: Math.max(200, Math.min(560, current.tree + dx)) })),
+                    onStart: () => layoutWidths.tree,
+                    onLive: (width) => {
+                      const next = Math.max(200, Math.min(560, Math.round(width)));
+                      if (colsRef.current) colsRef.current.style.gridTemplateColumns = `${next}px minmax(0,1fr)`;
+                      const handle = colsRef.current?.querySelector('.lw-resizer-tree');
+                      if (handle) handle.style.left = `${next}px`;
+                    },
+                    onDone: (width) => setLayoutWidths((current) => ({ ...current, tree: Math.max(200, Math.min(560, Math.round(width))) })),
                   })
                 : null,
               treeCollapsed
@@ -6093,6 +6106,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [compact, setCompact] = React.useState(false);
       const [tight, setTight] = React.useState(false);
       const panelRef = React.useRef(null);
+      const libraryRef = React.useRef(null);
       React.useEffect(() => {
         const node = panelRef.current;
         if (!node || typeof ResizeObserver === 'undefined') return undefined;
@@ -6366,6 +6380,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h(
           'div',
           {
+            ref: libraryRef,
             className: `lw-library ${dirCollapsed ? 'lw-library-dir-collapsed' : ''}`,
             style: { '--lw-dir-w': `${dirWidth}px` },
           },
@@ -6408,7 +6423,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               ? h(Resizer, {
                   className: 'lw-resizer-dir',
                   style: { left: '100%', transform: 'translateX(-50%)' },
-                  onDelta: (dx) => onDirWidth(dx),
+                  onStart: () => dirWidth,
+                  onLive: (width) => {
+                    const next = Math.max(150, Math.min(360, Math.round(width)));
+                    if (libraryRef.current) libraryRef.current.style.setProperty('--lw-dir-w', `${next}px`);
+                  },
+                  onDone: (width) => onDirWidth(Math.round(width) - dirWidth),
                 })
               : null,
           ),
