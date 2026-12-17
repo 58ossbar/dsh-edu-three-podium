@@ -28651,6 +28651,9 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-btn-backup:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 16%, transparent); }
 .lw-btn-ghost { border-color:transparent; color:var(--lw-muted); }
 .lw-btn-ghost:hover { color:var(--lw-text); background:var(--lw-soft); }
+.lw-btn-back { border-color:color-mix(in srgb, var(--lw-accent) 55%, var(--lw-line)); background:color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); color:var(--lw-accent); font-weight:650; padding:7px 13px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+.lw-btn-back:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 18%, var(--lw-surface)); transform:translateX(-2px); }
+.lw-btn-back .lw-back-mark { display:inline-flex; align-items:center; justify-content:center; transition:transform .12s ease; }
 .lw-head { display:flex; align-items:center; gap:14px; padding:12px 24px 10px; }
 .lw-head-title { font-size:17px; font-weight:650; letter-spacing:.01em; line-height:1.2; }
 .lw-badge-readonly { font-size:11px; font-weight:600; color:var(--lw-accent); border:1px solid color-mix(in srgb, var(--lw-accent) 40%, transparent); border-radius:6px; padding:1px 7px; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
@@ -29004,6 +29007,12 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-libcard { border:1px solid var(--lw-line); border-radius:11px; padding:13px 15px; display:flex; align-items:center; gap:11px; background:var(--lw-surface); transition:border-color .12s ease, transform .12s ease, box-shadow .12s ease; }
 .lw-libcard:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); transform:translateY(-1px); box-shadow:0 4px 14px rgba(15,23,42,.06); }
 .lw-libcard-icon { width:34px; height:34px; flex:none; display:grid; place-items:center; border-radius:9px; background:var(--lw-soft); color:var(--lw-accent); }
+.lw-libcard-icon-btn { position:relative; border:1px solid transparent; cursor:pointer; padding:0; transition:border-color .12s ease, background .12s ease; }
+.lw-libcard-icon-btn:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 16%, var(--lw-surface)); }
+.lw-libcard-icon-btn::after { content:'✎'; position:absolute; right:-4px; bottom:-4px; width:14px; height:14px; display:grid; place-items:center; border-radius:50%; background:var(--lw-accent); color:var(--lw-surface); font-size:9px; opacity:0; transition:opacity .12s ease; }
+.lw-libcard-icon-btn:hover::after { opacity:1; }
+.lw-libcard-open { flex:1; border:0; background:transparent; padding:0; text-align:left; cursor:pointer; font:inherit; color:inherit; min-width:0; }
+.lw-libcard-open:hover .lw-libcard-name { color:var(--lw-accent); }
 .lw-libcard-main { min-width:0; display:flex; flex-direction:column; gap:3px; }
 .lw-libcard-name { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-libcard-count { font-size:11px; color:var(--lw-muted); }
@@ -29358,6 +29367,44 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           style: { display: "block", flex: "none" }
         },
         h3("path", { d: shapes[name] ?? shapes.folder })
+      );
+    }
+    function IconPicker({ name, icon, onPick, onClose }) {
+      return h3(
+        "div",
+        { className: "lw-mask", onMouseDown: onClose },
+        h3(
+          "div",
+          { className: "lw-modal lw-icon-picker", onClick: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-modal-head" },
+            h3(
+              "div",
+              null,
+              h3("div", { className: "lw-mid-title" }, name ? `为「${name}」选图标` : "选择图标"),
+              h3("div", { className: "lw-count" }, "选一个图标代表这个分类，方便在目录和总览里辨认。")
+            ),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: onClose }, "关闭")
+          ),
+          h3(
+            "div",
+            { className: "lw-icon-grid" },
+            FOLDER_ICONS.map(
+              (item) => h3(
+                "button",
+                {
+                  key: item.key,
+                  className: `lw-icon-option ${icon === item.key ? "lw-icon-option-on" : ""}`,
+                  title: item.label,
+                  onClick: () => onPick(item.key)
+                },
+                h3("span", { className: "lw-icon-option-mark" }, h3(LibIcon, { name: item.key, size: 20 })),
+                h3("span", { className: "lw-icon-option-label" }, item.label)
+              )
+            )
+          )
+        )
       );
     }
     function Resizer({ className, style: style2, onStart, onLive, onDone }) {
@@ -30890,7 +30937,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           course ? h3(
             "button",
             {
-              className: "lw-btn lw-btn-ghost",
+              className: "lw-btn lw-btn-back",
+              title: importedInfo ? "返回课程包列表" : "返回课程列表",
               onClick: () => {
                 setCourse(null);
                 setPack(null);
@@ -30899,7 +30947,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 setProgress(null);
               }
             },
-            importedInfo ? "← 课程包" : "← 课程"
+            h3("span", { className: "lw-back-mark" }, h3(LibIcon, { name: "left", size: 15, strokeWidth: 2 })),
+            importedInfo ? "返回课程包" : "返回课程"
           ) : null,
           course ? h3(
             "button",
@@ -31470,6 +31519,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               setAssetsMode(true);
               void loadAssets();
             },
+            onFolderIcon: (id, icon) => void onFolderIcon(id, icon),
             assets,
             folders: libraryFolders
           }) : null
@@ -32362,7 +32412,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               )
             ),
             h3("div", { className: "lw-grow" }),
-            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setDetail(null) }, "← 课程包列表")
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-back", onClick: () => setDetail(null), title: "返回课程包列表" },
+              h3("span", { className: "lw-back-mark" }, h3(LibIcon, { name: "left", size: 15, strokeWidth: 2 })),
+              "返回课程包"
+            )
           ),
           h3("div", { className: "lw-home-body" }, body)
         );
@@ -34329,46 +34384,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           )
         );
       })() : null;
-      const iconPickerNode = iconPicker ? h3(
-        "div",
-        { className: "lw-mask", onMouseDown: () => setIconPicker(null) },
-        h3(
-          "div",
-          { className: "lw-modal lw-icon-picker", onClick: (event) => event.stopPropagation() },
-          h3(
-            "div",
-            { className: "lw-modal-head" },
-            h3(
-              "div",
-              null,
-              h3("div", { className: "lw-mid-title" }, `为「${iconPicker.name}」选图标`),
-              h3("div", { className: "lw-count" }, "选一个图标代表这个分类，方便在目录和总览里辨认。")
-            ),
-            h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setIconPicker(null) }, "关闭")
-          ),
-          h3(
-            "div",
-            { className: "lw-icon-grid" },
-            FOLDER_ICONS.map(
-              (icon) => h3(
-                "button",
-                {
-                  key: icon.key,
-                  className: `lw-icon-option ${iconPicker.icon === icon.key ? "lw-icon-option-on" : ""}`,
-                  title: icon.label,
-                  onClick: () => {
-                    const picked = iconPicker;
-                    setIconPicker(null);
-                    if (picked.icon !== icon.key) onFolderIcon?.(picked.folderId, icon.key);
-                  }
-                },
-                h3("span", { className: "lw-icon-option-mark" }, h3(LibIcon, { name: icon.key, size: 20 })),
-                h3("span", { className: "lw-icon-option-label" }, icon.label)
-              )
-            )
-          )
-        )
-      ) : null;
+      const iconPickerNode = iconPicker ? h3(IconPicker, {
+        name: iconPicker.name,
+        icon: iconPicker.icon,
+        onClose: () => setIconPicker(null),
+        onPick: (icon) => {
+          const picked = iconPicker;
+          setIconPicker(null);
+          if (picked.icon !== icon) onFolderIcon?.(picked.folderId, icon);
+        }
+      }) : null;
       const actionDefs = (asset) => {
         const defs = [{ key: "open", label: "打开", run: () => onOpen(asset) }];
         if (!readOnly) {
@@ -34662,7 +34687,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
       return index >= 0 ? `${levels[index].name}级` : "节点级";
     };
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, assets, folders }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onFolderIcon, assets, folders }) {
+      const [ovIconPicker, setOvIconPicker] = useState(null);
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const nodes = course.nodes ?? [];
@@ -34696,17 +34722,24 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const libDirs = Array.isArray(folders) ? folders : [];
       const folderCards = libDirs.map(
         (dir) => h3(
-          "button",
-          {
-            key: dir.id || dir.name,
-            className: "lw-libcard",
-            title: `打开资料库的「${dir.name}」分类`,
-            onClick: () => onOpenAssets?.(dir.id)
-          },
-          h3("span", { className: "lw-libcard-icon" }, h3(LibIcon, { name: dir.icon || "folder", size: 18 })),
+          "div",
+          { key: dir.id || dir.name, className: "lw-libcard" },
           h3(
-            "span",
-            { className: "lw-libcard-main" },
+            "button",
+            {
+              className: "lw-libcard-icon lw-libcard-icon-btn",
+              title: `更改「${dir.name}」的图标`,
+              onClick: () => setOvIconPicker({ folderId: dir.id, name: dir.name, icon: dir.icon || "folder" })
+            },
+            h3(LibIcon, { name: dir.icon || "folder", size: 18 })
+          ),
+          h3(
+            "button",
+            {
+              className: "lw-libcard-main lw-libcard-open",
+              title: `打开资料库的「${dir.name}」分类`,
+              onClick: () => onOpenAssets?.(dir.id)
+            },
             h3("span", { className: "lw-libcard-name" }, dir.name),
             h3("span", { className: "lw-libcard-count" }, `${libFiles.filter((file) => (file.folderId || "") === (dir.id || "")).length} 个文件`)
           )
@@ -34907,7 +34940,17 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h3(LibIcon, { name: "backup", size: 13 }),
             "备份 / 恢复"
           )
-        )
+        ),
+        ovIconPicker ? h3(IconPicker, {
+          name: ovIconPicker.name,
+          icon: ovIconPicker.icon,
+          onClose: () => setOvIconPicker(null),
+          onPick: (icon) => {
+            const picked = ovIconPicker;
+            setOvIconPicker(null);
+            if (picked.icon !== icon) onFolderIcon?.(picked.folderId, icon);
+          }
+        }) : null
       );
     }
     function CourseDocPanel({ course, artifact, definition, mutate, onBack, onOpenFile, missingFileIds, onUploadDocFile, onClearDocFile }) {
