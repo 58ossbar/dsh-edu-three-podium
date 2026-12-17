@@ -393,29 +393,41 @@ export function factory(require) {
 .lw-ov-row:hover { background:var(--lw-soft); }
 .lw-ov-row-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-ov-track { width:90px; flex:none; }
-.lw-assets { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
-.lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
-.lw-library { display:grid; grid-template-columns:180px 1fr; gap:14px; align-items:start; }
-.lw-library-side { border:1px solid var(--lw-line); border-radius:10px; padding:10px; background:var(--lw-soft); }
-.lw-library-side-title { font-size:12px; font-weight:650; color:var(--lw-muted); padding:2px 6px 8px; }
-.lw-library-folder { display:flex; align-items:center; gap:6px; width:100%; border:0; background:transparent; color:var(--lw-text); font-size:12.5px; padding:7px 8px; border-radius:6px; cursor:pointer; text-align:left; }
-.lw-library-folder:hover { background:var(--lw-line); }
-.lw-library-folder-on { background:#e0f2fe; color:#0369a1; font-weight:600; }
-.lw-library-folder-count { margin-left:auto; color:var(--lw-muted); font-size:11px; }
-.lw-library-main { min-width:0; }
-.lw-library-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--lw-line); }
-.lw-library-crumb { padding:10px 2px; font-size:13px; font-weight:600; }
-.lw-library-search { width:220px; }
-.lw-filetable { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
-.lw-filetable th { text-align:left; font-weight:600; font-size:11px; color:var(--lw-muted); padding:8px 10px; border-bottom:1px solid var(--lw-line); white-space:nowrap; }
-.lw-filetable td { padding:8px 10px; border-bottom:1px solid var(--lw-line); }
-.lw-filetable td { vertical-align:middle; }
-.lw-row-actions { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; white-space:nowrap; }
-.lw-filetable td.lw-actions-cell { white-space:nowrap; }
-.lw-filetable td:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-filetable td { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-filetable .lw-btn { padding:2px 7px; font-size:11px; }
-.lw-filetable tr:hover td { background:var(--lw-soft); }
+.lw-assets { grid-column:2 / -1; overflow:auto; padding:22px 28px 48px; }
+.lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.lw-library { display:grid; grid-template-columns:210px minmax(0,1fr); gap:18px; align-items:start; }
+.lw-library-side { border:1px solid var(--lw-line); border-radius:14px; padding:12px 10px; background:linear-gradient(180deg, var(--lw-soft), transparent 56%), var(--dsw-alias-bg-primary,#fff); box-shadow:0 6px 22px rgba(15,23,42,.05); }
+.lw-library-side-title { font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--lw-muted); padding:4px 10px 10px; }
+.lw-library-folder { position:relative; display:flex; align-items:center; gap:9px; width:100%; border:1px solid transparent; background:transparent; color:var(--lw-text); font-size:12.5px; padding:9px 10px; margin:2px 0; border-radius:9px; cursor:pointer; text-align:left; transition:background .12s ease, color .12s ease; }
+.lw-library-folder:hover { background:color-mix(in srgb, var(--lw-accent) 7%, transparent); }
+.lw-library-folder-on { background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); font-weight:650; }
+.lw-library-folder-on::before { content:''; position:absolute; left:0; top:9px; bottom:9px; width:3px; border-radius:3px; background:var(--lw-accent); }
+.lw-library-folder-icon { width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; flex:none; border-radius:6px; background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-size:11px; }
+.lw-library-folder-on .lw-library-folder-icon { background:color-mix(in srgb, var(--lw-accent) 20%, transparent); }
+.lw-library-folder-count { margin-left:auto; font-size:10.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:10px; padding:1px 7px; font-variant-numeric:tabular-nums; }
+.lw-library-folder-add { border-top:1px solid var(--lw-line); border-radius:0; margin-top:8px; padding-top:12px; color:var(--lw-muted); }
+.lw-library-folder-add .lw-library-folder-icon { background:transparent; border:1px dashed var(--lw-line); color:var(--lw-muted); }
+.lw-library-main { min-width:0; display:flex; flex-direction:column; gap:14px; }
+.lw-library-panel { border:1px solid var(--lw-line); border-radius:14px; background:var(--dsw-alias-bg-primary,#fff); box-shadow:0 6px 22px rgba(15,23,42,.05); overflow:hidden; }
+.lw-library-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 14px; border-bottom:1px solid var(--lw-line); background:color-mix(in srgb, var(--lw-soft) 55%, transparent); }
+.lw-library-toolbar .lw-btn { border-radius:8px; }
+.lw-library-search { position:relative; width:220px; margin-left:auto; }
+.lw-library-search input { width:100%; height:32px; padding:0 12px 0 31px; border:1px solid var(--lw-line); border-radius:8px; background:var(--dsw-alias-bg-primary,#fff); font:inherit; font-size:12px; color:inherit; }
+.lw-library-search input:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
+.lw-library-search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--lw-muted); font-size:13px; pointer-events:none; }
+.lw-library-crumb { display:flex; align-items:baseline; gap:10px; padding:14px 16px 2px; font-size:14px; font-weight:650; }
+.lw-library-body { padding:6px 14px 14px; }
+.lw-filetable { width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; }
+.lw-filetable th { text-align:left; font-weight:600; font-size:11px; letter-spacing:.03em; color:var(--lw-muted); padding:9px 12px; background:var(--lw-soft); border-bottom:1px solid var(--lw-line); white-space:nowrap; }
+.lw-filetable th:first-child { border-radius:8px 0 0 0; }
+.lw-filetable th:last-child { border-radius:0 8px 0 0; }
+.lw-file-icon + .lw-file-name { display:inline-block; max-width:calc(100% - 40px); overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+.lw-filetable td { padding:9px 12px; border-bottom:1px solid var(--lw-line); vertical-align:middle; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filetable tbody tr:last-child td { border-bottom:0; }
+.lw-filetable tr:hover td { background:color-mix(in srgb, var(--lw-accent) 5%, transparent); }
+.lw-filetable .lw-btn { padding:3px 8px; font-size:11px; border-radius:6px; }
+.lw-file-icon { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; margin-right:9px; flex:none; border-radius:7px; background:color-mix(in srgb, var(--lw-accent) 10%, transparent); color:var(--lw-accent); font-size:9px; font-weight:700; letter-spacing:.02em; vertical-align:middle; }
+.lw-library-empty { margin:14px; padding:38px 20px; text-align:center; border:1px dashed var(--lw-line); border-radius:12px; color:var(--lw-muted); font-size:12.5px; line-height:1.7; }
 .lw-files-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
 .lw-filetile { border:1px solid var(--lw-line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:6px; background:var(--dsw-alias-bg-primary,#fff); }
 .lw-filetile:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
@@ -645,6 +657,32 @@ export function factory(require) {
           ),
         ),
         h('image', { href: PODIUM_LOGO, width: 256, height: 256, filter: 'url(#podium-tint-mark)' }),
+      );
+    }
+
+    /** Thin line icons for the material library; inherit currentColor. */
+    function LibIcon({ name, size = 15 }) {
+      const shapes = {
+        folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.6 1.8h9.2A1.5 1.5 0 0 1 21 8.3v9.2a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
+        grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
+        plus: 'M12 5v14M5 12h14',
+        search: 'M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6zM15.8 15.8 21 21',
+      };
+      return h(
+        'svg',
+        {
+          viewBox: '0 0 24 24',
+          width: size,
+          height: size,
+          fill: name === 'grid' ? 'currentColor' : 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.7,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          'aria-hidden': true,
+          style: { display: 'block', flex: 'none' },
+        },
+        h('path', { d: shapes[name] ?? shapes.folder }),
       );
     }
 
@@ -5837,19 +5875,19 @@ export function factory(require) {
             h('span', { className: 'lw-sort-arrow' }, sort.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : ''),
           ),
         );
-      const folderButton = (id, name, count) =>
+      const folderButton = (id, name, count, extraClass = '') =>
         h(
           'button',
           {
             key: id || 'all',
-            className: `lw-library-folder ${folderId === id ? 'lw-library-folder-on' : ''}`,
+            className: `lw-library-folder ${folderId === id ? 'lw-library-folder-on' : ''} ${extraClass}`,
             onClick: () => {
               setFolderId(id);
               setPage(0);
               setSelected([]);
             },
           },
-          '▣',
+          h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: id ? 'folder' : 'grid', size: 14 })),
           name,
           h('span', { className: 'lw-library-folder-count' }, String(count)),
         );
@@ -5891,7 +5929,7 @@ export function factory(require) {
                   h(
                     'button',
                     { key: folder.id, className: 'lw-library-folder', onClick: () => applyTarget(folder.id) },
-                    '▣',
+                    h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: 'folder', size: 14 })),
                     folder.name,
                   ),
                 ),
@@ -5920,7 +5958,7 @@ export function factory(require) {
           h(
             'div',
             { className: 'lw-library-side' },
-            h('div', { className: 'lw-library-side-title' }, '云盘目录'),
+            h('div', { className: 'lw-library-side-title' }, '资料库目录'),
             folderButton('', '全部', list.length),
             dirs.map((folder) => folderButton(folder.id, folder.name, countIn(folder.id))),
             readOnly
@@ -5928,16 +5966,17 @@ export function factory(require) {
               : h(
                   'button',
                   {
-                    className: 'lw-library-folder',
+                    className: 'lw-library-folder lw-library-folder-add',
                     onClick: () =>
                       onPrompt('新建文件夹', '分类只用于整理，不会改动磁盘上的文件。', '', (name) => onFolderAdd(name)),
                   },
-                  '＋ 新建文件夹',
+                  h('span', { className: 'lw-library-folder-icon' }, h(LibIcon, { name: 'plus', size: 14 })),
+                  '新建文件夹',
                 ),
           ),
           h(
             'div',
-            { className: 'lw-library-main' },
+            { className: 'lw-library-main lw-library-panel' },
             h(
               'div',
               { className: 'lw-library-toolbar' },
@@ -5949,21 +5988,33 @@ export function factory(require) {
                 { className: 'lw-btn lw-btn-ghost', style: { color: '#dc2626' }, disabled: !chosen.length || readOnly, onClick: batchDelete },
                 '删除',
               ),
-              h('input', {
-                className: 'lw-input lw-library-search',
-                placeholder: '搜索文件',
-                value: query,
-                onChange: (event) => {
-                  setQuery(event.target.value);
-                  setPage(0);
-                  setSelected([]);
-                },
-              }),
+              h(
+                'div',
+                { className: 'lw-library-search' },
+                h('span', { className: 'lw-library-search-icon' }, h(LibIcon, { name: 'search', size: 14 })),
+                h('input', {
+                  placeholder: '搜索文件',
+                  value: query,
+                  onChange: (event) => {
+                    setQuery(event.target.value);
+                    setPage(0);
+                    setSelected([]);
+                  },
+                }),
+              ),
             ),
-            h('div', { className: 'lw-library-crumb' }, folderId ? dirs.find((folder) => folder.id === folderId)?.name || '全部' : '全部'),
-            sorted.length === 0
-              ? h('div', { className: 'lw-empty-block' }, '这个文件夹还没有文件。')
-              : h(
+            h(
+              'div',
+              { className: 'lw-library-crumb' },
+              folderId ? dirs.find((folder) => folder.id === folderId)?.name || '全部' : '全部',
+              h('span', { className: 'lw-count' }, `${sorted.length} 个文件`),
+            ),
+            h(
+              'div',
+              { className: 'lw-library-body' },
+              sorted.length === 0
+                ? h('div', { className: 'lw-library-empty' }, '这个目录还没有文件。上传课件、视频、PDF 到这里，或换个分类看看。')
+                : h(
                   'table',
                   { className: 'lw-filetable' },
                   h(
@@ -5987,7 +6038,12 @@ export function factory(require) {
                         'tr',
                         { key: asset.path },
                         h('td', null, h('input', { type: 'checkbox', checked: chosen.includes(asset.path), onChange: () => toggle(asset) })),
-                        h('td', { title: fileLabel(asset) }, h('span', { className: 'lw-file-ext' }, extOf(fileLabel(asset))), ' ', fileLabel(asset)),
+                        h(
+                          'td',
+                          { title: fileLabel(asset) },
+                          h('span', { className: 'lw-file-icon' }, extOf(fileLabel(asset))),
+                          h('span', { className: 'lw-file-name' }, fileLabel(asset)),
+                        ),
                         h('td', null, new Date(asset.updatedAt).toLocaleString('zh-CN', { hour12: false })),
                         h('td', null, formatSize(asset.size)),
                         h(
@@ -6016,6 +6072,7 @@ export function factory(require) {
                     ),
                   ),
                 ),
+              ),
               totalPages > 1
                 ? h(
                     'div',
