@@ -687,9 +687,14 @@ export function factory(require) {
 .lw-modal-body { flex:1; min-height:0; overflow:auto; padding:12px 18px 12px; }
 .lw-modal-foot { display:flex; align-items:center; gap:10px; padding:10px 18px; border-top:1px solid var(--lw-line); }
 .lw-board { width:min(1180px, 96vw); height:min(840px, 92vh); display:flex; flex-direction:column; border-radius:13px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 28px 80px rgba(15,23,42,.34); overflow:hidden; }
-.lw-board-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); }
-.lw-board-title { font-size:14px; font-weight:700; }
+.lw-board-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); background:linear-gradient(180deg, color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)), var(--lw-surface)); }
+.lw-board-title { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+.lw-board-title::before { content:''; width:4px; height:15px; border-radius:2px; background:var(--lw-accent); }
 .lw-board-sub { font-size:11px; color:var(--lw-muted); }
+.lw-board-actions { display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-soft); }
+.lw-board-act { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 9px; border:0; border-radius:7px; background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; line-height:1; cursor:pointer; transition:background .12s ease, color .12s ease; }
+.lw-board-act:hover { background:var(--lw-surface); color:var(--lw-text); box-shadow:0 1px 2px rgba(15,23,42,.1); }
+.lw-board-act-close { padding:0 7px; font-size:16px; }
 .lw-board-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:9px 14px; border-bottom:1px solid var(--lw-line); }
 .lw-board-tool { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; padding:5px 9px; border-radius:7px; cursor:pointer; }
 .lw-board-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
@@ -707,6 +712,9 @@ export function factory(require) {
 .lw-board-foot { display:flex; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--lw-line); }
 .lw-board-grow { flex:1; }
 .lw-board-tip { font-size:11px; color:var(--lw-muted); }
+.lw-board-max { width:100vw; height:100vh; border-radius:0; border:0; box-shadow:none; }
+.lw-board-max .lw-board-head { padding-right:calc(100vw - env(titlebar-area-width, 100vw) + 14px); }
+.lw-board-max .lw-board-stage { padding:10px; }
 @media (max-width: 760px) { .lw-board-sub, .lw-board-tip { display:none; } }
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
 .lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
@@ -3569,6 +3577,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [textAt, setTextAt] = useState(null);
       const textCommittedRef = useRef(false);
       const [busy, setBusy] = useState(false);
+      const [maximized, setMaximized] = useState(false);
       const [, setHistoryVersion] = useState(0);
 
       const snapshot = useCallback(() => {
@@ -3594,7 +3603,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         const image = new Image();
         image.onload = () => {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(image, 0, 0);
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         };
         image.src = data;
       }, []);
@@ -3616,6 +3625,31 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         pushHistory();
         return undefined;
       }, [pushHistory]);
+
+      useEffect(() => {
+        const frame = requestAnimationFrame(() => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const rect = canvas.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          const nextW = Math.max(320, Math.round((rect.width || 1000) * dpr));
+          const nextH = Math.max(200, Math.round((rect.height || 600) * dpr));
+          if (canvas.width === nextW && canvas.height === nextH) return;
+          const backup = document.createElement('canvas');
+          backup.width = canvas.width;
+          backup.height = canvas.height;
+          backup.getContext('2d').drawImage(canvas, 0, 0);
+          canvas.width = nextW;
+          canvas.height = nextH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, nextW, nextH);
+          if (backup.width > 0 && backup.height > 0) ctx.drawImage(backup, 0, 0, nextW, nextH);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+        });
+        return () => cancelAnimationFrame(frame);
+      }, [maximized]);
 
       const point = (event) => {
         const canvas = canvasRef.current;
@@ -3789,14 +3823,27 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         { className: 'lw-mask', onMouseDown: onClose },
         h(
           'div',
-          { className: 'lw-board', onMouseDown: (event) => event.stopPropagation() },
+          { className: `lw-board${maximized ? ' lw-board-max' : ''}`, onMouseDown: (event) => event.stopPropagation() },
           h(
             'div',
             { className: 'lw-board-head' },
             h('div', { className: 'lw-board-title' }, '白板 · 本地板书'),
             h('span', { className: 'lw-board-sub' }, '画笔 / 形状 / 文字随手板书，保存后进入课程资料库'),
             h('span', { className: 'lw-grow' }),
-            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+            h(
+              'div',
+              { className: 'lw-board-actions' },
+              h(
+                'button',
+                {
+                  className: 'lw-board-act',
+                  title: maximized ? '还原为窗口' : '全屏最大化',
+                  onClick: () => setMaximized((value) => !value),
+                },
+                maximized ? '还原' : '最大化',
+              ),
+              h('button', { className: 'lw-board-act lw-board-act-close', title: '关闭', onClick: onClose }, '×'),
+            ),
           ),
           h(
             'div',
