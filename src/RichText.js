@@ -10,6 +10,118 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import Placeholder from '@tiptap/extension-placeholder';
+import { Extension, mergeAttributes } from '@tiptap/core';
+import { TextStyle } from '@tiptap/extension-text-style';
+import { FontFamily } from '@tiptap/extension-font-family';
+import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
+import { createLowlight, common } from 'lowlight';
+
+const lowlight = createLowlight(common);
+
+// Code languages offered in the block's language picker. `null` means plain text.
+const CODE_LANGUAGES = [
+  { key: '', label: '纯文本' },
+  { key: 'javascript', label: 'JavaScript' },
+  { key: 'typescript', label: 'TypeScript' },
+  { key: 'json', label: 'JSON' },
+  { key: 'html', label: 'HTML' },
+  { key: 'css', label: 'CSS' },
+  { key: 'xml', label: 'XML' },
+  { key: 'python', label: 'Python' },
+  { key: 'java', label: 'Java' },
+  { key: 'c', label: 'C' },
+  { key: 'cpp', label: 'C++' },
+  { key: 'csharp', label: 'C#' },
+  { key: 'go', label: 'Go' },
+  { key: 'rust', label: 'Rust' },
+  { key: 'php', label: 'PHP' },
+  { key: 'ruby', label: 'Ruby' },
+  { key: 'sql', label: 'SQL' },
+  { key: 'bash', label: 'Shell' },
+  { key: 'markdown', label: 'Markdown' },
+  { key: 'yaml', label: 'YAML' },
+  { key: 'ini', label: 'INI' },
+  { key: 'diff', label: 'Diff' },
+];
+
+// Fonts offered in the toolbar. Values are CSS font-family stacks.
+const FONT_FAMILIES = [
+  { key: '', label: '默认字体' },
+  { key: 'Microsoft YaHei, 微软雅黑, sans-serif', label: '微软雅黑' },
+  { key: 'SimSun, 宋体, serif', label: '宋体' },
+  { key: 'SimHei, 黑体, sans-serif', label: '黑体' },
+  { key: 'KaiTi, 楷体, serif', label: '楷体' },
+  { key: 'Arial, Helvetica, sans-serif', label: 'Arial' },
+  { key: 'Georgia, Times New Roman, serif', label: 'Georgia' },
+  { key: 'Consolas, Monaco, monospace', label: '等宽字体' },
+];
+
+// Font sizes in px applied through the text-style mark.
+const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 36];
+
+/** Text-style based font size mark: `setFontSize` / `unsetFontSize`. */
+const FontSize = Extension.create({
+  name: 'fontSize',
+  addOptions() {
+    return { types: ['textStyle'] };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          fontSize: {
+            default: null,
+            parseHTML: (element) => element.style.fontSize?.replace(/['"]+/g, '') ?? null,
+            renderHTML: (attributes) => (attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {}),
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      setFontSize:
+        (size) =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontSize: `${size}px` }).run(),
+      unsetFontSize:
+        () =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run(),
+    };
+  },
+});
+
+// CodeBlockLowlight highlights through decorations, so the editable code stays
+// managed by ProseMirror; the language is set from the toolbar picker. We also
+// stamp `data-language` on the <code> so the CSS can show a language label.
+const codeBlockWithLanguage = () =>
+  CodeBlockLowlight.extend({
+    parseHTML() {
+      return [
+        {
+          tag: 'pre',
+          preserveWhitespace: 'full',
+          getAttrs: (element) => {
+            const code = element.querySelector('code');
+            if (!code) return false;
+            const fromClass = Array.from(code.classList ?? []).find((name) => name.startsWith('language-'));
+            const language = code.getAttribute('data-language') || (fromClass ? fromClass.slice(9) : null);
+            return { language };
+          },
+        },
+      ];
+    },
+    renderHTML({ HTMLAttributes }) {
+      const language = HTMLAttributes.language || 'text';
+      return [
+        'pre',
+        mergeAttributes(this.options.HTMLAttributes, { 'data-language': language }),
+        ['code', { class: 'hljs', 'data-language': language }, 0],
+      ];
+    },
+  }).configure({ lowlight });
 
 /** Turn plain text (newline separated) into the HTML a ProseMirror doc accepts. */
 export function textToHtml(text) {
@@ -97,6 +209,26 @@ const GROUPS = [
     { key: 'underline', label: 'U', title: '下划线 (Ctrl+U)', mark: 'underline', underline: true },
     { key: 'strike', label: 'S', title: '删除线', mark: 'strike' },
     { key: 'highlight', label: '✎', title: '高亮', mark: 'highlight' },
+  ],
+  [
+    {
+      menu: 'fontFamily',
+      label: '字体',
+      title: '字体',
+      entries: FONT_FAMILIES.map((item) => ({ key: `font:${item.key}`, label: item.label, font: item.key })),
+    },
+    {
+      menu: 'fontSize',
+      label: '字号',
+      title: '字号',
+      entries: FONT_SIZES.map((size) => ({ key: `size:${size}`, label: `${size} px`, size })),
+    },
+    {
+      menu: 'codeLang',
+      label: '语言',
+      title: '代码块语言',
+      entries: CODE_LANGUAGES.map((item) => ({ key: `lang:${item.key}`, label: item.label, lang: item.key })),
+    },
   ],
   [
     {
@@ -206,7 +338,7 @@ export function createRichText(React) {
       const editor = new Editor({
         element: host,
         extensions: [
-          StarterKit,
+          StarterKit.configure({ codeBlock: false }),
           Underline,
           Link.configure({ openOnClick: false, autolink: true }),
           localImage(resolveUrl ?? (() => null)),
@@ -220,6 +352,10 @@ export function createRichText(React) {
           TaskItem.configure({ nested: true }),
           HorizontalRule,
           Placeholder.configure({ placeholder: '在这里写这一节的正文：知识点、示例、练习…' }),
+          TextStyle,
+          FontFamily,
+          FontSize,
+          codeBlockWithLanguage(),
         ],
         content: initial && initial.trim().length > 0 ? initial : '<p></p>',
         editorProps: { attributes: { class: 'lw-rich-body' } },
@@ -326,6 +462,27 @@ export function createRichText(React) {
     const run = (key) => {
       const editor = editorRef.current;
       if (!editor) return;
+      // Menu entries encode their value in the key: font:, size:, lang:.
+      if (key.startsWith('font:')) {
+        const family = key.slice(5);
+        if (family) editor.chain().focus().setFontFamily(family).run();
+        else editor.chain().focus().unsetFontFamily().run();
+        touch();
+        return;
+      }
+      if (key.startsWith('size:')) {
+        const size = Number(key.slice(5));
+        if (size) editor.chain().focus().setFontSize(size).run();
+        else editor.chain().focus().unsetFontSize().run();
+        touch();
+        return;
+      }
+      if (key.startsWith('lang:')) {
+        const lang = key.slice(5) || null;
+        editor.chain().focus().updateAttributes('codeBlock', { language: lang }).run();
+        touch();
+        return;
+      }
       const chain = editor.chain().focus();
       if (key === 'bold') chain.toggleBold().run();
       else if (key === 'italic') chain.toggleItalic().run();
@@ -367,6 +524,18 @@ export function createRichText(React) {
       if (tool.key === 'h2') return editor.isActive('heading', { level: 2 });
       if (tool.key === 'h3') return editor.isActive('heading', { level: 3 });
       if (tool.key === 'paragraph') return editor.isActive('paragraph');
+      if (typeof tool.key === 'string' && tool.key.startsWith('font:')) {
+        const family = tool.key.slice(5);
+        return family ? editor.isActive('textStyle', { fontFamily: family }) : !editor.getAttributes('textStyle').fontFamily;
+      }
+      if (typeof tool.key === 'string' && tool.key.startsWith('size:')) {
+        const size = Number(tool.key.slice(5));
+        return Boolean(size) && editor.isActive('textStyle', { fontSize: `${size}px` });
+      }
+      if (typeof tool.key === 'string' && tool.key.startsWith('lang:')) {
+        const lang = tool.key.slice(5) || null;
+        return editor.isActive('codeBlock', { language: lang });
+      }
       return false;
     };
 

@@ -6,7 +6,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 - 包名：`dsh-edu-three-podium`
-- 版本：`0.9.x`
+- 版本：`0.12.x`
 - 许可：MIT
 - 面板：三尺讲台（`sidebar.panellist` + `main`）
 

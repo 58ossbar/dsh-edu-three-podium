@@ -1,8 +1,17 @@
 var LWClient = (() => {
+  var __create = Object.create;
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __commonJS = (cb, mod) => function __require() {
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
+  };
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -15,7 +24,1556 @@ var LWClient = (() => {
     }
     return to;
   };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/lib/core.js
+  var require_core = __commonJS({
+    "node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/lib/core.js"(exports, module) {
+      function deepFreeze(obj) {
+        if (obj instanceof Map) {
+          obj.clear = obj.delete = obj.set = function() {
+            throw new Error("map is read-only");
+          };
+        } else if (obj instanceof Set) {
+          obj.add = obj.clear = obj.delete = function() {
+            throw new Error("set is read-only");
+          };
+        }
+        Object.freeze(obj);
+        Object.getOwnPropertyNames(obj).forEach((name) => {
+          const prop = obj[name];
+          const type = typeof prop;
+          if ((type === "object" || type === "function") && !Object.isFrozen(prop)) {
+            deepFreeze(prop);
+          }
+        });
+        return obj;
+      }
+      var Response = class {
+        /**
+         * @param {CompiledMode} mode
+         */
+        constructor(mode) {
+          if (mode.data === void 0) mode.data = {};
+          this.data = mode.data;
+          this.isMatchIgnored = false;
+        }
+        ignoreMatch() {
+          this.isMatchIgnored = true;
+        }
+      };
+      function escapeHTML(value) {
+        return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
+      }
+      function inherit$1(original, ...objects) {
+        const result = /* @__PURE__ */ Object.create(null);
+        for (const key in original) {
+          result[key] = original[key];
+        }
+        objects.forEach(function(obj) {
+          for (const key in obj) {
+            result[key] = obj[key];
+          }
+        });
+        return (
+          /** @type {T} */
+          result
+        );
+      }
+      var SPAN_CLOSE = "</span>";
+      var emitsWrappingTags = (node) => {
+        return !!node.scope;
+      };
+      var scopeToCSSClass = (name, { prefix }) => {
+        if (name.startsWith("language:")) {
+          return name.replace("language:", "language-");
+        }
+        if (name.includes(".")) {
+          const pieces = name.split(".");
+          return [
+            `${prefix}${pieces.shift()}`,
+            ...pieces.map((x2, i2) => `${x2}${"_".repeat(i2 + 1)}`)
+          ].join(" ");
+        }
+        return `${prefix}${name}`;
+      };
+      var HTMLRenderer = class {
+        /**
+         * Creates a new HTMLRenderer
+         *
+         * @param {Tree} parseTree - the parse tree (must support `walk` API)
+         * @param {{classPrefix: string}} options
+         */
+        constructor(parseTree, options) {
+          this.buffer = "";
+          this.classPrefix = options.classPrefix;
+          parseTree.walk(this);
+        }
+        /**
+         * Adds texts to the output stream
+         *
+         * @param {string} text */
+        addText(text) {
+          this.buffer += escapeHTML(text);
+        }
+        /**
+         * Adds a node open to the output stream (if needed)
+         *
+         * @param {Node} node */
+        openNode(node) {
+          if (!emitsWrappingTags(node)) return;
+          const className = scopeToCSSClass(
+            node.scope,
+            { prefix: this.classPrefix }
+          );
+          this.span(className);
+        }
+        /**
+         * Adds a node close to the output stream (if needed)
+         *
+         * @param {Node} node */
+        closeNode(node) {
+          if (!emitsWrappingTags(node)) return;
+          this.buffer += SPAN_CLOSE;
+        }
+        /**
+         * returns the accumulated buffer
+        */
+        value() {
+          return this.buffer;
+        }
+        // helpers
+        /**
+         * Builds a span element
+         *
+         * @param {string} className */
+        span(className) {
+          this.buffer += `<span class="${className}">`;
+        }
+      };
+      var newNode = (opts = {}) => {
+        const result = { children: [] };
+        Object.assign(result, opts);
+        return result;
+      };
+      var TokenTree = class _TokenTree {
+        constructor() {
+          this.rootNode = newNode();
+          this.stack = [this.rootNode];
+        }
+        get top() {
+          return this.stack[this.stack.length - 1];
+        }
+        get root() {
+          return this.rootNode;
+        }
+        /** @param {Node} node */
+        add(node) {
+          this.top.children.push(node);
+        }
+        /** @param {string} scope */
+        openNode(scope) {
+          const node = newNode({ scope });
+          this.add(node);
+          this.stack.push(node);
+        }
+        closeNode() {
+          if (this.stack.length > 1) {
+            return this.stack.pop();
+          }
+          return void 0;
+        }
+        closeAllNodes() {
+          while (this.closeNode()) ;
+        }
+        toJSON() {
+          return JSON.stringify(this.rootNode, null, 4);
+        }
+        /**
+         * @typedef { import("./html_renderer").Renderer } Renderer
+         * @param {Renderer} builder
+         */
+        walk(builder) {
+          return this.constructor._walk(builder, this.rootNode);
+        }
+        /**
+         * @param {Renderer} builder
+         * @param {Node} node
+         */
+        static _walk(builder, node) {
+          if (typeof node === "string") {
+            builder.addText(node);
+          } else if (node.children) {
+            builder.openNode(node);
+            node.children.forEach((child) => this._walk(builder, child));
+            builder.closeNode(node);
+          }
+          return builder;
+        }
+        /**
+         * @param {Node} node
+         */
+        static _collapse(node) {
+          if (typeof node === "string") return;
+          if (!node.children) return;
+          if (node.children.every((el) => typeof el === "string")) {
+            node.children = [node.children.join("")];
+          } else {
+            node.children.forEach((child) => {
+              _TokenTree._collapse(child);
+            });
+          }
+        }
+      };
+      var TokenTreeEmitter = class extends TokenTree {
+        /**
+         * @param {*} options
+         */
+        constructor(options) {
+          super();
+          this.options = options;
+        }
+        /**
+         * @param {string} text
+         */
+        addText(text) {
+          if (text === "") {
+            return;
+          }
+          this.add(text);
+        }
+        /** @param {string} scope */
+        startScope(scope) {
+          this.openNode(scope);
+        }
+        endScope() {
+          this.closeNode();
+        }
+        /**
+         * @param {Emitter & {root: DataNode}} emitter
+         * @param {string} name
+         */
+        __addSublanguage(emitter, name) {
+          const node = emitter.root;
+          if (name) node.scope = `language:${name}`;
+          this.add(node);
+        }
+        toHTML() {
+          const renderer = new HTMLRenderer(this, this.options);
+          return renderer.value();
+        }
+        finalize() {
+          this.closeAllNodes();
+          return true;
+        }
+      };
+      function source2(re) {
+        if (!re) return null;
+        if (typeof re === "string") return re;
+        return re.source;
+      }
+      function lookahead2(re) {
+        return concat2("(?=", re, ")");
+      }
+      function anyNumberOfTimes(re) {
+        return concat2("(?:", re, ")*");
+      }
+      function optional(re) {
+        return concat2("(?:", re, ")?");
+      }
+      function concat2(...args) {
+        const joined = args.map((x2) => source2(x2)).join("");
+        return joined;
+      }
+      function stripOptionsFromArgs2(args) {
+        const opts = args[args.length - 1];
+        if (typeof opts === "object" && opts.constructor === Object) {
+          args.splice(args.length - 1, 1);
+          return opts;
+        } else {
+          return {};
+        }
+      }
+      function either2(...args) {
+        const opts = stripOptionsFromArgs2(args);
+        const joined = "(" + (opts.capture ? "" : "?:") + args.map((x2) => source2(x2)).join("|") + ")";
+        return joined;
+      }
+      function countMatchGroups(re) {
+        return new RegExp(re.toString() + "|").exec("").length - 1;
+      }
+      function startsWith(re, lexeme) {
+        const match = re && re.exec(lexeme);
+        return match && match.index === 0;
+      }
+      var BACKREF_RE = /\[(?:[^\\\]]|\\.)*\]|\(\??|\\([1-9][0-9]*)|\\./;
+      function _rewriteBackreferences(regexps, { joinWith }) {
+        let numCaptures = 0;
+        return regexps.map((regex) => {
+          numCaptures += 1;
+          const offset = numCaptures;
+          let re = source2(regex);
+          let out = "";
+          while (re.length > 0) {
+            const match = BACKREF_RE.exec(re);
+            if (!match) {
+              out += re;
+              break;
+            }
+            out += re.substring(0, match.index);
+            re = re.substring(match.index + match[0].length);
+            if (match[0][0] === "\\" && match[1]) {
+              out += "\\" + String(Number(match[1]) + offset);
+            } else {
+              out += match[0];
+              if (match[0] === "(") {
+                numCaptures++;
+              }
+            }
+          }
+          return out;
+        }).map((re) => `(${re})`).join(joinWith);
+      }
+      var MATCH_NOTHING_RE = /\b\B/;
+      var IDENT_RE3 = "[a-zA-Z]\\w*";
+      var UNDERSCORE_IDENT_RE = "[a-zA-Z_]\\w*";
+      var NUMBER_RE = "\\b\\d+(\\.\\d+)?";
+      var C_NUMBER_RE = "(-?)(\\b0[xX][a-fA-F0-9]+|(\\b\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?)";
+      var BINARY_NUMBER_RE = "\\b(0b[01]+)";
+      var RE_STARTERS_RE = "!|!=|!==|%|%=|&|&&|&=|\\*|\\*=|\\+|\\+=|,|-|-=|/=|/|:|;|<<|<<=|<=|<|===|==|=|>>>=|>>=|>=|>>>|>>|>|\\?|\\[|\\{|\\(|\\^|\\^=|\\||\\|=|\\|\\||~";
+      var SHEBANG = (opts = {}) => {
+        const beginShebang = /^#![ ]*\//;
+        if (opts.binary) {
+          opts.begin = concat2(
+            beginShebang,
+            /.*\b/,
+            opts.binary,
+            /\b.*/
+          );
+        }
+        return inherit$1({
+          scope: "meta",
+          begin: beginShebang,
+          end: /$/,
+          relevance: 0,
+          /** @type {ModeCallback} */
+          "on:begin": (m, resp) => {
+            if (m.index !== 0) resp.ignoreMatch();
+          }
+        }, opts);
+      };
+      var BACKSLASH_ESCAPE = {
+        begin: "\\\\[\\s\\S]",
+        relevance: 0
+      };
+      var APOS_STRING_MODE = {
+        scope: "string",
+        begin: "'",
+        end: "'",
+        illegal: "\\n",
+        contains: [BACKSLASH_ESCAPE]
+      };
+      var QUOTE_STRING_MODE = {
+        scope: "string",
+        begin: '"',
+        end: '"',
+        illegal: "\\n",
+        contains: [BACKSLASH_ESCAPE]
+      };
+      var PHRASAL_WORDS_MODE = {
+        begin: /\b(a|an|the|are|I'm|isn't|don't|doesn't|won't|but|just|should|pretty|simply|enough|gonna|going|wtf|so|such|will|you|your|they|like|more)\b/
+      };
+      var COMMENT = function(begin, end, modeOptions = {}) {
+        const mode = inherit$1(
+          {
+            scope: "comment",
+            begin,
+            end,
+            contains: []
+          },
+          modeOptions
+        );
+        mode.contains.push({
+          scope: "doctag",
+          // hack to avoid the space from being included. the space is necessary to
+          // match here to prevent the plain text rule below from gobbling up doctags
+          begin: "[ ]*(?=(TODO|FIXME|NOTE|BUG|OPTIMIZE|HACK|XXX):)",
+          end: /(TODO|FIXME|NOTE|BUG|OPTIMIZE|HACK|XXX):/,
+          excludeBegin: true,
+          relevance: 0
+        });
+        const ENGLISH_WORD = either2(
+          // list of common 1 and 2 letter words in English
+          "I",
+          "a",
+          "is",
+          "so",
+          "us",
+          "to",
+          "at",
+          "if",
+          "in",
+          "it",
+          "on",
+          // note: this is not an exhaustive list of contractions, just popular ones
+          /[A-Za-z]+['](d|ve|re|ll|t|s|n)/,
+          // contractions - can't we'd they're let's, etc
+          /[A-Za-z]+[-][a-z]+/,
+          // `no-way`, etc.
+          /[A-Za-z][a-z]{2,}/
+          // allow capitalized words at beginning of sentences
+        );
+        mode.contains.push(
+          {
+            // TODO: how to include ", (, ) without breaking grammars that use these for
+            // comment delimiters?
+            // begin: /[ ]+([()"]?([A-Za-z'-]{3,}|is|a|I|so|us|[tT][oO]|at|if|in|it|on)[.]?[()":]?([.][ ]|[ ]|\))){3}/
+            // ---
+            // this tries to find sequences of 3 english words in a row (without any
+            // "programming" type syntax) this gives us a strong signal that we've
+            // TRULY found a comment - vs perhaps scanning with the wrong language.
+            // It's possible to find something that LOOKS like the start of the
+            // comment - but then if there is no readable text - good chance it is a
+            // false match and not a comment.
+            //
+            // for a visual example please see:
+            // https://github.com/highlightjs/highlight.js/issues/2827
+            begin: concat2(
+              /[ ]+/,
+              // necessary to prevent us gobbling up doctags like /* @author Bob Mcgill */
+              "(",
+              ENGLISH_WORD,
+              /[.]?[:]?([.][ ]|[ ])/,
+              "){3}"
+            )
+            // look for 3 words in a row
+          }
+        );
+        return mode;
+      };
+      var C_LINE_COMMENT_MODE = COMMENT("//", "$");
+      var C_BLOCK_COMMENT_MODE = COMMENT("/\\*", "\\*/");
+      var HASH_COMMENT_MODE = COMMENT("#", "$");
+      var NUMBER_MODE = {
+        scope: "number",
+        begin: NUMBER_RE,
+        relevance: 0
+      };
+      var C_NUMBER_MODE = {
+        scope: "number",
+        begin: C_NUMBER_RE,
+        relevance: 0
+      };
+      var BINARY_NUMBER_MODE = {
+        scope: "number",
+        begin: BINARY_NUMBER_RE,
+        relevance: 0
+      };
+      var REGEXP_MODE = {
+        scope: "regexp",
+        begin: /\/(?=[^/\n]*\/)/,
+        end: /\/[gimuy]*/,
+        contains: [
+          BACKSLASH_ESCAPE,
+          {
+            begin: /\[/,
+            end: /\]/,
+            relevance: 0,
+            contains: [BACKSLASH_ESCAPE]
+          }
+        ]
+      };
+      var TITLE_MODE = {
+        scope: "title",
+        begin: IDENT_RE3,
+        relevance: 0
+      };
+      var UNDERSCORE_TITLE_MODE = {
+        scope: "title",
+        begin: UNDERSCORE_IDENT_RE,
+        relevance: 0
+      };
+      var METHOD_GUARD = {
+        // excludes method names from keyword processing
+        begin: "\\.\\s*" + UNDERSCORE_IDENT_RE,
+        relevance: 0
+      };
+      var END_SAME_AS_BEGIN = function(mode) {
+        return Object.assign(
+          mode,
+          {
+            /** @type {ModeCallback} */
+            "on:begin": (m, resp) => {
+              resp.data._beginMatch = m[1];
+            },
+            /** @type {ModeCallback} */
+            "on:end": (m, resp) => {
+              if (resp.data._beginMatch !== m[1]) resp.ignoreMatch();
+            }
+          }
+        );
+      };
+      var MODES4 = /* @__PURE__ */ Object.freeze({
+        __proto__: null,
+        APOS_STRING_MODE,
+        BACKSLASH_ESCAPE,
+        BINARY_NUMBER_MODE,
+        BINARY_NUMBER_RE,
+        COMMENT,
+        C_BLOCK_COMMENT_MODE,
+        C_LINE_COMMENT_MODE,
+        C_NUMBER_MODE,
+        C_NUMBER_RE,
+        END_SAME_AS_BEGIN,
+        HASH_COMMENT_MODE,
+        IDENT_RE: IDENT_RE3,
+        MATCH_NOTHING_RE,
+        METHOD_GUARD,
+        NUMBER_MODE,
+        NUMBER_RE,
+        PHRASAL_WORDS_MODE,
+        QUOTE_STRING_MODE,
+        REGEXP_MODE,
+        RE_STARTERS_RE,
+        SHEBANG,
+        TITLE_MODE,
+        UNDERSCORE_IDENT_RE,
+        UNDERSCORE_TITLE_MODE
+      });
+      function skipIfHasPrecedingDot(match, response) {
+        const before = match.input[match.index - 1];
+        if (before === ".") {
+          response.ignoreMatch();
+        }
+      }
+      function scopeClassName(mode, _parent) {
+        if (mode.className !== void 0) {
+          mode.scope = mode.className;
+          delete mode.className;
+        }
+      }
+      function beginKeywords(mode, parent) {
+        if (!parent) return;
+        if (!mode.beginKeywords) return;
+        mode.begin = "\\b(" + mode.beginKeywords.split(" ").join("|") + ")(?!\\.)(?=\\b|\\s)";
+        mode.__beforeBegin = skipIfHasPrecedingDot;
+        mode.keywords = mode.keywords || mode.beginKeywords;
+        delete mode.beginKeywords;
+        if (mode.relevance === void 0) mode.relevance = 0;
+      }
+      function compileIllegal(mode, _parent) {
+        if (!Array.isArray(mode.illegal)) return;
+        mode.illegal = either2(...mode.illegal);
+      }
+      function compileMatch(mode, _parent) {
+        if (!mode.match) return;
+        if (mode.begin || mode.end) throw new Error("begin & end are not supported with match");
+        mode.begin = mode.match;
+        delete mode.match;
+      }
+      function compileRelevance(mode, _parent) {
+        if (mode.relevance === void 0) mode.relevance = 1;
+      }
+      var beforeMatchExt = (mode, parent) => {
+        if (!mode.beforeMatch) return;
+        if (mode.starts) throw new Error("beforeMatch cannot be used with starts");
+        const originalMode = Object.assign({}, mode);
+        Object.keys(mode).forEach((key) => {
+          delete mode[key];
+        });
+        mode.keywords = originalMode.keywords;
+        mode.begin = concat2(originalMode.beforeMatch, lookahead2(originalMode.begin));
+        mode.starts = {
+          relevance: 0,
+          contains: [
+            Object.assign(originalMode, { endsParent: true })
+          ]
+        };
+        mode.relevance = 0;
+        delete originalMode.beforeMatch;
+      };
+      var COMMON_KEYWORDS = [
+        "of",
+        "and",
+        "for",
+        "in",
+        "not",
+        "or",
+        "if",
+        "then",
+        "parent",
+        // common variable name
+        "list",
+        // common variable name
+        "value"
+        // common variable name
+      ];
+      var DEFAULT_KEYWORD_SCOPE = "keyword";
+      function compileKeywords(rawKeywords, caseInsensitive, scopeName = DEFAULT_KEYWORD_SCOPE) {
+        const compiledKeywords = /* @__PURE__ */ Object.create(null);
+        if (typeof rawKeywords === "string") {
+          compileList(scopeName, rawKeywords.split(" "));
+        } else if (Array.isArray(rawKeywords)) {
+          compileList(scopeName, rawKeywords);
+        } else {
+          Object.keys(rawKeywords).forEach(function(scopeName2) {
+            Object.assign(
+              compiledKeywords,
+              compileKeywords(rawKeywords[scopeName2], caseInsensitive, scopeName2)
+            );
+          });
+        }
+        return compiledKeywords;
+        function compileList(scopeName2, keywordList) {
+          if (caseInsensitive) {
+            keywordList = keywordList.map((x2) => x2.toLowerCase());
+          }
+          keywordList.forEach(function(keyword) {
+            const pair = keyword.split("|");
+            compiledKeywords[pair[0]] = [scopeName2, scoreForKeyword(pair[0], pair[1])];
+          });
+        }
+      }
+      function scoreForKeyword(keyword, providedScore) {
+        if (providedScore) {
+          return Number(providedScore);
+        }
+        return commonKeyword(keyword) ? 0 : 1;
+      }
+      function commonKeyword(keyword) {
+        return COMMON_KEYWORDS.includes(keyword.toLowerCase());
+      }
+      var seenDeprecations = {};
+      var error = (message) => {
+        console.error(message);
+      };
+      var warn2 = (message, ...args) => {
+        console.log(`WARN: ${message}`, ...args);
+      };
+      var deprecated = (version2, message) => {
+        if (seenDeprecations[`${version2}/${message}`]) return;
+        console.log(`Deprecated as of ${version2}. ${message}`);
+        seenDeprecations[`${version2}/${message}`] = true;
+      };
+      var MultiClassError = new Error();
+      function remapScopeNames(mode, regexes, { key }) {
+        let offset = 0;
+        const scopeNames = mode[key];
+        const emit = {};
+        const positions = {};
+        for (let i2 = 1; i2 <= regexes.length; i2++) {
+          positions[i2 + offset] = scopeNames[i2];
+          emit[i2 + offset] = true;
+          offset += countMatchGroups(regexes[i2 - 1]);
+        }
+        mode[key] = positions;
+        mode[key]._emit = emit;
+        mode[key]._multi = true;
+      }
+      function beginMultiClass(mode) {
+        if (!Array.isArray(mode.begin)) return;
+        if (mode.skip || mode.excludeBegin || mode.returnBegin) {
+          error("skip, excludeBegin, returnBegin not compatible with beginScope: {}");
+          throw MultiClassError;
+        }
+        if (typeof mode.beginScope !== "object" || mode.beginScope === null) {
+          error("beginScope must be object");
+          throw MultiClassError;
+        }
+        remapScopeNames(mode, mode.begin, { key: "beginScope" });
+        mode.begin = _rewriteBackreferences(mode.begin, { joinWith: "" });
+      }
+      function endMultiClass(mode) {
+        if (!Array.isArray(mode.end)) return;
+        if (mode.skip || mode.excludeEnd || mode.returnEnd) {
+          error("skip, excludeEnd, returnEnd not compatible with endScope: {}");
+          throw MultiClassError;
+        }
+        if (typeof mode.endScope !== "object" || mode.endScope === null) {
+          error("endScope must be object");
+          throw MultiClassError;
+        }
+        remapScopeNames(mode, mode.end, { key: "endScope" });
+        mode.end = _rewriteBackreferences(mode.end, { joinWith: "" });
+      }
+      function scopeSugar(mode) {
+        if (mode.scope && typeof mode.scope === "object" && mode.scope !== null) {
+          mode.beginScope = mode.scope;
+          delete mode.scope;
+        }
+      }
+      function MultiClass(mode) {
+        scopeSugar(mode);
+        if (typeof mode.beginScope === "string") {
+          mode.beginScope = { _wrap: mode.beginScope };
+        }
+        if (typeof mode.endScope === "string") {
+          mode.endScope = { _wrap: mode.endScope };
+        }
+        beginMultiClass(mode);
+        endMultiClass(mode);
+      }
+      function compileLanguage(language) {
+        function langRe(value, global) {
+          return new RegExp(
+            source2(value),
+            "m" + (language.case_insensitive ? "i" : "") + (language.unicodeRegex ? "u" : "") + (global ? "g" : "")
+          );
+        }
+        class MultiRegex {
+          constructor() {
+            this.matchIndexes = {};
+            this.regexes = [];
+            this.matchAt = 1;
+            this.position = 0;
+          }
+          // @ts-ignore
+          addRule(re, opts) {
+            opts.position = this.position++;
+            this.matchIndexes[this.matchAt] = opts;
+            this.regexes.push([opts, re]);
+            this.matchAt += countMatchGroups(re) + 1;
+          }
+          compile() {
+            if (this.regexes.length === 0) {
+              this.exec = () => null;
+            }
+            const terminators = this.regexes.map((el) => el[1]);
+            this.matcherRe = langRe(_rewriteBackreferences(terminators, { joinWith: "|" }), true);
+            this.lastIndex = 0;
+          }
+          /** @param {string} s */
+          exec(s) {
+            this.matcherRe.lastIndex = this.lastIndex;
+            const match = this.matcherRe.exec(s);
+            if (!match) {
+              return null;
+            }
+            const i2 = match.findIndex((el, i3) => i3 > 0 && el !== void 0);
+            const matchData = this.matchIndexes[i2];
+            match.splice(0, i2);
+            return Object.assign(match, matchData);
+          }
+        }
+        class ResumableMultiRegex {
+          constructor() {
+            this.rules = [];
+            this.multiRegexes = [];
+            this.count = 0;
+            this.lastIndex = 0;
+            this.regexIndex = 0;
+          }
+          // @ts-ignore
+          getMatcher(index) {
+            if (this.multiRegexes[index]) return this.multiRegexes[index];
+            const matcher = new MultiRegex();
+            this.rules.slice(index).forEach(([re, opts]) => matcher.addRule(re, opts));
+            matcher.compile();
+            this.multiRegexes[index] = matcher;
+            return matcher;
+          }
+          resumingScanAtSamePosition() {
+            return this.regexIndex !== 0;
+          }
+          considerAll() {
+            this.regexIndex = 0;
+          }
+          // @ts-ignore
+          addRule(re, opts) {
+            this.rules.push([re, opts]);
+            if (opts.type === "begin") this.count++;
+          }
+          /** @param {string} s */
+          exec(s) {
+            const m = this.getMatcher(this.regexIndex);
+            m.lastIndex = this.lastIndex;
+            let result = m.exec(s);
+            if (this.resumingScanAtSamePosition()) {
+              if (result && result.index === this.lastIndex) ;
+              else {
+                const m2 = this.getMatcher(0);
+                m2.lastIndex = this.lastIndex + 1;
+                result = m2.exec(s);
+              }
+            }
+            if (result) {
+              this.regexIndex += result.position + 1;
+              if (this.regexIndex === this.count) {
+                this.considerAll();
+              }
+            }
+            return result;
+          }
+        }
+        function buildModeRegex(mode) {
+          const mm = new ResumableMultiRegex();
+          mode.contains.forEach((term) => mm.addRule(term.begin, { rule: term, type: "begin" }));
+          if (mode.terminatorEnd) {
+            mm.addRule(mode.terminatorEnd, { type: "end" });
+          }
+          if (mode.illegal) {
+            mm.addRule(mode.illegal, { type: "illegal" });
+          }
+          return mm;
+        }
+        function compileMode(mode, parent) {
+          const cmode = (
+            /** @type CompiledMode */
+            mode
+          );
+          if (mode.isCompiled) return cmode;
+          [
+            scopeClassName,
+            // do this early so compiler extensions generally don't have to worry about
+            // the distinction between match/begin
+            compileMatch,
+            MultiClass,
+            beforeMatchExt
+          ].forEach((ext) => ext(mode, parent));
+          language.compilerExtensions.forEach((ext) => ext(mode, parent));
+          mode.__beforeBegin = null;
+          [
+            beginKeywords,
+            // do this later so compiler extensions that come earlier have access to the
+            // raw array if they wanted to perhaps manipulate it, etc.
+            compileIllegal,
+            // default to 1 relevance if not specified
+            compileRelevance
+          ].forEach((ext) => ext(mode, parent));
+          mode.isCompiled = true;
+          let keywordPattern = null;
+          if (typeof mode.keywords === "object" && mode.keywords.$pattern) {
+            mode.keywords = Object.assign({}, mode.keywords);
+            keywordPattern = mode.keywords.$pattern;
+            delete mode.keywords.$pattern;
+          }
+          keywordPattern = keywordPattern || /\w+/;
+          if (mode.keywords) {
+            mode.keywords = compileKeywords(mode.keywords, language.case_insensitive);
+          }
+          cmode.keywordPatternRe = langRe(keywordPattern, true);
+          if (parent) {
+            if (!mode.begin) mode.begin = /\B|\b/;
+            cmode.beginRe = langRe(cmode.begin);
+            if (!mode.end && !mode.endsWithParent) mode.end = /\B|\b/;
+            if (mode.end) cmode.endRe = langRe(cmode.end);
+            cmode.terminatorEnd = source2(cmode.end) || "";
+            if (mode.endsWithParent && parent.terminatorEnd) {
+              cmode.terminatorEnd += (mode.end ? "|" : "") + parent.terminatorEnd;
+            }
+          }
+          if (mode.illegal) cmode.illegalRe = langRe(
+            /** @type {RegExp | string} */
+            mode.illegal
+          );
+          if (!mode.contains) mode.contains = [];
+          mode.contains = [].concat(...mode.contains.map(function(c2) {
+            return expandOrCloneMode(c2 === "self" ? mode : c2);
+          }));
+          mode.contains.forEach(function(c2) {
+            compileMode(
+              /** @type Mode */
+              c2,
+              cmode
+            );
+          });
+          if (mode.starts) {
+            compileMode(mode.starts, parent);
+          }
+          cmode.matcher = buildModeRegex(cmode);
+          return cmode;
+        }
+        if (!language.compilerExtensions) language.compilerExtensions = [];
+        if (language.contains && language.contains.includes("self")) {
+          throw new Error("ERR: contains `self` is not supported at the top-level of a language.  See documentation.");
+        }
+        language.classNameAliases = inherit$1(language.classNameAliases || {});
+        return compileMode(
+          /** @type Mode */
+          language
+        );
+      }
+      function dependencyOnParent(mode) {
+        if (!mode) return false;
+        return mode.endsWithParent || dependencyOnParent(mode.starts);
+      }
+      function expandOrCloneMode(mode) {
+        if (mode.variants && !mode.cachedVariants) {
+          mode.cachedVariants = mode.variants.map(function(variant) {
+            return inherit$1(mode, { variants: null }, variant);
+          });
+        }
+        if (mode.cachedVariants) {
+          return mode.cachedVariants;
+        }
+        if (dependencyOnParent(mode)) {
+          return inherit$1(mode, { starts: mode.starts ? inherit$1(mode.starts) : null });
+        }
+        if (Object.isFrozen(mode)) {
+          return inherit$1(mode);
+        }
+        return mode;
+      }
+      var version = "11.11.2";
+      var HTMLInjectionError = class extends Error {
+        constructor(reason, html) {
+          super(reason);
+          this.name = "HTMLInjectionError";
+          this.html = html;
+        }
+      };
+      var escape = escapeHTML;
+      var inherit = inherit$1;
+      var NO_MATCH = /* @__PURE__ */ Symbol("nomatch");
+      var MAX_KEYWORD_HITS = 7;
+      var HLJS = function(hljs) {
+        const languages = /* @__PURE__ */ Object.create(null);
+        const aliases = /* @__PURE__ */ Object.create(null);
+        const plugins = [];
+        let SAFE_MODE = true;
+        const LANGUAGE_NOT_FOUND = "Could not find the language '{}', did you forget to load/include a language module?";
+        const PLAINTEXT_LANGUAGE = { disableAutodetect: true, name: "Plain text", contains: [] };
+        let options = {
+          ignoreUnescapedHTML: false,
+          throwUnescapedHTML: false,
+          noHighlightRe: /^(no-?highlight)$/i,
+          languageDetectRe: /\blang(?:uage)?-([\w-]+)\b/i,
+          classPrefix: "hljs-",
+          cssSelector: "pre code",
+          languages: null,
+          // beta configuration options, subject to change, welcome to discuss
+          // https://github.com/highlightjs/highlight.js/issues/1086
+          __emitter: TokenTreeEmitter
+        };
+        function shouldNotHighlight(languageName) {
+          return options.noHighlightRe.test(languageName);
+        }
+        function blockLanguage(block) {
+          let classes = block.className + " ";
+          classes += block.parentNode ? block.parentNode.className : "";
+          const match = options.languageDetectRe.exec(classes);
+          if (match) {
+            const language = getLanguage(match[1]);
+            if (!language) {
+              warn2(LANGUAGE_NOT_FOUND.replace("{}", match[1]));
+              warn2("Falling back to no-highlight mode for this block.", block);
+            }
+            return language ? match[1] : "no-highlight";
+          }
+          return classes.split(/\s+/).find((_class) => shouldNotHighlight(_class) || getLanguage(_class));
+        }
+        function highlight2(codeOrLanguageName, optionsOrCode, ignoreIllegals) {
+          let code2 = "";
+          let languageName = "";
+          if (typeof optionsOrCode === "object") {
+            code2 = codeOrLanguageName;
+            ignoreIllegals = optionsOrCode.ignoreIllegals;
+            languageName = optionsOrCode.language;
+          } else {
+            deprecated("10.7.0", "highlight(lang, code, ...args) has been deprecated.");
+            deprecated("10.7.0", "Please use highlight(code, options) instead.\nhttps://github.com/highlightjs/highlight.js/issues/2277");
+            languageName = codeOrLanguageName;
+            code2 = optionsOrCode;
+          }
+          if (ignoreIllegals === void 0) {
+            ignoreIllegals = true;
+          }
+          const context = {
+            code: code2,
+            language: languageName
+          };
+          fire("before:highlight", context);
+          const result = context.result ? context.result : _highlight(context.language, context.code, ignoreIllegals);
+          result.code = context.code;
+          fire("after:highlight", result);
+          return result;
+        }
+        function _highlight(languageName, codeToHighlight, ignoreIllegals, continuation) {
+          const keywordHits = /* @__PURE__ */ Object.create(null);
+          function keywordData(mode, matchText) {
+            return mode.keywords[matchText];
+          }
+          function processKeywords() {
+            if (!top.keywords) {
+              emitter.addText(modeBuffer);
+              return;
+            }
+            let lastIndex = 0;
+            top.keywordPatternRe.lastIndex = 0;
+            let match = top.keywordPatternRe.exec(modeBuffer);
+            let buf = "";
+            while (match) {
+              buf += modeBuffer.substring(lastIndex, match.index);
+              const word = language.case_insensitive ? match[0].toLowerCase() : match[0];
+              const data = keywordData(top, word);
+              if (data) {
+                const [kind, keywordRelevance] = data;
+                emitter.addText(buf);
+                buf = "";
+                keywordHits[word] = (keywordHits[word] || 0) + 1;
+                if (keywordHits[word] <= MAX_KEYWORD_HITS) relevance += keywordRelevance;
+                if (kind.startsWith("_")) {
+                  buf += match[0];
+                } else {
+                  const cssClass = language.classNameAliases[kind] || kind;
+                  emitKeyword(match[0], cssClass);
+                }
+              } else {
+                buf += match[0];
+              }
+              lastIndex = top.keywordPatternRe.lastIndex;
+              match = top.keywordPatternRe.exec(modeBuffer);
+            }
+            buf += modeBuffer.substring(lastIndex);
+            emitter.addText(buf);
+          }
+          function processSubLanguage() {
+            if (modeBuffer === "") return;
+            let result2 = null;
+            if (typeof top.subLanguage === "string") {
+              if (!languages[top.subLanguage]) {
+                emitter.addText(modeBuffer);
+                return;
+              }
+              result2 = _highlight(top.subLanguage, modeBuffer, true, continuations[top.subLanguage]);
+              continuations[top.subLanguage] = /** @type {CompiledMode} */
+              result2._top;
+            } else {
+              result2 = highlightAuto(modeBuffer, top.subLanguage.length ? top.subLanguage : null);
+            }
+            if (top.relevance > 0) {
+              relevance += result2.relevance;
+            }
+            emitter.__addSublanguage(result2._emitter, result2.language);
+          }
+          function processBuffer() {
+            if (top.subLanguage != null) {
+              processSubLanguage();
+            } else {
+              processKeywords();
+            }
+            modeBuffer = "";
+          }
+          function emitKeyword(keyword, scope) {
+            if (keyword === "") return;
+            emitter.startScope(scope);
+            emitter.addText(keyword);
+            emitter.endScope();
+          }
+          function emitMultiClass(scope, match) {
+            let i2 = 1;
+            const max = match.length - 1;
+            while (i2 <= max) {
+              if (!scope._emit[i2]) {
+                i2++;
+                continue;
+              }
+              const klass = language.classNameAliases[scope[i2]] || scope[i2];
+              const text = match[i2];
+              if (klass) {
+                emitKeyword(text, klass);
+              } else {
+                modeBuffer = text;
+                processKeywords();
+                modeBuffer = "";
+              }
+              i2++;
+            }
+          }
+          function startNewMode(mode, match) {
+            if (mode.scope && typeof mode.scope === "string") {
+              emitter.openNode(language.classNameAliases[mode.scope] || mode.scope);
+            }
+            if (mode.beginScope) {
+              if (mode.beginScope._wrap) {
+                emitKeyword(modeBuffer, language.classNameAliases[mode.beginScope._wrap] || mode.beginScope._wrap);
+                modeBuffer = "";
+              } else if (mode.beginScope._multi) {
+                emitMultiClass(mode.beginScope, match);
+                modeBuffer = "";
+              }
+            }
+            top = Object.create(mode, { parent: { value: top } });
+            return top;
+          }
+          function endOfMode(mode, match, matchPlusRemainder) {
+            let matched = startsWith(mode.endRe, matchPlusRemainder);
+            if (matched) {
+              if (mode["on:end"]) {
+                const resp = new Response(mode);
+                mode["on:end"](match, resp);
+                if (resp.isMatchIgnored) matched = false;
+              }
+              if (matched) {
+                while (mode.endsParent && mode.parent) {
+                  mode = mode.parent;
+                }
+                return mode;
+              }
+            }
+            if (mode.endsWithParent) {
+              return endOfMode(mode.parent, match, matchPlusRemainder);
+            }
+          }
+          function doIgnore(lexeme) {
+            if (top.matcher.regexIndex === 0) {
+              modeBuffer += lexeme[0];
+              return 1;
+            } else {
+              resumeScanAtSamePosition = true;
+              return 0;
+            }
+          }
+          function doBeginMatch(match) {
+            const lexeme = match[0];
+            const newMode = match.rule;
+            const resp = new Response(newMode);
+            const beforeCallbacks = [newMode.__beforeBegin, newMode["on:begin"]];
+            for (const cb of beforeCallbacks) {
+              if (!cb) continue;
+              cb(match, resp);
+              if (resp.isMatchIgnored) return doIgnore(lexeme);
+            }
+            if (newMode.skip) {
+              modeBuffer += lexeme;
+            } else {
+              if (newMode.excludeBegin) {
+                modeBuffer += lexeme;
+              }
+              processBuffer();
+              if (!newMode.returnBegin && !newMode.excludeBegin) {
+                modeBuffer = lexeme;
+              }
+            }
+            startNewMode(newMode, match);
+            return newMode.returnBegin ? 0 : lexeme.length;
+          }
+          function doEndMatch(match) {
+            const lexeme = match[0];
+            const matchPlusRemainder = codeToHighlight.substring(match.index);
+            const endMode = endOfMode(top, match, matchPlusRemainder);
+            if (!endMode) {
+              return NO_MATCH;
+            }
+            const origin = top;
+            if (top.endScope && top.endScope._wrap) {
+              processBuffer();
+              emitKeyword(lexeme, top.endScope._wrap);
+            } else if (top.endScope && top.endScope._multi) {
+              processBuffer();
+              emitMultiClass(top.endScope, match);
+            } else if (origin.skip) {
+              modeBuffer += lexeme;
+            } else {
+              if (!(origin.returnEnd || origin.excludeEnd)) {
+                modeBuffer += lexeme;
+              }
+              processBuffer();
+              if (origin.excludeEnd) {
+                modeBuffer = lexeme;
+              }
+            }
+            do {
+              if (top.scope) {
+                emitter.closeNode();
+              }
+              if (!top.skip && !top.subLanguage) {
+                relevance += top.relevance;
+              }
+              top = top.parent;
+            } while (top !== endMode.parent);
+            if (endMode.starts) {
+              startNewMode(endMode.starts, match);
+            }
+            return origin.returnEnd ? 0 : lexeme.length;
+          }
+          function processContinuations() {
+            const list = [];
+            for (let current = top; current !== language; current = current.parent) {
+              if (current.scope) {
+                list.unshift(current.scope);
+              }
+            }
+            list.forEach((item) => emitter.openNode(item));
+          }
+          let lastMatch = {};
+          function processLexeme(textBeforeMatch, match) {
+            const lexeme = match && match[0];
+            modeBuffer += textBeforeMatch;
+            if (lexeme == null) {
+              processBuffer();
+              return 0;
+            }
+            if (lastMatch.type === "begin" && match.type === "end" && lastMatch.index === match.index && lexeme === "") {
+              modeBuffer += codeToHighlight.slice(match.index, match.index + 1);
+              if (!SAFE_MODE) {
+                const err = new Error(`0 width match regex (${languageName})`);
+                err.languageName = languageName;
+                err.badRule = lastMatch.rule;
+                throw err;
+              }
+              return 1;
+            }
+            lastMatch = match;
+            if (match.type === "begin") {
+              return doBeginMatch(match);
+            } else if (match.type === "illegal" && !ignoreIllegals) {
+              const err = new Error('Illegal lexeme "' + lexeme + '" for mode "' + (top.scope || "<unnamed>") + '"');
+              err.mode = top;
+              throw err;
+            } else if (match.type === "end") {
+              const processed = doEndMatch(match);
+              if (processed !== NO_MATCH) {
+                return processed;
+              }
+            }
+            if (match.type === "illegal" && lexeme === "") {
+              if (match.index === codeToHighlight.length) ;
+              else {
+                modeBuffer += "\n";
+              }
+              return 1;
+            }
+            if (iterations > 1e5 && iterations > match.index * 3) {
+              const err = new Error("potential infinite loop, way more iterations than matches");
+              throw err;
+            }
+            modeBuffer += lexeme;
+            return lexeme.length;
+          }
+          const language = getLanguage(languageName);
+          if (!language) {
+            error(LANGUAGE_NOT_FOUND.replace("{}", languageName));
+            throw new Error('Unknown language: "' + languageName + '"');
+          }
+          const md = compileLanguage(language);
+          let result = "";
+          let top = continuation || md;
+          const continuations = {};
+          const emitter = new options.__emitter(options);
+          processContinuations();
+          let modeBuffer = "";
+          let relevance = 0;
+          let index = 0;
+          let iterations = 0;
+          let resumeScanAtSamePosition = false;
+          try {
+            if (!language.__emitTokens) {
+              top.matcher.considerAll();
+              for (; ; ) {
+                iterations++;
+                if (resumeScanAtSamePosition) {
+                  resumeScanAtSamePosition = false;
+                } else {
+                  top.matcher.considerAll();
+                }
+                top.matcher.lastIndex = index;
+                const match = top.matcher.exec(codeToHighlight);
+                if (!match) break;
+                const beforeMatch = codeToHighlight.substring(index, match.index);
+                const processedCount = processLexeme(beforeMatch, match);
+                index = match.index + processedCount;
+              }
+              processLexeme(codeToHighlight.substring(index));
+            } else {
+              language.__emitTokens(codeToHighlight, emitter);
+            }
+            emitter.finalize();
+            result = emitter.toHTML();
+            return {
+              language: languageName,
+              value: result,
+              relevance,
+              illegal: false,
+              _emitter: emitter,
+              _top: top
+            };
+          } catch (err) {
+            if (err.message && err.message.includes("Illegal")) {
+              return {
+                language: languageName,
+                value: escape(codeToHighlight),
+                illegal: true,
+                relevance: 0,
+                _illegalBy: {
+                  message: err.message,
+                  index,
+                  context: codeToHighlight.slice(index - 100, index + 100),
+                  mode: err.mode,
+                  resultSoFar: result
+                },
+                _emitter: emitter
+              };
+            } else if (SAFE_MODE) {
+              return {
+                language: languageName,
+                value: escape(codeToHighlight),
+                illegal: false,
+                relevance: 0,
+                errorRaised: err,
+                _emitter: emitter,
+                _top: top
+              };
+            } else {
+              throw err;
+            }
+          }
+        }
+        function justTextHighlightResult(code2) {
+          const result = {
+            value: escape(code2),
+            illegal: false,
+            relevance: 0,
+            _top: PLAINTEXT_LANGUAGE,
+            _emitter: new options.__emitter(options)
+          };
+          result._emitter.addText(code2);
+          return result;
+        }
+        function highlightAuto(code2, languageSubset) {
+          languageSubset = languageSubset || options.languages || Object.keys(languages);
+          const plaintext2 = justTextHighlightResult(code2);
+          const results = languageSubset.filter(getLanguage).filter(autoDetection).map(
+            (name) => _highlight(name, code2, false)
+          );
+          results.unshift(plaintext2);
+          const sorted = results.sort((a, b) => {
+            if (a.relevance !== b.relevance) return b.relevance - a.relevance;
+            if (a.language && b.language) {
+              if (getLanguage(a.language).supersetOf === b.language) {
+                return 1;
+              } else if (getLanguage(b.language).supersetOf === a.language) {
+                return -1;
+              }
+            }
+            return 0;
+          });
+          const [best, secondBest] = sorted;
+          const result = best;
+          result.secondBest = secondBest;
+          return result;
+        }
+        function updateClassName(element, currentLang, resultLang) {
+          const language = currentLang && aliases[currentLang] || resultLang;
+          element.classList.add("hljs");
+          element.classList.add(`language-${language}`);
+        }
+        function highlightElement(element) {
+          let node = null;
+          const language = blockLanguage(element);
+          if (shouldNotHighlight(language)) return;
+          fire(
+            "before:highlightElement",
+            { el: element, language }
+          );
+          if (element.dataset.highlighted) {
+            console.log("Element previously highlighted. To highlight again, first unset `dataset.highlighted`.", element);
+            return;
+          }
+          if (element.children.length > 0) {
+            if (!options.ignoreUnescapedHTML) {
+              console.warn("One of your code blocks includes unescaped HTML. This is a potentially serious security risk.");
+              console.warn("https://github.com/highlightjs/highlight.js/wiki/security");
+              console.warn("The element with unescaped HTML:");
+              console.warn(element);
+            }
+            if (options.throwUnescapedHTML) {
+              const err = new HTMLInjectionError(
+                "One of your code blocks includes unescaped HTML.",
+                element.innerHTML
+              );
+              throw err;
+            }
+          }
+          node = element;
+          const text = node.textContent;
+          const result = language ? highlight2(text, { language, ignoreIllegals: true }) : highlightAuto(text);
+          element.innerHTML = result.value;
+          element.dataset.highlighted = "yes";
+          updateClassName(element, language, result.language);
+          element.result = {
+            language: result.language,
+            // TODO: remove with version 11.0
+            re: result.relevance,
+            relevance: result.relevance
+          };
+          if (result.secondBest) {
+            element.secondBest = {
+              language: result.secondBest.language,
+              relevance: result.secondBest.relevance
+            };
+          }
+          fire("after:highlightElement", { el: element, result, text });
+        }
+        function configure(userOptions) {
+          options = inherit(options, userOptions);
+        }
+        const initHighlighting = () => {
+          highlightAll();
+          deprecated("10.6.0", "initHighlighting() deprecated.  Use highlightAll() now.");
+        };
+        function initHighlightingOnLoad() {
+          highlightAll();
+          deprecated("10.6.0", "initHighlightingOnLoad() deprecated.  Use highlightAll() now.");
+        }
+        let wantsHighlight = false;
+        function highlightAll() {
+          function boot() {
+            highlightAll();
+          }
+          if (document.readyState === "loading") {
+            if (!wantsHighlight) {
+              window.addEventListener("DOMContentLoaded", boot, false);
+            }
+            wantsHighlight = true;
+            return;
+          }
+          const blocks = document.querySelectorAll(options.cssSelector);
+          blocks.forEach(highlightElement);
+        }
+        function registerLanguage(languageName, languageDefinition) {
+          let lang = null;
+          try {
+            lang = languageDefinition(hljs);
+          } catch (error$1) {
+            error("Language definition for '{}' could not be registered.".replace("{}", languageName));
+            if (!SAFE_MODE) {
+              throw error$1;
+            } else {
+              error(error$1);
+            }
+            lang = PLAINTEXT_LANGUAGE;
+          }
+          if (!lang.name) lang.name = languageName;
+          languages[languageName] = lang;
+          lang.rawDefinition = languageDefinition.bind(null, hljs);
+          if (lang.aliases) {
+            registerAliases(lang.aliases, { languageName });
+          }
+        }
+        function unregisterLanguage(languageName) {
+          delete languages[languageName];
+          for (const alias of Object.keys(aliases)) {
+            if (aliases[alias] === languageName) {
+              delete aliases[alias];
+            }
+          }
+        }
+        function listLanguages() {
+          return Object.keys(languages);
+        }
+        function getLanguage(name) {
+          name = (name || "").toLowerCase();
+          return languages[name] || languages[aliases[name]];
+        }
+        function registerAliases(aliasList, { languageName }) {
+          if (typeof aliasList === "string") {
+            aliasList = [aliasList];
+          }
+          aliasList.forEach((alias) => {
+            aliases[alias.toLowerCase()] = languageName;
+          });
+        }
+        function autoDetection(name) {
+          const lang = getLanguage(name);
+          return lang && !lang.disableAutodetect;
+        }
+        function upgradePluginAPI(plugin) {
+          if (plugin["before:highlightBlock"] && !plugin["before:highlightElement"]) {
+            plugin["before:highlightElement"] = (data) => {
+              plugin["before:highlightBlock"](
+                Object.assign({ block: data.el }, data)
+              );
+            };
+          }
+          if (plugin["after:highlightBlock"] && !plugin["after:highlightElement"]) {
+            plugin["after:highlightElement"] = (data) => {
+              plugin["after:highlightBlock"](
+                Object.assign({ block: data.el }, data)
+              );
+            };
+          }
+        }
+        function addPlugin(plugin) {
+          upgradePluginAPI(plugin);
+          plugins.push(plugin);
+        }
+        function removePlugin(plugin) {
+          const index = plugins.indexOf(plugin);
+          if (index !== -1) {
+            plugins.splice(index, 1);
+          }
+        }
+        function fire(event, args) {
+          const cb = event;
+          plugins.forEach(function(plugin) {
+            if (plugin[cb]) {
+              plugin[cb](args);
+            }
+          });
+        }
+        function deprecateHighlightBlock(el) {
+          deprecated("10.7.0", "highlightBlock will be removed entirely in v12.0");
+          deprecated("10.7.0", "Please use highlightElement now.");
+          return highlightElement(el);
+        }
+        Object.assign(hljs, {
+          highlight: highlight2,
+          highlightAuto,
+          highlightAll,
+          highlightElement,
+          // TODO: Remove with v12 API
+          highlightBlock: deprecateHighlightBlock,
+          configure,
+          initHighlighting,
+          initHighlightingOnLoad,
+          registerLanguage,
+          unregisterLanguage,
+          listLanguages,
+          getLanguage,
+          registerAliases,
+          autoDetection,
+          inherit,
+          addPlugin,
+          removePlugin
+        });
+        hljs.debugMode = function() {
+          SAFE_MODE = false;
+        };
+        hljs.safeMode = function() {
+          SAFE_MODE = true;
+        };
+        hljs.versionString = version;
+        hljs.regex = {
+          concat: concat2,
+          lookahead: lookahead2,
+          either: either2,
+          optional,
+          anyNumberOfTimes
+        };
+        for (const key in MODES4) {
+          if (typeof MODES4[key] === "object") {
+            deepFreeze(MODES4[key]);
+          }
+        }
+        Object.assign(hljs, MODES4);
+        return hljs;
+      };
+      var highlight = HLJS({});
+      highlight.newInstance = () => HLJS({});
+      module.exports = highlight;
+      highlight.HighlightJS = highlight;
+      highlight.default = highlight;
+    }
+  });
 
   // src/client.js
   var client_exports = {};
@@ -629,13 +2187,13 @@ var LWClient = (() => {
     /**
     Deserialize a mark from JSON.
     */
-    static fromJSON(schema, json) {
-      if (!json)
+    static fromJSON(schema, json2) {
+      if (!json2)
         throw new RangeError("Invalid input for Mark.fromJSON");
-      let type = schema.marks[json.type];
+      let type = schema.marks[json2.type];
       if (!type)
-        throw new RangeError(`There is no mark type ${json.type} in this schema`);
-      let mark = type.create(json.attrs);
+        throw new RangeError(`There is no mark type ${json2.type} in this schema`);
+      let mark = type.create(json2.attrs);
       return mark;
     }
     /**
@@ -723,23 +2281,23 @@ var LWClient = (() => {
     toJSON() {
       if (!this.content.size)
         return null;
-      let json = { content: this.content.toJSON() };
+      let json2 = { content: this.content.toJSON() };
       if (this.openStart > 0)
-        json.openStart = this.openStart;
+        json2.openStart = this.openStart;
       if (this.openEnd > 0)
-        json.openEnd = this.openEnd;
-      return json;
+        json2.openEnd = this.openEnd;
+      return json2;
     }
     /**
     Deserialize a slice from its JSON representation.
     */
-    static fromJSON(schema, json) {
-      if (!json)
+    static fromJSON(schema, json2) {
+      if (!json2)
         return _Slice.empty;
-      let openStart = json.openStart || 0, openEnd = json.openEnd || 0;
+      let openStart = json2.openStart || 0, openEnd = json2.openEnd || 0;
       if (typeof openStart != "number" || typeof openEnd != "number")
         throw new RangeError("Invalid input for Slice.fromJSON");
-      return new _Slice(Fragment.fromJSON(schema, json.content), openStart, openEnd);
+      return new _Slice(Fragment.fromJSON(schema, json2.content), openStart, openEnd);
     }
     /**
     Create a slice from a fragment by taking the maximum possible
@@ -1582,22 +3140,22 @@ var LWClient = (() => {
     /**
     Deserialize a node from its JSON representation.
     */
-    static fromJSON(schema, json) {
-      if (!json)
+    static fromJSON(schema, json2) {
+      if (!json2)
         throw new RangeError("Invalid input for Node.fromJSON");
       let marks = void 0;
-      if (json.marks) {
-        if (!Array.isArray(json.marks))
+      if (json2.marks) {
+        if (!Array.isArray(json2.marks))
           throw new RangeError("Invalid mark data for Node.fromJSON");
-        marks = json.marks.map(schema.markFromJSON);
+        marks = json2.marks.map(schema.markFromJSON);
       }
-      if (json.type == "text") {
-        if (typeof json.text != "string")
+      if (json2.type == "text") {
+        if (typeof json2.text != "string")
           throw new RangeError("Invalid text node in JSON");
-        return schema.text(json.text, marks);
+        return schema.text(json2.text, marks);
       }
-      let content = Fragment.fromJSON(schema, json.content);
-      let node = schema.nodeType(json.type).create(json.attrs, content, marks);
+      let content = Fragment.fromJSON(schema, json2.content);
+      let node = schema.nodeType(json2.type).create(json2.attrs, content, marks);
       return node;
     }
   };
@@ -2422,8 +3980,8 @@ var LWClient = (() => {
         let type = this.marks[prop], excl = type.spec.excludes;
         type.excluded = excl == null ? [type] : excl == "" ? [] : gatherMarks(this, excl.split(" "));
       }
-      this.nodeFromJSON = (json) => Node2.fromJSON(this, json);
-      this.markFromJSON = (json) => Mark.fromJSON(this, json);
+      this.nodeFromJSON = (json2) => Node2.fromJSON(this, json2);
+      this.markFromJSON = (json2) => Mark.fromJSON(this, json2);
       this.topNodeType = this.nodes[this.spec.topNode || "doc"];
       this.cached.wrappings = /* @__PURE__ */ Object.create(null);
     }
@@ -2471,17 +4029,17 @@ var LWClient = (() => {
   function gatherMarks(schema, marks) {
     let found2 = [];
     for (let i2 = 0; i2 < marks.length; i2++) {
-      let name = marks[i2], mark = schema.marks[name], ok = mark;
+      let name = marks[i2], mark = schema.marks[name], ok2 = mark;
       if (mark) {
         found2.push(mark);
       } else {
         for (let prop in schema.marks) {
           let mark2 = schema.marks[prop];
           if (name == "_" || mark2.spec.group && mark2.spec.group.split(" ").indexOf(name) > -1)
-            found2.push(ok = mark2);
+            found2.push(ok2 = mark2);
         }
       }
-      if (!ok)
+      if (!ok2)
         throw new SyntaxError("Unknown mark type: '" + marks[i2] + "'");
     }
     return found2;
@@ -2513,10 +4071,10 @@ var LWClient = (() => {
           this.styles.push(rule);
         }
       });
-      this.normalizeLists = !this.tags.some((r) => {
-        if (!/^(ul|ol)\b/.test(r.tag) || !r.node)
+      this.normalizeLists = !this.tags.some((r2) => {
+        if (!/^(ul|ol)\b/.test(r2.tag) || !r2.node)
           return false;
-        let node = schema.nodes[r.node];
+        let node = schema.nodes[r2.node];
         return node.contentMatch.matchType(node);
       });
     }
@@ -3444,11 +5002,11 @@ var LWClient = (() => {
     @internal
     */
     recover(value) {
-      let diff = 0, index = recoverIndex(value);
+      let diff2 = 0, index = recoverIndex(value);
       if (!this.inverted)
         for (let i2 = 0; i2 < index; i2++)
-          diff += this.ranges[i2 * 3 + 2] - this.ranges[i2 * 3 + 1];
-      return this.ranges[index * 3] + diff + recoverOffset(value);
+          diff2 += this.ranges[i2 * 3 + 2] - this.ranges[i2 * 3 + 1];
+      return this.ranges[index * 3] + diff2 + recoverOffset(value);
     }
     mapResult(pos, assoc = 1) {
       return this._map(pos, assoc, false);
@@ -3460,15 +5018,15 @@ var LWClient = (() => {
     @internal
     */
     _map(pos, assoc, simple) {
-      let diff = 0, oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
+      let diff2 = 0, oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
       for (let i2 = 0; i2 < this.ranges.length; i2 += 3) {
-        let start = this.ranges[i2] - (this.inverted ? diff : 0);
+        let start = this.ranges[i2] - (this.inverted ? diff2 : 0);
         if (start > pos)
           break;
         let oldSize = this.ranges[i2 + oldIndex], newSize = this.ranges[i2 + newIndex], end = start + oldSize;
         if (pos <= end) {
           let side = !oldSize ? assoc : pos == start ? -1 : pos == end ? 1 : assoc;
-          let result = start + diff + (side < 0 ? 0 : newSize);
+          let result = start + diff2 + (side < 0 ? 0 : newSize);
           if (simple)
             return result;
           let recover = pos == (assoc < 0 ? start : end) ? null : makeRecover(i2 / 3, pos - start);
@@ -3480,24 +5038,24 @@ var LWClient = (() => {
           }
           return new MapResult(result, del2, recover);
         }
-        diff += newSize - oldSize;
+        diff2 += newSize - oldSize;
       }
-      return simple ? pos + diff : new MapResult(pos + diff, 0, null);
+      return simple ? pos + diff2 : new MapResult(pos + diff2, 0, null);
     }
     /**
     @internal
     */
     touches(pos, recover) {
-      let diff = 0, index = recoverIndex(recover);
+      let diff2 = 0, index = recoverIndex(recover);
       let oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
       for (let i2 = 0; i2 < this.ranges.length; i2 += 3) {
-        let start = this.ranges[i2] - (this.inverted ? diff : 0);
+        let start = this.ranges[i2] - (this.inverted ? diff2 : 0);
         if (start > pos)
           break;
         let oldSize = this.ranges[i2 + oldIndex], end = start + oldSize;
         if (pos <= end && i2 == index * 3)
           return true;
-        diff += this.ranges[i2 + newIndex] - oldSize;
+        diff2 += this.ranges[i2 + newIndex] - oldSize;
       }
       return false;
     }
@@ -3507,11 +5065,11 @@ var LWClient = (() => {
     */
     forEach(f) {
       let oldIndex = this.inverted ? 2 : 1, newIndex = this.inverted ? 1 : 2;
-      for (let i2 = 0, diff = 0; i2 < this.ranges.length; i2 += 3) {
-        let start = this.ranges[i2], oldStart = start - (this.inverted ? diff : 0), newStart = start + (this.inverted ? 0 : diff);
+      for (let i2 = 0, diff2 = 0; i2 < this.ranges.length; i2 += 3) {
+        let start = this.ranges[i2], oldStart = start - (this.inverted ? diff2 : 0), newStart = start + (this.inverted ? 0 : diff2);
         let oldSize = this.ranges[i2 + oldIndex], newSize = this.ranges[i2 + newIndex];
         f(oldStart, oldStart + oldSize, newStart, newStart + newSize);
-        diff += newSize - oldSize;
+        diff2 += newSize - oldSize;
       }
     }
     /**
@@ -3686,13 +5244,13 @@ var LWClient = (() => {
     Deserialize a step from its JSON representation. Will call
     through to the step class' own implementation of this method.
     */
-    static fromJSON(schema, json) {
-      if (!json || !json.stepType)
+    static fromJSON(schema, json2) {
+      if (!json2 || !json2.stepType)
         throw new RangeError("Invalid input for Step.fromJSON");
-      let type = stepsByID[json.stepType];
+      let type = stepsByID[json2.stepType];
       if (!type)
-        throw new RangeError(`No step type ${json.stepType} defined`);
-      return type.fromJSON(schema, json);
+        throw new RangeError(`No step type ${json2.stepType} defined`);
+      return type.fromJSON(schema, json2);
     }
     /**
     To be able to serialize steps to JSON, each step needs a string
@@ -3813,10 +5371,10 @@ var LWClient = (() => {
     /**
     @internal
     */
-    static fromJSON(schema, json) {
-      if (typeof json.from != "number" || typeof json.to != "number")
+    static fromJSON(schema, json2) {
+      if (typeof json2.from != "number" || typeof json2.to != "number")
         throw new RangeError("Invalid input for AddMarkStep.fromJSON");
-      return new _AddMarkStep(json.from, json.to, schema.markFromJSON(json.mark));
+      return new _AddMarkStep(json2.from, json2.to, schema.markFromJSON(json2.mark));
     }
   };
   Step.jsonID("addMark", AddMarkStep);
@@ -3867,10 +5425,10 @@ var LWClient = (() => {
     /**
     @internal
     */
-    static fromJSON(schema, json) {
-      if (typeof json.from != "number" || typeof json.to != "number")
+    static fromJSON(schema, json2) {
+      if (typeof json2.from != "number" || typeof json2.to != "number")
         throw new RangeError("Invalid input for RemoveMarkStep.fromJSON");
-      return new _RemoveMarkStep(json.from, json.to, schema.markFromJSON(json.mark));
+      return new _RemoveMarkStep(json2.from, json2.to, schema.markFromJSON(json2.mark));
     }
   };
   Step.jsonID("removeMark", RemoveMarkStep);
@@ -3919,10 +5477,10 @@ var LWClient = (() => {
     toJSON() {
       return { stepType: "markSet", steps: this.steps.map((s) => s.toJSON()) };
     }
-    static fromJSON(schema, json) {
-      if (!Array.isArray(json.steps) || !json.steps.every((s) => s.stepType == "addMark" || s.stepType == "removeMark"))
+    static fromJSON(schema, json2) {
+      if (!Array.isArray(json2.steps) || !json2.steps.every((s) => s.stepType == "addMark" || s.stepType == "removeMark"))
         throw new RangeError("Invalid JSON for MarkSetStep");
-      return new _MarkSetStep(json.steps.map((s) => Step.fromJSON(schema, s)));
+      return new _MarkSetStep(json2.steps.map((s) => Step.fromJSON(schema, s)));
     }
   };
   Step.jsonID("markSet", MarkSetStep);
@@ -3965,10 +5523,10 @@ var LWClient = (() => {
     /**
     @internal
     */
-    static fromJSON(schema, json) {
-      if (typeof json.pos != "number")
+    static fromJSON(schema, json2) {
+      if (typeof json2.pos != "number")
         throw new RangeError("Invalid input for AddNodeMarkStep.fromJSON");
-      return new _AddNodeMarkStep(json.pos, schema.markFromJSON(json.mark));
+      return new _AddNodeMarkStep(json2.pos, schema.markFromJSON(json2.mark));
     }
   };
   Step.jsonID("addNodeMark", AddNodeMarkStep);
@@ -4004,10 +5562,10 @@ var LWClient = (() => {
     /**
     @internal
     */
-    static fromJSON(schema, json) {
-      if (typeof json.pos != "number")
+    static fromJSON(schema, json2) {
+      if (typeof json2.pos != "number")
         throw new RangeError("Invalid input for RemoveNodeMarkStep.fromJSON");
-      return new _RemoveNodeMarkStep(json.pos, schema.markFromJSON(json.mark));
+      return new _RemoveNodeMarkStep(json2.pos, schema.markFromJSON(json2.mark));
     }
   };
   Step.jsonID("removeNodeMark", RemoveNodeMarkStep);
@@ -4060,20 +5618,20 @@ var LWClient = (() => {
       }
     }
     toJSON() {
-      let json = { stepType: "replace", from: this.from, to: this.to };
+      let json2 = { stepType: "replace", from: this.from, to: this.to };
       if (this.slice.size)
-        json.slice = this.slice.toJSON();
+        json2.slice = this.slice.toJSON();
       if (this.structure)
-        json.structure = true;
-      return json;
+        json2.structure = true;
+      return json2;
     }
     /**
     @internal
     */
-    static fromJSON(schema, json) {
-      if (typeof json.from != "number" || typeof json.to != "number")
+    static fromJSON(schema, json2) {
+      if (typeof json2.from != "number" || typeof json2.to != "number")
         throw new RangeError("Invalid input for ReplaceStep.fromJSON");
-      return new _ReplaceStep(json.from, json.to, Slice.fromJSON(schema, json.slice), !!json.structure);
+      return new _ReplaceStep(json2.from, json2.to, Slice.fromJSON(schema, json2.slice), !!json2.structure);
     }
   };
   ReplaceStep.MAP_BIAS = 1;
@@ -4129,7 +5687,7 @@ var LWClient = (() => {
       return new _ReplaceAroundStep(from2.pos, to.pos, gapFrom, gapTo, this.slice, this.insert, this.structure);
     }
     toJSON() {
-      let json = {
+      let json2 = {
         stepType: "replaceAround",
         from: this.from,
         to: this.to,
@@ -4138,18 +5696,18 @@ var LWClient = (() => {
         insert: this.insert
       };
       if (this.slice.size)
-        json.slice = this.slice.toJSON();
+        json2.slice = this.slice.toJSON();
       if (this.structure)
-        json.structure = true;
-      return json;
+        json2.structure = true;
+      return json2;
     }
     /**
     @internal
     */
-    static fromJSON(schema, json) {
-      if (typeof json.from != "number" || typeof json.to != "number" || typeof json.gapFrom != "number" || typeof json.gapTo != "number" || typeof json.insert != "number")
+    static fromJSON(schema, json2) {
+      if (typeof json2.from != "number" || typeof json2.to != "number" || typeof json2.gapFrom != "number" || typeof json2.gapTo != "number" || typeof json2.insert != "number")
         throw new RangeError("Invalid input for ReplaceAroundStep.fromJSON");
-      return new _ReplaceAroundStep(json.from, json.to, json.gapFrom, json.gapTo, Slice.fromJSON(schema, json.slice), json.insert, !!json.structure);
+      return new _ReplaceAroundStep(json2.from, json2.to, json2.gapFrom, json2.gapTo, Slice.fromJSON(schema, json2.slice), json2.insert, !!json2.structure);
     }
   };
   Step.jsonID("replaceAround", ReplaceAroundStep);
@@ -4983,10 +6541,10 @@ var LWClient = (() => {
     toJSON() {
       return { stepType: "attr", pos: this.pos, attr: this.attr, value: this.value };
     }
-    static fromJSON(schema, json) {
-      if (typeof json.pos != "number" || typeof json.attr != "string")
+    static fromJSON(schema, json2) {
+      if (typeof json2.pos != "number" || typeof json2.attr != "string")
         throw new RangeError("Invalid input for AttrStep.fromJSON");
-      return new _AttrStep(json.pos, json.attr, json.value);
+      return new _AttrStep(json2.pos, json2.attr, json2.value);
     }
   };
   Step.jsonID("attr", AttrStep);
@@ -5019,10 +6577,10 @@ var LWClient = (() => {
     toJSON() {
       return { stepType: "docAttr", attr: this.attr, value: this.value };
     }
-    static fromJSON(schema, json) {
-      if (typeof json.attr != "string")
+    static fromJSON(schema, json2) {
+      if (typeof json2.attr != "string")
         throw new RangeError("Invalid input for DocAttrStep.fromJSON");
-      return new _DocAttrStep(json.attr, json.value);
+      return new _DocAttrStep(json2.attr, json2.value);
     }
   };
   Step.jsonID("docAttr", DocAttrStep);
@@ -5457,13 +7015,13 @@ var LWClient = (() => {
     Deserialize the JSON representation of a selection. Must be
     implemented for custom classes (as a static class method).
     */
-    static fromJSON(doc3, json) {
-      if (!json || !json.type)
+    static fromJSON(doc3, json2) {
+      if (!json2 || !json2.type)
         throw new RangeError("Invalid input for Selection.fromJSON");
-      let cls = classesById[json.type];
+      let cls = classesById[json2.type];
       if (!cls)
-        throw new RangeError(`No selection type ${json.type} defined`);
-      return cls.fromJSON(doc3, json);
+        throw new RangeError(`No selection type ${json2.type} defined`);
+      return cls.fromJSON(doc3, json2);
     }
     /**
     To be able to deserialize selections from JSON, custom selection
@@ -5551,10 +7109,10 @@ var LWClient = (() => {
     /**
     @internal
     */
-    static fromJSON(doc3, json) {
-      if (typeof json.anchor != "number" || typeof json.head != "number")
+    static fromJSON(doc3, json2) {
+      if (typeof json2.anchor != "number" || typeof json2.head != "number")
         throw new RangeError("Invalid input for TextSelection.fromJSON");
-      return new _TextSelection(doc3.resolve(json.anchor), doc3.resolve(json.head));
+      return new _TextSelection(doc3.resolve(json2.anchor), doc3.resolve(json2.head));
     }
     /**
     Create a text selection from non-resolved positions.
@@ -5640,10 +7198,10 @@ var LWClient = (() => {
     /**
     @internal
     */
-    static fromJSON(doc3, json) {
-      if (typeof json.anchor != "number")
+    static fromJSON(doc3, json2) {
+      if (typeof json2.anchor != "number")
         throw new RangeError("Invalid input for NodeSelection.fromJSON");
-      return new _NodeSelection(doc3.resolve(json.anchor));
+      return new _NodeSelection(doc3.resolve(json2.anchor));
     }
     /**
     Create a node selection from non-resolved positions.
@@ -6149,8 +7707,8 @@ var LWClient = (() => {
     to deserialize the state of plugins, by associating plugin
     instances with the property names they use in the JSON object.
     */
-    static fromJSON(config, json, pluginFields) {
-      if (!json)
+    static fromJSON(config, json2, pluginFields) {
+      if (!json2)
         throw new RangeError("Invalid input for EditorState.fromJSON");
       if (!config.schema)
         throw new RangeError("Required config field 'schema' missing");
@@ -6158,18 +7716,18 @@ var LWClient = (() => {
       let instance = new _EditorState($config);
       $config.fields.forEach((field) => {
         if (field.name == "doc") {
-          instance.doc = Node2.fromJSON(config.schema, json.doc);
+          instance.doc = Node2.fromJSON(config.schema, json2.doc);
         } else if (field.name == "selection") {
-          instance.selection = Selection.fromJSON(instance.doc, json.selection);
+          instance.selection = Selection.fromJSON(instance.doc, json2.selection);
         } else if (field.name == "storedMarks") {
-          if (json.storedMarks)
-            instance.storedMarks = json.storedMarks.map(config.schema.markFromJSON);
+          if (json2.storedMarks)
+            instance.storedMarks = json2.storedMarks.map(config.schema.markFromJSON);
         } else {
           if (pluginFields)
             for (let prop in pluginFields) {
               let plugin = pluginFields[prop], state = plugin.spec.state;
-              if (plugin.key == field.name && state && state.fromJSON && Object.prototype.hasOwnProperty.call(json, prop)) {
-                instance[field.name] = state.fromJSON.call(plugin, config, json[prop], instance);
+              if (plugin.key == field.name && state && state.fromJSON && Object.prototype.hasOwnProperty.call(json2, prop)) {
+                instance[field.name] = state.fromJSON.call(plugin, config, json2[prop], instance);
                 return;
               }
             }
@@ -11164,7 +12722,7 @@ var LWClient = (() => {
         case 1:
           return members[0];
         default:
-          return new _DecorationGroup(members.every((m) => m instanceof DecorationSet) ? members : members.reduce((r, m) => r.concat(m instanceof DecorationSet ? m : m.members), []));
+          return new _DecorationGroup(members.every((m) => m instanceof DecorationSet) ? members : members.reduce((r2, m) => r2.concat(m instanceof DecorationSet ? m : m.members), []));
       }
     }
     forEachSet(f) {
@@ -14065,6 +15623,16 @@ var LWClient = (() => {
     });
     return transform;
   }
+  function findChildren(node, predicate) {
+    const nodesWithPos = [];
+    node.descendants((child, pos) => {
+      if (predicate(child)) nodesWithPos.push({
+        node: child,
+        pos
+      });
+    });
+    return nodesWithPos;
+  }
   function findChildrenInRange(node, range, predicate) {
     const nodesWithPos = [];
     node.nodesBetween(range.from, range.to, (child, pos) => {
@@ -14819,8 +16387,8 @@ var LWClient = (() => {
     if (value === null || typeof value !== "object") return false;
     const step = value;
     if (!isProseMirrorStep(step)) return false;
-    const json = step.toJSON();
-    if (json === null || typeof json !== "object" || json.stepType !== "replace") return false;
+    const json2 = step.toJSON();
+    if (json2 === null || typeof json2 !== "object" || json2.stepType !== "replace") return false;
     return true;
   }
   var MappablePosition = class MappablePosition2 {
@@ -14830,8 +16398,8 @@ var LWClient = (() => {
     /**
     * Creates a MappablePosition from a JSON object.
     */
-    static fromJSON(json) {
-      return new MappablePosition2(json.position);
+    static fromJSON(json2) {
+      return new MappablePosition2(json2.position);
     }
     /**
     * Converts the MappablePosition to a JSON object.
@@ -16095,11 +17663,11 @@ var LWClient = (() => {
     });
   }
   function continuesParagraph(line, blockTokens) {
-    const source = `text
+    const source2 = `text
 ${line}
 `;
-    const token = blockTokens(source)[0];
-    return ((token === null || token === void 0 ? void 0 : token.type) === "paragraph" || (token === null || token === void 0 ? void 0 : token.type) === "text") && token.raw === source;
+    const token = blockTokens(source2)[0];
+    return ((token === null || token === void 0 ? void 0 : token.type) === "paragraph" || (token === null || token === void 0 ? void 0 : token.type) === "text") && token.raw === source2;
   }
   function parseContinuation(mainContent, nestedContent, lexer) {
     var _lexer$isParagraphCon;
@@ -16212,11 +17780,11 @@ ${indentedChild}`;
     });
     return output;
   }
-  function mergeDeep(target, source) {
+  function mergeDeep(target, source2) {
     const output = { ...target };
-    if (isPlainObject(target) && isPlainObject(source)) Object.keys(source).forEach((key) => {
-      if (isPlainObject(source[key]) && isPlainObject(target[key])) output[key] = mergeDeep(target[key], source[key]);
-      else output[key] = source[key];
+    if (isPlainObject(target) && isPlainObject(source2)) Object.keys(source2).forEach((key) => {
+      if (isPlainObject(source2[key]) && isPlainObject(target[key])) output[key] = mergeDeep(target[key], source2[key]);
+      else output[key] = source2[key];
     });
     return output;
   }
@@ -19613,9 +21181,9 @@ ${prefix}
   }
   function flagsForToken(t, groups) {
     const result = {};
-    for (const c in groups) {
-      if (groups[c].indexOf(t) >= 0) {
-        result[c] = true;
+    for (const c2 in groups) {
+      if (groups[c2].indexOf(t) >= 0) {
+        result[c2] = true;
       }
     }
     return result;
@@ -20077,7 +21645,7 @@ ${prefix}
     };
   }
   function run$12(start, str) {
-    const iterable = stringToArray(str.replace(/[A-Z]/g, (c) => c.toLowerCase()));
+    const iterable = stringToArray(str.replace(/[A-Z]/g, (c2) => c2.toLowerCase()));
     const charCount = iterable.length;
     const tokens = [];
     let cursor = 0;
@@ -20264,8 +21832,8 @@ ${prefix}
      * @param {MultiToken} [token] The token from linkify.tokenize
      * @returns {Opts[K] | any}
      */
-    get(key, operator, token) {
-      const isCallable = operator != null;
+    get(key, operator2, token) {
+      const isCallable = operator2 != null;
       let option = this.o[key];
       if (!option) {
         return option;
@@ -20273,10 +21841,10 @@ ${prefix}
       if (typeof option === "object") {
         option = token.t in option ? option[token.t] : defaults[key];
         if (typeof option === "function" && isCallable) {
-          option = option(operator, token);
+          option = option(operator2, token);
         }
       } else if (typeof option === "function" && isCallable) {
-        option = option(operator, token.t, token);
+        option = option(operator2, token.t, token);
       }
       return option;
     },
@@ -20287,10 +21855,10 @@ ${prefix}
      * @param {MultiToken} [token]
      * @returns {Opts[L] | any}
      */
-    getObj(key, operator, token) {
+    getObj(key, operator2, token) {
       let obj = this.o[key];
-      if (typeof obj === "function" && operator != null) {
-        obj = obj(operator, token.t, token);
+      if (typeof obj === "function" && operator2 != null) {
+        obj = obj(operator2, token.t, token);
       }
       return obj;
     },
@@ -22006,33 +23574,33 @@ ${prefix}
     });
   }
   var ORDERED_LIST_SCAN_WINDOW = 64;
-  function takeLines(source, max) {
+  function takeLines(source2, max) {
     const lines = [];
     let start = 0;
     while (lines.length < max) {
-      const lineEnd = source.indexOf("\n", start);
+      const lineEnd = source2.indexOf("\n", start);
       if (lineEnd === -1) {
-        lines.push(source.slice(start));
+        lines.push(source2.slice(start));
         return lines;
       }
-      lines.push(source.slice(start, lineEnd));
+      lines.push(source2.slice(start, lineEnd));
       start = lineEnd + 1;
     }
     return lines;
   }
-  function collectOrderedListItemsFromSource(source) {
-    const firstLineEnd = source.indexOf("\n");
-    if (!matchOrderedListItemLine(firstLineEnd === -1 ? source : source.slice(0, firstLineEnd))) return [
+  function collectOrderedListItemsFromSource(source2) {
+    const firstLineEnd = source2.indexOf("\n");
+    if (!matchOrderedListItemLine(firstLineEnd === -1 ? source2 : source2.slice(0, firstLineEnd))) return [
       [],
       0,
       []
     ];
     let windowSize = ORDERED_LIST_SCAN_WINDOW;
-    let lines = takeLines(source, windowSize);
+    let lines = takeLines(source2, windowSize);
     let collected = collectOrderedListItems(lines);
     while (collected[1] === lines.length && lines.length === windowSize) {
       windowSize *= 2;
-      lines = takeLines(source, windowSize);
+      lines = takeLines(source2, windowSize);
       collected = collectOrderedListItems(lines);
     }
     return [
@@ -22888,10 +24456,10 @@ ${prefix}
     /**
     @internal
     */
-    static fromJSON(doc3, json) {
-      if (typeof json.pos != "number")
+    static fromJSON(doc3, json2) {
+      if (typeof json2.pos != "number")
         throw new RangeError("Invalid input for GapCursor.fromJSON");
-      return new _GapCursor(doc3.resolve(json.pos));
+      return new _GapCursor(doc3.resolve(json2.pos));
     }
     /**
     @internal
@@ -23648,7 +25216,7 @@ ${prefix}
 
   // node_modules/.pnpm/@tiptap+extension-image@3.3_23708ae2915227edf15bcbf759b8e990/node_modules/@tiptap/extension-image/dist/index.js
   var inputRegex4 = /(?:^|\s)(!\[(.+|:?)]\((\S+)(?:(?:\s+)["'](\S+)["'])?\))$/;
-  var Image = Node3.create({
+  var Image2 = Node3.create({
     name: "image",
     addOptions() {
       return {
@@ -23808,7 +25376,7 @@ ${prefix}
       })];
     }
   });
-  var src_default5 = Image;
+  var src_default5 = Image2;
 
   // node_modules/.pnpm/prosemirror-tables@1.8.5/node_modules/prosemirror-tables/dist/index.js
   var readFromCache;
@@ -24269,8 +25837,8 @@ ${prefix}
         head: this.$headCell.pos
       };
     }
-    static fromJSON(doc3, json) {
-      return new CellSelection2(doc3.resolve(json.anchor), doc3.resolve(json.head));
+    static fromJSON(doc3, json2) {
+      return new CellSelection2(doc3.resolve(json2.anchor), doc3.resolve(json2.head));
     }
     static create(doc3, anchorCell, headCell = anchorCell) {
       return new CellSelection2(doc3.resolve(anchorCell), doc3.resolve(headCell));
@@ -24609,8 +26177,8 @@ ${prefix}
     return true;
   }
   function isEmpty(cell) {
-    const c = cell.content;
-    return c.childCount == 1 && c.child(0).isTextblock && c.child(0).childCount == 0;
+    const c2 = cell.content;
+    return c2.childCount == 1 && c2.child(0).isTextblock && c2.child(0).childCount == 0;
   }
   function cellsOverlapRectangle({ width, height, map: map2 }, rect) {
     let indexTop = rect.top * width + rect.left, indexLeft = indexTop;
@@ -24909,18 +26477,18 @@ ${prefix}
       const row = rows[i2];
       for (let j2 = row.childCount - 1; j2 >= 0; j2--) {
         const { rowspan, colspan } = row.child(j2).attrs;
-        for (let r = i2; r < i2 + rowspan; r++) widths[r] = (widths[r] || 0) + colspan;
+        for (let r2 = i2; r2 < i2 + rowspan; r2++) widths[r2] = (widths[r2] || 0) + colspan;
       }
     }
     let width = 0;
-    for (let r = 0; r < widths.length; r++) width = Math.max(width, widths[r]);
-    for (let r = 0; r < widths.length; r++) {
-      if (r >= rows.length) rows.push(Fragment.empty);
-      if (widths[r] < width) {
+    for (let r2 = 0; r2 < widths.length; r2++) width = Math.max(width, widths[r2]);
+    for (let r2 = 0; r2 < widths.length; r2++) {
+      if (r2 >= rows.length) rows.push(Fragment.empty);
+      if (widths[r2] < width) {
         const empty2 = tableNodeTypes(schema).cell.createAndFill();
         const cells = [];
-        for (let i2 = widths[r]; i2 < width; i2++) cells.push(empty2);
-        rows[r] = rows[r].append(Fragment.from(cells));
+        for (let i2 = widths[r2]; i2 < width; i2++) cells.push(empty2);
+        rows[r2] = rows[r2].append(Fragment.from(cells));
       }
     }
     return {
@@ -24954,9 +26522,9 @@ ${prefix}
     if (height != newHeight) {
       const newRows = [];
       for (let row = 0, i2 = 0; row < newHeight; row++, i2++) {
-        const cells = [], source = rows[i2 % height];
-        for (let j2 = 0; j2 < source.childCount; j2++) {
-          let cell = source.child(j2);
+        const cells = [], source2 = rows[i2 % height];
+        for (let j2 = 0; j2 < source2.childCount; j2++) {
+          let cell = source2.child(j2);
           if (row + cell.attrs.rowspan > newHeight) cell = cell.type.create({
             ...cell.attrs,
             rowspan: Math.max(1, newHeight - cell.attrs.rowspan)
@@ -25918,25 +27486,25 @@ ${prefix}
       });
       rows.push(cells);
     });
-    const columnCount = rows.reduce((max, r) => Math.max(max, r.length), 0);
+    const columnCount = rows.reduce((max, r2) => Math.max(max, r2.length), 0);
     if (columnCount === 0) return "";
     const colWidths = Array.from({ length: columnCount }).fill(0);
-    rows.forEach((r) => {
+    rows.forEach((r2) => {
       for (let i2 = 0; i2 < columnCount; i2 += 1) {
         var _r$i;
-        const len = (((_r$i = r[i2]) === null || _r$i === void 0 ? void 0 : _r$i.text) || "").length;
+        const len = (((_r$i = r2[i2]) === null || _r$i === void 0 ? void 0 : _r$i.text) || "").length;
         if (len > colWidths[i2]) colWidths[i2] = len;
         if (colWidths[i2] < 3) colWidths[i2] = 3;
       }
     });
     const pad = (s, width) => s + " ".repeat(Math.max(0, width - s.length));
     const headerRow = rows[0];
-    const hasHeader = headerRow.some((c) => c.isHeader);
+    const hasHeader = headerRow.some((c2) => c2.isHeader);
     const colAlignments = Array.from({ length: columnCount }).fill(null);
-    rows.forEach((r) => {
+    rows.forEach((r2) => {
       for (let i2 = 0; i2 < columnCount; i2 += 1) {
         var _r$i2;
-        if (!colAlignments[i2] && ((_r$i2 = r[i2]) === null || _r$i2 === void 0 ? void 0 : _r$i2.align)) colAlignments[i2] = r[i2].align;
+        if (!colAlignments[i2] && ((_r$i2 = r2[i2]) === null || _r$i2 === void 0 ? void 0 : _r$i2.align)) colAlignments[i2] = r2[i2].align;
       }
     });
     let out = "\n";
@@ -25952,8 +27520,8 @@ ${prefix}
       return "-".repeat(dashCount);
     }).join(" | ")} |
 `;
-    (hasHeader ? rows.slice(1) : rows).forEach((r) => {
-      out += `| ${Array.from({ length: columnCount }).fill(0).map((_, i2) => pad(r[i2] && r[i2].text || "", colWidths[i2])).join(" | ")} |
+    (hasHeader ? rows.slice(1) : rows).forEach((r2) => {
+      out += `| ${Array.from({ length: columnCount }).fill(0).map((_, i2) => pad(r2[i2] && r2[i2].text || "", colWidths[i2])).join(" | ")} |
 `;
     });
     return out;
@@ -26389,7 +27957,13993 @@ ${prefix}
   // node_modules/.pnpm/@tiptap+extension-placehold_5e02696e82a941595c024f705284523b/node_modules/@tiptap/extension-placeholder/dist/index.js
   var src_default10 = Placeholder;
 
+  // node_modules/.pnpm/@tiptap+extension-text-styl_af55ccd78617d560790ba5b3f8a25d3f/node_modules/@tiptap/extension-text-style/dist/index.js
+  var MAX_FIND_CHILD_SPAN_DEPTH = 20;
+  var findChildSpans = (element, depth = 0) => {
+    const childSpans = [];
+    if (!element.children.length || depth > MAX_FIND_CHILD_SPAN_DEPTH) return childSpans;
+    Array.from(element.children).forEach((child) => {
+      if (child.tagName === "SPAN") childSpans.push(child);
+      else if (child.children.length) childSpans.push(...findChildSpans(child, depth + 1));
+    });
+    return childSpans;
+  };
+  var mergeNestedSpanStyles = (element) => {
+    if (!element.children.length) return;
+    const childSpans = findChildSpans(element);
+    if (!childSpans) return;
+    childSpans.forEach((childSpan) => {
+      var _childSpan$parentElem;
+      const childStyle = childSpan.getAttribute("style");
+      const closestParentSpanStyleOfChild = (_childSpan$parentElem = childSpan.parentElement) === null || _childSpan$parentElem === void 0 || (_childSpan$parentElem = _childSpan$parentElem.closest("span")) === null || _childSpan$parentElem === void 0 ? void 0 : _childSpan$parentElem.getAttribute("style");
+      childSpan.setAttribute("style", `${closestParentSpanStyleOfChild};${childStyle}`);
+    });
+  };
+  var TextStyle = Mark2.create({
+    name: "textStyle",
+    priority: 101,
+    addOptions() {
+      return {
+        HTMLAttributes: {},
+        mergeNestedSpanStyles: true
+      };
+    },
+    parseHTML() {
+      return [{
+        tag: "span",
+        consuming: false,
+        getAttrs: (element) => {
+          if (!element.hasAttribute("style")) return false;
+          if (this.options.mergeNestedSpanStyles) mergeNestedSpanStyles(element);
+          return {};
+        }
+      }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return [
+        "span",
+        mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
+        0
+      ];
+    },
+    addCommands() {
+      return {
+        toggleTextStyle: (attributes) => ({ commands }) => {
+          return commands.toggleMark(this.name, attributes);
+        },
+        removeEmptyTextStyle: () => ({ tr: tr2 }) => {
+          const { selection } = tr2;
+          tr2.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
+            if (!node.isInline) return true;
+            if (!node.marks.filter((mark) => mark.type === this.type).some((mark) => Object.values(mark.attrs).some((value) => !!value))) tr2.removeMark(pos, pos + node.nodeSize, this.type);
+          });
+          return true;
+        }
+      };
+    }
+  });
+  var BackgroundColor = Extension.create({
+    name: "backgroundColor",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [{
+        types: this.options.types,
+        attributes: { backgroundColor: {
+          default: null,
+          parseHTML: (element) => {
+            var _getStyleProperty;
+            const value = (_getStyleProperty = getStyleProperty(element, "background-color")) !== null && _getStyleProperty !== void 0 ? _getStyleProperty : element.style.backgroundColor;
+            return value === null || value === void 0 ? void 0 : value.replace(/['"]+/g, "");
+          },
+          renderHTML: (attributes) => {
+            if (!isValidCSSStyleValue(attributes.backgroundColor)) return {};
+            return { style: `background-color: ${attributes.backgroundColor}` };
+          }
+        } }
+      }];
+    },
+    addCommands() {
+      return {
+        setBackgroundColor: (backgroundColor) => ({ chain }) => {
+          return chain().setMark("textStyle", { backgroundColor }).run();
+        },
+        unsetBackgroundColor: () => ({ chain }) => {
+          return chain().setMark("textStyle", { backgroundColor: null }).removeEmptyTextStyle().run();
+        }
+      };
+    }
+  });
+  var Color = Extension.create({
+    name: "color",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [{
+        types: this.options.types,
+        attributes: { color: {
+          default: null,
+          parseHTML: (element) => {
+            var _getStyleProperty;
+            const value = (_getStyleProperty = getStyleProperty(element, "color")) !== null && _getStyleProperty !== void 0 ? _getStyleProperty : element.style.color;
+            return value === null || value === void 0 ? void 0 : value.replace(/['"]+/g, "");
+          },
+          renderHTML: (attributes) => {
+            if (!isValidCSSStyleValue(attributes.color)) return {};
+            return { style: `color: ${attributes.color}` };
+          }
+        } }
+      }];
+    },
+    addCommands() {
+      return {
+        setColor: (color) => ({ chain }) => {
+          return chain().setMark("textStyle", { color }).run();
+        },
+        unsetColor: () => ({ chain }) => {
+          return chain().setMark("textStyle", { color: null }).removeEmptyTextStyle().run();
+        }
+      };
+    }
+  });
+  var FontFamily = Extension.create({
+    name: "fontFamily",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [{
+        types: this.options.types,
+        attributes: { fontFamily: {
+          default: null,
+          parseHTML: (element) => {
+            var _getStyleProperty;
+            return (_getStyleProperty = getStyleProperty(element, "font-family")) !== null && _getStyleProperty !== void 0 ? _getStyleProperty : element.style.fontFamily;
+          },
+          renderHTML: (attributes) => {
+            if (!isValidCSSStyleValue(attributes.fontFamily)) return {};
+            return { style: `font-family: ${attributes.fontFamily}` };
+          }
+        } }
+      }];
+    },
+    addCommands() {
+      return {
+        setFontFamily: (fontFamily) => ({ chain }) => {
+          return chain().setMark("textStyle", { fontFamily }).run();
+        },
+        unsetFontFamily: () => ({ chain }) => {
+          return chain().setMark("textStyle", { fontFamily: null }).removeEmptyTextStyle().run();
+        }
+      };
+    }
+  });
+  var FontSize = Extension.create({
+    name: "fontSize",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [{
+        types: this.options.types,
+        attributes: { fontSize: {
+          default: null,
+          parseHTML: (element) => {
+            var _getStyleProperty;
+            return (_getStyleProperty = getStyleProperty(element, "font-size")) !== null && _getStyleProperty !== void 0 ? _getStyleProperty : element.style.fontSize;
+          },
+          renderHTML: (attributes) => {
+            if (!isValidCSSStyleValue(attributes.fontSize)) return {};
+            return { style: `font-size: ${attributes.fontSize}` };
+          }
+        } }
+      }];
+    },
+    addCommands() {
+      return {
+        setFontSize: (fontSize) => ({ chain }) => {
+          return chain().setMark("textStyle", { fontSize }).run();
+        },
+        unsetFontSize: () => ({ chain }) => {
+          return chain().setMark("textStyle", { fontSize: null }).removeEmptyTextStyle().run();
+        }
+      };
+    }
+  });
+  var LineHeight = Extension.create({
+    name: "lineHeight",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [{
+        types: this.options.types,
+        attributes: { lineHeight: {
+          default: null,
+          parseHTML: (element) => {
+            var _getStyleProperty;
+            return (_getStyleProperty = getStyleProperty(element, "line-height")) !== null && _getStyleProperty !== void 0 ? _getStyleProperty : element.style.lineHeight;
+          },
+          renderHTML: (attributes) => {
+            if (!isValidCSSStyleValue(attributes.lineHeight)) return {};
+            return { style: `line-height: ${attributes.lineHeight}` };
+          }
+        } }
+      }];
+    },
+    addCommands() {
+      return {
+        setLineHeight: (lineHeight) => ({ chain }) => {
+          return chain().setMark("textStyle", { lineHeight }).run();
+        },
+        unsetLineHeight: () => ({ chain }) => {
+          return chain().setMark("textStyle", { lineHeight: null }).removeEmptyTextStyle().run();
+        }
+      };
+    }
+  });
+  var TextStyleKit = Extension.create({
+    name: "textStyleKit",
+    addExtensions() {
+      const extensions = [];
+      if (this.options.backgroundColor !== false) extensions.push(BackgroundColor.configure(this.options.backgroundColor));
+      if (this.options.color !== false) extensions.push(Color.configure(this.options.color));
+      if (this.options.fontFamily !== false) extensions.push(FontFamily.configure(this.options.fontFamily));
+      if (this.options.fontSize !== false) extensions.push(FontSize.configure(this.options.fontSize));
+      if (this.options.lineHeight !== false) extensions.push(LineHeight.configure(this.options.lineHeight));
+      if (this.options.textStyle !== false) extensions.push(TextStyle.configure(this.options.textStyle));
+      return extensions;
+    }
+  });
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/core.js
+  var import_core23 = __toESM(require_core(), 1);
+  var core_default = import_core23.default;
+
+  // node_modules/.pnpm/@tiptap+extension-code-bloc_13181be48a760ed038512d0601cab5c8/node_modules/@tiptap/extension-code-block-lowlight/dist/index.js
+  function parseNodes(nodes, className = []) {
+    return nodes.flatMap((node) => {
+      const classes = [...className, ...node.properties ? node.properties.className : []];
+      if (node.children) return parseNodes(node.children, classes);
+      return {
+        text: node.value,
+        classes
+      };
+    });
+  }
+  function getHighlightNodes(result) {
+    return result.value || result.children || [];
+  }
+  function registered(aliasOrLanguage) {
+    return Boolean(core_default.getLanguage(aliasOrLanguage));
+  }
+  function getDecorations({ doc: doc3, name, lowlight: lowlight2, defaultLanguage }) {
+    const decorations = [];
+    findChildren(doc3, (node) => node.type.name === name).forEach((block) => {
+      var _lowlight$registered;
+      let from2 = block.pos + 1;
+      const language = block.node.attrs.language || defaultLanguage;
+      const languages = lowlight2.listLanguages();
+      parseNodes(language && (languages.includes(language) || registered(language) || ((_lowlight$registered = lowlight2.registered) === null || _lowlight$registered === void 0 ? void 0 : _lowlight$registered.call(lowlight2, language))) ? getHighlightNodes(lowlight2.highlight(language, block.node.textContent)) : getHighlightNodes(lowlight2.highlightAuto(block.node.textContent))).forEach((node) => {
+        const to = from2 + node.text.length;
+        if (node.classes.length) {
+          const decoration = Decoration.inline(from2, to, { class: node.classes.join(" ") });
+          decorations.push(decoration);
+        }
+        from2 = to;
+      });
+    });
+    return DecorationSet.create(doc3, decorations);
+  }
+  function isFunction2(param) {
+    return typeof param === "function";
+  }
+  function LowlightPlugin({ name, lowlight: lowlight2, defaultLanguage }) {
+    if (![
+      "highlight",
+      "highlightAuto",
+      "listLanguages"
+    ].every((api) => isFunction2(lowlight2[api]))) throw Error("You should provide an instance of lowlight to use the code-block-lowlight extension");
+    const lowlightPlugin = new Plugin({
+      key: new PluginKey("lowlight"),
+      state: {
+        init: (_, { doc: doc3 }) => getDecorations({
+          doc: doc3,
+          name,
+          lowlight: lowlight2,
+          defaultLanguage
+        }),
+        apply: (transaction, decorationSet, oldState, newState) => {
+          if (!transaction.docChanged) return decorationSet;
+          const oldNodeName = oldState.selection.$head.parent.type.name;
+          const newNodeName = newState.selection.$head.parent.type.name;
+          const oldNodes = findChildren(oldState.doc, (node) => node.type.name === name);
+          const newNodes = findChildren(newState.doc, (node) => node.type.name === name);
+          if (transaction.docChanged && ([oldNodeName, newNodeName].includes(name) || newNodes.length !== oldNodes.length || transaction.steps.some((step) => {
+            return step.from !== void 0 && step.to !== void 0 && oldNodes.some((node) => {
+              return node.pos >= step.from && node.pos + node.node.nodeSize <= step.to;
+            });
+          }))) return getDecorations({
+            doc: transaction.doc,
+            name,
+            lowlight: lowlight2,
+            defaultLanguage
+          });
+          return decorationSet.map(transaction.mapping, transaction.doc);
+        }
+      },
+      props: { decorations(state) {
+        return lowlightPlugin.getState(state);
+      } }
+    });
+    return lowlightPlugin;
+  }
+  var CodeBlockLowlight = CodeBlock.extend({
+    addOptions() {
+      var _this$parent;
+      return {
+        ...(_this$parent = this.parent) === null || _this$parent === void 0 ? void 0 : _this$parent.call(this),
+        lowlight: {},
+        languageClassPrefix: "language-",
+        exitOnTripleEnter: true,
+        exitOnArrowDown: true,
+        exitOnArrowUp: true,
+        defaultLanguage: null,
+        enableTabIndentation: false,
+        tabSize: 4,
+        HTMLAttributes: {}
+      };
+    },
+    addProseMirrorPlugins() {
+      var _this$parent2;
+      return [...((_this$parent2 = this.parent) === null || _this$parent2 === void 0 ? void 0 : _this$parent2.call(this)) || [], LowlightPlugin({
+        name: this.name,
+        lowlight: this.options.lowlight,
+        defaultLanguage: this.options.defaultLanguage
+      })];
+    }
+  });
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/arduino.js
+  function cPlusPlus(hljs) {
+    const regex = hljs.regex;
+    const C_LINE_COMMENT_MODE = hljs.COMMENT("//", "$", { contains: [{ begin: /\\\n/ }] });
+    const DECLTYPE_AUTO_RE = "decltype\\(auto\\)";
+    const NAMESPACE_RE = "[a-zA-Z_]\\w*::";
+    const TEMPLATE_ARGUMENT_RE = "<[^<>]+>";
+    const FUNCTION_TYPE_RE = "(?!struct)(" + DECLTYPE_AUTO_RE + "|" + regex.optional(NAMESPACE_RE) + "[a-zA-Z_]\\w*" + regex.optional(TEMPLATE_ARGUMENT_RE) + ")";
+    const CPP_PRIMITIVE_TYPES = {
+      className: "type",
+      begin: "\\b[a-z\\d_]*_t\\b"
+    };
+    const CHARACTER_ESCAPES = "\\\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4,8}|[0-7]{3}|\\S)";
+    const STRINGS = {
+      className: "string",
+      variants: [
+        {
+          begin: '(u8?|U|L)?"',
+          end: '"',
+          illegal: "\\n",
+          contains: [hljs.BACKSLASH_ESCAPE]
+        },
+        {
+          begin: "(u8?|U|L)?'(" + CHARACTER_ESCAPES + "|.)",
+          end: "'",
+          illegal: "."
+        },
+        hljs.END_SAME_AS_BEGIN({
+          begin: /(?:u8?|U|L)?R"([^()\\ ]{0,16})\(/,
+          end: /\)([^()\\ ]{0,16})"/
+        })
+      ]
+    };
+    const NUMBERS = {
+      className: "number",
+      variants: [
+        // Floating-point literal.
+        {
+          begin: "[+-]?(?:(?:[0-9](?:'?[0-9])*\\.(?:[0-9](?:'?[0-9])*)?|\\.[0-9](?:'?[0-9])*)(?:[Ee][+-]?[0-9](?:'?[0-9])*)?|[0-9](?:'?[0-9])*[Ee][+-]?[0-9](?:'?[0-9])*|0[Xx](?:[0-9A-Fa-f](?:'?[0-9A-Fa-f])*(?:\\.(?:[0-9A-Fa-f](?:'?[0-9A-Fa-f])*)?)?|\\.[0-9A-Fa-f](?:'?[0-9A-Fa-f])*)[Pp][+-]?[0-9](?:'?[0-9])*)(?:[Ff](?:16|32|64|128)?|(BF|bf)16|[Ll]|)"
+        },
+        // Integer literal.
+        {
+          begin: "[+-]?\\b(?:0[Bb][01](?:'?[01])*|0[Xx][0-9A-Fa-f](?:'?[0-9A-Fa-f])*|0(?:'?[0-7])*|[1-9](?:'?[0-9])*)(?:[Uu](?:LL?|ll?)|[Uu][Zz]?|(?:LL?|ll?)[Uu]?|[Zz][Uu]|)"
+          // Note: there are user-defined literal suffixes too, but perhaps having the custom suffix not part of the
+          // literal highlight actually makes it stand out more.
+        }
+      ],
+      relevance: 0
+    };
+    const PREPROCESSOR = {
+      className: "meta",
+      begin: /#\s*[a-z]+\b/,
+      end: /$/,
+      keywords: { keyword: "if else elif endif define undef warning error line pragma _Pragma ifdef ifndef include" },
+      contains: [
+        {
+          begin: /\\\n/,
+          relevance: 0
+        },
+        hljs.inherit(STRINGS, { className: "string" }),
+        {
+          className: "string",
+          begin: /<.*?>/
+        },
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE
+      ]
+    };
+    const TITLE_MODE = {
+      className: "title",
+      begin: regex.optional(NAMESPACE_RE) + hljs.IDENT_RE,
+      relevance: 0
+    };
+    const FUNCTION_TITLE = regex.optional(NAMESPACE_RE) + hljs.IDENT_RE + "\\s*\\(";
+    const RESERVED_KEYWORDS = [
+      "alignas",
+      "alignof",
+      "and",
+      "and_eq",
+      "asm",
+      "atomic_cancel",
+      "atomic_commit",
+      "atomic_noexcept",
+      "auto",
+      "bitand",
+      "bitor",
+      "break",
+      "case",
+      "catch",
+      "class",
+      "co_await",
+      "co_return",
+      "co_yield",
+      "compl",
+      "concept",
+      "const_cast|10",
+      "consteval",
+      "constexpr",
+      "constinit",
+      "continue",
+      "decltype",
+      "default",
+      "delete",
+      "do",
+      "dynamic_cast|10",
+      "else",
+      "enum",
+      "explicit",
+      "export",
+      "extern",
+      "false",
+      "final",
+      "for",
+      "friend",
+      "goto",
+      "if",
+      "import",
+      "inline",
+      "module",
+      "mutable",
+      "namespace",
+      "new",
+      "noexcept",
+      "not",
+      "not_eq",
+      "nullptr",
+      "operator",
+      "or",
+      "or_eq",
+      "override",
+      "private",
+      "protected",
+      "public",
+      "reflexpr",
+      "register",
+      "reinterpret_cast|10",
+      "requires",
+      "return",
+      "sizeof",
+      "static_assert",
+      "static_cast|10",
+      "struct",
+      "switch",
+      "synchronized",
+      "template",
+      "this",
+      "thread_local",
+      "throw",
+      "transaction_safe",
+      "transaction_safe_dynamic",
+      "true",
+      "try",
+      "typedef",
+      "typeid",
+      "typename",
+      "union",
+      "using",
+      "virtual",
+      "volatile",
+      "while",
+      "xor",
+      "xor_eq"
+    ];
+    const RESERVED_TYPES = [
+      "bool",
+      "char",
+      "char16_t",
+      "char32_t",
+      "char8_t",
+      "double",
+      "float",
+      "int",
+      "long",
+      "short",
+      "void",
+      "wchar_t",
+      "unsigned",
+      "signed",
+      "const",
+      "static"
+    ];
+    const TYPE_HINTS = [
+      "any",
+      "auto_ptr",
+      "barrier",
+      "binary_semaphore",
+      "bitset",
+      "complex",
+      "condition_variable",
+      "condition_variable_any",
+      "counting_semaphore",
+      "deque",
+      "false_type",
+      "flat_map",
+      "flat_set",
+      "future",
+      "imaginary",
+      "initializer_list",
+      "istringstream",
+      "jthread",
+      "latch",
+      "lock_guard",
+      "multimap",
+      "multiset",
+      "mutex",
+      "optional",
+      "ostringstream",
+      "packaged_task",
+      "pair",
+      "promise",
+      "priority_queue",
+      "queue",
+      "recursive_mutex",
+      "recursive_timed_mutex",
+      "scoped_lock",
+      "set",
+      "shared_future",
+      "shared_lock",
+      "shared_mutex",
+      "shared_timed_mutex",
+      "shared_ptr",
+      "stack",
+      "string_view",
+      "stringstream",
+      "timed_mutex",
+      "thread",
+      "true_type",
+      "tuple",
+      "unique_lock",
+      "unique_ptr",
+      "unordered_map",
+      "unordered_multimap",
+      "unordered_multiset",
+      "unordered_set",
+      "variant",
+      "vector",
+      "weak_ptr",
+      "wstring",
+      "wstring_view"
+    ];
+    const FUNCTION_HINTS = [
+      "abort",
+      "abs",
+      "acos",
+      "apply",
+      "as_const",
+      "asin",
+      "atan",
+      "atan2",
+      "calloc",
+      "ceil",
+      "cerr",
+      "cin",
+      "clog",
+      "cos",
+      "cosh",
+      "cout",
+      "declval",
+      "endl",
+      "exchange",
+      "exit",
+      "exp",
+      "fabs",
+      "floor",
+      "fmod",
+      "forward",
+      "fprintf",
+      "fputs",
+      "free",
+      "frexp",
+      "fscanf",
+      "future",
+      "invoke",
+      "isalnum",
+      "isalpha",
+      "iscntrl",
+      "isdigit",
+      "isgraph",
+      "islower",
+      "isprint",
+      "ispunct",
+      "isspace",
+      "isupper",
+      "isxdigit",
+      "labs",
+      "launder",
+      "ldexp",
+      "log",
+      "log10",
+      "make_pair",
+      "make_shared",
+      "make_shared_for_overwrite",
+      "make_tuple",
+      "make_unique",
+      "malloc",
+      "memchr",
+      "memcmp",
+      "memcpy",
+      "memset",
+      "modf",
+      "move",
+      "pow",
+      "printf",
+      "putchar",
+      "puts",
+      "realloc",
+      "scanf",
+      "sin",
+      "sinh",
+      "snprintf",
+      "sprintf",
+      "sqrt",
+      "sscanf",
+      "std",
+      "stderr",
+      "stdin",
+      "stdout",
+      "strcat",
+      "strchr",
+      "strcmp",
+      "strcpy",
+      "strcspn",
+      "strlen",
+      "strncat",
+      "strncmp",
+      "strncpy",
+      "strpbrk",
+      "strrchr",
+      "strspn",
+      "strstr",
+      "swap",
+      "tan",
+      "tanh",
+      "terminate",
+      "to_underlying",
+      "tolower",
+      "toupper",
+      "vfprintf",
+      "visit",
+      "vprintf",
+      "vsprintf"
+    ];
+    const LITERALS3 = [
+      "NULL",
+      "false",
+      "nullopt",
+      "nullptr",
+      "true"
+    ];
+    const BUILT_IN = ["_Pragma"];
+    const CPP_KEYWORDS = {
+      type: RESERVED_TYPES,
+      keyword: RESERVED_KEYWORDS,
+      literal: LITERALS3,
+      built_in: BUILT_IN,
+      _type_hints: TYPE_HINTS
+    };
+    const FUNCTION_DISPATCH = {
+      className: "function.dispatch",
+      relevance: 0,
+      keywords: {
+        // Only for relevance, not highlighting.
+        _hint: FUNCTION_HINTS
+      },
+      begin: regex.concat(
+        /\b/,
+        `(?!${RESERVED_KEYWORDS.join("|")})`,
+        hljs.IDENT_RE,
+        regex.lookahead(/(<[^<>]+>|)\s*\(/)
+      )
+    };
+    const EXPRESSION_CONTAINS = [
+      FUNCTION_DISPATCH,
+      PREPROCESSOR,
+      CPP_PRIMITIVE_TYPES,
+      C_LINE_COMMENT_MODE,
+      hljs.C_BLOCK_COMMENT_MODE,
+      NUMBERS,
+      STRINGS
+    ];
+    const EXPRESSION_CONTEXT = {
+      // This mode covers expression context where we can't expect a function
+      // definition and shouldn't highlight anything that looks like one:
+      // `return some()`, `else if()`, `(x*sum(1, 2))`
+      variants: [
+        {
+          begin: /=/,
+          end: /;/
+        },
+        {
+          begin: /\(/,
+          end: /\)/
+        },
+        {
+          beginKeywords: "new throw return else",
+          end: /;/
+        }
+      ],
+      keywords: CPP_KEYWORDS,
+      contains: EXPRESSION_CONTAINS.concat([
+        {
+          begin: /\(/,
+          end: /\)/,
+          keywords: CPP_KEYWORDS,
+          contains: EXPRESSION_CONTAINS.concat(["self"]),
+          relevance: 0
+        }
+      ]),
+      relevance: 0
+    };
+    const FUNCTION_DECLARATION = {
+      className: "function",
+      begin: "(" + FUNCTION_TYPE_RE + "[\\*&\\s]+)+" + FUNCTION_TITLE,
+      returnBegin: true,
+      end: /[{;=]/,
+      excludeEnd: true,
+      keywords: CPP_KEYWORDS,
+      illegal: /[^\w\s\*&:<>.]/,
+      contains: [
+        {
+          // to prevent it from being confused as the function title
+          begin: DECLTYPE_AUTO_RE,
+          keywords: CPP_KEYWORDS,
+          relevance: 0
+        },
+        {
+          begin: FUNCTION_TITLE,
+          returnBegin: true,
+          contains: [TITLE_MODE],
+          relevance: 0
+        },
+        // needed because we do not have look-behind on the below rule
+        // to prevent it from grabbing the final : in a :: pair
+        {
+          begin: /::/,
+          relevance: 0
+        },
+        // initializers
+        {
+          begin: /:/,
+          endsWithParent: true,
+          contains: [
+            STRINGS,
+            NUMBERS
+          ]
+        },
+        // allow for multiple declarations, e.g.:
+        // extern void f(int), g(char);
+        {
+          relevance: 0,
+          match: /,/
+        },
+        {
+          className: "params",
+          begin: /\(/,
+          end: /\)/,
+          keywords: CPP_KEYWORDS,
+          relevance: 0,
+          contains: [
+            C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE,
+            STRINGS,
+            NUMBERS,
+            CPP_PRIMITIVE_TYPES,
+            // Count matching parentheses.
+            {
+              begin: /\(/,
+              end: /\)/,
+              keywords: CPP_KEYWORDS,
+              relevance: 0,
+              contains: [
+                "self",
+                C_LINE_COMMENT_MODE,
+                hljs.C_BLOCK_COMMENT_MODE,
+                STRINGS,
+                NUMBERS,
+                CPP_PRIMITIVE_TYPES
+              ]
+            }
+          ]
+        },
+        CPP_PRIMITIVE_TYPES,
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        PREPROCESSOR
+      ]
+    };
+    return {
+      name: "C++",
+      aliases: [
+        "cc",
+        "c++",
+        "h++",
+        "hpp",
+        "hh",
+        "hxx",
+        "cxx"
+      ],
+      keywords: CPP_KEYWORDS,
+      illegal: "</",
+      classNameAliases: { "function.dispatch": "built_in" },
+      contains: [].concat(
+        EXPRESSION_CONTEXT,
+        FUNCTION_DECLARATION,
+        FUNCTION_DISPATCH,
+        EXPRESSION_CONTAINS,
+        [
+          PREPROCESSOR,
+          {
+            // containers: ie, `vector <int> rooms (9);`
+            begin: "\\b(deque|list|queue|priority_queue|pair|stack|vector|map|set|bitset|multiset|multimap|unordered_map|unordered_set|unordered_multiset|unordered_multimap|array|tuple|optional|variant|function|flat_map|flat_set)\\s*<(?!<)",
+            end: ">",
+            keywords: CPP_KEYWORDS,
+            contains: [
+              "self",
+              CPP_PRIMITIVE_TYPES
+            ]
+          },
+          {
+            begin: hljs.IDENT_RE + "::",
+            keywords: CPP_KEYWORDS
+          },
+          {
+            match: [
+              // extra complexity to deal with `enum class` and `enum struct`
+              /\b(?:enum(?:\s+(?:class|struct))?|class|struct|union)/,
+              /\s+/,
+              /\w+/
+            ],
+            className: {
+              1: "keyword",
+              3: "title.class"
+            }
+          }
+        ]
+      )
+    };
+  }
+  function arduino(hljs) {
+    const ARDUINO_KW = {
+      type: [
+        "boolean",
+        "byte",
+        "word",
+        "String"
+      ],
+      built_in: [
+        "KeyboardController",
+        "MouseController",
+        "SoftwareSerial",
+        "EthernetServer",
+        "EthernetClient",
+        "LiquidCrystal",
+        "RobotControl",
+        "GSMVoiceCall",
+        "EthernetUDP",
+        "EsploraTFT",
+        "HttpClient",
+        "RobotMotor",
+        "WiFiClient",
+        "GSMScanner",
+        "FileSystem",
+        "Scheduler",
+        "GSMServer",
+        "YunClient",
+        "YunServer",
+        "IPAddress",
+        "GSMClient",
+        "GSMModem",
+        "Keyboard",
+        "Ethernet",
+        "Console",
+        "GSMBand",
+        "Esplora",
+        "Stepper",
+        "Process",
+        "WiFiUDP",
+        "GSM_SMS",
+        "Mailbox",
+        "USBHost",
+        "Firmata",
+        "PImage",
+        "Client",
+        "Server",
+        "GSMPIN",
+        "FileIO",
+        "Bridge",
+        "Serial",
+        "EEPROM",
+        "Stream",
+        "Mouse",
+        "Audio",
+        "Servo",
+        "File",
+        "Task",
+        "GPRS",
+        "WiFi",
+        "Wire",
+        "TFT",
+        "GSM",
+        "SPI",
+        "SD"
+      ],
+      _hints: [
+        "setup",
+        "loop",
+        "runShellCommandAsynchronously",
+        "analogWriteResolution",
+        "retrieveCallingNumber",
+        "printFirmwareVersion",
+        "analogReadResolution",
+        "sendDigitalPortPair",
+        "noListenOnLocalhost",
+        "readJoystickButton",
+        "setFirmwareVersion",
+        "readJoystickSwitch",
+        "scrollDisplayRight",
+        "getVoiceCallStatus",
+        "scrollDisplayLeft",
+        "writeMicroseconds",
+        "delayMicroseconds",
+        "beginTransmission",
+        "getSignalStrength",
+        "runAsynchronously",
+        "getAsynchronously",
+        "listenOnLocalhost",
+        "getCurrentCarrier",
+        "readAccelerometer",
+        "messageAvailable",
+        "sendDigitalPorts",
+        "lineFollowConfig",
+        "countryNameWrite",
+        "runShellCommand",
+        "readStringUntil",
+        "rewindDirectory",
+        "readTemperature",
+        "setClockDivider",
+        "readLightSensor",
+        "endTransmission",
+        "analogReference",
+        "detachInterrupt",
+        "countryNameRead",
+        "attachInterrupt",
+        "encryptionType",
+        "readBytesUntil",
+        "robotNameWrite",
+        "readMicrophone",
+        "robotNameRead",
+        "cityNameWrite",
+        "userNameWrite",
+        "readJoystickY",
+        "readJoystickX",
+        "mouseReleased",
+        "openNextFile",
+        "scanNetworks",
+        "noInterrupts",
+        "digitalWrite",
+        "beginSpeaker",
+        "mousePressed",
+        "isActionDone",
+        "mouseDragged",
+        "displayLogos",
+        "noAutoscroll",
+        "addParameter",
+        "remoteNumber",
+        "getModifiers",
+        "keyboardRead",
+        "userNameRead",
+        "waitContinue",
+        "processInput",
+        "parseCommand",
+        "printVersion",
+        "readNetworks",
+        "writeMessage",
+        "blinkVersion",
+        "cityNameRead",
+        "readMessage",
+        "setDataMode",
+        "parsePacket",
+        "isListening",
+        "setBitOrder",
+        "beginPacket",
+        "isDirectory",
+        "motorsWrite",
+        "drawCompass",
+        "digitalRead",
+        "clearScreen",
+        "serialEvent",
+        "rightToLeft",
+        "setTextSize",
+        "leftToRight",
+        "requestFrom",
+        "keyReleased",
+        "compassRead",
+        "analogWrite",
+        "interrupts",
+        "WiFiServer",
+        "disconnect",
+        "playMelody",
+        "parseFloat",
+        "autoscroll",
+        "getPINUsed",
+        "setPINUsed",
+        "setTimeout",
+        "sendAnalog",
+        "readSlider",
+        "analogRead",
+        "beginWrite",
+        "createChar",
+        "motorsStop",
+        "keyPressed",
+        "tempoWrite",
+        "readButton",
+        "subnetMask",
+        "debugPrint",
+        "macAddress",
+        "writeGreen",
+        "randomSeed",
+        "attachGPRS",
+        "readString",
+        "sendString",
+        "remotePort",
+        "releaseAll",
+        "mouseMoved",
+        "background",
+        "getXChange",
+        "getYChange",
+        "answerCall",
+        "getResult",
+        "voiceCall",
+        "endPacket",
+        "constrain",
+        "getSocket",
+        "writeJSON",
+        "getButton",
+        "available",
+        "connected",
+        "findUntil",
+        "readBytes",
+        "exitValue",
+        "readGreen",
+        "writeBlue",
+        "startLoop",
+        "IPAddress",
+        "isPressed",
+        "sendSysex",
+        "pauseMode",
+        "gatewayIP",
+        "setCursor",
+        "getOemKey",
+        "tuneWrite",
+        "noDisplay",
+        "loadImage",
+        "switchPIN",
+        "onRequest",
+        "onReceive",
+        "changePIN",
+        "playFile",
+        "noBuffer",
+        "parseInt",
+        "overflow",
+        "checkPIN",
+        "knobRead",
+        "beginTFT",
+        "bitClear",
+        "updateIR",
+        "bitWrite",
+        "position",
+        "writeRGB",
+        "highByte",
+        "writeRed",
+        "setSpeed",
+        "readBlue",
+        "noStroke",
+        "remoteIP",
+        "transfer",
+        "shutdown",
+        "hangCall",
+        "beginSMS",
+        "endWrite",
+        "attached",
+        "maintain",
+        "noCursor",
+        "checkReg",
+        "checkPUK",
+        "shiftOut",
+        "isValid",
+        "shiftIn",
+        "pulseIn",
+        "connect",
+        "println",
+        "localIP",
+        "pinMode",
+        "getIMEI",
+        "display",
+        "noBlink",
+        "process",
+        "getBand",
+        "running",
+        "beginSD",
+        "drawBMP",
+        "lowByte",
+        "setBand",
+        "release",
+        "bitRead",
+        "prepare",
+        "pointTo",
+        "readRed",
+        "setMode",
+        "noFill",
+        "remove",
+        "listen",
+        "stroke",
+        "detach",
+        "attach",
+        "noTone",
+        "exists",
+        "buffer",
+        "height",
+        "bitSet",
+        "circle",
+        "config",
+        "cursor",
+        "random",
+        "IRread",
+        "setDNS",
+        "endSMS",
+        "getKey",
+        "micros",
+        "millis",
+        "begin",
+        "print",
+        "write",
+        "ready",
+        "flush",
+        "width",
+        "isPIN",
+        "blink",
+        "clear",
+        "press",
+        "mkdir",
+        "rmdir",
+        "close",
+        "point",
+        "yield",
+        "image",
+        "BSSID",
+        "click",
+        "delay",
+        "read",
+        "text",
+        "move",
+        "peek",
+        "beep",
+        "rect",
+        "line",
+        "open",
+        "seek",
+        "fill",
+        "size",
+        "turn",
+        "stop",
+        "home",
+        "find",
+        "step",
+        "tone",
+        "sqrt",
+        "RSSI",
+        "SSID",
+        "end",
+        "bit",
+        "tan",
+        "cos",
+        "sin",
+        "pow",
+        "map",
+        "abs",
+        "max",
+        "min",
+        "get",
+        "run",
+        "put"
+      ],
+      literal: [
+        "DIGITAL_MESSAGE",
+        "FIRMATA_STRING",
+        "ANALOG_MESSAGE",
+        "REPORT_DIGITAL",
+        "REPORT_ANALOG",
+        "INPUT_PULLUP",
+        "SET_PIN_MODE",
+        "INTERNAL2V56",
+        "SYSTEM_RESET",
+        "LED_BUILTIN",
+        "INTERNAL1V1",
+        "SYSEX_START",
+        "INTERNAL",
+        "EXTERNAL",
+        "DEFAULT",
+        "OUTPUT",
+        "INPUT",
+        "HIGH",
+        "LOW"
+      ]
+    };
+    const ARDUINO = cPlusPlus(hljs);
+    const kws = (
+      /** @type {Record<string,any>} */
+      ARDUINO.keywords
+    );
+    kws.type = [
+      ...kws.type,
+      ...ARDUINO_KW.type
+    ];
+    kws.literal = [
+      ...kws.literal,
+      ...ARDUINO_KW.literal
+    ];
+    kws.built_in = [
+      ...kws.built_in,
+      ...ARDUINO_KW.built_in
+    ];
+    kws._hints = ARDUINO_KW._hints;
+    ARDUINO.name = "Arduino";
+    ARDUINO.aliases = ["ino"];
+    ARDUINO.supersetOf = "cpp";
+    return ARDUINO;
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/bash.js
+  function bash(hljs) {
+    const regex = hljs.regex;
+    const VAR = {};
+    const BRACED_VAR = {
+      begin: /\$\{/,
+      end: /\}/,
+      contains: [
+        "self",
+        {
+          begin: /:-/,
+          contains: [VAR]
+        }
+        // default values
+      ]
+    };
+    Object.assign(VAR, {
+      className: "variable",
+      variants: [
+        { begin: regex.concat(
+          /\$[\w\d#@][\w\d_]*/,
+          // negative look-ahead tries to avoid matching patterns that are not
+          // Perl at all like $ident$, @ident@, etc.
+          `(?![\\w\\d])(?![$])`
+        ) },
+        BRACED_VAR
+      ]
+    });
+    const SUBST = {
+      className: "subst",
+      begin: /\$\(/,
+      end: /\)/,
+      contains: [hljs.BACKSLASH_ESCAPE]
+    };
+    const COMMENT = hljs.inherit(
+      hljs.COMMENT(),
+      {
+        match: [
+          /(^|\s)/,
+          /#.*$/
+        ],
+        scope: {
+          2: "comment"
+        }
+      }
+    );
+    const HERE_DOC = {
+      begin: /<<-?\s*(?=\w+)/,
+      starts: { contains: [
+        hljs.END_SAME_AS_BEGIN({
+          begin: /(\w+)/,
+          end: /(\w+)/,
+          className: "string"
+        })
+      ] }
+    };
+    const QUOTE_STRING = {
+      className: "string",
+      begin: /"/,
+      end: /"/,
+      contains: [
+        hljs.BACKSLASH_ESCAPE,
+        VAR,
+        SUBST
+      ]
+    };
+    SUBST.contains.push(QUOTE_STRING);
+    const ESCAPED_QUOTE = {
+      match: /\\"/
+    };
+    const APOS_STRING = {
+      className: "string",
+      begin: /'/,
+      end: /'/
+    };
+    const ESCAPED_APOS = {
+      match: /\\'/
+    };
+    const ARITHMETIC = {
+      begin: /\$?\(\(/,
+      end: /\)\)/,
+      contains: [
+        {
+          begin: /\d+#[0-9a-f]+/,
+          className: "number"
+        },
+        hljs.NUMBER_MODE,
+        VAR
+      ]
+    };
+    const SH_LIKE_SHELLS = [
+      "fish",
+      "bash",
+      "zsh",
+      "sh",
+      "csh",
+      "ksh",
+      "tcsh",
+      "dash",
+      "scsh"
+    ];
+    const KNOWN_SHEBANG = hljs.SHEBANG({
+      binary: `(${SH_LIKE_SHELLS.join("|")})`,
+      relevance: 10
+    });
+    const FUNCTION = {
+      className: "function",
+      begin: /\w[\w\d_]*\s*\(\s*\)\s*\{/,
+      returnBegin: true,
+      contains: [hljs.inherit(hljs.TITLE_MODE, { begin: /\w[\w\d_]*/ })],
+      relevance: 0
+    };
+    const KEYWORDS3 = [
+      "if",
+      "then",
+      "else",
+      "elif",
+      "fi",
+      "time",
+      "for",
+      "while",
+      "until",
+      "in",
+      "do",
+      "done",
+      "case",
+      "esac",
+      "coproc",
+      "function",
+      "select"
+    ];
+    const LITERALS3 = [
+      "true",
+      "false"
+    ];
+    const PATH_MODE = { match: /(\/[a-z._-]+)+/ };
+    const SHELL_BUILT_INS = [
+      "break",
+      "cd",
+      "continue",
+      "eval",
+      "exec",
+      "exit",
+      "export",
+      "getopts",
+      "hash",
+      "pwd",
+      "readonly",
+      "return",
+      "shift",
+      "test",
+      "times",
+      "trap",
+      "umask",
+      "unset"
+    ];
+    const BASH_BUILT_INS = [
+      "alias",
+      "bind",
+      "builtin",
+      "caller",
+      "command",
+      "declare",
+      "echo",
+      "enable",
+      "help",
+      "let",
+      "local",
+      "logout",
+      "mapfile",
+      "printf",
+      "read",
+      "readarray",
+      "source",
+      "sudo",
+      "type",
+      "typeset",
+      "ulimit",
+      "unalias"
+    ];
+    const ZSH_BUILT_INS = [
+      "autoload",
+      "bg",
+      "bindkey",
+      "bye",
+      "cap",
+      "chdir",
+      "clone",
+      "comparguments",
+      "compcall",
+      "compctl",
+      "compdescribe",
+      "compfiles",
+      "compgroups",
+      "compquote",
+      "comptags",
+      "comptry",
+      "compvalues",
+      "dirs",
+      "disable",
+      "disown",
+      "echotc",
+      "echoti",
+      "emulate",
+      "fc",
+      "fg",
+      "float",
+      "functions",
+      "getcap",
+      "getln",
+      "history",
+      "integer",
+      "jobs",
+      "kill",
+      "limit",
+      "log",
+      "noglob",
+      "popd",
+      "print",
+      "pushd",
+      "pushln",
+      "rehash",
+      "sched",
+      "setcap",
+      "setopt",
+      "stat",
+      "suspend",
+      "ttyctl",
+      "unfunction",
+      "unhash",
+      "unlimit",
+      "unsetopt",
+      "vared",
+      "wait",
+      "whence",
+      "where",
+      "which",
+      "zcompile",
+      "zformat",
+      "zftp",
+      "zle",
+      "zmodload",
+      "zparseopts",
+      "zprof",
+      "zpty",
+      "zregexparse",
+      "zsocket",
+      "zstyle",
+      "ztcp"
+    ];
+    const GNU_CORE_UTILS = [
+      "chcon",
+      "chgrp",
+      "chown",
+      "chmod",
+      "cp",
+      "dd",
+      "df",
+      "dir",
+      "dircolors",
+      "ln",
+      "ls",
+      "mkdir",
+      "mkfifo",
+      "mknod",
+      "mktemp",
+      "mv",
+      "realpath",
+      "rm",
+      "rmdir",
+      "shred",
+      "sync",
+      "touch",
+      "truncate",
+      "vdir",
+      "b2sum",
+      "base32",
+      "base64",
+      "cat",
+      "cksum",
+      "comm",
+      "csplit",
+      "cut",
+      "expand",
+      "fmt",
+      "fold",
+      "head",
+      "join",
+      "md5sum",
+      "nl",
+      "numfmt",
+      "od",
+      "paste",
+      "ptx",
+      "pr",
+      "sha1sum",
+      "sha224sum",
+      "sha256sum",
+      "sha384sum",
+      "sha512sum",
+      "shuf",
+      "sort",
+      "split",
+      "sum",
+      "tac",
+      "tail",
+      "tr",
+      "tsort",
+      "unexpand",
+      "uniq",
+      "wc",
+      "arch",
+      "basename",
+      "chroot",
+      "date",
+      "dirname",
+      "du",
+      "echo",
+      "env",
+      "expr",
+      "factor",
+      // "false", // keyword literal already
+      "groups",
+      "hostid",
+      "id",
+      "link",
+      "logname",
+      "nice",
+      "nohup",
+      "nproc",
+      "pathchk",
+      "pinky",
+      "printenv",
+      "printf",
+      "pwd",
+      "readlink",
+      "runcon",
+      "seq",
+      "sleep",
+      "stat",
+      "stdbuf",
+      "stty",
+      "tee",
+      "test",
+      "timeout",
+      // "true", // keyword literal already
+      "tty",
+      "uname",
+      "unlink",
+      "uptime",
+      "users",
+      "who",
+      "whoami",
+      "yes"
+    ];
+    return {
+      name: "Bash",
+      aliases: [
+        "sh",
+        "zsh"
+      ],
+      keywords: {
+        $pattern: /\b[a-z][a-z0-9._-]+\b/,
+        keyword: KEYWORDS3,
+        literal: LITERALS3,
+        built_in: [
+          ...SHELL_BUILT_INS,
+          ...BASH_BUILT_INS,
+          // Shell modifiers
+          "set",
+          "shopt",
+          ...ZSH_BUILT_INS,
+          ...GNU_CORE_UTILS
+        ]
+      },
+      contains: [
+        KNOWN_SHEBANG,
+        // to catch known shells and boost relevancy
+        hljs.SHEBANG(),
+        // to catch unknown shells but still highlight the shebang
+        FUNCTION,
+        ARITHMETIC,
+        COMMENT,
+        HERE_DOC,
+        PATH_MODE,
+        QUOTE_STRING,
+        ESCAPED_QUOTE,
+        APOS_STRING,
+        ESCAPED_APOS,
+        VAR
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/c.js
+  function c(hljs) {
+    const regex = hljs.regex;
+    const C_LINE_COMMENT_MODE = hljs.COMMENT("//", "$", { contains: [{ begin: /\\\n/ }] });
+    const DECLTYPE_AUTO_RE = "decltype\\(auto\\)";
+    const NAMESPACE_RE = "[a-zA-Z_]\\w*::";
+    const TEMPLATE_ARGUMENT_RE = "<[^<>]+>";
+    const FUNCTION_TYPE_RE = "(" + DECLTYPE_AUTO_RE + "|" + regex.optional(NAMESPACE_RE) + "[a-zA-Z_]\\w*" + regex.optional(TEMPLATE_ARGUMENT_RE) + ")";
+    const TYPES3 = {
+      className: "type",
+      variants: [
+        { begin: "\\b[a-z\\d_]*_t\\b" },
+        { match: /\batomic_[a-z]{3,6}\b/ }
+      ]
+    };
+    const CHARACTER_ESCAPES = "\\\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4,8}|[0-7]{3}|\\S)";
+    const STRINGS = {
+      className: "string",
+      variants: [
+        {
+          begin: '(u8?|U|L)?"',
+          end: '"',
+          illegal: "\\n",
+          contains: [hljs.BACKSLASH_ESCAPE]
+        },
+        {
+          begin: "(u8?|U|L)?'(" + CHARACTER_ESCAPES + "|.)",
+          end: "'",
+          illegal: "."
+        },
+        hljs.END_SAME_AS_BEGIN({
+          begin: /(?:u8?|U|L)?R"([^()\\ ]{0,16})\(/,
+          end: /\)([^()\\ ]{0,16})"/
+        })
+      ]
+    };
+    const NUMBERS = {
+      className: "number",
+      variants: [
+        { match: /\b(0b[01']+)/ },
+        { match: /(-?)\b([\d']+(\.[\d']*)?|\.[\d']+)((ll|LL|l|L)(u|U)?|(u|U)(ll|LL|l|L)?|f|F|b|B)/ },
+        { match: /(-?)\b(0[xX][a-fA-F0-9]+(?:'[a-fA-F0-9]+)*(?:\.[a-fA-F0-9]*(?:'[a-fA-F0-9]*)*)?(?:[pP][-+]?[0-9]+)?(l|L)?(u|U)?)/ },
+        { match: /(-?)\b\d+(?:'\d+)*(?:\.\d*(?:'\d*)*)?(?:[eE][-+]?\d+)?/ }
+      ],
+      relevance: 0
+    };
+    const PREPROCESSOR = {
+      className: "meta",
+      begin: /#\s*[a-z]+\b/,
+      end: /$/,
+      keywords: { keyword: "if else elif endif define undef warning error line pragma _Pragma ifdef ifndef elifdef elifndef include" },
+      contains: [
+        {
+          begin: /\\\n/,
+          relevance: 0
+        },
+        hljs.inherit(STRINGS, { className: "string" }),
+        {
+          className: "string",
+          begin: /<.*?>/
+        },
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE
+      ]
+    };
+    const TITLE_MODE = {
+      className: "title",
+      begin: regex.optional(NAMESPACE_RE) + hljs.IDENT_RE,
+      relevance: 0
+    };
+    const FUNCTION_TITLE = regex.optional(NAMESPACE_RE) + hljs.IDENT_RE + "\\s*\\(";
+    const C_KEYWORDS = [
+      "asm",
+      "auto",
+      "break",
+      "case",
+      "continue",
+      "default",
+      "do",
+      "else",
+      "enum",
+      "extern",
+      "for",
+      "fortran",
+      "goto",
+      "if",
+      "inline",
+      "register",
+      "restrict",
+      "return",
+      "sizeof",
+      "typeof",
+      "typeof_unqual",
+      "struct",
+      "switch",
+      "typedef",
+      "union",
+      "volatile",
+      "while",
+      "_Alignas",
+      "_Alignof",
+      "_Atomic",
+      "_Generic",
+      "_Noreturn",
+      "_Static_assert",
+      "_Thread_local",
+      // aliases
+      "alignas",
+      "alignof",
+      "noreturn",
+      "static_assert",
+      "thread_local",
+      // not a C keyword but is, for all intents and purposes, treated exactly like one.
+      "_Pragma"
+    ];
+    const C_TYPES = [
+      "float",
+      "double",
+      "signed",
+      "unsigned",
+      "int",
+      "short",
+      "long",
+      "char",
+      "void",
+      "_Bool",
+      "_BitInt",
+      "_Complex",
+      "_Imaginary",
+      "_Decimal32",
+      "_Decimal64",
+      "_Decimal96",
+      "_Decimal128",
+      "_Decimal64x",
+      "_Decimal128x",
+      "_Float16",
+      "_Float32",
+      "_Float64",
+      "_Float128",
+      "_Float32x",
+      "_Float64x",
+      "_Float128x",
+      // modifiers
+      "const",
+      "static",
+      "constexpr",
+      // aliases
+      "complex",
+      "bool",
+      "imaginary"
+    ];
+    const KEYWORDS3 = {
+      keyword: C_KEYWORDS,
+      type: C_TYPES,
+      literal: "true false NULL",
+      // TODO: apply hinting work similar to what was done in cpp.js
+      built_in: "std string wstring cin cout cerr clog stdin stdout stderr stringstream istringstream ostringstream auto_ptr deque list queue stack vector map set pair bitset multiset multimap unordered_set unordered_map unordered_multiset unordered_multimap priority_queue make_pair array shared_ptr abort terminate abs acos asin atan2 atan calloc ceil cosh cos exit exp fabs floor fmod fprintf fputs free frexp fscanf future isalnum isalpha iscntrl isdigit isgraph islower isprint ispunct isspace isupper isxdigit tolower toupper labs ldexp log10 log malloc realloc memchr memcmp memcpy memset modf pow printf putchar puts scanf sinh sin snprintf sprintf sqrt sscanf strcat strchr strcmp strcpy strcspn strlen strncat strncmp strncpy strpbrk strrchr strspn strstr tanh tan vfprintf vprintf vsprintf endl initializer_list unique_ptr"
+    };
+    const EXPRESSION_CONTAINS = [
+      PREPROCESSOR,
+      TYPES3,
+      C_LINE_COMMENT_MODE,
+      hljs.C_BLOCK_COMMENT_MODE,
+      NUMBERS,
+      STRINGS
+    ];
+    const EXPRESSION_CONTEXT = {
+      // This mode covers expression context where we can't expect a function
+      // definition and shouldn't highlight anything that looks like one:
+      // `return some()`, `else if()`, `(x*sum(1, 2))`
+      variants: [
+        {
+          begin: /=/,
+          end: /;/
+        },
+        {
+          begin: /\(/,
+          end: /\)/
+        },
+        {
+          beginKeywords: "new throw return else",
+          end: /;/
+        }
+      ],
+      keywords: KEYWORDS3,
+      contains: EXPRESSION_CONTAINS.concat([
+        {
+          begin: /\(/,
+          end: /\)/,
+          keywords: KEYWORDS3,
+          contains: EXPRESSION_CONTAINS.concat(["self"]),
+          relevance: 0
+        }
+      ]),
+      relevance: 0
+    };
+    const FUNCTION_DECLARATION = {
+      begin: "(" + FUNCTION_TYPE_RE + "[\\*&\\s]+)+" + FUNCTION_TITLE,
+      returnBegin: true,
+      end: /[{;=]/,
+      excludeEnd: true,
+      keywords: KEYWORDS3,
+      illegal: /[^\w\s\*&:<>.]/,
+      contains: [
+        {
+          // to prevent it from being confused as the function title
+          begin: DECLTYPE_AUTO_RE,
+          keywords: KEYWORDS3,
+          relevance: 0
+        },
+        {
+          begin: FUNCTION_TITLE,
+          returnBegin: true,
+          contains: [hljs.inherit(TITLE_MODE, { className: "title.function" })],
+          relevance: 0
+        },
+        // allow for multiple declarations, e.g.:
+        // extern void f(int), g(char);
+        {
+          relevance: 0,
+          match: /,/
+        },
+        {
+          className: "params",
+          begin: /\(/,
+          end: /\)/,
+          keywords: KEYWORDS3,
+          relevance: 0,
+          contains: [
+            C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE,
+            STRINGS,
+            NUMBERS,
+            TYPES3,
+            // Count matching parentheses.
+            {
+              begin: /\(/,
+              end: /\)/,
+              keywords: KEYWORDS3,
+              relevance: 0,
+              contains: [
+                "self",
+                C_LINE_COMMENT_MODE,
+                hljs.C_BLOCK_COMMENT_MODE,
+                STRINGS,
+                NUMBERS,
+                TYPES3
+              ]
+            }
+          ]
+        },
+        TYPES3,
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        PREPROCESSOR
+      ]
+    };
+    return {
+      name: "C",
+      aliases: ["h"],
+      keywords: KEYWORDS3,
+      // Until differentiations are added between `c` and `cpp`, `c` will
+      // not be auto-detected to avoid auto-detect conflicts between C and C++
+      disableAutodetect: true,
+      illegal: "</",
+      contains: [].concat(
+        EXPRESSION_CONTEXT,
+        FUNCTION_DECLARATION,
+        EXPRESSION_CONTAINS,
+        [
+          PREPROCESSOR,
+          {
+            begin: hljs.IDENT_RE + "::",
+            keywords: KEYWORDS3
+          },
+          {
+            className: "class",
+            beginKeywords: "enum class struct union",
+            end: /[{;:<>=]/,
+            contains: [
+              { beginKeywords: "final class struct" },
+              hljs.TITLE_MODE
+            ]
+          }
+        ]
+      ),
+      exports: {
+        preprocessor: PREPROCESSOR,
+        strings: STRINGS,
+        keywords: KEYWORDS3
+      }
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/cpp.js
+  function cpp(hljs) {
+    const regex = hljs.regex;
+    const C_LINE_COMMENT_MODE = hljs.COMMENT("//", "$", { contains: [{ begin: /\\\n/ }] });
+    const DECLTYPE_AUTO_RE = "decltype\\(auto\\)";
+    const NAMESPACE_RE = "[a-zA-Z_]\\w*::";
+    const TEMPLATE_ARGUMENT_RE = "<[^<>]+>";
+    const FUNCTION_TYPE_RE = "(?!struct)(" + DECLTYPE_AUTO_RE + "|" + regex.optional(NAMESPACE_RE) + "[a-zA-Z_]\\w*" + regex.optional(TEMPLATE_ARGUMENT_RE) + ")";
+    const CPP_PRIMITIVE_TYPES = {
+      className: "type",
+      begin: "\\b[a-z\\d_]*_t\\b"
+    };
+    const CHARACTER_ESCAPES = "\\\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4,8}|[0-7]{3}|\\S)";
+    const STRINGS = {
+      className: "string",
+      variants: [
+        {
+          begin: '(u8?|U|L)?"',
+          end: '"',
+          illegal: "\\n",
+          contains: [hljs.BACKSLASH_ESCAPE]
+        },
+        {
+          begin: "(u8?|U|L)?'(" + CHARACTER_ESCAPES + "|.)",
+          end: "'",
+          illegal: "."
+        },
+        hljs.END_SAME_AS_BEGIN({
+          begin: /(?:u8?|U|L)?R"([^()\\ ]{0,16})\(/,
+          end: /\)([^()\\ ]{0,16})"/
+        })
+      ]
+    };
+    const NUMBERS = {
+      className: "number",
+      variants: [
+        // Floating-point literal.
+        {
+          begin: "[+-]?(?:(?:[0-9](?:'?[0-9])*\\.(?:[0-9](?:'?[0-9])*)?|\\.[0-9](?:'?[0-9])*)(?:[Ee][+-]?[0-9](?:'?[0-9])*)?|[0-9](?:'?[0-9])*[Ee][+-]?[0-9](?:'?[0-9])*|0[Xx](?:[0-9A-Fa-f](?:'?[0-9A-Fa-f])*(?:\\.(?:[0-9A-Fa-f](?:'?[0-9A-Fa-f])*)?)?|\\.[0-9A-Fa-f](?:'?[0-9A-Fa-f])*)[Pp][+-]?[0-9](?:'?[0-9])*)(?:[Ff](?:16|32|64|128)?|(BF|bf)16|[Ll]|)"
+        },
+        // Integer literal.
+        {
+          begin: "[+-]?\\b(?:0[Bb][01](?:'?[01])*|0[Xx][0-9A-Fa-f](?:'?[0-9A-Fa-f])*|0(?:'?[0-7])*|[1-9](?:'?[0-9])*)(?:[Uu](?:LL?|ll?)|[Uu][Zz]?|(?:LL?|ll?)[Uu]?|[Zz][Uu]|)"
+          // Note: there are user-defined literal suffixes too, but perhaps having the custom suffix not part of the
+          // literal highlight actually makes it stand out more.
+        }
+      ],
+      relevance: 0
+    };
+    const PREPROCESSOR = {
+      className: "meta",
+      begin: /#\s*[a-z]+\b/,
+      end: /$/,
+      keywords: { keyword: "if else elif endif define undef warning error line pragma _Pragma ifdef ifndef include" },
+      contains: [
+        {
+          begin: /\\\n/,
+          relevance: 0
+        },
+        hljs.inherit(STRINGS, { className: "string" }),
+        {
+          className: "string",
+          begin: /<.*?>/
+        },
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE
+      ]
+    };
+    const TITLE_MODE = {
+      className: "title",
+      begin: regex.optional(NAMESPACE_RE) + hljs.IDENT_RE,
+      relevance: 0
+    };
+    const FUNCTION_TITLE = regex.optional(NAMESPACE_RE) + hljs.IDENT_RE + "\\s*\\(";
+    const RESERVED_KEYWORDS = [
+      "alignas",
+      "alignof",
+      "and",
+      "and_eq",
+      "asm",
+      "atomic_cancel",
+      "atomic_commit",
+      "atomic_noexcept",
+      "auto",
+      "bitand",
+      "bitor",
+      "break",
+      "case",
+      "catch",
+      "class",
+      "co_await",
+      "co_return",
+      "co_yield",
+      "compl",
+      "concept",
+      "const_cast|10",
+      "consteval",
+      "constexpr",
+      "constinit",
+      "continue",
+      "decltype",
+      "default",
+      "delete",
+      "do",
+      "dynamic_cast|10",
+      "else",
+      "enum",
+      "explicit",
+      "export",
+      "extern",
+      "false",
+      "final",
+      "for",
+      "friend",
+      "goto",
+      "if",
+      "import",
+      "inline",
+      "module",
+      "mutable",
+      "namespace",
+      "new",
+      "noexcept",
+      "not",
+      "not_eq",
+      "nullptr",
+      "operator",
+      "or",
+      "or_eq",
+      "override",
+      "private",
+      "protected",
+      "public",
+      "reflexpr",
+      "register",
+      "reinterpret_cast|10",
+      "requires",
+      "return",
+      "sizeof",
+      "static_assert",
+      "static_cast|10",
+      "struct",
+      "switch",
+      "synchronized",
+      "template",
+      "this",
+      "thread_local",
+      "throw",
+      "transaction_safe",
+      "transaction_safe_dynamic",
+      "true",
+      "try",
+      "typedef",
+      "typeid",
+      "typename",
+      "union",
+      "using",
+      "virtual",
+      "volatile",
+      "while",
+      "xor",
+      "xor_eq"
+    ];
+    const RESERVED_TYPES = [
+      "bool",
+      "char",
+      "char16_t",
+      "char32_t",
+      "char8_t",
+      "double",
+      "float",
+      "int",
+      "long",
+      "short",
+      "void",
+      "wchar_t",
+      "unsigned",
+      "signed",
+      "const",
+      "static"
+    ];
+    const TYPE_HINTS = [
+      "any",
+      "auto_ptr",
+      "barrier",
+      "binary_semaphore",
+      "bitset",
+      "complex",
+      "condition_variable",
+      "condition_variable_any",
+      "counting_semaphore",
+      "deque",
+      "false_type",
+      "flat_map",
+      "flat_set",
+      "future",
+      "imaginary",
+      "initializer_list",
+      "istringstream",
+      "jthread",
+      "latch",
+      "lock_guard",
+      "multimap",
+      "multiset",
+      "mutex",
+      "optional",
+      "ostringstream",
+      "packaged_task",
+      "pair",
+      "promise",
+      "priority_queue",
+      "queue",
+      "recursive_mutex",
+      "recursive_timed_mutex",
+      "scoped_lock",
+      "set",
+      "shared_future",
+      "shared_lock",
+      "shared_mutex",
+      "shared_timed_mutex",
+      "shared_ptr",
+      "stack",
+      "string_view",
+      "stringstream",
+      "timed_mutex",
+      "thread",
+      "true_type",
+      "tuple",
+      "unique_lock",
+      "unique_ptr",
+      "unordered_map",
+      "unordered_multimap",
+      "unordered_multiset",
+      "unordered_set",
+      "variant",
+      "vector",
+      "weak_ptr",
+      "wstring",
+      "wstring_view"
+    ];
+    const FUNCTION_HINTS = [
+      "abort",
+      "abs",
+      "acos",
+      "apply",
+      "as_const",
+      "asin",
+      "atan",
+      "atan2",
+      "calloc",
+      "ceil",
+      "cerr",
+      "cin",
+      "clog",
+      "cos",
+      "cosh",
+      "cout",
+      "declval",
+      "endl",
+      "exchange",
+      "exit",
+      "exp",
+      "fabs",
+      "floor",
+      "fmod",
+      "forward",
+      "fprintf",
+      "fputs",
+      "free",
+      "frexp",
+      "fscanf",
+      "future",
+      "invoke",
+      "isalnum",
+      "isalpha",
+      "iscntrl",
+      "isdigit",
+      "isgraph",
+      "islower",
+      "isprint",
+      "ispunct",
+      "isspace",
+      "isupper",
+      "isxdigit",
+      "labs",
+      "launder",
+      "ldexp",
+      "log",
+      "log10",
+      "make_pair",
+      "make_shared",
+      "make_shared_for_overwrite",
+      "make_tuple",
+      "make_unique",
+      "malloc",
+      "memchr",
+      "memcmp",
+      "memcpy",
+      "memset",
+      "modf",
+      "move",
+      "pow",
+      "printf",
+      "putchar",
+      "puts",
+      "realloc",
+      "scanf",
+      "sin",
+      "sinh",
+      "snprintf",
+      "sprintf",
+      "sqrt",
+      "sscanf",
+      "std",
+      "stderr",
+      "stdin",
+      "stdout",
+      "strcat",
+      "strchr",
+      "strcmp",
+      "strcpy",
+      "strcspn",
+      "strlen",
+      "strncat",
+      "strncmp",
+      "strncpy",
+      "strpbrk",
+      "strrchr",
+      "strspn",
+      "strstr",
+      "swap",
+      "tan",
+      "tanh",
+      "terminate",
+      "to_underlying",
+      "tolower",
+      "toupper",
+      "vfprintf",
+      "visit",
+      "vprintf",
+      "vsprintf"
+    ];
+    const LITERALS3 = [
+      "NULL",
+      "false",
+      "nullopt",
+      "nullptr",
+      "true"
+    ];
+    const BUILT_IN = ["_Pragma"];
+    const CPP_KEYWORDS = {
+      type: RESERVED_TYPES,
+      keyword: RESERVED_KEYWORDS,
+      literal: LITERALS3,
+      built_in: BUILT_IN,
+      _type_hints: TYPE_HINTS
+    };
+    const FUNCTION_DISPATCH = {
+      className: "function.dispatch",
+      relevance: 0,
+      keywords: {
+        // Only for relevance, not highlighting.
+        _hint: FUNCTION_HINTS
+      },
+      begin: regex.concat(
+        /\b/,
+        `(?!${RESERVED_KEYWORDS.join("|")})`,
+        hljs.IDENT_RE,
+        regex.lookahead(/(<[^<>]+>|)\s*\(/)
+      )
+    };
+    const EXPRESSION_CONTAINS = [
+      FUNCTION_DISPATCH,
+      PREPROCESSOR,
+      CPP_PRIMITIVE_TYPES,
+      C_LINE_COMMENT_MODE,
+      hljs.C_BLOCK_COMMENT_MODE,
+      NUMBERS,
+      STRINGS
+    ];
+    const EXPRESSION_CONTEXT = {
+      // This mode covers expression context where we can't expect a function
+      // definition and shouldn't highlight anything that looks like one:
+      // `return some()`, `else if()`, `(x*sum(1, 2))`
+      variants: [
+        {
+          begin: /=/,
+          end: /;/
+        },
+        {
+          begin: /\(/,
+          end: /\)/
+        },
+        {
+          beginKeywords: "new throw return else",
+          end: /;/
+        }
+      ],
+      keywords: CPP_KEYWORDS,
+      contains: EXPRESSION_CONTAINS.concat([
+        {
+          begin: /\(/,
+          end: /\)/,
+          keywords: CPP_KEYWORDS,
+          contains: EXPRESSION_CONTAINS.concat(["self"]),
+          relevance: 0
+        }
+      ]),
+      relevance: 0
+    };
+    const FUNCTION_DECLARATION = {
+      className: "function",
+      begin: "(" + FUNCTION_TYPE_RE + "[\\*&\\s]+)+" + FUNCTION_TITLE,
+      returnBegin: true,
+      end: /[{;=]/,
+      excludeEnd: true,
+      keywords: CPP_KEYWORDS,
+      illegal: /[^\w\s\*&:<>.]/,
+      contains: [
+        {
+          // to prevent it from being confused as the function title
+          begin: DECLTYPE_AUTO_RE,
+          keywords: CPP_KEYWORDS,
+          relevance: 0
+        },
+        {
+          begin: FUNCTION_TITLE,
+          returnBegin: true,
+          contains: [TITLE_MODE],
+          relevance: 0
+        },
+        // needed because we do not have look-behind on the below rule
+        // to prevent it from grabbing the final : in a :: pair
+        {
+          begin: /::/,
+          relevance: 0
+        },
+        // initializers
+        {
+          begin: /:/,
+          endsWithParent: true,
+          contains: [
+            STRINGS,
+            NUMBERS
+          ]
+        },
+        // allow for multiple declarations, e.g.:
+        // extern void f(int), g(char);
+        {
+          relevance: 0,
+          match: /,/
+        },
+        {
+          className: "params",
+          begin: /\(/,
+          end: /\)/,
+          keywords: CPP_KEYWORDS,
+          relevance: 0,
+          contains: [
+            C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE,
+            STRINGS,
+            NUMBERS,
+            CPP_PRIMITIVE_TYPES,
+            // Count matching parentheses.
+            {
+              begin: /\(/,
+              end: /\)/,
+              keywords: CPP_KEYWORDS,
+              relevance: 0,
+              contains: [
+                "self",
+                C_LINE_COMMENT_MODE,
+                hljs.C_BLOCK_COMMENT_MODE,
+                STRINGS,
+                NUMBERS,
+                CPP_PRIMITIVE_TYPES
+              ]
+            }
+          ]
+        },
+        CPP_PRIMITIVE_TYPES,
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        PREPROCESSOR
+      ]
+    };
+    return {
+      name: "C++",
+      aliases: [
+        "cc",
+        "c++",
+        "h++",
+        "hpp",
+        "hh",
+        "hxx",
+        "cxx"
+      ],
+      keywords: CPP_KEYWORDS,
+      illegal: "</",
+      classNameAliases: { "function.dispatch": "built_in" },
+      contains: [].concat(
+        EXPRESSION_CONTEXT,
+        FUNCTION_DECLARATION,
+        FUNCTION_DISPATCH,
+        EXPRESSION_CONTAINS,
+        [
+          PREPROCESSOR,
+          {
+            // containers: ie, `vector <int> rooms (9);`
+            begin: "\\b(deque|list|queue|priority_queue|pair|stack|vector|map|set|bitset|multiset|multimap|unordered_map|unordered_set|unordered_multiset|unordered_multimap|array|tuple|optional|variant|function|flat_map|flat_set)\\s*<(?!<)",
+            end: ">",
+            keywords: CPP_KEYWORDS,
+            contains: [
+              "self",
+              CPP_PRIMITIVE_TYPES
+            ]
+          },
+          {
+            begin: hljs.IDENT_RE + "::",
+            keywords: CPP_KEYWORDS
+          },
+          {
+            match: [
+              // extra complexity to deal with `enum class` and `enum struct`
+              /\b(?:enum(?:\s+(?:class|struct))?|class|struct|union)/,
+              /\s+/,
+              /\w+/
+            ],
+            className: {
+              1: "keyword",
+              3: "title.class"
+            }
+          }
+        ]
+      )
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/csharp.js
+  function csharp(hljs) {
+    const BUILT_IN_KEYWORDS = [
+      "bool",
+      "byte",
+      "char",
+      "decimal",
+      "delegate",
+      "double",
+      "dynamic",
+      "enum",
+      "float",
+      "int",
+      "long",
+      "nint",
+      "nuint",
+      "object",
+      "sbyte",
+      "short",
+      "string",
+      "ulong",
+      "uint",
+      "ushort"
+    ];
+    const FUNCTION_MODIFIERS = [
+      "public",
+      "private",
+      "protected",
+      "static",
+      "internal",
+      "protected",
+      "abstract",
+      "async",
+      "extern",
+      "override",
+      "unsafe",
+      "virtual",
+      "new",
+      "sealed",
+      "partial"
+    ];
+    const LITERAL_KEYWORDS = [
+      "default",
+      "false",
+      "null",
+      "true"
+    ];
+    const NORMAL_KEYWORDS = [
+      "abstract",
+      "as",
+      "base",
+      "break",
+      "case",
+      "catch",
+      "class",
+      "const",
+      "continue",
+      "do",
+      "else",
+      "event",
+      "explicit",
+      "extern",
+      "finally",
+      "fixed",
+      "for",
+      "foreach",
+      "goto",
+      "if",
+      "implicit",
+      "in",
+      "interface",
+      "internal",
+      "is",
+      "lock",
+      "namespace",
+      "new",
+      "operator",
+      "out",
+      "override",
+      "params",
+      "private",
+      "protected",
+      "public",
+      "readonly",
+      "record",
+      "ref",
+      "return",
+      "scoped",
+      "sealed",
+      "sizeof",
+      "stackalloc",
+      "static",
+      "struct",
+      "switch",
+      "this",
+      "throw",
+      "try",
+      "typeof",
+      "unchecked",
+      "unsafe",
+      "using",
+      "virtual",
+      "void",
+      "volatile",
+      "while"
+    ];
+    const CONTEXTUAL_KEYWORDS = [
+      "add",
+      "alias",
+      "and",
+      "ascending",
+      "args",
+      "async",
+      "await",
+      "by",
+      "descending",
+      "dynamic",
+      "equals",
+      "file",
+      "from",
+      "get",
+      "global",
+      "group",
+      "init",
+      "into",
+      "join",
+      "let",
+      "nameof",
+      "not",
+      "notnull",
+      "on",
+      "or",
+      "orderby",
+      "partial",
+      "record",
+      "remove",
+      "required",
+      "scoped",
+      "select",
+      "set",
+      "unmanaged",
+      "value|0",
+      "var",
+      "when",
+      "where",
+      "with",
+      "yield"
+    ];
+    const KEYWORDS3 = {
+      keyword: NORMAL_KEYWORDS.concat(CONTEXTUAL_KEYWORDS),
+      built_in: BUILT_IN_KEYWORDS,
+      literal: LITERAL_KEYWORDS
+    };
+    const TITLE_MODE = hljs.inherit(hljs.TITLE_MODE, { begin: "[a-zA-Z](\\.?\\w)*" });
+    const NUMBERS = {
+      className: "number",
+      variants: [
+        { begin: "\\b(0b[01']+)" },
+        { begin: "(-?)\\b([\\d']+(\\.[\\d']*)?|\\.[\\d']+)(u|U|l|L|ul|UL|f|F|b|B)" },
+        { begin: "(-?)(\\b0[xX][a-fA-F0-9'_]+|(\\b[\\d'_]+(\\.[\\d'_]*)?|\\.[\\d'_]+)([eE][-+]?[\\d'_]+)?)" }
+      ],
+      relevance: 0
+    };
+    const RAW_STRING = {
+      className: "string",
+      begin: /"""("*)(?!")(.|\n)*?"""\1/,
+      relevance: 1
+    };
+    const VERBATIM_STRING = {
+      className: "string",
+      begin: '@"',
+      end: '"',
+      contains: [{ begin: '""' }]
+    };
+    const VERBATIM_STRING_NO_LF = hljs.inherit(VERBATIM_STRING, { illegal: /\n/ });
+    const SUBST = {
+      className: "subst",
+      begin: /\{/,
+      end: /\}/,
+      keywords: KEYWORDS3
+    };
+    const SUBST_NO_LF = hljs.inherit(SUBST, { illegal: /\n/ });
+    const INTERPOLATED_STRING = {
+      className: "string",
+      begin: /\$"/,
+      end: '"',
+      illegal: /\n/,
+      contains: [
+        { begin: /\{\{/ },
+        { begin: /\}\}/ },
+        hljs.BACKSLASH_ESCAPE,
+        SUBST_NO_LF
+      ]
+    };
+    const INTERPOLATED_VERBATIM_STRING = {
+      className: "string",
+      begin: /\$@"/,
+      end: '"',
+      contains: [
+        { begin: /\{\{/ },
+        { begin: /\}\}/ },
+        { begin: '""' },
+        SUBST
+      ]
+    };
+    const INTERPOLATED_VERBATIM_STRING_NO_LF = hljs.inherit(INTERPOLATED_VERBATIM_STRING, {
+      illegal: /\n/,
+      contains: [
+        { begin: /\{\{/ },
+        { begin: /\}\}/ },
+        { begin: '""' },
+        SUBST_NO_LF
+      ]
+    });
+    SUBST.contains = [
+      INTERPOLATED_VERBATIM_STRING,
+      INTERPOLATED_STRING,
+      VERBATIM_STRING,
+      hljs.APOS_STRING_MODE,
+      hljs.QUOTE_STRING_MODE,
+      NUMBERS,
+      hljs.C_BLOCK_COMMENT_MODE
+    ];
+    SUBST_NO_LF.contains = [
+      INTERPOLATED_VERBATIM_STRING_NO_LF,
+      INTERPOLATED_STRING,
+      VERBATIM_STRING_NO_LF,
+      hljs.APOS_STRING_MODE,
+      hljs.QUOTE_STRING_MODE,
+      NUMBERS,
+      hljs.inherit(hljs.C_BLOCK_COMMENT_MODE, { illegal: /\n/ })
+    ];
+    const STRING = { variants: [
+      RAW_STRING,
+      INTERPOLATED_VERBATIM_STRING,
+      INTERPOLATED_STRING,
+      VERBATIM_STRING,
+      hljs.APOS_STRING_MODE,
+      hljs.QUOTE_STRING_MODE
+    ] };
+    const GENERIC_MODIFIER = {
+      begin: "<",
+      end: ">",
+      contains: [
+        { beginKeywords: "in out" },
+        TITLE_MODE
+      ]
+    };
+    const TYPE_IDENT_RE = hljs.IDENT_RE + "(<" + hljs.IDENT_RE + "(\\s*,\\s*" + hljs.IDENT_RE + ")*>)?(\\[\\])?";
+    const AT_IDENTIFIER = {
+      // prevents expressions like `@class` from incorrect flagging
+      // `class` as a keyword
+      begin: "@" + hljs.IDENT_RE,
+      relevance: 0
+    };
+    return {
+      name: "C#",
+      aliases: [
+        "cs",
+        "c#"
+      ],
+      keywords: KEYWORDS3,
+      illegal: /::/,
+      contains: [
+        hljs.COMMENT(
+          "///",
+          "$",
+          {
+            returnBegin: true,
+            contains: [
+              {
+                className: "doctag",
+                variants: [
+                  {
+                    begin: "///",
+                    relevance: 0
+                  },
+                  { begin: "<!--|-->" },
+                  {
+                    begin: "</?",
+                    end: ">"
+                  }
+                ]
+              }
+            ]
+          }
+        ),
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        {
+          className: "meta",
+          begin: "#",
+          end: "$",
+          keywords: { keyword: "if else elif endif define undef warning error line region endregion pragma checksum" }
+        },
+        STRING,
+        NUMBERS,
+        {
+          beginKeywords: "class interface",
+          relevance: 0,
+          end: /[{;=]/,
+          illegal: /[^\s:,]/,
+          contains: [
+            { beginKeywords: "where class" },
+            TITLE_MODE,
+            GENERIC_MODIFIER,
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        {
+          beginKeywords: "namespace",
+          relevance: 0,
+          end: /[{;=]/,
+          illegal: /[^\s:]/,
+          contains: [
+            TITLE_MODE,
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        {
+          beginKeywords: "record",
+          relevance: 0,
+          end: /[{;=]/,
+          illegal: /[^\s:]/,
+          contains: [
+            TITLE_MODE,
+            GENERIC_MODIFIER,
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        {
+          // [Attributes("")]
+          className: "meta",
+          begin: "^\\s*\\[(?=[\\w])",
+          excludeBegin: true,
+          end: "\\]",
+          excludeEnd: true,
+          contains: [
+            {
+              className: "string",
+              begin: /"/,
+              end: /"/
+            }
+          ]
+        },
+        {
+          // Expression keywords prevent 'keyword Name(...)' from being
+          // recognized as a function definition
+          beginKeywords: "new return throw await else",
+          relevance: 0
+        },
+        {
+          className: "function",
+          begin: "(" + TYPE_IDENT_RE + "\\s+)+" + hljs.IDENT_RE + "\\s*(<[^=]+>\\s*)?\\(",
+          returnBegin: true,
+          end: /\s*[{;=]/,
+          excludeEnd: true,
+          keywords: KEYWORDS3,
+          contains: [
+            // prevents these from being highlighted `title`
+            {
+              beginKeywords: FUNCTION_MODIFIERS.join(" "),
+              relevance: 0
+            },
+            {
+              begin: hljs.IDENT_RE + "\\s*(<[^=]+>\\s*)?\\(",
+              returnBegin: true,
+              contains: [
+                hljs.TITLE_MODE,
+                GENERIC_MODIFIER
+              ],
+              relevance: 0
+            },
+            { match: /\(\)/ },
+            {
+              className: "params",
+              begin: /\(/,
+              end: /\)/,
+              excludeBegin: true,
+              excludeEnd: true,
+              keywords: KEYWORDS3,
+              relevance: 0,
+              contains: [
+                STRING,
+                NUMBERS,
+                hljs.C_BLOCK_COMMENT_MODE
+              ]
+            },
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        AT_IDENTIFIER
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/css.js
+  var MODES = (hljs) => {
+    return {
+      IMPORTANT: {
+        scope: "meta",
+        begin: "!important"
+      },
+      BLOCK_COMMENT: hljs.C_BLOCK_COMMENT_MODE,
+      HEXCOLOR: {
+        scope: "number",
+        begin: /#(([0-9a-fA-F]{3,4})|(([0-9a-fA-F]{2}){3,4}))\b/
+      },
+      UNICODE_RANGE: {
+        scope: "number",
+        begin: /\b[Uu]\+[0-9A-Fa-f][0-9A-Fa-f?]{0,4}(-[0-9A-Fa-f][0-9A-Fa-f]{0,4})?/
+      },
+      FUNCTION_DISPATCH: {
+        className: "built_in",
+        begin: /[\w-]+(?=\()/
+      },
+      ATTRIBUTE_SELECTOR_MODE: {
+        scope: "selector-attr",
+        begin: /\[/,
+        end: /\]/,
+        illegal: "$",
+        contains: [
+          hljs.APOS_STRING_MODE,
+          hljs.QUOTE_STRING_MODE
+        ]
+      },
+      CSS_NUMBER_MODE: {
+        scope: "number",
+        begin: hljs.NUMBER_RE + "(%|em|ex|ch|rem|vw|vh|vmin|vmax|cm|mm|in|pt|pc|px|deg|grad|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx)?",
+        relevance: 0
+      },
+      CSS_VARIABLE: {
+        className: "attr",
+        begin: /--[A-Za-z_][A-Za-z0-9_-]*/
+      }
+    };
+  };
+  var HTML_TAGS = [
+    "a",
+    "abbr",
+    "address",
+    "article",
+    "aside",
+    "audio",
+    "b",
+    "blockquote",
+    "body",
+    "button",
+    "canvas",
+    "caption",
+    "cite",
+    "code",
+    "dd",
+    "del",
+    "details",
+    "dfn",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "footer",
+    "form",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "hgroup",
+    "html",
+    "i",
+    "iframe",
+    "img",
+    "input",
+    "ins",
+    "kbd",
+    "label",
+    "legend",
+    "li",
+    "main",
+    "mark",
+    "menu",
+    "nav",
+    "object",
+    "ol",
+    "optgroup",
+    "option",
+    "p",
+    "picture",
+    "q",
+    "quote",
+    "samp",
+    "section",
+    "select",
+    "source",
+    "span",
+    "strong",
+    "summary",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "textarea",
+    "tfoot",
+    "th",
+    "thead",
+    "time",
+    "tr",
+    "ul",
+    "var",
+    "video"
+  ];
+  var SVG_TAGS = [
+    "defs",
+    "g",
+    "marker",
+    "mask",
+    "pattern",
+    "svg",
+    "switch",
+    "symbol",
+    "feBlend",
+    "feColorMatrix",
+    "feComponentTransfer",
+    "feComposite",
+    "feConvolveMatrix",
+    "feDiffuseLighting",
+    "feDisplacementMap",
+    "feFlood",
+    "feGaussianBlur",
+    "feImage",
+    "feMerge",
+    "feMorphology",
+    "feOffset",
+    "feSpecularLighting",
+    "feTile",
+    "feTurbulence",
+    "linearGradient",
+    "radialGradient",
+    "stop",
+    "circle",
+    "ellipse",
+    "image",
+    "line",
+    "path",
+    "polygon",
+    "polyline",
+    "rect",
+    "text",
+    "use",
+    "textPath",
+    "tspan",
+    "foreignObject",
+    "clipPath"
+  ];
+  var TAGS = [
+    ...HTML_TAGS,
+    ...SVG_TAGS
+  ];
+  var MEDIA_FEATURES = [
+    "any-hover",
+    "any-pointer",
+    "aspect-ratio",
+    "color",
+    "color-gamut",
+    "color-index",
+    "device-aspect-ratio",
+    "device-height",
+    "device-width",
+    "display-mode",
+    "forced-colors",
+    "grid",
+    "height",
+    "hover",
+    "inverted-colors",
+    "monochrome",
+    "orientation",
+    "overflow-block",
+    "overflow-inline",
+    "pointer",
+    "prefers-color-scheme",
+    "prefers-contrast",
+    "prefers-reduced-motion",
+    "prefers-reduced-transparency",
+    "resolution",
+    "scan",
+    "scripting",
+    "update",
+    "width",
+    // TODO: find a better solution?
+    "min-width",
+    "max-width",
+    "min-height",
+    "max-height"
+  ].sort().reverse();
+  var PSEUDO_CLASSES = [
+    "active",
+    "any-link",
+    "blank",
+    "checked",
+    "current",
+    "default",
+    "defined",
+    "dir",
+    // dir()
+    "disabled",
+    "drop",
+    "empty",
+    "enabled",
+    "first",
+    "first-child",
+    "first-of-type",
+    "fullscreen",
+    "future",
+    "focus",
+    "focus-visible",
+    "focus-within",
+    "has",
+    // has()
+    "host",
+    // host or host()
+    "host-context",
+    // host-context()
+    "hover",
+    "indeterminate",
+    "in-range",
+    "invalid",
+    "is",
+    // is()
+    "lang",
+    // lang()
+    "last-child",
+    "last-of-type",
+    "left",
+    "link",
+    "local-link",
+    "not",
+    // not()
+    "nth-child",
+    // nth-child()
+    "nth-col",
+    // nth-col()
+    "nth-last-child",
+    // nth-last-child()
+    "nth-last-col",
+    // nth-last-col()
+    "nth-last-of-type",
+    //nth-last-of-type()
+    "nth-of-type",
+    //nth-of-type()
+    "only-child",
+    "only-of-type",
+    "optional",
+    "out-of-range",
+    "past",
+    "placeholder-shown",
+    "read-only",
+    "read-write",
+    "required",
+    "right",
+    "root",
+    "scope",
+    "target",
+    "target-within",
+    "user-invalid",
+    "valid",
+    "visited",
+    "where"
+    // where()
+  ].sort().reverse();
+  var PSEUDO_ELEMENTS = [
+    "after",
+    "backdrop",
+    "before",
+    "cue",
+    "cue-region",
+    "first-letter",
+    "first-line",
+    "grammar-error",
+    "marker",
+    "part",
+    "placeholder",
+    "selection",
+    "slotted",
+    "spelling-error"
+  ].sort().reverse();
+  var ATTRIBUTES = [
+    "accent-color",
+    "align-content",
+    "align-items",
+    "align-self",
+    "alignment-baseline",
+    "all",
+    "anchor-name",
+    "animation",
+    "animation-composition",
+    "animation-delay",
+    "animation-direction",
+    "animation-duration",
+    "animation-fill-mode",
+    "animation-iteration-count",
+    "animation-name",
+    "animation-play-state",
+    "animation-range",
+    "animation-range-end",
+    "animation-range-start",
+    "animation-timeline",
+    "animation-timing-function",
+    "appearance",
+    "aspect-ratio",
+    "backdrop-filter",
+    "backface-visibility",
+    "background",
+    "background-attachment",
+    "background-blend-mode",
+    "background-clip",
+    "background-color",
+    "background-image",
+    "background-origin",
+    "background-position",
+    "background-position-x",
+    "background-position-y",
+    "background-repeat",
+    "background-size",
+    "baseline-shift",
+    "block-size",
+    "border",
+    "border-block",
+    "border-block-color",
+    "border-block-end",
+    "border-block-end-color",
+    "border-block-end-style",
+    "border-block-end-width",
+    "border-block-start",
+    "border-block-start-color",
+    "border-block-start-style",
+    "border-block-start-width",
+    "border-block-style",
+    "border-block-width",
+    "border-bottom",
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-collapse",
+    "border-color",
+    "border-end-end-radius",
+    "border-end-start-radius",
+    "border-image",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-inline",
+    "border-inline-color",
+    "border-inline-end",
+    "border-inline-end-color",
+    "border-inline-end-style",
+    "border-inline-end-width",
+    "border-inline-start",
+    "border-inline-start-color",
+    "border-inline-start-style",
+    "border-inline-start-width",
+    "border-inline-style",
+    "border-inline-width",
+    "border-left",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-radius",
+    "border-right",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-spacing",
+    "border-start-end-radius",
+    "border-start-start-radius",
+    "border-style",
+    "border-top",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "border-width",
+    "bottom",
+    "box-align",
+    "box-decoration-break",
+    "box-direction",
+    "box-flex",
+    "box-flex-group",
+    "box-lines",
+    "box-ordinal-group",
+    "box-orient",
+    "box-pack",
+    "box-shadow",
+    "box-sizing",
+    "break-after",
+    "break-before",
+    "break-inside",
+    "caption-side",
+    "caret-color",
+    "clear",
+    "clip",
+    "clip-path",
+    "clip-rule",
+    "color",
+    "color-interpolation",
+    "color-interpolation-filters",
+    "color-profile",
+    "color-rendering",
+    "color-scheme",
+    "column-count",
+    "column-fill",
+    "column-gap",
+    "column-rule",
+    "column-rule-color",
+    "column-rule-style",
+    "column-rule-width",
+    "column-span",
+    "column-width",
+    "columns",
+    "contain",
+    "contain-intrinsic-block-size",
+    "contain-intrinsic-height",
+    "contain-intrinsic-inline-size",
+    "contain-intrinsic-size",
+    "contain-intrinsic-width",
+    "container",
+    "container-name",
+    "container-type",
+    "content",
+    "content-visibility",
+    "counter-increment",
+    "counter-reset",
+    "counter-set",
+    "cue",
+    "cue-after",
+    "cue-before",
+    "cursor",
+    "cx",
+    "cy",
+    "direction",
+    "display",
+    "dominant-baseline",
+    "empty-cells",
+    "enable-background",
+    "field-sizing",
+    "fill",
+    "fill-opacity",
+    "fill-rule",
+    "filter",
+    "flex",
+    "flex-basis",
+    "flex-direction",
+    "flex-flow",
+    "flex-grow",
+    "flex-shrink",
+    "flex-wrap",
+    "float",
+    "flood-color",
+    "flood-opacity",
+    "flow",
+    "font",
+    "font-display",
+    "font-family",
+    "font-feature-settings",
+    "font-kerning",
+    "font-language-override",
+    "font-optical-sizing",
+    "font-palette",
+    "font-size",
+    "font-size-adjust",
+    "font-smooth",
+    "font-smoothing",
+    "font-stretch",
+    "font-style",
+    "font-synthesis",
+    "font-synthesis-position",
+    "font-synthesis-small-caps",
+    "font-synthesis-style",
+    "font-synthesis-weight",
+    "font-variant",
+    "font-variant-alternates",
+    "font-variant-caps",
+    "font-variant-east-asian",
+    "font-variant-emoji",
+    "font-variant-ligatures",
+    "font-variant-numeric",
+    "font-variant-position",
+    "font-variation-settings",
+    "font-weight",
+    "forced-color-adjust",
+    "gap",
+    "glyph-orientation-horizontal",
+    "glyph-orientation-vertical",
+    "grid",
+    "grid-area",
+    "grid-auto-columns",
+    "grid-auto-flow",
+    "grid-auto-rows",
+    "grid-column",
+    "grid-column-end",
+    "grid-column-start",
+    "grid-gap",
+    "grid-row",
+    "grid-row-end",
+    "grid-row-start",
+    "grid-template",
+    "grid-template-areas",
+    "grid-template-columns",
+    "grid-template-rows",
+    "hanging-punctuation",
+    "height",
+    "hyphenate-character",
+    "hyphenate-limit-chars",
+    "hyphens",
+    "icon",
+    "image-orientation",
+    "image-rendering",
+    "image-resolution",
+    "ime-mode",
+    "initial-letter",
+    "initial-letter-align",
+    "inline-size",
+    "inset",
+    "inset-area",
+    "inset-block",
+    "inset-block-end",
+    "inset-block-start",
+    "inset-inline",
+    "inset-inline-end",
+    "inset-inline-start",
+    "isolation",
+    "justify-content",
+    "justify-items",
+    "justify-self",
+    "kerning",
+    "left",
+    "letter-spacing",
+    "lighting-color",
+    "line-break",
+    "line-height",
+    "line-height-step",
+    "list-style",
+    "list-style-image",
+    "list-style-position",
+    "list-style-type",
+    "margin",
+    "margin-block",
+    "margin-block-end",
+    "margin-block-start",
+    "margin-bottom",
+    "margin-inline",
+    "margin-inline-end",
+    "margin-inline-start",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "margin-trim",
+    "marker",
+    "marker-end",
+    "marker-mid",
+    "marker-start",
+    "marks",
+    "mask",
+    "mask-border",
+    "mask-border-mode",
+    "mask-border-outset",
+    "mask-border-repeat",
+    "mask-border-slice",
+    "mask-border-source",
+    "mask-border-width",
+    "mask-clip",
+    "mask-composite",
+    "mask-image",
+    "mask-mode",
+    "mask-origin",
+    "mask-position",
+    "mask-repeat",
+    "mask-size",
+    "mask-type",
+    "masonry-auto-flow",
+    "math-depth",
+    "math-shift",
+    "math-style",
+    "max-block-size",
+    "max-height",
+    "max-inline-size",
+    "max-width",
+    "min-block-size",
+    "min-height",
+    "min-inline-size",
+    "min-width",
+    "mix-blend-mode",
+    "nav-down",
+    "nav-index",
+    "nav-left",
+    "nav-right",
+    "nav-up",
+    "none",
+    "normal",
+    "object-fit",
+    "object-position",
+    "offset",
+    "offset-anchor",
+    "offset-distance",
+    "offset-path",
+    "offset-position",
+    "offset-rotate",
+    "opacity",
+    "order",
+    "orphans",
+    "outline",
+    "outline-color",
+    "outline-offset",
+    "outline-style",
+    "outline-width",
+    "overflow",
+    "overflow-anchor",
+    "overflow-block",
+    "overflow-clip-margin",
+    "overflow-inline",
+    "overflow-wrap",
+    "overflow-x",
+    "overflow-y",
+    "overlay",
+    "overscroll-behavior",
+    "overscroll-behavior-block",
+    "overscroll-behavior-inline",
+    "overscroll-behavior-x",
+    "overscroll-behavior-y",
+    "padding",
+    "padding-block",
+    "padding-block-end",
+    "padding-block-start",
+    "padding-bottom",
+    "padding-inline",
+    "padding-inline-end",
+    "padding-inline-start",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "page",
+    "page-break-after",
+    "page-break-before",
+    "page-break-inside",
+    "paint-order",
+    "pause",
+    "pause-after",
+    "pause-before",
+    "perspective",
+    "perspective-origin",
+    "place-content",
+    "place-items",
+    "place-self",
+    "pointer-events",
+    "position",
+    "position-anchor",
+    "position-visibility",
+    "print-color-adjust",
+    "quotes",
+    "r",
+    "resize",
+    "rest",
+    "rest-after",
+    "rest-before",
+    "right",
+    "rotate",
+    "row-gap",
+    "ruby-align",
+    "ruby-position",
+    "scale",
+    "scroll-behavior",
+    "scroll-margin",
+    "scroll-margin-block",
+    "scroll-margin-block-end",
+    "scroll-margin-block-start",
+    "scroll-margin-bottom",
+    "scroll-margin-inline",
+    "scroll-margin-inline-end",
+    "scroll-margin-inline-start",
+    "scroll-margin-left",
+    "scroll-margin-right",
+    "scroll-margin-top",
+    "scroll-padding",
+    "scroll-padding-block",
+    "scroll-padding-block-end",
+    "scroll-padding-block-start",
+    "scroll-padding-bottom",
+    "scroll-padding-inline",
+    "scroll-padding-inline-end",
+    "scroll-padding-inline-start",
+    "scroll-padding-left",
+    "scroll-padding-right",
+    "scroll-padding-top",
+    "scroll-snap-align",
+    "scroll-snap-stop",
+    "scroll-snap-type",
+    "scroll-timeline",
+    "scroll-timeline-axis",
+    "scroll-timeline-name",
+    "scrollbar-color",
+    "scrollbar-gutter",
+    "scrollbar-width",
+    "shape-image-threshold",
+    "shape-margin",
+    "shape-outside",
+    "shape-rendering",
+    "speak",
+    "speak-as",
+    "src",
+    // @font-face
+    "stop-color",
+    "stop-opacity",
+    "stroke",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-miterlimit",
+    "stroke-opacity",
+    "stroke-width",
+    "tab-size",
+    "table-layout",
+    "text-align",
+    "text-align-all",
+    "text-align-last",
+    "text-anchor",
+    "text-combine-upright",
+    "text-decoration",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-skip",
+    "text-decoration-skip-ink",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "text-emphasis",
+    "text-emphasis-color",
+    "text-emphasis-position",
+    "text-emphasis-style",
+    "text-indent",
+    "text-justify",
+    "text-orientation",
+    "text-overflow",
+    "text-rendering",
+    "text-shadow",
+    "text-size-adjust",
+    "text-transform",
+    "text-underline-offset",
+    "text-underline-position",
+    "text-wrap",
+    "text-wrap-mode",
+    "text-wrap-style",
+    "timeline-scope",
+    "top",
+    "touch-action",
+    "transform",
+    "transform-box",
+    "transform-origin",
+    "transform-style",
+    "transition",
+    "transition-behavior",
+    "transition-delay",
+    "transition-duration",
+    "transition-property",
+    "transition-timing-function",
+    "translate",
+    "unicode-bidi",
+    "unicode-range",
+    "user-modify",
+    "user-select",
+    "vector-effect",
+    "vertical-align",
+    "view-timeline",
+    "view-timeline-axis",
+    "view-timeline-inset",
+    "view-timeline-name",
+    "view-transition-name",
+    "visibility",
+    "voice-balance",
+    "voice-duration",
+    "voice-family",
+    "voice-pitch",
+    "voice-range",
+    "voice-rate",
+    "voice-stress",
+    "voice-volume",
+    "white-space",
+    "white-space-collapse",
+    "widows",
+    "width",
+    "will-change",
+    "word-break",
+    "word-spacing",
+    "word-wrap",
+    "writing-mode",
+    "x",
+    "y",
+    "z-index",
+    "zoom"
+  ].sort().reverse();
+  function css(hljs) {
+    const regex = hljs.regex;
+    const modes = MODES(hljs);
+    const VENDOR_PREFIX = { begin: /-(webkit|moz|ms|o)-(?=[a-z])/ };
+    const AT_MODIFIERS = "and or not only";
+    const AT_PROPERTY_RE = /@-?\w[\w]*(-\w+)*/;
+    const IDENT_RE3 = "[a-zA-Z-][a-zA-Z0-9_-]*";
+    const STRINGS = [
+      hljs.APOS_STRING_MODE,
+      hljs.QUOTE_STRING_MODE
+    ];
+    return {
+      name: "CSS",
+      case_insensitive: true,
+      illegal: /[=|'\$]/,
+      keywords: { keyframePosition: "from to" },
+      classNameAliases: {
+        // for visual continuity with `tag {}` and because we
+        // don't have a great class for this?
+        keyframePosition: "selector-tag"
+      },
+      contains: [
+        modes.BLOCK_COMMENT,
+        VENDOR_PREFIX,
+        // to recognize keyframe 40% etc which are outside the scope of our
+        // attribute value mode
+        modes.CSS_NUMBER_MODE,
+        {
+          className: "selector-id",
+          begin: /#[A-Za-z0-9_-]+/,
+          relevance: 0
+        },
+        {
+          className: "selector-class",
+          begin: "\\." + IDENT_RE3,
+          relevance: 0
+        },
+        modes.ATTRIBUTE_SELECTOR_MODE,
+        {
+          className: "selector-pseudo",
+          variants: [
+            { begin: ":(" + PSEUDO_CLASSES.join("|") + ")" },
+            { begin: ":(:)?(" + PSEUDO_ELEMENTS.join("|") + ")" }
+          ]
+        },
+        // we may actually need this (12/2020)
+        // { // pseudo-selector params
+        //   begin: /\(/,
+        //   end: /\)/,
+        //   contains: [ hljs.CSS_NUMBER_MODE ]
+        // },
+        modes.CSS_VARIABLE,
+        {
+          className: "attribute",
+          begin: "\\b(" + ATTRIBUTES.join("|") + ")\\b"
+        },
+        // attribute values
+        {
+          begin: /:/,
+          end: /[;}{]/,
+          contains: [
+            modes.BLOCK_COMMENT,
+            modes.HEXCOLOR,
+            modes.IMPORTANT,
+            modes.CSS_NUMBER_MODE,
+            modes.UNICODE_RANGE,
+            ...STRINGS,
+            // needed to highlight these as strings and to avoid issues with
+            // illegal characters that might be inside urls that would trigger the
+            // languages illegal stack
+            {
+              begin: /(url|data-uri)\(/,
+              end: /\)/,
+              relevance: 0,
+              // from keywords
+              keywords: { built_in: "url data-uri" },
+              contains: [
+                ...STRINGS,
+                {
+                  className: "string",
+                  // any character other than `)` as in `url()` will be the start
+                  // of a string, which ends with `)` (from the parent mode)
+                  begin: /[^)]/,
+                  endsWithParent: true,
+                  excludeEnd: true
+                }
+              ]
+            },
+            modes.FUNCTION_DISPATCH
+          ]
+        },
+        {
+          begin: regex.lookahead(/@/),
+          end: "[{;]",
+          relevance: 0,
+          illegal: /:/,
+          // break on Less variables @var: ...
+          contains: [
+            {
+              className: "keyword",
+              begin: AT_PROPERTY_RE
+            },
+            {
+              begin: /\s/,
+              endsWithParent: true,
+              excludeEnd: true,
+              relevance: 0,
+              keywords: {
+                $pattern: /[a-z-]+/,
+                keyword: AT_MODIFIERS,
+                attribute: MEDIA_FEATURES.join(" ")
+              },
+              contains: [
+                {
+                  begin: /[a-z-]+(?=:)/,
+                  className: "attribute"
+                },
+                ...STRINGS,
+                modes.CSS_NUMBER_MODE
+              ]
+            }
+          ]
+        },
+        {
+          className: "selector-tag",
+          begin: "\\b(" + TAGS.join("|") + ")\\b"
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/diff.js
+  function diff(hljs) {
+    const regex = hljs.regex;
+    return {
+      name: "Diff",
+      aliases: ["patch"],
+      contains: [
+        {
+          className: "meta",
+          relevance: 10,
+          match: regex.either(
+            /^@@ +-\d+,\d+ +\+\d+,\d+ +@@/,
+            // @@ -1,2 +1,2 @@
+            /^@@ +-\d+ +\+\d+,\d+ +@@/,
+            // @@ -1 +1,2 @@
+            /^@@ +-\d+,\d+ +\+\d+ +@@/,
+            // @@ -1,2 +1 @@
+            /^@@ +-\d+ +\+\d+ +@@/,
+            // @@ -1 +1 @@
+            /^\*\*\* +\d+,\d+ +\*\*\*\*$/,
+            /^--- +\d+,\d+ +----$/
+          )
+        },
+        {
+          className: "comment",
+          variants: [
+            {
+              begin: regex.either(
+                /Index: /,
+                /^index/,
+                /={3,}/,
+                /^-{3}/,
+                /^\*{3} /,
+                /^\+{3}/,
+                /^diff --git/
+              ),
+              end: /$/
+            },
+            { match: /^\*{15}$/ }
+          ]
+        },
+        {
+          className: "addition",
+          begin: /^\+/,
+          end: /$/
+        },
+        {
+          className: "deletion",
+          begin: /^-/,
+          end: /$/
+        },
+        {
+          className: "addition",
+          begin: /^!/,
+          end: /$/
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/go.js
+  function go(hljs) {
+    const LITERALS3 = [
+      "true",
+      "false",
+      "iota",
+      "nil"
+    ];
+    const BUILT_INS3 = [
+      "append",
+      "cap",
+      "close",
+      "complex",
+      "copy",
+      "imag",
+      "len",
+      "make",
+      "new",
+      "panic",
+      "print",
+      "println",
+      "real",
+      "recover",
+      "delete"
+    ];
+    const TYPES3 = [
+      "bool",
+      "byte",
+      "complex64",
+      "complex128",
+      "error",
+      "float32",
+      "float64",
+      "int8",
+      "int16",
+      "int32",
+      "int64",
+      "string",
+      "uint8",
+      "uint16",
+      "uint32",
+      "uint64",
+      "int",
+      "uint",
+      "uintptr",
+      "rune"
+    ];
+    const KWS = [
+      "break",
+      "case",
+      "chan",
+      "const",
+      "continue",
+      "default",
+      "defer",
+      "else",
+      "fallthrough",
+      "for",
+      "func",
+      "go",
+      "goto",
+      "if",
+      "import",
+      "interface",
+      "map",
+      "package",
+      "range",
+      "return",
+      "select",
+      "struct",
+      "switch",
+      "type",
+      "var"
+    ];
+    const KEYWORDS3 = {
+      keyword: KWS,
+      type: TYPES3,
+      literal: LITERALS3,
+      built_in: BUILT_INS3
+    };
+    return {
+      name: "Go",
+      aliases: ["golang"],
+      keywords: KEYWORDS3,
+      illegal: "</",
+      contains: [
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        {
+          className: "string",
+          variants: [
+            hljs.QUOTE_STRING_MODE,
+            hljs.APOS_STRING_MODE,
+            {
+              begin: "`",
+              end: "`"
+            }
+          ]
+        },
+        {
+          className: "number",
+          variants: [
+            {
+              match: /-?\b0[xX]\.[a-fA-F0-9](_?[a-fA-F0-9])*[pP][+-]?\d(_?\d)*i?/,
+              // hex without a present digit before . (making a digit afterwards required)
+              relevance: 0
+            },
+            {
+              match: /-?\b0[xX](_?[a-fA-F0-9])+((\.([a-fA-F0-9](_?[a-fA-F0-9])*)?)?[pP][+-]?\d(_?\d)*)?i?/,
+              // hex with a present digit before . (making a digit afterwards optional)
+              relevance: 0
+            },
+            {
+              match: /-?\b0[oO](_?[0-7])*i?/,
+              // leading 0o octal
+              relevance: 0
+            },
+            {
+              match: /-?\.\d(_?\d)*([eE][+-]?\d(_?\d)*)?i?/,
+              // decimal without a present digit before . (making a digit afterwards required)
+              relevance: 0
+            },
+            {
+              match: /-?\b\d(_?\d)*(\.(\d(_?\d)*)?)?([eE][+-]?\d(_?\d)*)?i?/,
+              // decimal with a present digit before . (making a digit afterwards optional)
+              relevance: 0
+            }
+          ]
+        },
+        {
+          begin: /:=/
+          // relevance booster
+        },
+        {
+          className: "function",
+          beginKeywords: "func",
+          end: "\\s*(\\{|$)",
+          excludeEnd: true,
+          contains: [
+            hljs.TITLE_MODE,
+            {
+              className: "params",
+              begin: /\(/,
+              end: /\)/,
+              endsParent: true,
+              keywords: KEYWORDS3,
+              illegal: /["']/
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/graphql.js
+  function graphql(hljs) {
+    const regex = hljs.regex;
+    const GQL_NAME = /[_A-Za-z][_0-9A-Za-z]*/;
+    return {
+      name: "GraphQL",
+      aliases: ["gql"],
+      case_insensitive: true,
+      disableAutodetect: false,
+      keywords: {
+        keyword: [
+          "query",
+          "mutation",
+          "subscription",
+          "type",
+          "input",
+          "schema",
+          "directive",
+          "interface",
+          "union",
+          "scalar",
+          "fragment",
+          "enum",
+          "on"
+        ],
+        literal: [
+          "true",
+          "false",
+          "null"
+        ]
+      },
+      contains: [
+        hljs.HASH_COMMENT_MODE,
+        hljs.QUOTE_STRING_MODE,
+        hljs.NUMBER_MODE,
+        {
+          scope: "punctuation",
+          match: /[.]{3}/,
+          relevance: 0
+        },
+        {
+          scope: "punctuation",
+          begin: /[\!\(\)\:\=\[\]\{\|\}]{1}/,
+          relevance: 0
+        },
+        {
+          scope: "variable",
+          begin: /\$/,
+          end: /\W/,
+          excludeEnd: true,
+          relevance: 0
+        },
+        {
+          scope: "meta",
+          match: /@\w+/,
+          excludeEnd: true
+        },
+        {
+          scope: "symbol",
+          begin: regex.concat(GQL_NAME, regex.lookahead(/\s*:/)),
+          relevance: 0
+        }
+      ],
+      illegal: [
+        /[;<']/,
+        /BEGIN/
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/ini.js
+  function ini(hljs) {
+    const regex = hljs.regex;
+    const NUMBERS = {
+      className: "number",
+      relevance: 0,
+      variants: [
+        { begin: /([+-]+)?[\d]+_[\d_]+/ },
+        { begin: hljs.NUMBER_RE }
+      ]
+    };
+    const COMMENTS = hljs.COMMENT();
+    COMMENTS.variants = [
+      {
+        begin: /;/,
+        end: /$/
+      },
+      {
+        begin: /#/,
+        end: /$/
+      }
+    ];
+    const VARIABLES = {
+      className: "variable",
+      variants: [
+        { begin: /\$[\w\d"][\w\d_]*/ },
+        { begin: /\$\{(.*?)\}/ }
+      ]
+    };
+    const LITERALS3 = {
+      className: "literal",
+      begin: /\bon|off|true|false|yes|no\b/
+    };
+    const STRINGS = {
+      className: "string",
+      contains: [hljs.BACKSLASH_ESCAPE],
+      variants: [
+        {
+          begin: "'''",
+          end: "'''",
+          relevance: 10
+        },
+        {
+          begin: '"""',
+          end: '"""',
+          relevance: 10
+        },
+        {
+          begin: '"',
+          end: '"'
+        },
+        {
+          begin: "'",
+          end: "'"
+        }
+      ]
+    };
+    const ARRAY = {
+      begin: /\[/,
+      end: /\]/,
+      contains: [
+        COMMENTS,
+        LITERALS3,
+        VARIABLES,
+        STRINGS,
+        NUMBERS,
+        "self"
+      ],
+      relevance: 0
+    };
+    const BARE_KEY = /[A-Za-z0-9_-]+/;
+    const QUOTED_KEY_DOUBLE_QUOTE = /"(\\"|[^"])*"/;
+    const QUOTED_KEY_SINGLE_QUOTE = /'[^']*'/;
+    const ANY_KEY = regex.either(
+      BARE_KEY,
+      QUOTED_KEY_DOUBLE_QUOTE,
+      QUOTED_KEY_SINGLE_QUOTE
+    );
+    const DOTTED_KEY = regex.concat(
+      ANY_KEY,
+      "(\\s*\\.\\s*",
+      ANY_KEY,
+      ")*",
+      regex.lookahead(/\s*=\s*[^#\s]/)
+    );
+    return {
+      name: "TOML, also INI",
+      aliases: ["toml"],
+      case_insensitive: true,
+      illegal: /\S/,
+      contains: [
+        COMMENTS,
+        {
+          className: "section",
+          begin: /\[+/,
+          end: /\]+/
+        },
+        {
+          begin: DOTTED_KEY,
+          className: "attr",
+          starts: {
+            end: /$/,
+            contains: [
+              COMMENTS,
+              ARRAY,
+              LITERALS3,
+              VARIABLES,
+              STRINGS,
+              NUMBERS
+            ]
+          }
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/java.js
+  var decimalDigits = "[0-9](_*[0-9])*";
+  var frac = `\\.(${decimalDigits})`;
+  var hexDigits = "[0-9a-fA-F](_*[0-9a-fA-F])*";
+  var NUMERIC = {
+    className: "number",
+    variants: [
+      // DecimalFloatingPointLiteral
+      // including ExponentPart
+      { begin: `(\\b(${decimalDigits})((${frac})|\\.)?|(${frac}))[eE][+-]?(${decimalDigits})[fFdD]?\\b` },
+      // excluding ExponentPart
+      { begin: `\\b(${decimalDigits})((${frac})[fFdD]?\\b|\\.([fFdD]\\b)?)` },
+      { begin: `(${frac})[fFdD]?\\b` },
+      { begin: `\\b(${decimalDigits})[fFdD]\\b` },
+      // HexadecimalFloatingPointLiteral
+      { begin: `\\b0[xX]((${hexDigits})\\.?|(${hexDigits})?\\.(${hexDigits}))[pP][+-]?(${decimalDigits})[fFdD]?\\b` },
+      // DecimalIntegerLiteral
+      { begin: "\\b(0|[1-9](_*[0-9])*)[lL]?\\b" },
+      // HexIntegerLiteral
+      { begin: `\\b0[xX](${hexDigits})[lL]?\\b` },
+      // OctalIntegerLiteral
+      { begin: "\\b0(_*[0-7])*[lL]?\\b" },
+      // BinaryIntegerLiteral
+      { begin: "\\b0[bB][01](_*[01])*[lL]?\\b" }
+    ],
+    relevance: 0
+  };
+  function recurRegex(re, substitution, depth) {
+    if (depth === -1) return "";
+    return re.replace(substitution, (_) => {
+      return recurRegex(re, substitution, depth - 1);
+    });
+  }
+  function java(hljs) {
+    const regex = hljs.regex;
+    const JAVA_IDENT_RE = "[À-ʸa-zA-Z_$][À-ʸa-zA-Z_$0-9]*";
+    const GENERIC_IDENT_RE = JAVA_IDENT_RE + recurRegex("(?:<" + JAVA_IDENT_RE + "~~~(?:\\s*,\\s*" + JAVA_IDENT_RE + "~~~)*>)?", /~~~/g, 2);
+    const MAIN_KEYWORDS = [
+      "synchronized",
+      "abstract",
+      "private",
+      "var",
+      "static",
+      "if",
+      "const ",
+      "for",
+      "while",
+      "strictfp",
+      "finally",
+      "protected",
+      "import",
+      "native",
+      "final",
+      "void",
+      "enum",
+      "else",
+      "break",
+      "transient",
+      "catch",
+      "instanceof",
+      "volatile",
+      "case",
+      "assert",
+      "package",
+      "default",
+      "public",
+      "try",
+      "switch",
+      "continue",
+      "throws",
+      "protected",
+      "public",
+      "private",
+      "module",
+      "requires",
+      "exports",
+      "do",
+      "sealed",
+      "yield",
+      "permits",
+      "goto",
+      "when"
+    ];
+    const BUILT_INS3 = [
+      "super",
+      "this"
+    ];
+    const LITERALS3 = [
+      "false",
+      "true",
+      "null"
+    ];
+    const TYPES3 = [
+      "char",
+      "boolean",
+      "long",
+      "float",
+      "int",
+      "byte",
+      "short",
+      "double"
+    ];
+    const KEYWORDS3 = {
+      keyword: MAIN_KEYWORDS,
+      literal: LITERALS3,
+      type: TYPES3,
+      built_in: BUILT_INS3
+    };
+    const ANNOTATION = {
+      className: "meta",
+      begin: "@" + JAVA_IDENT_RE,
+      contains: [
+        {
+          begin: /\(/,
+          end: /\)/,
+          contains: ["self"]
+          // allow nested () inside our annotation
+        }
+      ]
+    };
+    const PARAMS = {
+      className: "params",
+      begin: /\(/,
+      end: /\)/,
+      keywords: KEYWORDS3,
+      relevance: 0,
+      contains: [hljs.C_BLOCK_COMMENT_MODE],
+      endsParent: true
+    };
+    return {
+      name: "Java",
+      aliases: ["jsp"],
+      keywords: KEYWORDS3,
+      illegal: /<\/|#/,
+      contains: [
+        hljs.COMMENT(
+          "/\\*\\*",
+          "\\*/",
+          {
+            relevance: 0,
+            contains: [
+              {
+                // eat up @'s in emails to prevent them to be recognized as doctags
+                begin: /\w+@/,
+                relevance: 0
+              },
+              {
+                className: "doctag",
+                begin: "@[A-Za-z]+"
+              }
+            ]
+          }
+        ),
+        // relevance boost
+        {
+          begin: /import java\.[a-z]+\./,
+          keywords: "import",
+          relevance: 2
+        },
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        {
+          begin: /"""/,
+          end: /"""/,
+          className: "string",
+          contains: [hljs.BACKSLASH_ESCAPE]
+        },
+        hljs.APOS_STRING_MODE,
+        hljs.QUOTE_STRING_MODE,
+        {
+          match: [
+            /\b(?:class|interface|enum|extends|implements|new)/,
+            /\s+/,
+            JAVA_IDENT_RE
+          ],
+          className: {
+            1: "keyword",
+            3: "title.class"
+          }
+        },
+        {
+          // Exceptions for hyphenated keywords
+          match: /non-sealed/,
+          scope: "keyword"
+        },
+        {
+          begin: [
+            regex.concat(/(?!else)/, JAVA_IDENT_RE),
+            /\s+/,
+            JAVA_IDENT_RE,
+            /\s+/,
+            /=(?!=)/
+          ],
+          className: {
+            1: "type",
+            3: "variable",
+            5: "operator"
+          }
+        },
+        {
+          begin: [
+            /record/,
+            /\s+/,
+            JAVA_IDENT_RE
+          ],
+          className: {
+            1: "keyword",
+            3: "title.class"
+          },
+          contains: [
+            PARAMS,
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        {
+          // Expression keywords prevent 'keyword Name(...)' from being
+          // recognized as a function definition
+          beginKeywords: "new throw return else",
+          relevance: 0
+        },
+        {
+          begin: [
+            "(?:" + GENERIC_IDENT_RE + "\\s+)",
+            hljs.UNDERSCORE_IDENT_RE,
+            /\s*(?=\()/
+          ],
+          className: { 2: "title.function" },
+          keywords: KEYWORDS3,
+          contains: [
+            {
+              className: "params",
+              begin: /\(/,
+              end: /\)/,
+              keywords: KEYWORDS3,
+              relevance: 0,
+              contains: [
+                ANNOTATION,
+                hljs.APOS_STRING_MODE,
+                hljs.QUOTE_STRING_MODE,
+                NUMERIC,
+                hljs.C_BLOCK_COMMENT_MODE
+              ]
+            },
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        NUMERIC,
+        ANNOTATION
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/javascript.js
+  var IDENT_RE = "[A-Za-z$_][0-9A-Za-z$_]*";
+  var KEYWORDS = [
+    "as",
+    // for exports
+    "in",
+    "of",
+    "if",
+    "for",
+    "while",
+    "finally",
+    "var",
+    "new",
+    "function",
+    "do",
+    "return",
+    "void",
+    "else",
+    "break",
+    "catch",
+    "instanceof",
+    "with",
+    "throw",
+    "case",
+    "default",
+    "try",
+    "switch",
+    "continue",
+    "typeof",
+    "delete",
+    "let",
+    "yield",
+    "const",
+    "class",
+    // JS handles these with a special rule
+    // "get",
+    // "set",
+    "debugger",
+    "async",
+    "await",
+    "static",
+    "import",
+    "from",
+    "export",
+    "extends",
+    // It's reached stage 3, which is "recommended for implementation":
+    "using"
+  ];
+  var LITERALS = [
+    "true",
+    "false",
+    "null",
+    "undefined",
+    "NaN",
+    "Infinity"
+  ];
+  var TYPES = [
+    // Fundamental objects
+    "Object",
+    "Function",
+    "Boolean",
+    "Symbol",
+    // numbers and dates
+    "Math",
+    "Date",
+    "Number",
+    "BigInt",
+    // text
+    "String",
+    "RegExp",
+    // Indexed collections
+    "Array",
+    "Float32Array",
+    "Float64Array",
+    "Int8Array",
+    "Uint8Array",
+    "Uint8ClampedArray",
+    "Int16Array",
+    "Int32Array",
+    "Uint16Array",
+    "Uint32Array",
+    "BigInt64Array",
+    "BigUint64Array",
+    // Keyed collections
+    "Set",
+    "Map",
+    "WeakSet",
+    "WeakMap",
+    // Structured data
+    "ArrayBuffer",
+    "SharedArrayBuffer",
+    "Atomics",
+    "DataView",
+    "JSON",
+    // Control abstraction objects
+    "Promise",
+    "Generator",
+    "GeneratorFunction",
+    "AsyncFunction",
+    // Reflection
+    "Reflect",
+    "Proxy",
+    // Internationalization
+    "Intl",
+    // WebAssembly
+    "WebAssembly"
+  ];
+  var ERROR_TYPES = [
+    "Error",
+    "EvalError",
+    "InternalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError"
+  ];
+  var BUILT_IN_GLOBALS = [
+    "setInterval",
+    "setTimeout",
+    "clearInterval",
+    "clearTimeout",
+    "require",
+    "exports",
+    "eval",
+    "isFinite",
+    "isNaN",
+    "parseFloat",
+    "parseInt",
+    "decodeURI",
+    "decodeURIComponent",
+    "encodeURI",
+    "encodeURIComponent",
+    "escape",
+    "unescape"
+  ];
+  var BUILT_IN_VARIABLES = [
+    "arguments",
+    "this",
+    "super",
+    "console",
+    "window",
+    "document",
+    "localStorage",
+    "sessionStorage",
+    "module",
+    "global"
+    // Node.js
+  ];
+  var BUILT_INS = [].concat(
+    BUILT_IN_GLOBALS,
+    TYPES,
+    ERROR_TYPES
+  );
+  function javascript(hljs) {
+    const regex = hljs.regex;
+    const hasClosingTag = (match, { after }) => {
+      const tag = "</" + match[0].slice(1);
+      const pos = match.input.indexOf(tag, after);
+      return pos !== -1;
+    };
+    const IDENT_RE$1 = IDENT_RE;
+    const FRAGMENT = {
+      begin: "<>",
+      end: "</>"
+    };
+    const XML_SELF_CLOSING = /<[A-Za-z0-9\\._:-]+\s*\/>/;
+    const XML_TAG = {
+      begin: /<[A-Za-z0-9\\._:-]+/,
+      end: /\/[A-Za-z0-9\\._:-]+>|\/>/,
+      /**
+       * @param {RegExpMatchArray} match
+       * @param {CallbackResponse} response
+       */
+      isTrulyOpeningTag: (match, response) => {
+        const afterMatchIndex = match[0].length + match.index;
+        const nextChar = match.input[afterMatchIndex];
+        if (
+          // HTML should not include another raw `<` inside a tag
+          // nested type?
+          // `<Array<Array<number>>`, etc.
+          nextChar === "<" || // the , gives away that this is not HTML
+          // `<T, A extends keyof T, V>`
+          nextChar === ","
+        ) {
+          response.ignoreMatch();
+          return;
+        }
+        if (nextChar === ">") {
+          if (!hasClosingTag(match, { after: afterMatchIndex })) {
+            response.ignoreMatch();
+          }
+        }
+        let m;
+        const afterMatch = match.input.substring(afterMatchIndex);
+        if (m = afterMatch.match(/^\s*=/)) {
+          response.ignoreMatch();
+          return;
+        }
+        if (m = afterMatch.match(/^\s+extends\s+/)) {
+          if (m.index === 0) {
+            response.ignoreMatch();
+            return;
+          }
+        }
+      }
+    };
+    const KEYWORDS$1 = {
+      $pattern: IDENT_RE,
+      keyword: KEYWORDS,
+      literal: LITERALS,
+      built_in: BUILT_INS,
+      "variable.language": BUILT_IN_VARIABLES
+    };
+    const decimalDigits3 = "[0-9](_?[0-9])*";
+    const frac3 = `\\.(${decimalDigits3})`;
+    const decimalInteger = `0|[1-9](_?[0-9])*|0[0-7]*[89][0-9]*`;
+    const NUMBER = {
+      className: "number",
+      variants: [
+        // DecimalLiteral
+        { begin: `(\\b(${decimalInteger})((${frac3})|\\.)?|(${frac3}))[eE][+-]?(${decimalDigits3})\\b` },
+        { begin: `\\b(${decimalInteger})\\b((${frac3})\\b|\\.)?|(${frac3})\\b` },
+        // DecimalBigIntegerLiteral
+        { begin: `\\b(0|[1-9](_?[0-9])*)n\\b` },
+        // NonDecimalIntegerLiteral
+        { begin: "\\b0[xX][0-9a-fA-F](_?[0-9a-fA-F])*n?\\b" },
+        { begin: "\\b0[bB][0-1](_?[0-1])*n?\\b" },
+        { begin: "\\b0[oO][0-7](_?[0-7])*n?\\b" },
+        // LegacyOctalIntegerLiteral (does not include underscore separators)
+        // https://tc39.es/ecma262/#sec-additional-syntax-numeric-literals
+        { begin: "\\b0[0-7]+n?\\b" }
+      ],
+      relevance: 0
+    };
+    const SUBST = {
+      className: "subst",
+      begin: "\\$\\{",
+      end: "\\}",
+      keywords: KEYWORDS$1,
+      contains: []
+      // defined later
+    };
+    const HTML_TEMPLATE = {
+      begin: ".?html`",
+      end: "",
+      starts: {
+        end: "`",
+        returnEnd: false,
+        contains: [
+          hljs.BACKSLASH_ESCAPE,
+          SUBST
+        ],
+        subLanguage: "xml"
+      }
+    };
+    const CSS_TEMPLATE = {
+      begin: ".?css`",
+      end: "",
+      starts: {
+        end: "`",
+        returnEnd: false,
+        contains: [
+          hljs.BACKSLASH_ESCAPE,
+          SUBST
+        ],
+        subLanguage: "css"
+      }
+    };
+    const GRAPHQL_TEMPLATE = {
+      begin: ".?gql`",
+      end: "",
+      starts: {
+        end: "`",
+        returnEnd: false,
+        contains: [
+          hljs.BACKSLASH_ESCAPE,
+          SUBST
+        ],
+        subLanguage: "graphql"
+      }
+    };
+    const TEMPLATE_STRING = {
+      className: "string",
+      begin: "`",
+      end: "`",
+      contains: [
+        hljs.BACKSLASH_ESCAPE,
+        SUBST
+      ]
+    };
+    const JSDOC_COMMENT = hljs.COMMENT(
+      /\/\*\*(?!\/)/,
+      "\\*/",
+      {
+        relevance: 0,
+        contains: [
+          {
+            begin: "(?=@[A-Za-z]+)",
+            relevance: 0,
+            contains: [
+              {
+                className: "doctag",
+                begin: "@[A-Za-z]+"
+              },
+              {
+                className: "type",
+                begin: "\\{",
+                end: "\\}",
+                excludeEnd: true,
+                excludeBegin: true,
+                relevance: 0
+              },
+              {
+                className: "variable",
+                begin: IDENT_RE$1 + "(?=\\s*(-)|$)",
+                endsParent: true,
+                relevance: 0
+              },
+              // eat spaces (not newlines) so we can find
+              // types or variables
+              {
+                begin: /(?=[^\n])\s/,
+                relevance: 0
+              }
+            ]
+          }
+        ]
+      }
+    );
+    const COMMENT = {
+      className: "comment",
+      variants: [
+        JSDOC_COMMENT,
+        hljs.C_BLOCK_COMMENT_MODE,
+        hljs.C_LINE_COMMENT_MODE
+      ]
+    };
+    const SUBST_INTERNALS = [
+      hljs.APOS_STRING_MODE,
+      hljs.QUOTE_STRING_MODE,
+      HTML_TEMPLATE,
+      CSS_TEMPLATE,
+      GRAPHQL_TEMPLATE,
+      TEMPLATE_STRING,
+      // Skip numbers when they are part of a variable name
+      { match: /\$\d+/ },
+      NUMBER
+      // This is intentional:
+      // See https://github.com/highlightjs/highlight.js/issues/3288
+      // hljs.REGEXP_MODE
+    ];
+    SUBST.contains = SUBST_INTERNALS.concat({
+      // we need to pair up {} inside our subst to prevent
+      // it from ending too early by matching another }
+      begin: /\{/,
+      end: /\}/,
+      keywords: KEYWORDS$1,
+      contains: [
+        "self"
+      ].concat(SUBST_INTERNALS)
+    });
+    const SUBST_AND_COMMENTS = [].concat(COMMENT, SUBST.contains);
+    const PARAMS_CONTAINS = SUBST_AND_COMMENTS.concat([
+      // eat recursive parens in sub expressions
+      {
+        begin: /(\s*)\(/,
+        end: /\)/,
+        keywords: KEYWORDS$1,
+        contains: ["self"].concat(SUBST_AND_COMMENTS)
+      }
+    ]);
+    const PARAMS = {
+      className: "params",
+      // convert this to negative lookbehind in v12
+      begin: /(\s*)\(/,
+      // to match the parms with
+      end: /\)/,
+      excludeBegin: true,
+      excludeEnd: true,
+      keywords: KEYWORDS$1,
+      contains: PARAMS_CONTAINS
+    };
+    const CLASS_OR_EXTENDS = {
+      variants: [
+        // class Car extends vehicle
+        {
+          match: [
+            /class/,
+            /\s+/,
+            IDENT_RE$1,
+            /\s+/,
+            /extends/,
+            /\s+/,
+            regex.concat(IDENT_RE$1, "(", regex.concat(/\./, IDENT_RE$1), ")*")
+          ],
+          scope: {
+            1: "keyword",
+            3: "title.class",
+            5: "keyword",
+            7: "title.class.inherited"
+          }
+        },
+        // class Car
+        {
+          match: [
+            /class/,
+            /\s+/,
+            IDENT_RE$1
+          ],
+          scope: {
+            1: "keyword",
+            3: "title.class"
+          }
+        }
+      ]
+    };
+    const CLASS_REFERENCE = {
+      relevance: 0,
+      match: regex.either(
+        // Hard coded exceptions
+        /\bJSON/,
+        // Float32Array, OutT
+        /\b[A-Z][a-z]+([A-Z][a-z]*|\d)*/,
+        // CSSFactory, CSSFactoryT
+        /\b[A-Z]{2,}([A-Z][a-z]+|\d)+([A-Z][a-z]*)*/,
+        // FPs, FPsT
+        /\b[A-Z]{2,}[a-z]+([A-Z][a-z]+|\d)*([A-Z][a-z]*)*/
+        // P
+        // single letters are not highlighted
+        // BLAH
+        // this will be flagged as a UPPER_CASE_CONSTANT instead
+      ),
+      className: "title.class",
+      keywords: {
+        _: [
+          // se we still get relevance credit for JS library classes
+          ...TYPES,
+          ...ERROR_TYPES
+        ]
+      }
+    };
+    const USE_STRICT = {
+      label: "use_strict",
+      className: "meta",
+      relevance: 10,
+      begin: /^\s*['"]use (strict|asm)['"]/
+    };
+    const FUNCTION_DEFINITION = {
+      variants: [
+        {
+          match: [
+            /function/,
+            /\s+/,
+            IDENT_RE$1,
+            /(?=\s*\()/
+          ]
+        },
+        // anonymous function
+        {
+          match: [
+            /function/,
+            /\s*(?=\()/
+          ]
+        }
+      ],
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      label: "func.def",
+      contains: [PARAMS],
+      illegal: /%/
+    };
+    const UPPER_CASE_CONSTANT = {
+      relevance: 0,
+      match: /\b[A-Z][A-Z_0-9]+\b/,
+      className: "variable.constant"
+    };
+    function noneOf(list) {
+      return regex.concat("(?!", list.join("|"), ")");
+    }
+    const FUNCTION_CALL = {
+      match: regex.concat(
+        /\b/,
+        noneOf([
+          ...BUILT_IN_GLOBALS,
+          "super",
+          "import",
+          "await"
+        ].map((x2) => `${x2}\\s*\\(`)),
+        IDENT_RE$1,
+        regex.lookahead(/\s*\(/)
+      ),
+      className: "title.function",
+      relevance: 0
+    };
+    const PROPERTY_ACCESS = {
+      begin: regex.concat(/\./, regex.lookahead(
+        regex.concat(IDENT_RE$1, /(?![0-9A-Za-z$_(])/)
+      )),
+      end: IDENT_RE$1,
+      excludeBegin: true,
+      keywords: "prototype",
+      className: "property",
+      relevance: 0
+    };
+    const GETTER_OR_SETTER = {
+      match: [
+        /get|set/,
+        /\s+/,
+        IDENT_RE$1,
+        /(?=\()/
+      ],
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      contains: [
+        {
+          // eat to avoid empty params
+          begin: /\(\)/
+        },
+        PARAMS
+      ]
+    };
+    const FUNC_LEAD_IN_RE = "(\\([^()]*(\\([^()]*(\\([^()]*\\)[^()]*)*\\)[^()]*)*\\)|" + hljs.UNDERSCORE_IDENT_RE + ")\\s*=>";
+    const FUNCTION_VARIABLE = {
+      match: [
+        /const|var|let/,
+        /\s+/,
+        IDENT_RE$1,
+        /\s*/,
+        /=\s*/,
+        /(async\s*)?/,
+        // async is optional
+        regex.lookahead(FUNC_LEAD_IN_RE)
+      ],
+      keywords: "async",
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      contains: [
+        PARAMS
+      ]
+    };
+    return {
+      name: "JavaScript",
+      aliases: ["js", "jsx", "mjs", "cjs"],
+      keywords: KEYWORDS$1,
+      // this will be extended by TypeScript
+      exports: { PARAMS_CONTAINS, CLASS_REFERENCE },
+      illegal: /#(?![$_A-Za-z])/,
+      contains: [
+        hljs.SHEBANG({
+          label: "shebang",
+          binary: "node",
+          relevance: 5
+        }),
+        USE_STRICT,
+        hljs.APOS_STRING_MODE,
+        hljs.QUOTE_STRING_MODE,
+        HTML_TEMPLATE,
+        CSS_TEMPLATE,
+        GRAPHQL_TEMPLATE,
+        TEMPLATE_STRING,
+        COMMENT,
+        // Skip numbers when they are part of a variable name
+        { match: /\$\d+/ },
+        NUMBER,
+        CLASS_REFERENCE,
+        {
+          scope: "attr",
+          match: IDENT_RE$1 + regex.lookahead(":"),
+          relevance: 0
+        },
+        FUNCTION_VARIABLE,
+        {
+          // "value" container
+          begin: "(" + hljs.RE_STARTERS_RE + "|\\b(case|return|throw)\\b)\\s*",
+          keywords: "return throw case",
+          relevance: 0,
+          contains: [
+            COMMENT,
+            hljs.REGEXP_MODE,
+            {
+              className: "function",
+              // we have to count the parens to make sure we actually have the
+              // correct bounding ( ) before the =>.  There could be any number of
+              // sub-expressions inside also surrounded by parens.
+              begin: FUNC_LEAD_IN_RE,
+              returnBegin: true,
+              end: "\\s*=>",
+              contains: [
+                {
+                  className: "params",
+                  variants: [
+                    {
+                      begin: hljs.UNDERSCORE_IDENT_RE,
+                      relevance: 0
+                    },
+                    {
+                      className: null,
+                      begin: /\(\s*\)/,
+                      skip: true
+                    },
+                    {
+                      begin: /(\s*)\(/,
+                      end: /\)/,
+                      excludeBegin: true,
+                      excludeEnd: true,
+                      keywords: KEYWORDS$1,
+                      contains: PARAMS_CONTAINS
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              // could be a comma delimited list of params to a function call
+              begin: /,/,
+              relevance: 0
+            },
+            {
+              match: /\s+/,
+              relevance: 0
+            },
+            {
+              // JSX
+              variants: [
+                { begin: FRAGMENT.begin, end: FRAGMENT.end },
+                { match: XML_SELF_CLOSING },
+                {
+                  begin: XML_TAG.begin,
+                  // we carefully check the opening tag to see if it truly
+                  // is a tag and not a false positive
+                  "on:begin": XML_TAG.isTrulyOpeningTag,
+                  end: XML_TAG.end
+                }
+              ],
+              subLanguage: "xml",
+              contains: [
+                {
+                  begin: XML_TAG.begin,
+                  end: XML_TAG.end,
+                  skip: true,
+                  contains: ["self"]
+                }
+              ]
+            }
+          ]
+        },
+        FUNCTION_DEFINITION,
+        {
+          // prevent this from getting swallowed up by function
+          // since they appear "function like"
+          beginKeywords: "while if switch catch for"
+        },
+        {
+          // we have to count the parens to make sure we actually have the correct
+          // bounding ( ).  There could be any number of sub-expressions inside
+          // also surrounded by parens.
+          begin: "\\b(?!function)" + hljs.UNDERSCORE_IDENT_RE + "\\([^()]*(\\([^()]*(\\([^()]*\\)[^()]*)*\\)[^()]*)*\\)\\s*\\{",
+          // end parens
+          returnBegin: true,
+          label: "func.def",
+          contains: [
+            PARAMS,
+            hljs.inherit(hljs.TITLE_MODE, { begin: IDENT_RE$1, className: "title.function" })
+          ]
+        },
+        // catch ... so it won't trigger the property rule below
+        {
+          match: /\.\.\./,
+          relevance: 0
+        },
+        PROPERTY_ACCESS,
+        // hack: prevents detection of keywords in some circumstances
+        // .keyword()
+        // $keyword = x
+        {
+          match: "\\$" + IDENT_RE$1,
+          relevance: 0
+        },
+        {
+          match: [/\bconstructor(?=\s*\()/],
+          className: { 1: "title.function" },
+          contains: [PARAMS]
+        },
+        FUNCTION_CALL,
+        UPPER_CASE_CONSTANT,
+        CLASS_OR_EXTENDS,
+        GETTER_OR_SETTER,
+        {
+          match: /\$[(.]/
+          // relevance booster for a pattern common to JS libs: `$(something)` and `$.something`
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/json.js
+  var EXTENDED_NUMBER_RE = "([-+]?)(\\b0[xX][a-fA-F0-9]+|(\\b\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?)|NaN|[-+]?Infinity";
+  var EXTENDED_NUMBER_MODE = {
+    scope: "number",
+    match: EXTENDED_NUMBER_RE,
+    relevance: 0
+  };
+  function json(hljs) {
+    const ATTRIBUTE = {
+      className: "attr",
+      begin: /(("(\\.|[^\\"\r\n])*")|('(\\.|[^\\'\r\n])*'))(?=\s*:)/,
+      relevance: 1.01
+    };
+    const PUNCTUATION = {
+      match: /[{}[\],:]/,
+      className: "punctuation",
+      relevance: 0
+    };
+    const LITERALS3 = [
+      "true",
+      "false",
+      "null"
+    ];
+    const LITERALS_MODE = {
+      scope: "literal",
+      beginKeywords: LITERALS3.join(" ")
+    };
+    return {
+      name: "JSON",
+      aliases: ["jsonc", "json5"],
+      keywords: {
+        literal: LITERALS3
+      },
+      contains: [
+        ATTRIBUTE,
+        PUNCTUATION,
+        hljs.APOS_STRING_MODE,
+        hljs.QUOTE_STRING_MODE,
+        LITERALS_MODE,
+        EXTENDED_NUMBER_MODE,
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE
+      ],
+      illegal: "\\S"
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/kotlin.js
+  var decimalDigits2 = "[0-9](_*[0-9])*";
+  var frac2 = `\\.(${decimalDigits2})`;
+  var hexDigits2 = "[0-9a-fA-F](_*[0-9a-fA-F])*";
+  var NUMERIC2 = {
+    className: "number",
+    variants: [
+      // DecimalFloatingPointLiteral
+      // including ExponentPart
+      { begin: `(\\b(${decimalDigits2})((${frac2})|\\.)?|(${frac2}))[eE][+-]?(${decimalDigits2})[fFdD]?\\b` },
+      // excluding ExponentPart
+      { begin: `\\b(${decimalDigits2})((${frac2})[fFdD]?\\b|\\.([fFdD]\\b)?)` },
+      { begin: `(${frac2})[fFdD]?\\b` },
+      { begin: `\\b(${decimalDigits2})[fFdD]\\b` },
+      // HexadecimalFloatingPointLiteral
+      { begin: `\\b0[xX]((${hexDigits2})\\.?|(${hexDigits2})?\\.(${hexDigits2}))[pP][+-]?(${decimalDigits2})[fFdD]?\\b` },
+      // DecimalIntegerLiteral
+      { begin: "\\b(0|[1-9](_*[0-9])*)[lL]?\\b" },
+      // HexIntegerLiteral
+      { begin: `\\b0[xX](${hexDigits2})[lL]?\\b` },
+      // OctalIntegerLiteral
+      { begin: "\\b0(_*[0-7])*[lL]?\\b" },
+      // BinaryIntegerLiteral
+      { begin: "\\b0[bB][01](_*[01])*[lL]?\\b" }
+    ],
+    relevance: 0
+  };
+  function kotlin(hljs) {
+    const KEYWORDS3 = {
+      keyword: "abstract as val var vararg get set class object open private protected public noinline crossinline dynamic final enum if else do while for when throw try catch finally import package is in fun override companion reified inline lateinit init interface annotation data sealed internal infix operator out by constructor super tailrec where const inner suspend typealias external expect actual",
+      built_in: "Byte Short Char Int Long Boolean Float Double Void Unit Nothing",
+      literal: "true false null"
+    };
+    const KEYWORDS_WITH_LABEL = {
+      className: "keyword",
+      begin: /\b(break|continue|return|this)\b/,
+      starts: { contains: [
+        {
+          className: "symbol",
+          begin: /@\w+/
+        }
+      ] }
+    };
+    const LABEL = {
+      className: "symbol",
+      begin: hljs.UNDERSCORE_IDENT_RE + "@"
+    };
+    const SUBST = {
+      className: "subst",
+      begin: /\$\{/,
+      end: /\}/,
+      contains: [hljs.C_NUMBER_MODE]
+    };
+    const VARIABLE = {
+      className: "variable",
+      begin: "\\$" + hljs.UNDERSCORE_IDENT_RE
+    };
+    const STRING = {
+      className: "string",
+      variants: [
+        {
+          begin: '"""',
+          end: '"""(?=[^"])',
+          contains: [
+            VARIABLE,
+            SUBST
+          ]
+        },
+        // Can't use built-in modes easily, as we want to use STRING in the meta
+        // context as 'meta-string' and there's no syntax to remove explicitly set
+        // classNames in built-in modes.
+        {
+          begin: "'",
+          end: "'",
+          illegal: /\n/,
+          contains: [hljs.BACKSLASH_ESCAPE]
+        },
+        {
+          begin: '"',
+          end: '"',
+          illegal: /\n/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            VARIABLE,
+            SUBST
+          ]
+        }
+      ]
+    };
+    SUBST.contains.push(STRING);
+    const ANNOTATION_USE_SITE = {
+      className: "meta",
+      begin: "@(?:file|property|field|get|set|receiver|param|setparam|delegate)\\s*:(?:\\s*" + hljs.UNDERSCORE_IDENT_RE + ")?"
+    };
+    const ANNOTATION = {
+      className: "meta",
+      begin: "@" + hljs.UNDERSCORE_IDENT_RE,
+      contains: [
+        {
+          begin: /\(/,
+          end: /\)/,
+          contains: [
+            hljs.inherit(STRING, { className: "string" }),
+            "self"
+          ]
+        }
+      ]
+    };
+    const KOTLIN_NUMBER_MODE = NUMERIC2;
+    const KOTLIN_NESTED_COMMENT = hljs.COMMENT(
+      "/\\*",
+      "\\*/",
+      { contains: [hljs.C_BLOCK_COMMENT_MODE] }
+    );
+    const KOTLIN_PAREN_TYPE = { variants: [
+      {
+        className: "type",
+        begin: hljs.UNDERSCORE_IDENT_RE
+      },
+      {
+        begin: /\(/,
+        end: /\)/,
+        contains: []
+        // defined later
+      }
+    ] };
+    const KOTLIN_PAREN_TYPE2 = KOTLIN_PAREN_TYPE;
+    KOTLIN_PAREN_TYPE2.variants[1].contains = [KOTLIN_PAREN_TYPE];
+    KOTLIN_PAREN_TYPE.variants[1].contains = [KOTLIN_PAREN_TYPE2];
+    return {
+      name: "Kotlin",
+      aliases: [
+        "kt",
+        "kts"
+      ],
+      keywords: KEYWORDS3,
+      contains: [
+        hljs.COMMENT(
+          "/\\*\\*",
+          "\\*/",
+          {
+            relevance: 0,
+            contains: [
+              {
+                className: "doctag",
+                begin: "@[A-Za-z]+"
+              }
+            ]
+          }
+        ),
+        hljs.C_LINE_COMMENT_MODE,
+        KOTLIN_NESTED_COMMENT,
+        KEYWORDS_WITH_LABEL,
+        LABEL,
+        ANNOTATION_USE_SITE,
+        ANNOTATION,
+        {
+          className: "function",
+          beginKeywords: "fun",
+          end: "[(]|$",
+          returnBegin: true,
+          excludeEnd: true,
+          keywords: KEYWORDS3,
+          relevance: 5,
+          contains: [
+            {
+              begin: hljs.UNDERSCORE_IDENT_RE + "\\s*\\(",
+              returnBegin: true,
+              relevance: 0,
+              contains: [hljs.UNDERSCORE_TITLE_MODE]
+            },
+            {
+              className: "type",
+              begin: /</,
+              end: />/,
+              keywords: "reified",
+              relevance: 0
+            },
+            {
+              className: "params",
+              begin: /\(/,
+              end: /\)/,
+              endsParent: true,
+              keywords: KEYWORDS3,
+              relevance: 0,
+              contains: [
+                {
+                  begin: /:/,
+                  end: /[=,\/]/,
+                  endsWithParent: true,
+                  contains: [
+                    KOTLIN_PAREN_TYPE,
+                    hljs.C_LINE_COMMENT_MODE,
+                    KOTLIN_NESTED_COMMENT
+                  ],
+                  relevance: 0
+                },
+                hljs.C_LINE_COMMENT_MODE,
+                KOTLIN_NESTED_COMMENT,
+                ANNOTATION_USE_SITE,
+                ANNOTATION,
+                STRING,
+                hljs.C_NUMBER_MODE
+              ]
+            },
+            KOTLIN_NESTED_COMMENT
+          ]
+        },
+        {
+          begin: [
+            /class|interface|trait/,
+            /\s+/,
+            hljs.UNDERSCORE_IDENT_RE
+          ],
+          beginScope: {
+            3: "title.class"
+          },
+          keywords: "class interface trait",
+          end: /[:\{(]|$/,
+          excludeEnd: true,
+          illegal: "extends implements",
+          contains: [
+            { beginKeywords: "public protected internal private constructor" },
+            hljs.UNDERSCORE_TITLE_MODE,
+            {
+              className: "type",
+              begin: /</,
+              end: />/,
+              excludeBegin: true,
+              excludeEnd: true,
+              relevance: 0
+            },
+            {
+              className: "type",
+              begin: /[,:]\s*/,
+              end: /[<\(,){\s]|$/,
+              excludeBegin: true,
+              returnEnd: true
+            },
+            ANNOTATION_USE_SITE,
+            ANNOTATION
+          ]
+        },
+        STRING,
+        {
+          className: "meta",
+          begin: "^#!/usr/bin/env",
+          end: "$",
+          illegal: "\n"
+        },
+        KOTLIN_NUMBER_MODE
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/less.js
+  var MODES2 = (hljs) => {
+    return {
+      IMPORTANT: {
+        scope: "meta",
+        begin: "!important"
+      },
+      BLOCK_COMMENT: hljs.C_BLOCK_COMMENT_MODE,
+      HEXCOLOR: {
+        scope: "number",
+        begin: /#(([0-9a-fA-F]{3,4})|(([0-9a-fA-F]{2}){3,4}))\b/
+      },
+      UNICODE_RANGE: {
+        scope: "number",
+        begin: /\b[Uu]\+[0-9A-Fa-f][0-9A-Fa-f?]{0,4}(-[0-9A-Fa-f][0-9A-Fa-f]{0,4})?/
+      },
+      FUNCTION_DISPATCH: {
+        className: "built_in",
+        begin: /[\w-]+(?=\()/
+      },
+      ATTRIBUTE_SELECTOR_MODE: {
+        scope: "selector-attr",
+        begin: /\[/,
+        end: /\]/,
+        illegal: "$",
+        contains: [
+          hljs.APOS_STRING_MODE,
+          hljs.QUOTE_STRING_MODE
+        ]
+      },
+      CSS_NUMBER_MODE: {
+        scope: "number",
+        begin: hljs.NUMBER_RE + "(%|em|ex|ch|rem|vw|vh|vmin|vmax|cm|mm|in|pt|pc|px|deg|grad|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx)?",
+        relevance: 0
+      },
+      CSS_VARIABLE: {
+        className: "attr",
+        begin: /--[A-Za-z_][A-Za-z0-9_-]*/
+      }
+    };
+  };
+  var HTML_TAGS2 = [
+    "a",
+    "abbr",
+    "address",
+    "article",
+    "aside",
+    "audio",
+    "b",
+    "blockquote",
+    "body",
+    "button",
+    "canvas",
+    "caption",
+    "cite",
+    "code",
+    "dd",
+    "del",
+    "details",
+    "dfn",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "footer",
+    "form",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "hgroup",
+    "html",
+    "i",
+    "iframe",
+    "img",
+    "input",
+    "ins",
+    "kbd",
+    "label",
+    "legend",
+    "li",
+    "main",
+    "mark",
+    "menu",
+    "nav",
+    "object",
+    "ol",
+    "optgroup",
+    "option",
+    "p",
+    "picture",
+    "q",
+    "quote",
+    "samp",
+    "section",
+    "select",
+    "source",
+    "span",
+    "strong",
+    "summary",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "textarea",
+    "tfoot",
+    "th",
+    "thead",
+    "time",
+    "tr",
+    "ul",
+    "var",
+    "video"
+  ];
+  var SVG_TAGS2 = [
+    "defs",
+    "g",
+    "marker",
+    "mask",
+    "pattern",
+    "svg",
+    "switch",
+    "symbol",
+    "feBlend",
+    "feColorMatrix",
+    "feComponentTransfer",
+    "feComposite",
+    "feConvolveMatrix",
+    "feDiffuseLighting",
+    "feDisplacementMap",
+    "feFlood",
+    "feGaussianBlur",
+    "feImage",
+    "feMerge",
+    "feMorphology",
+    "feOffset",
+    "feSpecularLighting",
+    "feTile",
+    "feTurbulence",
+    "linearGradient",
+    "radialGradient",
+    "stop",
+    "circle",
+    "ellipse",
+    "image",
+    "line",
+    "path",
+    "polygon",
+    "polyline",
+    "rect",
+    "text",
+    "use",
+    "textPath",
+    "tspan",
+    "foreignObject",
+    "clipPath"
+  ];
+  var TAGS2 = [
+    ...HTML_TAGS2,
+    ...SVG_TAGS2
+  ];
+  var MEDIA_FEATURES2 = [
+    "any-hover",
+    "any-pointer",
+    "aspect-ratio",
+    "color",
+    "color-gamut",
+    "color-index",
+    "device-aspect-ratio",
+    "device-height",
+    "device-width",
+    "display-mode",
+    "forced-colors",
+    "grid",
+    "height",
+    "hover",
+    "inverted-colors",
+    "monochrome",
+    "orientation",
+    "overflow-block",
+    "overflow-inline",
+    "pointer",
+    "prefers-color-scheme",
+    "prefers-contrast",
+    "prefers-reduced-motion",
+    "prefers-reduced-transparency",
+    "resolution",
+    "scan",
+    "scripting",
+    "update",
+    "width",
+    // TODO: find a better solution?
+    "min-width",
+    "max-width",
+    "min-height",
+    "max-height"
+  ].sort().reverse();
+  var PSEUDO_CLASSES2 = [
+    "active",
+    "any-link",
+    "blank",
+    "checked",
+    "current",
+    "default",
+    "defined",
+    "dir",
+    // dir()
+    "disabled",
+    "drop",
+    "empty",
+    "enabled",
+    "first",
+    "first-child",
+    "first-of-type",
+    "fullscreen",
+    "future",
+    "focus",
+    "focus-visible",
+    "focus-within",
+    "has",
+    // has()
+    "host",
+    // host or host()
+    "host-context",
+    // host-context()
+    "hover",
+    "indeterminate",
+    "in-range",
+    "invalid",
+    "is",
+    // is()
+    "lang",
+    // lang()
+    "last-child",
+    "last-of-type",
+    "left",
+    "link",
+    "local-link",
+    "not",
+    // not()
+    "nth-child",
+    // nth-child()
+    "nth-col",
+    // nth-col()
+    "nth-last-child",
+    // nth-last-child()
+    "nth-last-col",
+    // nth-last-col()
+    "nth-last-of-type",
+    //nth-last-of-type()
+    "nth-of-type",
+    //nth-of-type()
+    "only-child",
+    "only-of-type",
+    "optional",
+    "out-of-range",
+    "past",
+    "placeholder-shown",
+    "read-only",
+    "read-write",
+    "required",
+    "right",
+    "root",
+    "scope",
+    "target",
+    "target-within",
+    "user-invalid",
+    "valid",
+    "visited",
+    "where"
+    // where()
+  ].sort().reverse();
+  var PSEUDO_ELEMENTS2 = [
+    "after",
+    "backdrop",
+    "before",
+    "cue",
+    "cue-region",
+    "first-letter",
+    "first-line",
+    "grammar-error",
+    "marker",
+    "part",
+    "placeholder",
+    "selection",
+    "slotted",
+    "spelling-error"
+  ].sort().reverse();
+  var ATTRIBUTES2 = [
+    "accent-color",
+    "align-content",
+    "align-items",
+    "align-self",
+    "alignment-baseline",
+    "all",
+    "anchor-name",
+    "animation",
+    "animation-composition",
+    "animation-delay",
+    "animation-direction",
+    "animation-duration",
+    "animation-fill-mode",
+    "animation-iteration-count",
+    "animation-name",
+    "animation-play-state",
+    "animation-range",
+    "animation-range-end",
+    "animation-range-start",
+    "animation-timeline",
+    "animation-timing-function",
+    "appearance",
+    "aspect-ratio",
+    "backdrop-filter",
+    "backface-visibility",
+    "background",
+    "background-attachment",
+    "background-blend-mode",
+    "background-clip",
+    "background-color",
+    "background-image",
+    "background-origin",
+    "background-position",
+    "background-position-x",
+    "background-position-y",
+    "background-repeat",
+    "background-size",
+    "baseline-shift",
+    "block-size",
+    "border",
+    "border-block",
+    "border-block-color",
+    "border-block-end",
+    "border-block-end-color",
+    "border-block-end-style",
+    "border-block-end-width",
+    "border-block-start",
+    "border-block-start-color",
+    "border-block-start-style",
+    "border-block-start-width",
+    "border-block-style",
+    "border-block-width",
+    "border-bottom",
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-collapse",
+    "border-color",
+    "border-end-end-radius",
+    "border-end-start-radius",
+    "border-image",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-inline",
+    "border-inline-color",
+    "border-inline-end",
+    "border-inline-end-color",
+    "border-inline-end-style",
+    "border-inline-end-width",
+    "border-inline-start",
+    "border-inline-start-color",
+    "border-inline-start-style",
+    "border-inline-start-width",
+    "border-inline-style",
+    "border-inline-width",
+    "border-left",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-radius",
+    "border-right",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-spacing",
+    "border-start-end-radius",
+    "border-start-start-radius",
+    "border-style",
+    "border-top",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "border-width",
+    "bottom",
+    "box-align",
+    "box-decoration-break",
+    "box-direction",
+    "box-flex",
+    "box-flex-group",
+    "box-lines",
+    "box-ordinal-group",
+    "box-orient",
+    "box-pack",
+    "box-shadow",
+    "box-sizing",
+    "break-after",
+    "break-before",
+    "break-inside",
+    "caption-side",
+    "caret-color",
+    "clear",
+    "clip",
+    "clip-path",
+    "clip-rule",
+    "color",
+    "color-interpolation",
+    "color-interpolation-filters",
+    "color-profile",
+    "color-rendering",
+    "color-scheme",
+    "column-count",
+    "column-fill",
+    "column-gap",
+    "column-rule",
+    "column-rule-color",
+    "column-rule-style",
+    "column-rule-width",
+    "column-span",
+    "column-width",
+    "columns",
+    "contain",
+    "contain-intrinsic-block-size",
+    "contain-intrinsic-height",
+    "contain-intrinsic-inline-size",
+    "contain-intrinsic-size",
+    "contain-intrinsic-width",
+    "container",
+    "container-name",
+    "container-type",
+    "content",
+    "content-visibility",
+    "counter-increment",
+    "counter-reset",
+    "counter-set",
+    "cue",
+    "cue-after",
+    "cue-before",
+    "cursor",
+    "cx",
+    "cy",
+    "direction",
+    "display",
+    "dominant-baseline",
+    "empty-cells",
+    "enable-background",
+    "field-sizing",
+    "fill",
+    "fill-opacity",
+    "fill-rule",
+    "filter",
+    "flex",
+    "flex-basis",
+    "flex-direction",
+    "flex-flow",
+    "flex-grow",
+    "flex-shrink",
+    "flex-wrap",
+    "float",
+    "flood-color",
+    "flood-opacity",
+    "flow",
+    "font",
+    "font-display",
+    "font-family",
+    "font-feature-settings",
+    "font-kerning",
+    "font-language-override",
+    "font-optical-sizing",
+    "font-palette",
+    "font-size",
+    "font-size-adjust",
+    "font-smooth",
+    "font-smoothing",
+    "font-stretch",
+    "font-style",
+    "font-synthesis",
+    "font-synthesis-position",
+    "font-synthesis-small-caps",
+    "font-synthesis-style",
+    "font-synthesis-weight",
+    "font-variant",
+    "font-variant-alternates",
+    "font-variant-caps",
+    "font-variant-east-asian",
+    "font-variant-emoji",
+    "font-variant-ligatures",
+    "font-variant-numeric",
+    "font-variant-position",
+    "font-variation-settings",
+    "font-weight",
+    "forced-color-adjust",
+    "gap",
+    "glyph-orientation-horizontal",
+    "glyph-orientation-vertical",
+    "grid",
+    "grid-area",
+    "grid-auto-columns",
+    "grid-auto-flow",
+    "grid-auto-rows",
+    "grid-column",
+    "grid-column-end",
+    "grid-column-start",
+    "grid-gap",
+    "grid-row",
+    "grid-row-end",
+    "grid-row-start",
+    "grid-template",
+    "grid-template-areas",
+    "grid-template-columns",
+    "grid-template-rows",
+    "hanging-punctuation",
+    "height",
+    "hyphenate-character",
+    "hyphenate-limit-chars",
+    "hyphens",
+    "icon",
+    "image-orientation",
+    "image-rendering",
+    "image-resolution",
+    "ime-mode",
+    "initial-letter",
+    "initial-letter-align",
+    "inline-size",
+    "inset",
+    "inset-area",
+    "inset-block",
+    "inset-block-end",
+    "inset-block-start",
+    "inset-inline",
+    "inset-inline-end",
+    "inset-inline-start",
+    "isolation",
+    "justify-content",
+    "justify-items",
+    "justify-self",
+    "kerning",
+    "left",
+    "letter-spacing",
+    "lighting-color",
+    "line-break",
+    "line-height",
+    "line-height-step",
+    "list-style",
+    "list-style-image",
+    "list-style-position",
+    "list-style-type",
+    "margin",
+    "margin-block",
+    "margin-block-end",
+    "margin-block-start",
+    "margin-bottom",
+    "margin-inline",
+    "margin-inline-end",
+    "margin-inline-start",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "margin-trim",
+    "marker",
+    "marker-end",
+    "marker-mid",
+    "marker-start",
+    "marks",
+    "mask",
+    "mask-border",
+    "mask-border-mode",
+    "mask-border-outset",
+    "mask-border-repeat",
+    "mask-border-slice",
+    "mask-border-source",
+    "mask-border-width",
+    "mask-clip",
+    "mask-composite",
+    "mask-image",
+    "mask-mode",
+    "mask-origin",
+    "mask-position",
+    "mask-repeat",
+    "mask-size",
+    "mask-type",
+    "masonry-auto-flow",
+    "math-depth",
+    "math-shift",
+    "math-style",
+    "max-block-size",
+    "max-height",
+    "max-inline-size",
+    "max-width",
+    "min-block-size",
+    "min-height",
+    "min-inline-size",
+    "min-width",
+    "mix-blend-mode",
+    "nav-down",
+    "nav-index",
+    "nav-left",
+    "nav-right",
+    "nav-up",
+    "none",
+    "normal",
+    "object-fit",
+    "object-position",
+    "offset",
+    "offset-anchor",
+    "offset-distance",
+    "offset-path",
+    "offset-position",
+    "offset-rotate",
+    "opacity",
+    "order",
+    "orphans",
+    "outline",
+    "outline-color",
+    "outline-offset",
+    "outline-style",
+    "outline-width",
+    "overflow",
+    "overflow-anchor",
+    "overflow-block",
+    "overflow-clip-margin",
+    "overflow-inline",
+    "overflow-wrap",
+    "overflow-x",
+    "overflow-y",
+    "overlay",
+    "overscroll-behavior",
+    "overscroll-behavior-block",
+    "overscroll-behavior-inline",
+    "overscroll-behavior-x",
+    "overscroll-behavior-y",
+    "padding",
+    "padding-block",
+    "padding-block-end",
+    "padding-block-start",
+    "padding-bottom",
+    "padding-inline",
+    "padding-inline-end",
+    "padding-inline-start",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "page",
+    "page-break-after",
+    "page-break-before",
+    "page-break-inside",
+    "paint-order",
+    "pause",
+    "pause-after",
+    "pause-before",
+    "perspective",
+    "perspective-origin",
+    "place-content",
+    "place-items",
+    "place-self",
+    "pointer-events",
+    "position",
+    "position-anchor",
+    "position-visibility",
+    "print-color-adjust",
+    "quotes",
+    "r",
+    "resize",
+    "rest",
+    "rest-after",
+    "rest-before",
+    "right",
+    "rotate",
+    "row-gap",
+    "ruby-align",
+    "ruby-position",
+    "scale",
+    "scroll-behavior",
+    "scroll-margin",
+    "scroll-margin-block",
+    "scroll-margin-block-end",
+    "scroll-margin-block-start",
+    "scroll-margin-bottom",
+    "scroll-margin-inline",
+    "scroll-margin-inline-end",
+    "scroll-margin-inline-start",
+    "scroll-margin-left",
+    "scroll-margin-right",
+    "scroll-margin-top",
+    "scroll-padding",
+    "scroll-padding-block",
+    "scroll-padding-block-end",
+    "scroll-padding-block-start",
+    "scroll-padding-bottom",
+    "scroll-padding-inline",
+    "scroll-padding-inline-end",
+    "scroll-padding-inline-start",
+    "scroll-padding-left",
+    "scroll-padding-right",
+    "scroll-padding-top",
+    "scroll-snap-align",
+    "scroll-snap-stop",
+    "scroll-snap-type",
+    "scroll-timeline",
+    "scroll-timeline-axis",
+    "scroll-timeline-name",
+    "scrollbar-color",
+    "scrollbar-gutter",
+    "scrollbar-width",
+    "shape-image-threshold",
+    "shape-margin",
+    "shape-outside",
+    "shape-rendering",
+    "speak",
+    "speak-as",
+    "src",
+    // @font-face
+    "stop-color",
+    "stop-opacity",
+    "stroke",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-miterlimit",
+    "stroke-opacity",
+    "stroke-width",
+    "tab-size",
+    "table-layout",
+    "text-align",
+    "text-align-all",
+    "text-align-last",
+    "text-anchor",
+    "text-combine-upright",
+    "text-decoration",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-skip",
+    "text-decoration-skip-ink",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "text-emphasis",
+    "text-emphasis-color",
+    "text-emphasis-position",
+    "text-emphasis-style",
+    "text-indent",
+    "text-justify",
+    "text-orientation",
+    "text-overflow",
+    "text-rendering",
+    "text-shadow",
+    "text-size-adjust",
+    "text-transform",
+    "text-underline-offset",
+    "text-underline-position",
+    "text-wrap",
+    "text-wrap-mode",
+    "text-wrap-style",
+    "timeline-scope",
+    "top",
+    "touch-action",
+    "transform",
+    "transform-box",
+    "transform-origin",
+    "transform-style",
+    "transition",
+    "transition-behavior",
+    "transition-delay",
+    "transition-duration",
+    "transition-property",
+    "transition-timing-function",
+    "translate",
+    "unicode-bidi",
+    "unicode-range",
+    "user-modify",
+    "user-select",
+    "vector-effect",
+    "vertical-align",
+    "view-timeline",
+    "view-timeline-axis",
+    "view-timeline-inset",
+    "view-timeline-name",
+    "view-transition-name",
+    "visibility",
+    "voice-balance",
+    "voice-duration",
+    "voice-family",
+    "voice-pitch",
+    "voice-range",
+    "voice-rate",
+    "voice-stress",
+    "voice-volume",
+    "white-space",
+    "white-space-collapse",
+    "widows",
+    "width",
+    "will-change",
+    "word-break",
+    "word-spacing",
+    "word-wrap",
+    "writing-mode",
+    "x",
+    "y",
+    "z-index",
+    "zoom"
+  ].sort().reverse();
+  var PSEUDO_SELECTORS = PSEUDO_CLASSES2.concat(PSEUDO_ELEMENTS2).sort().reverse();
+  function less(hljs) {
+    const modes = MODES2(hljs);
+    const PSEUDO_SELECTORS$1 = PSEUDO_SELECTORS;
+    const AT_MODIFIERS = "and or not only";
+    const IDENT_RE3 = "[\\w-]+";
+    const INTERP_IDENT_RE = "(" + IDENT_RE3 + "|@\\{" + IDENT_RE3 + "\\})";
+    const RULES = [];
+    const VALUE_MODES = [];
+    const STRING_MODE = function(c2) {
+      return {
+        // Less strings are not multiline (also include '~' for more consistent coloring of "escaped" strings)
+        className: "string",
+        begin: "~?" + c2 + ".*?" + c2
+      };
+    };
+    const IDENT_MODE = function(name, begin, relevance) {
+      return {
+        className: name,
+        begin,
+        relevance
+      };
+    };
+    const AT_KEYWORDS = {
+      $pattern: /[a-z-]+/,
+      keyword: AT_MODIFIERS,
+      attribute: MEDIA_FEATURES2.join(" ")
+    };
+    const PARENS_MODE = {
+      // used only to properly balance nested parens inside mixin call, def. arg list
+      begin: "\\(",
+      end: "\\)",
+      contains: VALUE_MODES,
+      keywords: AT_KEYWORDS,
+      relevance: 0
+    };
+    VALUE_MODES.push(
+      hljs.C_LINE_COMMENT_MODE,
+      hljs.C_BLOCK_COMMENT_MODE,
+      STRING_MODE("'"),
+      STRING_MODE('"'),
+      modes.CSS_NUMBER_MODE,
+      // fixme: it does not include dot for numbers like .5em :(
+      {
+        begin: "(url|data-uri)\\(",
+        starts: {
+          className: "string",
+          end: "[\\)\\n]",
+          excludeEnd: true
+        }
+      },
+      modes.UNICODE_RANGE,
+      modes.HEXCOLOR,
+      PARENS_MODE,
+      IDENT_MODE("variable", "@@?" + IDENT_RE3, 10),
+      IDENT_MODE("variable", "@\\{" + IDENT_RE3 + "\\}"),
+      IDENT_MODE("built_in", "~?`[^`]*?`"),
+      // inline javascript (or whatever host language) *multiline* string
+      {
+        // @media features (it’s here to not duplicate things in AT_RULE_MODE with extra PARENS_MODE overriding):
+        className: "attribute",
+        begin: IDENT_RE3 + "\\s*:",
+        end: ":",
+        returnBegin: true,
+        excludeEnd: true
+      },
+      modes.IMPORTANT,
+      { beginKeywords: "and not" },
+      modes.FUNCTION_DISPATCH
+    );
+    const VALUE_WITH_RULESETS = VALUE_MODES.concat({
+      begin: /\{/,
+      end: /\}/,
+      contains: RULES
+    });
+    const MIXIN_GUARD_MODE = {
+      beginKeywords: "when",
+      endsWithParent: true,
+      contains: [{ beginKeywords: "and not" }].concat(VALUE_MODES)
+      // using this form to override VALUE’s 'function' match
+    };
+    const RULE_MODE = {
+      begin: INTERP_IDENT_RE + "\\s*:",
+      returnBegin: true,
+      end: /[;}]/,
+      relevance: 0,
+      contains: [
+        { begin: /-(webkit|moz|ms|o)-/ },
+        modes.CSS_VARIABLE,
+        {
+          className: "attribute",
+          begin: "\\b(" + ATTRIBUTES2.join("|") + ")\\b",
+          end: /(?=:)/,
+          starts: {
+            endsWithParent: true,
+            illegal: "[<=$]",
+            relevance: 0,
+            contains: VALUE_MODES
+          }
+        }
+      ]
+    };
+    const AT_RULE_MODE = {
+      className: "keyword",
+      begin: "@(import|media|charset|font-face|(-[a-z]+-)?keyframes|supports|document|namespace|page|viewport|host)\\b",
+      starts: {
+        end: "[;{}]",
+        keywords: AT_KEYWORDS,
+        returnEnd: true,
+        contains: VALUE_MODES,
+        relevance: 0
+      }
+    };
+    const VAR_RULE_MODE = {
+      className: "variable",
+      variants: [
+        // using more strict pattern for higher relevance to increase chances of Less detection.
+        // this is *the only* Less specific statement used in most of the sources, so...
+        // (we’ll still often loose to the css-parser unless there's '//' comment,
+        // simply because 1 variable just can't beat 99 properties :)
+        {
+          begin: "@" + IDENT_RE3 + "\\s*:",
+          relevance: 15
+        },
+        { begin: "@" + IDENT_RE3 }
+      ],
+      starts: {
+        end: "[;}]",
+        returnEnd: true,
+        contains: VALUE_WITH_RULESETS
+      }
+    };
+    const SELECTOR_MODE = {
+      // first parse unambiguous selectors (i.e. those not starting with tag)
+      // then fall into the scary lookahead-discriminator variant.
+      // this mode also handles mixin definitions and calls
+      variants: [
+        {
+          begin: "[\\.#:&\\[>]",
+          end: "[;{}]"
+          // mixin calls end with ';'
+        },
+        {
+          begin: INTERP_IDENT_RE,
+          end: /\{/
+        }
+      ],
+      returnBegin: true,
+      returnEnd: true,
+      illegal: `[<='$"]`,
+      relevance: 0,
+      contains: [
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        MIXIN_GUARD_MODE,
+        IDENT_MODE("keyword", "all\\b"),
+        IDENT_MODE("variable", "@\\{" + IDENT_RE3 + "\\}"),
+        // otherwise it’s identified as tag
+        {
+          begin: "\\b(" + TAGS2.join("|") + ")\\b",
+          className: "selector-tag"
+        },
+        modes.CSS_NUMBER_MODE,
+        IDENT_MODE("selector-tag", INTERP_IDENT_RE, 0),
+        IDENT_MODE("selector-id", "#" + INTERP_IDENT_RE),
+        IDENT_MODE("selector-class", "\\." + INTERP_IDENT_RE, 0),
+        IDENT_MODE("selector-tag", "&", 0),
+        modes.ATTRIBUTE_SELECTOR_MODE,
+        {
+          className: "selector-pseudo",
+          begin: ":(" + PSEUDO_CLASSES2.join("|") + ")"
+        },
+        {
+          className: "selector-pseudo",
+          begin: ":(:)?(" + PSEUDO_ELEMENTS2.join("|") + ")"
+        },
+        {
+          begin: /\(/,
+          end: /\)/,
+          relevance: 0,
+          contains: VALUE_WITH_RULESETS
+        },
+        // argument list of parametric mixins
+        { begin: "!important" },
+        // eat !important after mixin call or it will be colored as tag
+        modes.FUNCTION_DISPATCH
+      ]
+    };
+    const PSEUDO_SELECTOR_MODE = {
+      begin: IDENT_RE3 + `:(:)?(${PSEUDO_SELECTORS$1.join("|")})`,
+      returnBegin: true,
+      contains: [SELECTOR_MODE]
+    };
+    RULES.push(
+      hljs.C_LINE_COMMENT_MODE,
+      hljs.C_BLOCK_COMMENT_MODE,
+      AT_RULE_MODE,
+      VAR_RULE_MODE,
+      PSEUDO_SELECTOR_MODE,
+      RULE_MODE,
+      SELECTOR_MODE,
+      MIXIN_GUARD_MODE,
+      modes.FUNCTION_DISPATCH
+    );
+    return {
+      name: "Less",
+      case_insensitive: true,
+      illegal: `[=>'/<($"]`,
+      contains: RULES
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/lua.js
+  function lua(hljs) {
+    const OPENING_LONG_BRACKET = "\\[=*\\[";
+    const CLOSING_LONG_BRACKET = "\\]=*\\]";
+    const LONG_BRACKETS = {
+      begin: OPENING_LONG_BRACKET,
+      end: CLOSING_LONG_BRACKET,
+      contains: ["self"]
+    };
+    const COMMENTS = [
+      hljs.COMMENT("--(?!" + OPENING_LONG_BRACKET + ")", "$"),
+      hljs.COMMENT(
+        "--" + OPENING_LONG_BRACKET,
+        CLOSING_LONG_BRACKET,
+        {
+          contains: [LONG_BRACKETS],
+          relevance: 10
+        }
+      )
+    ];
+    return {
+      name: "Lua",
+      aliases: ["pluto"],
+      keywords: {
+        $pattern: hljs.UNDERSCORE_IDENT_RE,
+        literal: "true false nil",
+        keyword: "and break do else elseif end for goto if in local not or repeat return then until while",
+        built_in: (
+          // Metatags and globals:
+          "_G _ENV _VERSION __index __newindex __mode __call __metatable __tostring __len __gc __add __sub __mul __div __mod __pow __concat __unm __eq __lt __le assert collectgarbage dofile error getfenv getmetatable ipairs load loadfile loadstring module next pairs pcall print rawequal rawget rawset require select setfenv setmetatable tonumber tostring type unpack xpcall arg self coroutine resume yield status wrap create running debug getupvalue debug sethook getmetatable gethook setmetatable setlocal traceback setfenv getinfo setupvalue getlocal getregistry getfenv io lines write close flush open output type read stderr stdin input stdout popen tmpfile math log max acos huge ldexp pi cos tanh pow deg tan cosh sinh random randomseed frexp ceil floor rad abs sqrt modf asin min mod fmod log10 atan2 exp sin atan os exit setlocale date getenv difftime remove time clock tmpname rename execute package preload loadlib loaded loaders cpath config path seeall string sub upper len gfind rep find match char dump gmatch reverse byte format gsub lower table setn insert getn foreachi maxn foreach concat sort remove"
+        )
+      },
+      contains: COMMENTS.concat([
+        {
+          className: "function",
+          beginKeywords: "function",
+          end: "\\)",
+          contains: [
+            hljs.inherit(hljs.TITLE_MODE, { begin: "([_a-zA-Z]\\w*\\.)*([_a-zA-Z]\\w*:)?[_a-zA-Z]\\w*" }),
+            {
+              className: "params",
+              begin: "\\(",
+              endsWithParent: true,
+              contains: COMMENTS
+            }
+          ].concat(COMMENTS)
+        },
+        hljs.C_NUMBER_MODE,
+        hljs.APOS_STRING_MODE,
+        hljs.QUOTE_STRING_MODE,
+        {
+          className: "string",
+          begin: OPENING_LONG_BRACKET,
+          end: CLOSING_LONG_BRACKET,
+          contains: [LONG_BRACKETS],
+          relevance: 5
+        }
+      ])
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/makefile.js
+  function makefile(hljs) {
+    const VARIABLE = {
+      className: "variable",
+      variants: [
+        {
+          begin: "\\$\\(" + hljs.UNDERSCORE_IDENT_RE + "\\)",
+          contains: [hljs.BACKSLASH_ESCAPE]
+        },
+        { begin: /\$[@%<?\^\+\*]/ }
+      ]
+    };
+    const QUOTE_STRING = {
+      className: "string",
+      begin: /"/,
+      end: /"/,
+      contains: [
+        hljs.BACKSLASH_ESCAPE,
+        VARIABLE
+      ]
+    };
+    const FUNC = {
+      className: "variable",
+      begin: /\$\([\w-]+\s/,
+      end: /\)/,
+      keywords: { built_in: "subst patsubst strip findstring filter filter-out sort word wordlist firstword lastword dir notdir suffix basename addsuffix addprefix join wildcard realpath abspath error warning shell origin flavor foreach if or and call eval file value" },
+      contains: [
+        VARIABLE,
+        QUOTE_STRING
+        // Added QUOTE_STRING as they can be a part of functions
+      ]
+    };
+    const ASSIGNMENT = { begin: "^" + hljs.UNDERSCORE_IDENT_RE + "\\s*(?=[:+?]?=)" };
+    const META = {
+      className: "meta",
+      begin: /^\.PHONY:/,
+      end: /$/,
+      keywords: {
+        $pattern: /[\.\w]+/,
+        keyword: ".PHONY"
+      }
+    };
+    const TARGET = {
+      className: "section",
+      begin: /^[^\s]+:/,
+      end: /$/,
+      contains: [VARIABLE]
+    };
+    return {
+      name: "Makefile",
+      aliases: [
+        "mk",
+        "mak",
+        "make"
+      ],
+      keywords: {
+        $pattern: /[\w-]+/,
+        keyword: "define endef undefine ifdef ifndef ifeq ifneq else endif include -include sinclude override export unexport private vpath"
+      },
+      contains: [
+        hljs.HASH_COMMENT_MODE,
+        VARIABLE,
+        QUOTE_STRING,
+        FUNC,
+        ASSIGNMENT,
+        META,
+        TARGET
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/markdown.js
+  function markdown(hljs) {
+    const regex = hljs.regex;
+    const INLINE_HTML = {
+      begin: /<\/?[A-Za-z_]/,
+      end: ">",
+      subLanguage: "xml",
+      relevance: 0
+    };
+    const HORIZONTAL_RULE = {
+      begin: "^[-\\*]{3,}",
+      end: "$"
+    };
+    const CODE = {
+      className: "code",
+      variants: [
+        // TODO: fix to allow these to work with sublanguage also
+        { begin: "(`{3,})[^`](.|\\n)*?\\1`*[ ]*" },
+        { begin: "(~{3,})[^~](.|\\n)*?\\1~*[ ]*" },
+        // needed to allow markdown as a sublanguage to work
+        {
+          begin: "```",
+          end: "```+[ ]*$"
+        },
+        {
+          begin: "~~~",
+          end: "~~~+[ ]*$"
+        },
+        { begin: "`.+?`" },
+        {
+          begin: "(?=^( {4}|\\t))",
+          // use contains to gobble up multiple lines to allow the block to be whatever size
+          // but only have a single open/close tag vs one per line
+          contains: [
+            {
+              begin: "^( {4}|\\t)",
+              end: "(\\n)$"
+            }
+          ],
+          relevance: 0
+        }
+      ]
+    };
+    const LIST = {
+      className: "bullet",
+      begin: "^[ 	]*([*+-]|(\\d+\\.))(?=\\s+)",
+      end: "\\s+",
+      excludeEnd: true
+    };
+    const LINK_REFERENCE = {
+      begin: /^\[[^\n]+\]:/,
+      returnBegin: true,
+      contains: [
+        {
+          className: "symbol",
+          begin: /\[/,
+          end: /\]/,
+          excludeBegin: true,
+          excludeEnd: true
+        },
+        {
+          className: "link",
+          begin: /:\s*/,
+          end: /$/,
+          excludeBegin: true
+        }
+      ]
+    };
+    const URL_SCHEME = /[A-Za-z][A-Za-z0-9+.-]*/;
+    const LINK = {
+      variants: [
+        // too much like nested array access in so many languages
+        // to have any real relevance
+        {
+          begin: /\[.+?\]\[.*?\]/,
+          relevance: 0
+        },
+        // popular internet URLs
+        {
+          begin: /\[.+?\]\(((data|javascript|mailto):|(?:http|ftp)s?:\/\/).*?\)/,
+          relevance: 2
+        },
+        {
+          begin: regex.concat(/\[.+?\]\(/, URL_SCHEME, /:\/\/.*?\)/),
+          relevance: 2
+        },
+        // relative urls
+        {
+          begin: /\[.+?\]\([./?&#].*?\)/,
+          relevance: 1
+        },
+        // whatever else, lower relevance (might not be a link at all)
+        {
+          begin: /\[.*?\]\(.*?\)/,
+          relevance: 0
+        }
+      ],
+      returnBegin: true,
+      contains: [
+        {
+          // empty strings for alt or link text
+          match: /\[(?=\])/
+        },
+        {
+          className: "string",
+          relevance: 0,
+          begin: "\\[",
+          end: "\\]",
+          excludeBegin: true,
+          returnEnd: true
+        },
+        {
+          className: "link",
+          relevance: 0,
+          begin: "\\]\\(",
+          end: "\\)",
+          excludeBegin: true,
+          excludeEnd: true
+        },
+        {
+          className: "symbol",
+          relevance: 0,
+          begin: "\\]\\[",
+          end: "\\]",
+          excludeBegin: true,
+          excludeEnd: true
+        }
+      ]
+    };
+    const BOLD = {
+      className: "strong",
+      contains: [],
+      // defined later
+      variants: [
+        {
+          begin: /_{2}(?!\s)/,
+          end: /_{2}/
+        },
+        {
+          begin: /\*{2}(?!\s)/,
+          end: /\*{2}/
+        }
+      ]
+    };
+    const ITALIC = {
+      className: "emphasis",
+      contains: [],
+      // defined later
+      variants: [
+        {
+          begin: /\*(?![*\s])/,
+          end: /\*/
+        },
+        {
+          begin: /_(?![_\s])/,
+          end: /_/,
+          relevance: 0
+        }
+      ]
+    };
+    const BOLD_WITHOUT_ITALIC = hljs.inherit(BOLD, { contains: [] });
+    const ITALIC_WITHOUT_BOLD = hljs.inherit(ITALIC, { contains: [] });
+    BOLD.contains.push(ITALIC_WITHOUT_BOLD);
+    ITALIC.contains.push(BOLD_WITHOUT_ITALIC);
+    let CONTAINABLE = [
+      INLINE_HTML,
+      LINK
+    ];
+    [
+      BOLD,
+      ITALIC,
+      BOLD_WITHOUT_ITALIC,
+      ITALIC_WITHOUT_BOLD
+    ].forEach((m) => {
+      m.contains = m.contains.concat(CONTAINABLE);
+    });
+    CONTAINABLE = CONTAINABLE.concat(BOLD, ITALIC);
+    const HEADER = {
+      className: "section",
+      variants: [
+        {
+          begin: "^#{1,6}",
+          end: "$",
+          contains: CONTAINABLE
+        },
+        {
+          begin: "(?=^.+?\\n[=-]{2,}$)",
+          contains: [
+            { begin: "^[=-]*$" },
+            {
+              begin: "^",
+              end: "\\n",
+              contains: CONTAINABLE
+            }
+          ]
+        }
+      ]
+    };
+    const BLOCKQUOTE = {
+      className: "quote",
+      begin: "^>\\s+",
+      contains: CONTAINABLE,
+      end: "$"
+    };
+    const ENTITY = {
+      //https://spec.commonmark.org/0.31.2/#entity-references
+      scope: "literal",
+      match: /&([a-zA-Z0-9]+|#[0-9]{1,7}|#[Xx][0-9a-fA-F]{1,6});/
+    };
+    return {
+      name: "Markdown",
+      aliases: [
+        "md",
+        "mkdown",
+        "mkd"
+      ],
+      contains: [
+        HEADER,
+        INLINE_HTML,
+        LIST,
+        BOLD,
+        ITALIC,
+        BLOCKQUOTE,
+        CODE,
+        HORIZONTAL_RULE,
+        LINK,
+        LINK_REFERENCE,
+        ENTITY
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/objectivec.js
+  function objectivec(hljs) {
+    const API_CLASS = {
+      className: "built_in",
+      begin: "\\b(AV|CA|CF|CG|CI|CL|CM|CN|CT|MK|MP|MTK|MTL|NS|SCN|SK|UI|WK|XC)\\w+"
+    };
+    const IDENTIFIER_RE = /[a-zA-Z@][a-zA-Z0-9_]*/;
+    const TYPES3 = [
+      "int",
+      "float",
+      "char",
+      "unsigned",
+      "signed",
+      "short",
+      "long",
+      "double",
+      "wchar_t",
+      "unichar",
+      "void",
+      "bool",
+      "BOOL",
+      "id|0",
+      "_Bool"
+    ];
+    const KWS = [
+      "while",
+      "export",
+      "sizeof",
+      "typedef",
+      "const",
+      "struct",
+      "for",
+      "union",
+      "volatile",
+      "static",
+      "mutable",
+      "if",
+      "do",
+      "return",
+      "goto",
+      "enum",
+      "else",
+      "break",
+      "extern",
+      "asm",
+      "case",
+      "default",
+      "register",
+      "explicit",
+      "typename",
+      "switch",
+      "continue",
+      "inline",
+      "readonly",
+      "assign",
+      "readwrite",
+      "self",
+      "@synchronized",
+      "id",
+      "typeof",
+      "nonatomic",
+      "IBOutlet",
+      "IBAction",
+      "strong",
+      "weak",
+      "copy",
+      "in",
+      "out",
+      "inout",
+      "bycopy",
+      "byref",
+      "oneway",
+      "__strong",
+      "__weak",
+      "__block",
+      "__autoreleasing",
+      "@private",
+      "@protected",
+      "@public",
+      "@try",
+      "@property",
+      "@end",
+      "@throw",
+      "@catch",
+      "@finally",
+      "@autoreleasepool",
+      "@synthesize",
+      "@dynamic",
+      "@selector",
+      "@optional",
+      "@required",
+      "@encode",
+      "@package",
+      "@import",
+      "@defs",
+      "@compatibility_alias",
+      "__bridge",
+      "__bridge_transfer",
+      "__bridge_retained",
+      "__bridge_retain",
+      "__covariant",
+      "__contravariant",
+      "__kindof",
+      "_Nonnull",
+      "_Nullable",
+      "_Null_unspecified",
+      "__FUNCTION__",
+      "__PRETTY_FUNCTION__",
+      "__attribute__",
+      "getter",
+      "setter",
+      "retain",
+      "unsafe_unretained",
+      "nonnull",
+      "nullable",
+      "null_unspecified",
+      "null_resettable",
+      "class",
+      "instancetype",
+      "NS_DESIGNATED_INITIALIZER",
+      "NS_UNAVAILABLE",
+      "NS_REQUIRES_SUPER",
+      "NS_RETURNS_INNER_POINTER",
+      "NS_INLINE",
+      "NS_AVAILABLE",
+      "NS_DEPRECATED",
+      "NS_ENUM",
+      "NS_OPTIONS",
+      "NS_SWIFT_UNAVAILABLE",
+      "NS_ASSUME_NONNULL_BEGIN",
+      "NS_ASSUME_NONNULL_END",
+      "NS_REFINED_FOR_SWIFT",
+      "NS_SWIFT_NAME",
+      "NS_SWIFT_NOTHROW",
+      "NS_DURING",
+      "NS_HANDLER",
+      "NS_ENDHANDLER",
+      "NS_VALUERETURN",
+      "NS_VOIDRETURN"
+    ];
+    const LITERALS3 = [
+      "false",
+      "true",
+      "FALSE",
+      "TRUE",
+      "nil",
+      "YES",
+      "NO",
+      "NULL"
+    ];
+    const BUILT_INS3 = [
+      "dispatch_once_t",
+      "dispatch_queue_t",
+      "dispatch_sync",
+      "dispatch_async",
+      "dispatch_once"
+    ];
+    const KEYWORDS3 = {
+      "variable.language": [
+        "this",
+        "super"
+      ],
+      $pattern: IDENTIFIER_RE,
+      keyword: KWS,
+      literal: LITERALS3,
+      built_in: BUILT_INS3,
+      type: TYPES3
+    };
+    const CLASS_KEYWORDS = {
+      $pattern: IDENTIFIER_RE,
+      keyword: [
+        "@interface",
+        "@class",
+        "@protocol",
+        "@implementation"
+      ]
+    };
+    return {
+      name: "Objective-C",
+      aliases: [
+        "mm",
+        "objc",
+        "obj-c",
+        "obj-c++",
+        "objective-c++"
+      ],
+      keywords: KEYWORDS3,
+      illegal: "</",
+      contains: [
+        API_CLASS,
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        hljs.C_NUMBER_MODE,
+        hljs.QUOTE_STRING_MODE,
+        hljs.APOS_STRING_MODE,
+        {
+          className: "string",
+          variants: [
+            {
+              begin: '@"',
+              end: '"',
+              illegal: "\\n",
+              contains: [hljs.BACKSLASH_ESCAPE]
+            }
+          ]
+        },
+        {
+          className: "meta",
+          begin: /#\s*[a-z]+\b/,
+          end: /$/,
+          keywords: { keyword: "if else elif endif define undef warning error line pragma ifdef ifndef include" },
+          contains: [
+            {
+              begin: /\\\n/,
+              relevance: 0
+            },
+            hljs.inherit(hljs.QUOTE_STRING_MODE, { className: "string" }),
+            {
+              className: "string",
+              begin: /<.*?>/,
+              end: /$/,
+              illegal: "\\n"
+            },
+            hljs.C_LINE_COMMENT_MODE,
+            hljs.C_BLOCK_COMMENT_MODE
+          ]
+        },
+        {
+          className: "class",
+          begin: "(" + CLASS_KEYWORDS.keyword.join("|") + ")\\b",
+          end: /(\{|$)/,
+          excludeEnd: true,
+          keywords: CLASS_KEYWORDS,
+          contains: [hljs.UNDERSCORE_TITLE_MODE]
+        },
+        {
+          begin: "\\." + hljs.UNDERSCORE_IDENT_RE,
+          relevance: 0
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/perl.js
+  function perl(hljs) {
+    const regex = hljs.regex;
+    const KEYWORDS3 = [
+      "abs",
+      "accept",
+      "alarm",
+      "and",
+      "atan2",
+      "bind",
+      "binmode",
+      "bless",
+      "break",
+      "caller",
+      "chdir",
+      "chmod",
+      "chomp",
+      "chop",
+      "chown",
+      "chr",
+      "chroot",
+      "class",
+      "close",
+      "closedir",
+      "connect",
+      "continue",
+      "cos",
+      "crypt",
+      "dbmclose",
+      "dbmopen",
+      "defined",
+      "delete",
+      "die",
+      "do",
+      "dump",
+      "each",
+      "else",
+      "elsif",
+      "endgrent",
+      "endhostent",
+      "endnetent",
+      "endprotoent",
+      "endpwent",
+      "endservent",
+      "eof",
+      "eval",
+      "exec",
+      "exists",
+      "exit",
+      "exp",
+      "fcntl",
+      "field",
+      "fileno",
+      "flock",
+      "for",
+      "foreach",
+      "fork",
+      "format",
+      "formline",
+      "getc",
+      "getgrent",
+      "getgrgid",
+      "getgrnam",
+      "gethostbyaddr",
+      "gethostbyname",
+      "gethostent",
+      "getlogin",
+      "getnetbyaddr",
+      "getnetbyname",
+      "getnetent",
+      "getpeername",
+      "getpgrp",
+      "getpriority",
+      "getprotobyname",
+      "getprotobynumber",
+      "getprotoent",
+      "getpwent",
+      "getpwnam",
+      "getpwuid",
+      "getservbyname",
+      "getservbyport",
+      "getservent",
+      "getsockname",
+      "getsockopt",
+      "given",
+      "glob",
+      "gmtime",
+      "goto",
+      "grep",
+      "gt",
+      "hex",
+      "if",
+      "index",
+      "int",
+      "ioctl",
+      "join",
+      "keys",
+      "kill",
+      "last",
+      "lc",
+      "lcfirst",
+      "length",
+      "link",
+      "listen",
+      "local",
+      "localtime",
+      "log",
+      "lstat",
+      "lt",
+      "ma",
+      "map",
+      "method",
+      "mkdir",
+      "msgctl",
+      "msgget",
+      "msgrcv",
+      "msgsnd",
+      "my",
+      "ne",
+      "next",
+      "no",
+      "not",
+      "oct",
+      "open",
+      "opendir",
+      "or",
+      "ord",
+      "our",
+      "pack",
+      "package",
+      "pipe",
+      "pop",
+      "pos",
+      "print",
+      "printf",
+      "prototype",
+      "push",
+      "q|0",
+      "qq",
+      "quotemeta",
+      "qw",
+      "qx",
+      "rand",
+      "read",
+      "readdir",
+      "readline",
+      "readlink",
+      "readpipe",
+      "recv",
+      "redo",
+      "ref",
+      "rename",
+      "require",
+      "reset",
+      "return",
+      "reverse",
+      "rewinddir",
+      "rindex",
+      "rmdir",
+      "say",
+      "scalar",
+      "seek",
+      "seekdir",
+      "select",
+      "semctl",
+      "semget",
+      "semop",
+      "send",
+      "setgrent",
+      "sethostent",
+      "setnetent",
+      "setpgrp",
+      "setpriority",
+      "setprotoent",
+      "setpwent",
+      "setservent",
+      "setsockopt",
+      "shift",
+      "shmctl",
+      "shmget",
+      "shmread",
+      "shmwrite",
+      "shutdown",
+      "sin",
+      "sleep",
+      "socket",
+      "socketpair",
+      "sort",
+      "splice",
+      "split",
+      "sprintf",
+      "sqrt",
+      "srand",
+      "stat",
+      "state",
+      "study",
+      "sub",
+      "substr",
+      "symlink",
+      "syscall",
+      "sysopen",
+      "sysread",
+      "sysseek",
+      "system",
+      "syswrite",
+      "tell",
+      "telldir",
+      "tie",
+      "tied",
+      "time",
+      "times",
+      "tr",
+      "truncate",
+      "uc",
+      "ucfirst",
+      "umask",
+      "undef",
+      "unless",
+      "unlink",
+      "unpack",
+      "unshift",
+      "untie",
+      "until",
+      "use",
+      "utime",
+      "values",
+      "vec",
+      "wait",
+      "waitpid",
+      "wantarray",
+      "warn",
+      "when",
+      "while",
+      "write",
+      "x|0",
+      "xor",
+      "y|0"
+    ];
+    const REGEX_MODIFIERS = /[dualxmsipngr]{0,12}/;
+    const PERL_KEYWORDS = {
+      $pattern: /[\w.]+/,
+      keyword: KEYWORDS3.join(" ")
+    };
+    const SUBST = {
+      className: "subst",
+      begin: "[$@]\\{",
+      end: "\\}",
+      keywords: PERL_KEYWORDS
+    };
+    const METHOD = {
+      begin: /->\{/,
+      end: /\}/
+      // contains defined later
+    };
+    const ATTR = {
+      scope: "attr",
+      match: /\s+:\s*\w+(\s*\(.*?\))?/
+    };
+    const VAR = {
+      scope: "variable",
+      variants: [
+        { begin: /\$\d/ },
+        {
+          begin: regex.concat(
+            /[$%@](?!")(\^\w\b|#\w+(::\w+)*|\{\w+\}|\w+(::\w*)*)/,
+            // negative look-ahead tries to avoid matching patterns that are not
+            // Perl at all like $ident$, @ident@, etc.
+            `(?![A-Za-z])(?![@$%])`
+          )
+        },
+        {
+          // Only $= is a special Perl variable and one can't declare @= or %=.
+          begin: /[$%@](?!")[^\s\w{=]|\$=/,
+          relevance: 0
+        }
+      ],
+      contains: [ATTR]
+    };
+    const NUMBER = {
+      className: "number",
+      variants: [
+        // decimal numbers:
+        // include the case where a number starts with a dot (eg. .9), and
+        // the leading 0? avoids mixing the first and second match on 0.x cases
+        { match: /0?\.[0-9][0-9_]+\b/ },
+        // include the special versioned number (eg. v5.38)
+        { match: /\bv?(0|[1-9][0-9_]*(\.[0-9_]+)?|[1-9][0-9_]*)\b/ },
+        // non-decimal numbers:
+        { match: /\b0[0-7][0-7_]*\b/ },
+        { match: /\b0x[0-9a-fA-F][0-9a-fA-F_]*\b/ },
+        { match: /\b0b[0-1][0-1_]*\b/ }
+      ],
+      relevance: 0
+    };
+    const STRING_CONTAINS = [
+      hljs.BACKSLASH_ESCAPE,
+      SUBST,
+      VAR
+    ];
+    const REGEX_DELIMS = [
+      /!/,
+      /\//,
+      /\|/,
+      /\?/,
+      /'/,
+      /"/,
+      // valid but infrequent and weird
+      /#/
+      // valid but infrequent and weird
+    ];
+    const PAIRED_DOUBLE_RE = (prefix, open, close2 = "\\1") => {
+      const middle = close2 === "\\1" ? close2 : regex.concat(close2, open);
+      return regex.concat(
+        regex.concat("(?:", prefix, ")"),
+        open,
+        /(?:\\.|[^\\\/])*?/,
+        middle,
+        /(?:\\.|[^\\\/])*?/,
+        close2,
+        REGEX_MODIFIERS
+      );
+    };
+    const PAIRED_RE = (prefix, open, close2) => {
+      return regex.concat(
+        regex.concat("(?:", prefix, ")"),
+        open,
+        /(?:\\.|[^\\\/])*?/,
+        close2,
+        REGEX_MODIFIERS
+      );
+    };
+    const PERL_DEFAULT_CONTAINS = [
+      VAR,
+      hljs.HASH_COMMENT_MODE,
+      hljs.COMMENT(
+        /^=\w/,
+        /=cut/,
+        { endsWithParent: true }
+      ),
+      METHOD,
+      {
+        className: "string",
+        contains: STRING_CONTAINS,
+        variants: [
+          {
+            begin: "q[qwxr]?\\s*\\(",
+            end: "\\)",
+            relevance: 5
+          },
+          {
+            begin: "q[qwxr]?\\s*\\[",
+            end: "\\]",
+            relevance: 5
+          },
+          {
+            begin: "q[qwxr]?\\s*\\{",
+            end: "\\}",
+            relevance: 5
+          },
+          {
+            begin: "q[qwxr]?\\s*\\|",
+            end: "\\|",
+            relevance: 5
+          },
+          {
+            begin: "q[qwxr]?\\s*<",
+            end: ">",
+            relevance: 5
+          },
+          {
+            begin: "qw\\s+q",
+            end: "q",
+            relevance: 5
+          },
+          {
+            begin: "'",
+            end: "'",
+            contains: [hljs.BACKSLASH_ESCAPE]
+          },
+          {
+            begin: '"',
+            end: '"'
+          },
+          {
+            begin: "`",
+            end: "`",
+            contains: [hljs.BACKSLASH_ESCAPE]
+          },
+          {
+            begin: /\{\w+\}/,
+            relevance: 0
+          },
+          {
+            begin: "-?\\w+\\s*=>",
+            relevance: 0
+          }
+        ]
+      },
+      NUMBER,
+      {
+        // regexp container
+        begin: "(\\/\\/|" + hljs.RE_STARTERS_RE + "|\\b(split|return|print|reverse|grep)\\b)\\s*",
+        keywords: "split return print reverse grep",
+        relevance: 0,
+        contains: [
+          hljs.HASH_COMMENT_MODE,
+          {
+            className: "regexp",
+            variants: [
+              // allow matching common delimiters
+              { begin: PAIRED_DOUBLE_RE("s|tr|y", regex.either(...REGEX_DELIMS, { capture: true })) },
+              // and then paired delmis
+              { begin: PAIRED_DOUBLE_RE("s|tr|y", "\\(", "\\)") },
+              { begin: PAIRED_DOUBLE_RE("s|tr|y", "\\[", "\\]") },
+              { begin: PAIRED_DOUBLE_RE("s|tr|y", "\\{", "\\}") }
+            ],
+            relevance: 2
+          },
+          {
+            className: "regexp",
+            variants: [
+              {
+                // could be a comment in many languages so do not count
+                // as relevant
+                begin: /(m|qr)\/\//,
+                relevance: 0
+              },
+              // prefix is optional with /regex/
+              { begin: PAIRED_RE("(?:m|qr)?", /\//, /\//) },
+              // allow matching common delimiters
+              { begin: PAIRED_RE("m|qr", regex.either(...REGEX_DELIMS, { capture: true }), /\1/) },
+              // allow common paired delmins
+              { begin: PAIRED_RE("m|qr", /\(/, /\)/) },
+              { begin: PAIRED_RE("m|qr", /\[/, /\]/) },
+              { begin: PAIRED_RE("m|qr", /\{/, /\}/) }
+            ]
+          }
+        ]
+      },
+      {
+        className: "function",
+        beginKeywords: "sub method",
+        end: "(\\s*\\(.*?\\))?[;{]",
+        excludeEnd: true,
+        relevance: 5,
+        contains: [hljs.TITLE_MODE, ATTR]
+      },
+      {
+        className: "class",
+        beginKeywords: "class",
+        end: "[;{]",
+        excludeEnd: true,
+        relevance: 5,
+        contains: [hljs.TITLE_MODE, ATTR, NUMBER]
+      },
+      {
+        begin: "-\\w\\b",
+        relevance: 0
+      },
+      {
+        begin: "^__DATA__$",
+        end: "^__END__$",
+        subLanguage: "mojolicious",
+        contains: [
+          {
+            begin: "^@@.*",
+            end: "$",
+            className: "comment"
+          }
+        ]
+      }
+    ];
+    SUBST.contains = PERL_DEFAULT_CONTAINS;
+    METHOD.contains = PERL_DEFAULT_CONTAINS;
+    return {
+      name: "Perl",
+      aliases: [
+        "pl",
+        "pm"
+      ],
+      keywords: PERL_KEYWORDS,
+      contains: PERL_DEFAULT_CONTAINS
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/php.js
+  function php(hljs) {
+    const regex = hljs.regex;
+    const NOT_PERL_ETC = /(?![A-Za-z0-9])(?![$])/;
+    const IDENT_RE3 = regex.concat(
+      /[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*/,
+      NOT_PERL_ETC
+    );
+    const PASCAL_CASE_CLASS_NAME_RE = regex.concat(
+      /(\\?[A-Z][a-z0-9_\x7f-\xff]+|\\?[A-Z]+(?=[A-Z][a-z0-9_\x7f-\xff])){1,}/,
+      NOT_PERL_ETC
+    );
+    const UPCASE_NAME_RE = regex.concat(
+      /[A-Z]+/,
+      NOT_PERL_ETC
+    );
+    const VARIABLE = {
+      scope: "variable",
+      match: "\\$+" + IDENT_RE3
+    };
+    const PREPROCESSOR = {
+      scope: "meta",
+      variants: [
+        { begin: /<\?php/, relevance: 10 },
+        // boost for obvious PHP
+        { begin: /<\?=/ },
+        // less relevant per PSR-1 which says not to use short-tags
+        { begin: /<\?/, relevance: 0.1 },
+        { begin: /\?>/ }
+        // end php tag
+      ]
+    };
+    const SUBST = {
+      scope: "subst",
+      variants: [
+        { begin: /\$\w+/ },
+        {
+          begin: /\{\$/,
+          end: /\}/
+        }
+      ]
+    };
+    const SINGLE_QUOTED = hljs.inherit(hljs.APOS_STRING_MODE, { illegal: null });
+    const DOUBLE_QUOTED = hljs.inherit(hljs.QUOTE_STRING_MODE, {
+      illegal: null,
+      contains: hljs.QUOTE_STRING_MODE.contains.concat(SUBST)
+    });
+    const HEREDOC = {
+      begin: /<<<[ \t]*(?:(\w+)|"(\w+)")\n/,
+      end: /[ \t]*(\w+)\b/,
+      contains: hljs.QUOTE_STRING_MODE.contains.concat(SUBST),
+      "on:begin": (m, resp) => {
+        resp.data._beginMatch = m[1] || m[2];
+      },
+      "on:end": (m, resp) => {
+        if (resp.data._beginMatch !== m[1]) resp.ignoreMatch();
+      }
+    };
+    const NOWDOC = hljs.END_SAME_AS_BEGIN({
+      begin: /<<<[ \t]*'(\w+)'\n/,
+      end: /[ \t]*(\w+)\b/
+    });
+    const WHITESPACE = "[ 	\n]";
+    const STRING = {
+      scope: "string",
+      variants: [
+        DOUBLE_QUOTED,
+        SINGLE_QUOTED,
+        HEREDOC,
+        NOWDOC
+      ]
+    };
+    const NUMBER = {
+      scope: "number",
+      variants: [
+        { begin: `\\b0[bB][01]+(?:_[01]+)*\\b` },
+        // Binary w/ underscore support
+        { begin: `\\b0[oO][0-7]+(?:_[0-7]+)*\\b` },
+        // Octals w/ underscore support
+        { begin: `\\b0[xX][\\da-fA-F]+(?:_[\\da-fA-F]+)*\\b` },
+        // Hex w/ underscore support
+        // Decimals w/ underscore support, with optional fragments and scientific exponent (e) suffix.
+        { begin: `(?:\\b\\d+(?:_\\d+)*(\\.(?:\\d+(?:_\\d+)*))?|\\B\\.\\d+)(?:[eE][+-]?\\d+)?` }
+      ],
+      relevance: 0
+    };
+    const LITERALS3 = [
+      "false",
+      "null",
+      "true"
+    ];
+    const KWS = [
+      // Magic constants:
+      // <https://www.php.net/manual/en/language.constants.predefined.php>
+      "__CLASS__",
+      "__DIR__",
+      "__FILE__",
+      "__FUNCTION__",
+      "__COMPILER_HALT_OFFSET__",
+      "__LINE__",
+      "__METHOD__",
+      "__NAMESPACE__",
+      "__TRAIT__",
+      // Function that look like language construct or language construct that look like function:
+      // List of keywords that may not require parenthesis
+      "die",
+      "echo",
+      "exit",
+      "include",
+      "include_once",
+      "print",
+      "require",
+      "require_once",
+      // These are not language construct (function) but operate on the currently-executing function and can access the current symbol table
+      // 'compact extract func_get_arg func_get_args func_num_args get_called_class get_parent_class ' +
+      // Other keywords:
+      // <https://www.php.net/manual/en/reserved.php>
+      // <https://www.php.net/manual/en/language.types.type-juggling.php>
+      "array",
+      "abstract",
+      "and",
+      "as",
+      "binary",
+      "bool",
+      "boolean",
+      "break",
+      "callable",
+      "case",
+      "catch",
+      "class",
+      "clone",
+      "const",
+      "continue",
+      "declare",
+      "default",
+      "do",
+      "double",
+      "else",
+      "elseif",
+      "empty",
+      "enddeclare",
+      "endfor",
+      "endforeach",
+      "endif",
+      "endswitch",
+      "endwhile",
+      "enum",
+      "eval",
+      "extends",
+      "final",
+      "finally",
+      "float",
+      "for",
+      "foreach",
+      "from",
+      "global",
+      "goto",
+      "if",
+      "implements",
+      "instanceof",
+      "insteadof",
+      "int",
+      "integer",
+      "interface",
+      "isset",
+      "iterable",
+      "list",
+      "match|0",
+      "mixed",
+      "new",
+      "never",
+      "object",
+      "or",
+      "private",
+      "protected",
+      "public",
+      "readonly",
+      "real",
+      "return",
+      "string",
+      "switch",
+      "throw",
+      "trait",
+      "try",
+      "unset",
+      "use",
+      "var",
+      "void",
+      "while",
+      "xor",
+      "yield"
+    ];
+    const BUILT_INS3 = [
+      // Standard PHP library:
+      // <https://www.php.net/manual/en/book.spl.php>
+      "Error|0",
+      "AppendIterator",
+      "ArgumentCountError",
+      "ArithmeticError",
+      "ArrayIterator",
+      "ArrayObject",
+      "AssertionError",
+      "BadFunctionCallException",
+      "BadMethodCallException",
+      "CachingIterator",
+      "CallbackFilterIterator",
+      "CompileError",
+      "Countable",
+      "DirectoryIterator",
+      "DivisionByZeroError",
+      "DomainException",
+      "EmptyIterator",
+      "ErrorException",
+      "Exception",
+      "FilesystemIterator",
+      "FilterIterator",
+      "GlobIterator",
+      "InfiniteIterator",
+      "InvalidArgumentException",
+      "IteratorIterator",
+      "LengthException",
+      "LimitIterator",
+      "LogicException",
+      "MultipleIterator",
+      "NoRewindIterator",
+      "OutOfBoundsException",
+      "OutOfRangeException",
+      "OuterIterator",
+      "OverflowException",
+      "ParentIterator",
+      "ParseError",
+      "RangeException",
+      "RecursiveArrayIterator",
+      "RecursiveCachingIterator",
+      "RecursiveCallbackFilterIterator",
+      "RecursiveDirectoryIterator",
+      "RecursiveFilterIterator",
+      "RecursiveIterator",
+      "RecursiveIteratorIterator",
+      "RecursiveRegexIterator",
+      "RecursiveTreeIterator",
+      "RegexIterator",
+      "RuntimeException",
+      "SeekableIterator",
+      "SplDoublyLinkedList",
+      "SplFileInfo",
+      "SplFileObject",
+      "SplFixedArray",
+      "SplHeap",
+      "SplMaxHeap",
+      "SplMinHeap",
+      "SplObjectStorage",
+      "SplObserver",
+      "SplPriorityQueue",
+      "SplQueue",
+      "SplStack",
+      "SplSubject",
+      "SplTempFileObject",
+      "TypeError",
+      "UnderflowException",
+      "UnexpectedValueException",
+      "UnhandledMatchError",
+      // Reserved interfaces:
+      // <https://www.php.net/manual/en/reserved.interfaces.php>
+      "ArrayAccess",
+      "BackedEnum",
+      "Closure",
+      "Fiber",
+      "Generator",
+      "Iterator",
+      "IteratorAggregate",
+      "Serializable",
+      "Stringable",
+      "Throwable",
+      "Traversable",
+      "UnitEnum",
+      "WeakReference",
+      "WeakMap",
+      // Reserved classes:
+      // <https://www.php.net/manual/en/reserved.classes.php>
+      "Directory",
+      "__PHP_Incomplete_Class",
+      "parent",
+      "php_user_filter",
+      "self",
+      "static",
+      "stdClass"
+    ];
+    const dualCase = (items) => {
+      const result = [];
+      items.forEach((item) => {
+        result.push(item);
+        if (item.toLowerCase() === item) {
+          result.push(item.toUpperCase());
+        } else {
+          result.push(item.toLowerCase());
+        }
+      });
+      return result;
+    };
+    const KEYWORDS3 = {
+      keyword: KWS,
+      literal: dualCase(LITERALS3),
+      built_in: BUILT_INS3
+    };
+    const normalizeKeywords = (items) => {
+      return items.map((item) => {
+        return item.replace(/\|\d+$/, "");
+      });
+    };
+    const CONSTRUCTOR_CALL = { variants: [
+      {
+        match: [
+          /new/,
+          regex.concat(WHITESPACE, "+"),
+          // to prevent built ins from being confused as the class constructor call
+          regex.concat("(?!", normalizeKeywords(BUILT_INS3).join("\\b|"), "\\b)"),
+          PASCAL_CASE_CLASS_NAME_RE
+        ],
+        scope: {
+          1: "keyword",
+          4: "title.class"
+        }
+      }
+    ] };
+    const CONSTANT_REFERENCE = regex.concat(IDENT_RE3, "\\b(?!\\()");
+    const LEFT_AND_RIGHT_SIDE_OF_DOUBLE_COLON = { variants: [
+      {
+        match: [
+          regex.concat(
+            /::/,
+            regex.lookahead(/(?!class\b)/)
+          ),
+          CONSTANT_REFERENCE
+        ],
+        scope: { 2: "variable.constant" }
+      },
+      {
+        match: [
+          /::/,
+          /class/
+        ],
+        scope: { 2: "variable.language" }
+      },
+      {
+        match: [
+          PASCAL_CASE_CLASS_NAME_RE,
+          regex.concat(
+            /::/,
+            regex.lookahead(/(?!class\b)/)
+          ),
+          CONSTANT_REFERENCE
+        ],
+        scope: {
+          1: "title.class",
+          3: "variable.constant"
+        }
+      },
+      {
+        match: [
+          PASCAL_CASE_CLASS_NAME_RE,
+          regex.concat(
+            "::",
+            regex.lookahead(/(?!class\b)/)
+          )
+        ],
+        scope: { 1: "title.class" }
+      },
+      {
+        match: [
+          PASCAL_CASE_CLASS_NAME_RE,
+          /::/,
+          /class/
+        ],
+        scope: {
+          1: "title.class",
+          3: "variable.language"
+        }
+      }
+    ] };
+    const NAMED_ARGUMENT = {
+      scope: "attr",
+      match: regex.concat(IDENT_RE3, regex.lookahead(":"), regex.lookahead(/(?!::)/))
+    };
+    const PARAMS_MODE = {
+      relevance: 0,
+      begin: /\(/,
+      end: /\)/,
+      keywords: KEYWORDS3,
+      contains: [
+        NAMED_ARGUMENT,
+        VARIABLE,
+        LEFT_AND_RIGHT_SIDE_OF_DOUBLE_COLON,
+        hljs.C_BLOCK_COMMENT_MODE,
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.HASH_COMMENT_MODE,
+        STRING,
+        NUMBER,
+        CONSTRUCTOR_CALL
+      ]
+    };
+    const FUNCTION_INVOKE = {
+      relevance: 0,
+      match: [
+        /\b/,
+        // to prevent keywords from being confused as the function title
+        regex.concat("(?!fn\\b|function\\b|", normalizeKeywords(KWS).join("\\b|"), "|", normalizeKeywords(BUILT_INS3).join("\\b|"), "\\b)"),
+        IDENT_RE3,
+        regex.concat(WHITESPACE, "*"),
+        regex.lookahead(/(?=\()/)
+      ],
+      scope: { 3: "title.function.invoke" },
+      contains: [PARAMS_MODE]
+    };
+    PARAMS_MODE.contains.push(FUNCTION_INVOKE);
+    const ATTRIBUTE_CONTAINS = [
+      NAMED_ARGUMENT,
+      LEFT_AND_RIGHT_SIDE_OF_DOUBLE_COLON,
+      hljs.C_BLOCK_COMMENT_MODE,
+      hljs.C_LINE_COMMENT_MODE,
+      hljs.HASH_COMMENT_MODE,
+      STRING,
+      NUMBER,
+      CONSTRUCTOR_CALL
+    ];
+    const ATTRIBUTES4 = {
+      begin: regex.concat(
+        /#\[\s*\\?/,
+        regex.either(
+          PASCAL_CASE_CLASS_NAME_RE,
+          UPCASE_NAME_RE
+        )
+      ),
+      beginScope: "meta",
+      end: /]/,
+      endScope: "meta",
+      keywords: {
+        literal: LITERALS3,
+        keyword: [
+          "new",
+          "array"
+        ]
+      },
+      contains: [
+        {
+          begin: /\[/,
+          end: /]/,
+          keywords: {
+            literal: LITERALS3,
+            keyword: [
+              "new",
+              "array"
+            ]
+          },
+          contains: [
+            "self",
+            ...ATTRIBUTE_CONTAINS
+          ]
+        },
+        ...ATTRIBUTE_CONTAINS,
+        {
+          scope: "meta",
+          variants: [
+            { match: PASCAL_CASE_CLASS_NAME_RE },
+            { match: UPCASE_NAME_RE }
+          ]
+        }
+      ]
+    };
+    return {
+      case_insensitive: false,
+      keywords: KEYWORDS3,
+      contains: [
+        ATTRIBUTES4,
+        hljs.HASH_COMMENT_MODE,
+        hljs.COMMENT("//", "$"),
+        hljs.COMMENT(
+          "/\\*",
+          "\\*/",
+          { contains: [
+            {
+              scope: "doctag",
+              match: "@[A-Za-z]+"
+            }
+          ] }
+        ),
+        {
+          match: /__halt_compiler\(\);/,
+          keywords: "__halt_compiler",
+          starts: {
+            scope: "comment",
+            end: hljs.MATCH_NOTHING_RE,
+            contains: [
+              {
+                match: /\?>/,
+                scope: "meta",
+                endsParent: true
+              }
+            ]
+          }
+        },
+        PREPROCESSOR,
+        {
+          scope: "variable.language",
+          match: /\$this\b/
+        },
+        VARIABLE,
+        FUNCTION_INVOKE,
+        LEFT_AND_RIGHT_SIDE_OF_DOUBLE_COLON,
+        {
+          match: [
+            /const/,
+            /\s/,
+            IDENT_RE3
+          ],
+          scope: {
+            1: "keyword",
+            3: "variable.constant"
+          }
+        },
+        CONSTRUCTOR_CALL,
+        {
+          scope: "function",
+          relevance: 0,
+          beginKeywords: "fn function",
+          end: /[;{]/,
+          excludeEnd: true,
+          illegal: "[$%\\[]",
+          contains: [
+            { beginKeywords: "use" },
+            hljs.UNDERSCORE_TITLE_MODE,
+            {
+              begin: "=>",
+              // No markup, just a relevance booster
+              endsParent: true
+            },
+            {
+              scope: "params",
+              begin: "\\(",
+              end: "\\)",
+              excludeBegin: true,
+              excludeEnd: true,
+              keywords: KEYWORDS3,
+              contains: [
+                "self",
+                ATTRIBUTES4,
+                VARIABLE,
+                LEFT_AND_RIGHT_SIDE_OF_DOUBLE_COLON,
+                hljs.C_BLOCK_COMMENT_MODE,
+                hljs.C_LINE_COMMENT_MODE,
+                hljs.HASH_COMMENT_MODE,
+                STRING,
+                NUMBER
+              ]
+            }
+          ]
+        },
+        {
+          scope: "class",
+          variants: [
+            {
+              beginKeywords: "enum",
+              illegal: /[($"]/
+            },
+            {
+              beginKeywords: "class interface trait",
+              illegal: /[:($"]/
+            }
+          ],
+          relevance: 0,
+          end: /\{/,
+          excludeEnd: true,
+          contains: [
+            { beginKeywords: "extends implements" },
+            hljs.UNDERSCORE_TITLE_MODE
+          ]
+        },
+        // both use and namespace still use "old style" rules (vs multi-match)
+        // because the namespace name can include `\` and we still want each
+        // element to be treated as its own *individual* title
+        {
+          beginKeywords: "namespace",
+          relevance: 0,
+          end: ";",
+          illegal: /[.']/,
+          contains: [hljs.inherit(hljs.UNDERSCORE_TITLE_MODE, { scope: "title.class" })]
+        },
+        {
+          beginKeywords: "use",
+          relevance: 0,
+          end: ";",
+          contains: [
+            // TODO: title.function vs title.class
+            {
+              match: /\b(as|const|function)\b/,
+              scope: "keyword"
+            },
+            // TODO: could be title.class or title.function
+            hljs.UNDERSCORE_TITLE_MODE
+          ]
+        },
+        STRING,
+        NUMBER
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/php-template.js
+  function phpTemplate(hljs) {
+    return {
+      name: "PHP template",
+      subLanguage: "xml",
+      contains: [
+        {
+          begin: /<\?(php|=)?/,
+          end: /\?>/,
+          subLanguage: "php",
+          contains: [
+            // We don't want the php closing tag ?> to close the PHP block when
+            // inside any of the following blocks:
+            {
+              begin: "/\\*",
+              end: "\\*/",
+              skip: true
+            },
+            {
+              begin: 'b"',
+              end: '"',
+              skip: true
+            },
+            {
+              begin: "b'",
+              end: "'",
+              skip: true
+            },
+            hljs.inherit(hljs.APOS_STRING_MODE, {
+              illegal: null,
+              className: null,
+              contains: null,
+              skip: true
+            }),
+            hljs.inherit(hljs.QUOTE_STRING_MODE, {
+              illegal: null,
+              className: null,
+              contains: null,
+              skip: true
+            })
+          ]
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/plaintext.js
+  function plaintext(hljs) {
+    return {
+      name: "Plain text",
+      aliases: [
+        "text",
+        "txt"
+      ],
+      disableAutodetect: true
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/python.js
+  function python(hljs) {
+    const regex = hljs.regex;
+    const IDENT_RE3 = new RegExp("[\\p{XID_Start}_]\\p{XID_Continue}*", "u");
+    const RESERVED_WORDS = [
+      "and",
+      "as",
+      "assert",
+      "async",
+      "await",
+      "break",
+      "case",
+      "class",
+      "continue",
+      "def",
+      "del",
+      "elif",
+      "else",
+      "except",
+      "finally",
+      "for",
+      "from",
+      "global",
+      "if",
+      "import",
+      "in",
+      "is",
+      "lambda",
+      "match",
+      "nonlocal|10",
+      "not",
+      "or",
+      "pass",
+      "raise",
+      "return",
+      "try",
+      "while",
+      "with",
+      "yield"
+    ];
+    const BUILT_INS3 = [
+      "__import__",
+      "abs",
+      "all",
+      "any",
+      "ascii",
+      "bin",
+      "bool",
+      "breakpoint",
+      "bytearray",
+      "bytes",
+      "callable",
+      "chr",
+      "classmethod",
+      "compile",
+      "complex",
+      "delattr",
+      "dict",
+      "dir",
+      "divmod",
+      "enumerate",
+      "eval",
+      "exec",
+      "filter",
+      "float",
+      "format",
+      "frozenset",
+      "getattr",
+      "globals",
+      "hasattr",
+      "hash",
+      "help",
+      "hex",
+      "id",
+      "input",
+      "int",
+      "isinstance",
+      "issubclass",
+      "iter",
+      "len",
+      "list",
+      "locals",
+      "map",
+      "max",
+      "memoryview",
+      "min",
+      "next",
+      "object",
+      "oct",
+      "open",
+      "ord",
+      "pow",
+      "print",
+      "property",
+      "range",
+      "repr",
+      "reversed",
+      "round",
+      "set",
+      "setattr",
+      "slice",
+      "sorted",
+      "staticmethod",
+      "str",
+      "sum",
+      "super",
+      "tuple",
+      "type",
+      "vars",
+      "zip"
+    ];
+    const LITERALS3 = [
+      "__debug__",
+      "Ellipsis",
+      "False",
+      "None",
+      "NotImplemented",
+      "True"
+    ];
+    const TYPES3 = [
+      "Any",
+      "Callable",
+      "Coroutine",
+      "Dict",
+      "List",
+      "Literal",
+      "Generic",
+      "Optional",
+      "Sequence",
+      "Set",
+      "Tuple",
+      "Type",
+      "Union"
+    ];
+    const KEYWORDS3 = {
+      $pattern: /[A-Za-z]\w+|__\w+__/,
+      keyword: RESERVED_WORDS,
+      built_in: BUILT_INS3,
+      literal: LITERALS3,
+      type: TYPES3
+    };
+    const PROMPT = {
+      className: "meta",
+      begin: /^(>>>|\.\.\.) /
+    };
+    const SUBST = {
+      className: "subst",
+      begin: /\{/,
+      end: /\}/,
+      keywords: KEYWORDS3,
+      illegal: /#/
+    };
+    const LITERAL_BRACKET = {
+      begin: /\{\{/,
+      relevance: 0
+    };
+    const STRING = {
+      className: "string",
+      contains: [hljs.BACKSLASH_ESCAPE],
+      variants: [
+        {
+          begin: /([uU]|[bB]|[rR]|[bB][rR]|[rR][bB])?'''/,
+          end: /'''/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            PROMPT
+          ],
+          relevance: 10
+        },
+        {
+          begin: /([uU]|[bB]|[rR]|[bB][rR]|[rR][bB])?"""/,
+          end: /"""/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            PROMPT
+          ],
+          relevance: 10
+        },
+        {
+          begin: /([fF][rR]|[rR][fF]|[fF])'''/,
+          end: /'''/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            PROMPT,
+            LITERAL_BRACKET,
+            SUBST
+          ]
+        },
+        {
+          begin: /([fF][rR]|[rR][fF]|[fF])"""/,
+          end: /"""/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            PROMPT,
+            LITERAL_BRACKET,
+            SUBST
+          ]
+        },
+        {
+          begin: /([uU]|[rR])'/,
+          end: /'/,
+          relevance: 10
+        },
+        {
+          begin: /([uU]|[rR])"/,
+          end: /"/,
+          relevance: 10
+        },
+        {
+          begin: /([bB]|[bB][rR]|[rR][bB])'/,
+          end: /'/
+        },
+        {
+          begin: /([bB]|[bB][rR]|[rR][bB])"/,
+          end: /"/
+        },
+        {
+          begin: /([fF][rR]|[rR][fF]|[fF])'/,
+          end: /'/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            LITERAL_BRACKET,
+            SUBST
+          ]
+        },
+        {
+          begin: /([fF][rR]|[rR][fF]|[fF])"/,
+          end: /"/,
+          contains: [
+            hljs.BACKSLASH_ESCAPE,
+            LITERAL_BRACKET,
+            SUBST
+          ]
+        },
+        hljs.APOS_STRING_MODE,
+        hljs.QUOTE_STRING_MODE
+      ]
+    };
+    const digitpart = "[0-9](_?[0-9])*";
+    const pointfloat = `(\\b(${digitpart}))?\\.(${digitpart})|\\b(${digitpart})\\.`;
+    const lookahead2 = `\\b|${RESERVED_WORDS.join("|")}`;
+    const NUMBER = {
+      className: "number",
+      relevance: 0,
+      variants: [
+        // exponentfloat, pointfloat
+        // https://docs.python.org/3.9/reference/lexical_analysis.html#floating-point-literals
+        // optionally imaginary
+        // https://docs.python.org/3.9/reference/lexical_analysis.html#imaginary-literals
+        // Note: no leading \b because floats can start with a decimal point
+        // and we don't want to mishandle e.g. `fn(.5)`,
+        // no trailing \b for pointfloat because it can end with a decimal point
+        // and we don't want to mishandle e.g. `0..hex()`; this should be safe
+        // because both MUST contain a decimal point and so cannot be confused with
+        // the interior part of an identifier
+        {
+          begin: `(\\b(${digitpart})|(${pointfloat}))[eE][+-]?(${digitpart})[jJ]?(?=${lookahead2})`
+        },
+        {
+          begin: `(${pointfloat})[jJ]?`
+        },
+        // decinteger, bininteger, octinteger, hexinteger
+        // https://docs.python.org/3.9/reference/lexical_analysis.html#integer-literals
+        // optionally "long" in Python 2
+        // https://docs.python.org/2.7/reference/lexical_analysis.html#integer-and-long-integer-literals
+        // decinteger is optionally imaginary
+        // https://docs.python.org/3.9/reference/lexical_analysis.html#imaginary-literals
+        {
+          begin: `\\b([1-9](_?[0-9])*|0+(_?0)*)[lLjJ]?(?=${lookahead2})`
+        },
+        {
+          begin: `\\b0[bB](_?[01])+[lL]?(?=${lookahead2})`
+        },
+        {
+          begin: `\\b0[oO](_?[0-7])+[lL]?(?=${lookahead2})`
+        },
+        {
+          begin: `\\b0[xX](_?[0-9a-fA-F])+[lL]?(?=${lookahead2})`
+        },
+        // imagnumber (digitpart-based)
+        // https://docs.python.org/3.9/reference/lexical_analysis.html#imaginary-literals
+        {
+          begin: `\\b(${digitpart})[jJ](?=${lookahead2})`
+        }
+      ]
+    };
+    const COMMENT_TYPE = {
+      className: "comment",
+      begin: regex.lookahead(/# type:/),
+      end: /$/,
+      keywords: KEYWORDS3,
+      contains: [
+        {
+          // prevent keywords from coloring `type`
+          begin: /# type:/
+        },
+        // comment within a datatype comment includes no keywords
+        {
+          begin: /#/,
+          end: /\b\B/,
+          endsWithParent: true
+        }
+      ]
+    };
+    const PARAMS = {
+      className: "params",
+      variants: [
+        // Exclude params in functions without params
+        {
+          className: "",
+          begin: /\(\s*\)/,
+          skip: true
+        },
+        {
+          begin: /\(/,
+          end: /\)/,
+          excludeBegin: true,
+          excludeEnd: true,
+          keywords: KEYWORDS3,
+          contains: [
+            "self",
+            PROMPT,
+            NUMBER,
+            STRING,
+            hljs.HASH_COMMENT_MODE
+          ]
+        }
+      ]
+    };
+    SUBST.contains = [
+      STRING,
+      NUMBER,
+      PROMPT
+    ];
+    return {
+      name: "Python",
+      aliases: [
+        "py",
+        "gyp",
+        "ipython"
+      ],
+      unicodeRegex: true,
+      keywords: KEYWORDS3,
+      illegal: /(<\/|\?)|=>/,
+      contains: [
+        PROMPT,
+        NUMBER,
+        {
+          // very common convention
+          scope: "variable.language",
+          match: /\bself\b/
+        },
+        {
+          // eat "if" prior to string so that it won't accidentally be
+          // labeled as an f-string
+          beginKeywords: "if",
+          relevance: 0
+        },
+        { match: /\bor\b/, scope: "keyword" },
+        STRING,
+        COMMENT_TYPE,
+        hljs.HASH_COMMENT_MODE,
+        {
+          match: [
+            /\bdef/,
+            /\s+/,
+            IDENT_RE3
+          ],
+          scope: {
+            1: "keyword",
+            3: "title.function"
+          },
+          contains: [PARAMS]
+        },
+        {
+          variants: [
+            {
+              match: [
+                /\bclass/,
+                /\s+/,
+                IDENT_RE3,
+                /\s*/,
+                /\(\s*/,
+                IDENT_RE3,
+                /\s*\)/
+              ]
+            },
+            {
+              match: [
+                /\bclass/,
+                /\s+/,
+                IDENT_RE3
+              ]
+            }
+          ],
+          scope: {
+            1: "keyword",
+            3: "title.class",
+            6: "title.class.inherited"
+          }
+        },
+        {
+          className: "meta",
+          begin: /^[\t ]*@/,
+          end: /(?=#)|$/,
+          contains: [
+            NUMBER,
+            PARAMS,
+            STRING
+          ]
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/python-repl.js
+  function pythonRepl(hljs) {
+    return {
+      aliases: ["pycon"],
+      contains: [
+        {
+          className: "meta.prompt",
+          starts: {
+            // a space separates the REPL prefix from the actual code
+            // this is purely for cleaner HTML output
+            end: / |$/,
+            starts: {
+              end: "$",
+              subLanguage: "python"
+            }
+          },
+          variants: [
+            { begin: /^>>>(?=[ ]|$)/ },
+            { begin: /^\.\.\.(?=[ ]|$)/ }
+          ]
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/r.js
+  function r(hljs) {
+    const regex = hljs.regex;
+    const IDENT_RE3 = /(?:(?:[a-zA-Z]|\.[._a-zA-Z])[._a-zA-Z0-9]*)|\.(?!\d)/;
+    const NUMBER_TYPES_RE = regex.either(
+      // Special case: only hexadecimal binary powers can contain fractions
+      /0[xX][0-9a-fA-F]+\.[0-9a-fA-F]*[pP][+-]?\d+i?/,
+      // Hexadecimal numbers without fraction and optional binary power
+      /0[xX][0-9a-fA-F]+(?:[pP][+-]?\d+)?[Li]?/,
+      // Decimal numbers
+      /(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[Li]?/
+    );
+    const OPERATORS_RE = /[=!<>:]=|\|\||&&|:::?|<-|<<-|->>|->|\|>|[-+*\/?!$&|:<=>@^~]|\*\*/;
+    const PUNCTUATION_RE = regex.either(
+      /[()]/,
+      /[{}]/,
+      /\[\[/,
+      /[[\]]/,
+      /\\/,
+      /,/
+    );
+    return {
+      name: "R",
+      keywords: {
+        $pattern: IDENT_RE3,
+        keyword: "function if in break next repeat else for while",
+        literal: "NULL NA TRUE FALSE Inf NaN NA_integer_|10 NA_real_|10 NA_character_|10 NA_complex_|10",
+        built_in: (
+          // Builtin constants
+          "LETTERS letters month.abb month.name pi T F abs acos acosh all any anyNA Arg as.call as.character as.complex as.double as.environment as.integer as.logical as.null.default as.numeric as.raw asin asinh atan atanh attr attributes baseenv browser c call ceiling class Conj cos cosh cospi cummax cummin cumprod cumsum digamma dim dimnames emptyenv exp expression floor forceAndCall gamma gc.time globalenv Im interactive invisible is.array is.atomic is.call is.character is.complex is.double is.environment is.expression is.finite is.function is.infinite is.integer is.language is.list is.logical is.matrix is.na is.name is.nan is.null is.numeric is.object is.pairlist is.raw is.recursive is.single is.symbol lazyLoadDBfetch length lgamma list log max min missing Mod names nargs nzchar oldClass on.exit pos.to.env proc.time prod quote range Re rep retracemem return round seq_along seq_len seq.int sign signif sin sinh sinpi sqrt standardGeneric substitute sum switch tan tanh tanpi tracemem trigamma trunc unclass untracemem UseMethod xtfrm"
+        )
+      },
+      contains: [
+        // Roxygen comments
+        hljs.COMMENT(
+          /#'/,
+          /$/,
+          { contains: [
+            {
+              // Handle `@examples` separately to cause all subsequent code
+              // until the next `@`-tag on its own line to be kept as-is,
+              // preventing highlighting. This code is example R code, so nested
+              // doctags shouldn’t be treated as such. See
+              // `test/markup/r/roxygen.txt` for an example.
+              scope: "doctag",
+              match: /@examples/,
+              starts: {
+                end: regex.lookahead(regex.either(
+                  // end if another doc comment
+                  /\n^#'\s*(?=@[a-zA-Z]+)/,
+                  // or a line with no comment
+                  /\n^(?!#')/
+                )),
+                endsParent: true
+              }
+            },
+            {
+              // Handle `@param` to highlight the parameter name following
+              // after.
+              scope: "doctag",
+              begin: "@param",
+              end: /$/,
+              contains: [
+                {
+                  scope: "variable",
+                  variants: [
+                    { match: IDENT_RE3 },
+                    { match: /`(?:\\.|[^`\\])+`/ }
+                  ],
+                  endsParent: true
+                }
+              ]
+            },
+            {
+              scope: "doctag",
+              match: /@[a-zA-Z]+/
+            },
+            {
+              scope: "keyword",
+              match: /\\[a-zA-Z]+/
+            }
+          ] }
+        ),
+        hljs.HASH_COMMENT_MODE,
+        {
+          scope: "string",
+          contains: [hljs.BACKSLASH_ESCAPE],
+          variants: [
+            hljs.END_SAME_AS_BEGIN({
+              begin: /[rR]"(-*)\(/,
+              end: /\)(-*)"/
+            }),
+            hljs.END_SAME_AS_BEGIN({
+              begin: /[rR]"(-*)\{/,
+              end: /\}(-*)"/
+            }),
+            hljs.END_SAME_AS_BEGIN({
+              begin: /[rR]"(-*)\[/,
+              end: /\](-*)"/
+            }),
+            hljs.END_SAME_AS_BEGIN({
+              begin: /[rR]'(-*)\(/,
+              end: /\)(-*)'/
+            }),
+            hljs.END_SAME_AS_BEGIN({
+              begin: /[rR]'(-*)\{/,
+              end: /\}(-*)'/
+            }),
+            hljs.END_SAME_AS_BEGIN({
+              begin: /[rR]'(-*)\[/,
+              end: /\](-*)'/
+            }),
+            {
+              begin: '"',
+              end: '"',
+              relevance: 0
+            },
+            {
+              begin: "'",
+              end: "'",
+              relevance: 0
+            }
+          ]
+        },
+        // Matching numbers immediately following punctuation and operators is
+        // tricky since we need to look at the character ahead of a number to
+        // ensure the number is not part of an identifier, and we cannot use
+        // negative look-behind assertions. So instead we explicitly handle all
+        // possible combinations of (operator|punctuation), number.
+        // TODO: replace with negative look-behind when available
+        // { begin: /(?<![a-zA-Z0-9._])0[xX][0-9a-fA-F]+\.[0-9a-fA-F]*[pP][+-]?\d+i?/ },
+        // { begin: /(?<![a-zA-Z0-9._])0[xX][0-9a-fA-F]+([pP][+-]?\d+)?[Li]?/ },
+        // { begin: /(?<![a-zA-Z0-9._])(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[Li]?/ }
+        {
+          relevance: 0,
+          variants: [
+            {
+              scope: {
+                1: "operator",
+                2: "number"
+              },
+              match: [
+                OPERATORS_RE,
+                NUMBER_TYPES_RE
+              ]
+            },
+            {
+              scope: {
+                1: "operator",
+                2: "number"
+              },
+              match: [
+                /%[^%]*%/,
+                NUMBER_TYPES_RE
+              ]
+            },
+            {
+              scope: {
+                1: "punctuation",
+                2: "number"
+              },
+              match: [
+                PUNCTUATION_RE,
+                NUMBER_TYPES_RE
+              ]
+            },
+            {
+              scope: { 2: "number" },
+              match: [
+                /[^a-zA-Z0-9._]|^/,
+                // not part of an identifier, or start of document
+                NUMBER_TYPES_RE
+              ]
+            }
+          ]
+        },
+        // Operators/punctuation when they're not directly followed by numbers
+        {
+          // Relevance boost for the most common assignment form.
+          scope: { 3: "operator" },
+          match: [
+            IDENT_RE3,
+            /\s+/,
+            /<-/,
+            /\s+/
+          ]
+        },
+        {
+          scope: "operator",
+          relevance: 0,
+          variants: [
+            { match: OPERATORS_RE },
+            { match: /%[^%]*%/ }
+          ]
+        },
+        {
+          scope: "punctuation",
+          relevance: 0,
+          match: PUNCTUATION_RE
+        },
+        {
+          // Escaped identifier
+          begin: "`",
+          end: "`",
+          contains: [{ begin: /\\./ }]
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/ruby.js
+  function ruby(hljs) {
+    const regex = hljs.regex;
+    const RUBY_METHOD_RE = "([a-zA-Z_]\\w*[!?=]?|[-+~]@|<<|>>|=~|===?|<=>|[<>]=?|\\*\\*|[-/+%^&*~`|]|\\[\\]=?)";
+    const CLASS_NAME_RE = regex.either(
+      /\b([A-Z]+[a-z0-9]+)+/,
+      // ends in caps
+      /\b([A-Z]+[a-z0-9]+)+[A-Z]+/
+    );
+    const CLASS_NAME_WITH_NAMESPACE_RE = regex.concat(CLASS_NAME_RE, /(::\w+)*/);
+    const PSEUDO_KWS = [
+      "include",
+      "extend",
+      "prepend",
+      "public",
+      "private",
+      "protected",
+      "raise",
+      "throw"
+    ];
+    const RUBY_KEYWORDS = {
+      "variable.constant": [
+        "__FILE__",
+        "__LINE__",
+        "__ENCODING__"
+      ],
+      "variable.language": [
+        "self",
+        "super"
+      ],
+      keyword: [
+        "alias",
+        "and",
+        "begin",
+        "BEGIN",
+        "break",
+        "case",
+        "class",
+        "defined",
+        "do",
+        "else",
+        "elsif",
+        "end",
+        "END",
+        "ensure",
+        "for",
+        "if",
+        "in",
+        "module",
+        "next",
+        "not",
+        "or",
+        "redo",
+        "require",
+        "rescue",
+        "retry",
+        "return",
+        "then",
+        "undef",
+        "unless",
+        "until",
+        "when",
+        "while",
+        "yield",
+        ...PSEUDO_KWS
+      ],
+      built_in: [
+        "proc",
+        "lambda",
+        "attr_accessor",
+        "attr_reader",
+        "attr_writer",
+        "define_method",
+        "private_constant",
+        "module_function"
+      ],
+      literal: [
+        "true",
+        "false",
+        "nil"
+      ]
+    };
+    const YARDOCTAG = {
+      className: "doctag",
+      begin: "@[A-Za-z]+"
+    };
+    const IRB_OBJECT = {
+      begin: "#<",
+      end: ">"
+    };
+    const COMMENT_MODES = [
+      hljs.COMMENT(
+        "#",
+        "$",
+        { contains: [YARDOCTAG] }
+      ),
+      hljs.COMMENT(
+        "^=begin",
+        "^=end",
+        {
+          contains: [YARDOCTAG],
+          relevance: 10
+        }
+      ),
+      hljs.COMMENT("^__END__", hljs.MATCH_NOTHING_RE)
+    ];
+    const SUBST = {
+      className: "subst",
+      begin: /#\{/,
+      end: /\}/,
+      keywords: RUBY_KEYWORDS
+    };
+    const STRING = {
+      className: "string",
+      contains: [
+        hljs.BACKSLASH_ESCAPE,
+        SUBST
+      ],
+      variants: [
+        {
+          begin: /'/,
+          end: /'/
+        },
+        {
+          begin: /"/,
+          end: /"/
+        },
+        {
+          begin: /`/,
+          end: /`/
+        },
+        {
+          begin: /%[qQwWx]?\(/,
+          end: /\)/
+        },
+        {
+          begin: /%[qQwWx]?\[/,
+          end: /\]/
+        },
+        {
+          begin: /%[qQwWx]?\{/,
+          end: /\}/
+        },
+        {
+          begin: /%[qQwWx]?</,
+          end: />/
+        },
+        {
+          begin: /%[qQwWx]?\//,
+          end: /\//
+        },
+        {
+          begin: /%[qQwWx]?%/,
+          end: /%/
+        },
+        {
+          begin: /%[qQwWx]?-/,
+          end: /-/
+        },
+        {
+          begin: /%[qQwWx]?\|/,
+          end: /\|/
+        },
+        // in the following expressions, \B in the beginning suppresses recognition of ?-sequences
+        // where ? is the last character of a preceding identifier, as in: `func?4`
+        { begin: /\B\?(\\\d{1,3})/ },
+        { begin: /\B\?(\\x[A-Fa-f0-9]{1,2})/ },
+        { begin: /\B\?(\\u\{?[A-Fa-f0-9]{1,6}\}?)/ },
+        { begin: /\B\?(\\M-\\C-|\\M-\\c|\\c\\M-|\\M-|\\C-\\M-)[\x20-\x7e]/ },
+        { begin: /\B\?\\(c|C-)[\x20-\x7e]/ },
+        { begin: /\B\?\\?\S/ },
+        // heredocs
+        {
+          // this guard makes sure that we have an entire heredoc and not a false
+          // positive (auto-detect, etc.)
+          begin: regex.concat(
+            /<<[-~]?'?/,
+            regex.lookahead(/(\w+)(?=\W)[^\n]*\n(?:[^\n]*\n)*?\s*\1\b/)
+          ),
+          contains: [
+            hljs.END_SAME_AS_BEGIN({
+              begin: /(\w+)/,
+              end: /(\w+)/,
+              contains: [
+                hljs.BACKSLASH_ESCAPE,
+                SUBST
+              ]
+            })
+          ]
+        }
+      ]
+    };
+    const decimal = "[1-9](_?[0-9])*|0";
+    const digits = "[0-9](_?[0-9])*";
+    const NUMBER = {
+      className: "number",
+      relevance: 0,
+      variants: [
+        // decimal integer/float, optionally exponential or rational, optionally imaginary
+        { begin: `\\b(${decimal})(\\.(${digits}))?([eE][+-]?(${digits})|r)?i?\\b` },
+        // explicit decimal/binary/octal/hexadecimal integer,
+        // optionally rational and/or imaginary
+        { begin: "\\b0[dD][0-9](_?[0-9])*r?i?\\b" },
+        { begin: "\\b0[bB][0-1](_?[0-1])*r?i?\\b" },
+        { begin: "\\b0[oO][0-7](_?[0-7])*r?i?\\b" },
+        { begin: "\\b0[xX][0-9a-fA-F](_?[0-9a-fA-F])*r?i?\\b" },
+        // 0-prefixed implicit octal integer, optionally rational and/or imaginary
+        { begin: "\\b0(_?[0-7])+r?i?\\b" }
+      ]
+    };
+    const PARAMS = {
+      variants: [
+        {
+          match: /\(\)/
+        },
+        {
+          className: "params",
+          begin: /\(/,
+          end: /(?=\))/,
+          excludeBegin: true,
+          endsParent: true,
+          keywords: RUBY_KEYWORDS
+        }
+      ]
+    };
+    const INCLUDE_EXTEND = {
+      match: [
+        /(include|extend)\s+/,
+        CLASS_NAME_WITH_NAMESPACE_RE
+      ],
+      scope: {
+        2: "title.class"
+      },
+      keywords: RUBY_KEYWORDS
+    };
+    const CLASS_DEFINITION = {
+      variants: [
+        {
+          match: [
+            /class\s+/,
+            CLASS_NAME_WITH_NAMESPACE_RE,
+            /\s+<\s+/,
+            CLASS_NAME_WITH_NAMESPACE_RE
+          ]
+        },
+        {
+          match: [
+            /\b(class|module)\s+/,
+            CLASS_NAME_WITH_NAMESPACE_RE
+          ]
+        }
+      ],
+      scope: {
+        2: "title.class",
+        4: "title.class.inherited"
+      },
+      keywords: RUBY_KEYWORDS
+    };
+    const UPPER_CASE_CONSTANT = {
+      relevance: 0,
+      match: /\b[A-Z][A-Z_0-9]+\b/,
+      className: "variable.constant"
+    };
+    const METHOD_DEFINITION = {
+      match: [
+        /def/,
+        /\s+/,
+        RUBY_METHOD_RE
+      ],
+      scope: {
+        1: "keyword",
+        3: "title.function"
+      },
+      contains: [
+        PARAMS
+      ]
+    };
+    const OBJECT_CREATION = {
+      relevance: 0,
+      match: [
+        CLASS_NAME_WITH_NAMESPACE_RE,
+        /\.new[. (]/
+      ],
+      scope: {
+        1: "title.class"
+      }
+    };
+    const CLASS_REFERENCE = {
+      relevance: 0,
+      match: CLASS_NAME_RE,
+      scope: "title.class"
+    };
+    const RUBY_DEFAULT_CONTAINS = [
+      STRING,
+      CLASS_DEFINITION,
+      INCLUDE_EXTEND,
+      OBJECT_CREATION,
+      UPPER_CASE_CONSTANT,
+      CLASS_REFERENCE,
+      METHOD_DEFINITION,
+      {
+        // swallow namespace qualifiers before symbols
+        begin: hljs.IDENT_RE + "::"
+      },
+      {
+        className: "symbol",
+        begin: hljs.UNDERSCORE_IDENT_RE + "(!|\\?)?:",
+        relevance: 0
+      },
+      {
+        className: "symbol",
+        begin: ":(?!\\s)",
+        contains: [
+          STRING,
+          { begin: RUBY_METHOD_RE }
+        ],
+        relevance: 0
+      },
+      NUMBER,
+      {
+        // negative-look forward attempts to prevent false matches like:
+        // @ident@ or $ident$ that might indicate this is not ruby at all
+        className: "variable",
+        begin: `(\\$\\W)|((\\$|@@?)(\\w+))(?=[^@$?])(?![A-Za-z])(?![@$?'])`
+      },
+      {
+        className: "params",
+        begin: /\|(?!=)/,
+        end: /\|/,
+        excludeBegin: true,
+        excludeEnd: true,
+        relevance: 0,
+        // this could be a lot of things (in other languages) other than params
+        keywords: RUBY_KEYWORDS
+      },
+      {
+        // regexp container
+        begin: "(" + hljs.RE_STARTERS_RE + "|unless)\\s*",
+        keywords: "unless",
+        contains: [
+          {
+            className: "regexp",
+            contains: [
+              hljs.BACKSLASH_ESCAPE,
+              SUBST
+            ],
+            illegal: /\n/,
+            variants: [
+              {
+                begin: "/",
+                end: "/[a-z]*"
+              },
+              {
+                begin: /%r\{/,
+                end: /\}[a-z]*/
+              },
+              {
+                begin: "%r\\(",
+                end: "\\)[a-z]*"
+              },
+              {
+                begin: "%r!",
+                end: "![a-z]*"
+              },
+              {
+                begin: "%r\\[",
+                end: "\\][a-z]*"
+              }
+            ]
+          }
+        ].concat(IRB_OBJECT, COMMENT_MODES),
+        relevance: 0
+      }
+    ].concat(IRB_OBJECT, COMMENT_MODES);
+    SUBST.contains = RUBY_DEFAULT_CONTAINS;
+    PARAMS.contains = RUBY_DEFAULT_CONTAINS;
+    const SIMPLE_PROMPT = "[>?]>";
+    const DEFAULT_PROMPT = "[\\w#]+\\(\\w+\\):\\d+:\\d+[>*]";
+    const RVM_PROMPT = "(\\w+-)?\\d+\\.\\d+\\.\\d+(p\\d+)?[^\\d][^>]+>";
+    const IRB_DEFAULT = [
+      {
+        begin: /^\s*=>/,
+        starts: {
+          end: "$",
+          contains: RUBY_DEFAULT_CONTAINS
+        }
+      },
+      {
+        className: "meta.prompt",
+        begin: "^(" + SIMPLE_PROMPT + "|" + DEFAULT_PROMPT + "|" + RVM_PROMPT + ")(?=[ ])",
+        starts: {
+          end: "$",
+          keywords: RUBY_KEYWORDS,
+          contains: RUBY_DEFAULT_CONTAINS
+        }
+      }
+    ];
+    COMMENT_MODES.unshift(IRB_OBJECT);
+    return {
+      name: "Ruby",
+      aliases: [
+        "rb",
+        "gemspec",
+        "podspec",
+        "thor",
+        "irb"
+      ],
+      keywords: RUBY_KEYWORDS,
+      illegal: /\/\*/,
+      contains: [hljs.SHEBANG({ binary: "ruby" })].concat(IRB_DEFAULT).concat(COMMENT_MODES).concat(RUBY_DEFAULT_CONTAINS)
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/rust.js
+  function rust(hljs) {
+    const regex = hljs.regex;
+    const RAW_IDENTIFIER = /(r#)?/;
+    const UNDERSCORE_IDENT_RE = regex.concat(RAW_IDENTIFIER, hljs.UNDERSCORE_IDENT_RE);
+    const IDENT_RE3 = regex.concat(RAW_IDENTIFIER, hljs.IDENT_RE);
+    const FUNCTION_INVOKE = {
+      className: "title.function.invoke",
+      relevance: 0,
+      begin: regex.concat(
+        /\b/,
+        /(?!let|for|while|if|else|match\b)/,
+        IDENT_RE3,
+        regex.lookahead(/\s*\(/)
+      )
+    };
+    const NUMBER_SUFFIX = "([ui](8|16|32|64|128|size)|f(32|64))?";
+    const KEYWORDS3 = [
+      "abstract",
+      "as",
+      "async",
+      "await",
+      "become",
+      "box",
+      "break",
+      "const",
+      "continue",
+      "crate",
+      "do",
+      "dyn",
+      "else",
+      "enum",
+      "extern",
+      "false",
+      "final",
+      "fn",
+      "for",
+      "if",
+      "impl",
+      "in",
+      "let",
+      "loop",
+      "macro",
+      "match",
+      "mod",
+      "move",
+      "mut",
+      "override",
+      "priv",
+      "pub",
+      "ref",
+      "return",
+      "self",
+      "Self",
+      "static",
+      "struct",
+      "super",
+      "trait",
+      "true",
+      "try",
+      "type",
+      "typeof",
+      "union",
+      "unsafe",
+      "unsized",
+      "use",
+      "virtual",
+      "where",
+      "while",
+      "yield"
+    ];
+    const LITERALS3 = [
+      "true",
+      "false",
+      "Some",
+      "None",
+      "Ok",
+      "Err"
+    ];
+    const BUILTINS = [
+      // functions
+      "drop ",
+      // traits
+      "Copy",
+      "Send",
+      "Sized",
+      "Sync",
+      "Drop",
+      "Fn",
+      "FnMut",
+      "FnOnce",
+      "ToOwned",
+      "Clone",
+      "Debug",
+      "PartialEq",
+      "PartialOrd",
+      "Eq",
+      "Ord",
+      "AsRef",
+      "AsMut",
+      "Into",
+      "From",
+      "Default",
+      "Iterator",
+      "Extend",
+      "IntoIterator",
+      "DoubleEndedIterator",
+      "ExactSizeIterator",
+      "SliceConcatExt",
+      "ToString",
+      // macros
+      "assert!",
+      "assert_eq!",
+      "bitflags!",
+      "bytes!",
+      "cfg!",
+      "col!",
+      "concat!",
+      "concat_idents!",
+      "debug_assert!",
+      "debug_assert_eq!",
+      "env!",
+      "eprintln!",
+      "panic!",
+      "file!",
+      "format!",
+      "format_args!",
+      "include_bytes!",
+      "include_str!",
+      "line!",
+      "local_data_key!",
+      "module_path!",
+      "option_env!",
+      "print!",
+      "println!",
+      "select!",
+      "stringify!",
+      "try!",
+      "unimplemented!",
+      "unreachable!",
+      "vec!",
+      "write!",
+      "writeln!",
+      "macro_rules!",
+      "assert_ne!",
+      "debug_assert_ne!"
+    ];
+    const TYPES3 = [
+      "i8",
+      "i16",
+      "i32",
+      "i64",
+      "i128",
+      "isize",
+      "u8",
+      "u16",
+      "u32",
+      "u64",
+      "u128",
+      "usize",
+      "f32",
+      "f64",
+      "str",
+      "char",
+      "bool",
+      "Box",
+      "Option",
+      "Result",
+      "String",
+      "Vec"
+    ];
+    return {
+      name: "Rust",
+      aliases: ["rs"],
+      keywords: {
+        $pattern: hljs.IDENT_RE + "!?",
+        type: TYPES3,
+        keyword: KEYWORDS3,
+        literal: LITERALS3,
+        built_in: BUILTINS
+      },
+      illegal: "</",
+      contains: [
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.COMMENT("/\\*", "\\*/", { contains: ["self"] }),
+        hljs.inherit(hljs.QUOTE_STRING_MODE, {
+          begin: /b?"/,
+          illegal: null
+        }),
+        {
+          className: "symbol",
+          // negative lookahead to avoid matching `'`
+          begin: /'[a-zA-Z_][a-zA-Z0-9_]*(?!')/
+        },
+        {
+          scope: "string",
+          variants: [
+            { begin: /b?r(#*)"(.|\n)*?"\1(?!#)/ },
+            {
+              begin: /b?'/,
+              end: /'/,
+              contains: [
+                {
+                  scope: "char.escape",
+                  match: /\\('|\w|x\w{2}|u\w{4}|U\w{8})/
+                }
+              ]
+            }
+          ]
+        },
+        {
+          className: "number",
+          variants: [
+            { begin: "\\b0b([01_]+)" + NUMBER_SUFFIX },
+            { begin: "\\b0o([0-7_]+)" + NUMBER_SUFFIX },
+            { begin: "\\b0x([A-Fa-f0-9_]+)" + NUMBER_SUFFIX },
+            { begin: "\\b(\\d[\\d_]*(\\.[0-9_]+)?([eE][+-]?[0-9_]+)?)" + NUMBER_SUFFIX }
+          ],
+          relevance: 0
+        },
+        {
+          begin: [
+            /fn/,
+            /\s+/,
+            UNDERSCORE_IDENT_RE
+          ],
+          className: {
+            1: "keyword",
+            3: "title.function"
+          }
+        },
+        {
+          className: "meta",
+          begin: "#!?\\[",
+          end: "\\]",
+          contains: [
+            {
+              className: "string",
+              begin: /"/,
+              end: /"/,
+              contains: [
+                hljs.BACKSLASH_ESCAPE
+              ]
+            }
+          ]
+        },
+        {
+          begin: [
+            /let/,
+            /\s+/,
+            /(?:mut\s+)?/,
+            UNDERSCORE_IDENT_RE
+          ],
+          className: {
+            1: "keyword",
+            3: "keyword",
+            4: "variable"
+          }
+        },
+        // must come before impl/for rule later
+        {
+          begin: [
+            /for/,
+            /\s+/,
+            UNDERSCORE_IDENT_RE,
+            /\s+/,
+            /in/
+          ],
+          className: {
+            1: "keyword",
+            3: "variable",
+            5: "keyword"
+          }
+        },
+        {
+          begin: [
+            /type/,
+            /\s+/,
+            UNDERSCORE_IDENT_RE
+          ],
+          className: {
+            1: "keyword",
+            3: "title.class"
+          }
+        },
+        {
+          begin: [
+            /(?:trait|enum|struct|union|impl|for)/,
+            /\s+/,
+            UNDERSCORE_IDENT_RE
+          ],
+          className: {
+            1: "keyword",
+            3: "title.class"
+          }
+        },
+        {
+          begin: hljs.IDENT_RE + "::",
+          keywords: {
+            keyword: "Self",
+            built_in: BUILTINS,
+            type: TYPES3
+          }
+        },
+        {
+          className: "punctuation",
+          begin: "->"
+        },
+        FUNCTION_INVOKE
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/scss.js
+  var MODES3 = (hljs) => {
+    return {
+      IMPORTANT: {
+        scope: "meta",
+        begin: "!important"
+      },
+      BLOCK_COMMENT: hljs.C_BLOCK_COMMENT_MODE,
+      HEXCOLOR: {
+        scope: "number",
+        begin: /#(([0-9a-fA-F]{3,4})|(([0-9a-fA-F]{2}){3,4}))\b/
+      },
+      UNICODE_RANGE: {
+        scope: "number",
+        begin: /\b[Uu]\+[0-9A-Fa-f][0-9A-Fa-f?]{0,4}(-[0-9A-Fa-f][0-9A-Fa-f]{0,4})?/
+      },
+      FUNCTION_DISPATCH: {
+        className: "built_in",
+        begin: /[\w-]+(?=\()/
+      },
+      ATTRIBUTE_SELECTOR_MODE: {
+        scope: "selector-attr",
+        begin: /\[/,
+        end: /\]/,
+        illegal: "$",
+        contains: [
+          hljs.APOS_STRING_MODE,
+          hljs.QUOTE_STRING_MODE
+        ]
+      },
+      CSS_NUMBER_MODE: {
+        scope: "number",
+        begin: hljs.NUMBER_RE + "(%|em|ex|ch|rem|vw|vh|vmin|vmax|cm|mm|in|pt|pc|px|deg|grad|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx)?",
+        relevance: 0
+      },
+      CSS_VARIABLE: {
+        className: "attr",
+        begin: /--[A-Za-z_][A-Za-z0-9_-]*/
+      }
+    };
+  };
+  var HTML_TAGS3 = [
+    "a",
+    "abbr",
+    "address",
+    "article",
+    "aside",
+    "audio",
+    "b",
+    "blockquote",
+    "body",
+    "button",
+    "canvas",
+    "caption",
+    "cite",
+    "code",
+    "dd",
+    "del",
+    "details",
+    "dfn",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "footer",
+    "form",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "hgroup",
+    "html",
+    "i",
+    "iframe",
+    "img",
+    "input",
+    "ins",
+    "kbd",
+    "label",
+    "legend",
+    "li",
+    "main",
+    "mark",
+    "menu",
+    "nav",
+    "object",
+    "ol",
+    "optgroup",
+    "option",
+    "p",
+    "picture",
+    "q",
+    "quote",
+    "samp",
+    "section",
+    "select",
+    "source",
+    "span",
+    "strong",
+    "summary",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "textarea",
+    "tfoot",
+    "th",
+    "thead",
+    "time",
+    "tr",
+    "ul",
+    "var",
+    "video"
+  ];
+  var SVG_TAGS3 = [
+    "defs",
+    "g",
+    "marker",
+    "mask",
+    "pattern",
+    "svg",
+    "switch",
+    "symbol",
+    "feBlend",
+    "feColorMatrix",
+    "feComponentTransfer",
+    "feComposite",
+    "feConvolveMatrix",
+    "feDiffuseLighting",
+    "feDisplacementMap",
+    "feFlood",
+    "feGaussianBlur",
+    "feImage",
+    "feMerge",
+    "feMorphology",
+    "feOffset",
+    "feSpecularLighting",
+    "feTile",
+    "feTurbulence",
+    "linearGradient",
+    "radialGradient",
+    "stop",
+    "circle",
+    "ellipse",
+    "image",
+    "line",
+    "path",
+    "polygon",
+    "polyline",
+    "rect",
+    "text",
+    "use",
+    "textPath",
+    "tspan",
+    "foreignObject",
+    "clipPath"
+  ];
+  var TAGS3 = [
+    ...HTML_TAGS3,
+    ...SVG_TAGS3
+  ];
+  var MEDIA_FEATURES3 = [
+    "any-hover",
+    "any-pointer",
+    "aspect-ratio",
+    "color",
+    "color-gamut",
+    "color-index",
+    "device-aspect-ratio",
+    "device-height",
+    "device-width",
+    "display-mode",
+    "forced-colors",
+    "grid",
+    "height",
+    "hover",
+    "inverted-colors",
+    "monochrome",
+    "orientation",
+    "overflow-block",
+    "overflow-inline",
+    "pointer",
+    "prefers-color-scheme",
+    "prefers-contrast",
+    "prefers-reduced-motion",
+    "prefers-reduced-transparency",
+    "resolution",
+    "scan",
+    "scripting",
+    "update",
+    "width",
+    // TODO: find a better solution?
+    "min-width",
+    "max-width",
+    "min-height",
+    "max-height"
+  ].sort().reverse();
+  var PSEUDO_CLASSES3 = [
+    "active",
+    "any-link",
+    "blank",
+    "checked",
+    "current",
+    "default",
+    "defined",
+    "dir",
+    // dir()
+    "disabled",
+    "drop",
+    "empty",
+    "enabled",
+    "first",
+    "first-child",
+    "first-of-type",
+    "fullscreen",
+    "future",
+    "focus",
+    "focus-visible",
+    "focus-within",
+    "has",
+    // has()
+    "host",
+    // host or host()
+    "host-context",
+    // host-context()
+    "hover",
+    "indeterminate",
+    "in-range",
+    "invalid",
+    "is",
+    // is()
+    "lang",
+    // lang()
+    "last-child",
+    "last-of-type",
+    "left",
+    "link",
+    "local-link",
+    "not",
+    // not()
+    "nth-child",
+    // nth-child()
+    "nth-col",
+    // nth-col()
+    "nth-last-child",
+    // nth-last-child()
+    "nth-last-col",
+    // nth-last-col()
+    "nth-last-of-type",
+    //nth-last-of-type()
+    "nth-of-type",
+    //nth-of-type()
+    "only-child",
+    "only-of-type",
+    "optional",
+    "out-of-range",
+    "past",
+    "placeholder-shown",
+    "read-only",
+    "read-write",
+    "required",
+    "right",
+    "root",
+    "scope",
+    "target",
+    "target-within",
+    "user-invalid",
+    "valid",
+    "visited",
+    "where"
+    // where()
+  ].sort().reverse();
+  var PSEUDO_ELEMENTS3 = [
+    "after",
+    "backdrop",
+    "before",
+    "cue",
+    "cue-region",
+    "first-letter",
+    "first-line",
+    "grammar-error",
+    "marker",
+    "part",
+    "placeholder",
+    "selection",
+    "slotted",
+    "spelling-error"
+  ].sort().reverse();
+  var ATTRIBUTES3 = [
+    "accent-color",
+    "align-content",
+    "align-items",
+    "align-self",
+    "alignment-baseline",
+    "all",
+    "anchor-name",
+    "animation",
+    "animation-composition",
+    "animation-delay",
+    "animation-direction",
+    "animation-duration",
+    "animation-fill-mode",
+    "animation-iteration-count",
+    "animation-name",
+    "animation-play-state",
+    "animation-range",
+    "animation-range-end",
+    "animation-range-start",
+    "animation-timeline",
+    "animation-timing-function",
+    "appearance",
+    "aspect-ratio",
+    "backdrop-filter",
+    "backface-visibility",
+    "background",
+    "background-attachment",
+    "background-blend-mode",
+    "background-clip",
+    "background-color",
+    "background-image",
+    "background-origin",
+    "background-position",
+    "background-position-x",
+    "background-position-y",
+    "background-repeat",
+    "background-size",
+    "baseline-shift",
+    "block-size",
+    "border",
+    "border-block",
+    "border-block-color",
+    "border-block-end",
+    "border-block-end-color",
+    "border-block-end-style",
+    "border-block-end-width",
+    "border-block-start",
+    "border-block-start-color",
+    "border-block-start-style",
+    "border-block-start-width",
+    "border-block-style",
+    "border-block-width",
+    "border-bottom",
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-collapse",
+    "border-color",
+    "border-end-end-radius",
+    "border-end-start-radius",
+    "border-image",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-inline",
+    "border-inline-color",
+    "border-inline-end",
+    "border-inline-end-color",
+    "border-inline-end-style",
+    "border-inline-end-width",
+    "border-inline-start",
+    "border-inline-start-color",
+    "border-inline-start-style",
+    "border-inline-start-width",
+    "border-inline-style",
+    "border-inline-width",
+    "border-left",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-radius",
+    "border-right",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-spacing",
+    "border-start-end-radius",
+    "border-start-start-radius",
+    "border-style",
+    "border-top",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "border-width",
+    "bottom",
+    "box-align",
+    "box-decoration-break",
+    "box-direction",
+    "box-flex",
+    "box-flex-group",
+    "box-lines",
+    "box-ordinal-group",
+    "box-orient",
+    "box-pack",
+    "box-shadow",
+    "box-sizing",
+    "break-after",
+    "break-before",
+    "break-inside",
+    "caption-side",
+    "caret-color",
+    "clear",
+    "clip",
+    "clip-path",
+    "clip-rule",
+    "color",
+    "color-interpolation",
+    "color-interpolation-filters",
+    "color-profile",
+    "color-rendering",
+    "color-scheme",
+    "column-count",
+    "column-fill",
+    "column-gap",
+    "column-rule",
+    "column-rule-color",
+    "column-rule-style",
+    "column-rule-width",
+    "column-span",
+    "column-width",
+    "columns",
+    "contain",
+    "contain-intrinsic-block-size",
+    "contain-intrinsic-height",
+    "contain-intrinsic-inline-size",
+    "contain-intrinsic-size",
+    "contain-intrinsic-width",
+    "container",
+    "container-name",
+    "container-type",
+    "content",
+    "content-visibility",
+    "counter-increment",
+    "counter-reset",
+    "counter-set",
+    "cue",
+    "cue-after",
+    "cue-before",
+    "cursor",
+    "cx",
+    "cy",
+    "direction",
+    "display",
+    "dominant-baseline",
+    "empty-cells",
+    "enable-background",
+    "field-sizing",
+    "fill",
+    "fill-opacity",
+    "fill-rule",
+    "filter",
+    "flex",
+    "flex-basis",
+    "flex-direction",
+    "flex-flow",
+    "flex-grow",
+    "flex-shrink",
+    "flex-wrap",
+    "float",
+    "flood-color",
+    "flood-opacity",
+    "flow",
+    "font",
+    "font-display",
+    "font-family",
+    "font-feature-settings",
+    "font-kerning",
+    "font-language-override",
+    "font-optical-sizing",
+    "font-palette",
+    "font-size",
+    "font-size-adjust",
+    "font-smooth",
+    "font-smoothing",
+    "font-stretch",
+    "font-style",
+    "font-synthesis",
+    "font-synthesis-position",
+    "font-synthesis-small-caps",
+    "font-synthesis-style",
+    "font-synthesis-weight",
+    "font-variant",
+    "font-variant-alternates",
+    "font-variant-caps",
+    "font-variant-east-asian",
+    "font-variant-emoji",
+    "font-variant-ligatures",
+    "font-variant-numeric",
+    "font-variant-position",
+    "font-variation-settings",
+    "font-weight",
+    "forced-color-adjust",
+    "gap",
+    "glyph-orientation-horizontal",
+    "glyph-orientation-vertical",
+    "grid",
+    "grid-area",
+    "grid-auto-columns",
+    "grid-auto-flow",
+    "grid-auto-rows",
+    "grid-column",
+    "grid-column-end",
+    "grid-column-start",
+    "grid-gap",
+    "grid-row",
+    "grid-row-end",
+    "grid-row-start",
+    "grid-template",
+    "grid-template-areas",
+    "grid-template-columns",
+    "grid-template-rows",
+    "hanging-punctuation",
+    "height",
+    "hyphenate-character",
+    "hyphenate-limit-chars",
+    "hyphens",
+    "icon",
+    "image-orientation",
+    "image-rendering",
+    "image-resolution",
+    "ime-mode",
+    "initial-letter",
+    "initial-letter-align",
+    "inline-size",
+    "inset",
+    "inset-area",
+    "inset-block",
+    "inset-block-end",
+    "inset-block-start",
+    "inset-inline",
+    "inset-inline-end",
+    "inset-inline-start",
+    "isolation",
+    "justify-content",
+    "justify-items",
+    "justify-self",
+    "kerning",
+    "left",
+    "letter-spacing",
+    "lighting-color",
+    "line-break",
+    "line-height",
+    "line-height-step",
+    "list-style",
+    "list-style-image",
+    "list-style-position",
+    "list-style-type",
+    "margin",
+    "margin-block",
+    "margin-block-end",
+    "margin-block-start",
+    "margin-bottom",
+    "margin-inline",
+    "margin-inline-end",
+    "margin-inline-start",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "margin-trim",
+    "marker",
+    "marker-end",
+    "marker-mid",
+    "marker-start",
+    "marks",
+    "mask",
+    "mask-border",
+    "mask-border-mode",
+    "mask-border-outset",
+    "mask-border-repeat",
+    "mask-border-slice",
+    "mask-border-source",
+    "mask-border-width",
+    "mask-clip",
+    "mask-composite",
+    "mask-image",
+    "mask-mode",
+    "mask-origin",
+    "mask-position",
+    "mask-repeat",
+    "mask-size",
+    "mask-type",
+    "masonry-auto-flow",
+    "math-depth",
+    "math-shift",
+    "math-style",
+    "max-block-size",
+    "max-height",
+    "max-inline-size",
+    "max-width",
+    "min-block-size",
+    "min-height",
+    "min-inline-size",
+    "min-width",
+    "mix-blend-mode",
+    "nav-down",
+    "nav-index",
+    "nav-left",
+    "nav-right",
+    "nav-up",
+    "none",
+    "normal",
+    "object-fit",
+    "object-position",
+    "offset",
+    "offset-anchor",
+    "offset-distance",
+    "offset-path",
+    "offset-position",
+    "offset-rotate",
+    "opacity",
+    "order",
+    "orphans",
+    "outline",
+    "outline-color",
+    "outline-offset",
+    "outline-style",
+    "outline-width",
+    "overflow",
+    "overflow-anchor",
+    "overflow-block",
+    "overflow-clip-margin",
+    "overflow-inline",
+    "overflow-wrap",
+    "overflow-x",
+    "overflow-y",
+    "overlay",
+    "overscroll-behavior",
+    "overscroll-behavior-block",
+    "overscroll-behavior-inline",
+    "overscroll-behavior-x",
+    "overscroll-behavior-y",
+    "padding",
+    "padding-block",
+    "padding-block-end",
+    "padding-block-start",
+    "padding-bottom",
+    "padding-inline",
+    "padding-inline-end",
+    "padding-inline-start",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "page",
+    "page-break-after",
+    "page-break-before",
+    "page-break-inside",
+    "paint-order",
+    "pause",
+    "pause-after",
+    "pause-before",
+    "perspective",
+    "perspective-origin",
+    "place-content",
+    "place-items",
+    "place-self",
+    "pointer-events",
+    "position",
+    "position-anchor",
+    "position-visibility",
+    "print-color-adjust",
+    "quotes",
+    "r",
+    "resize",
+    "rest",
+    "rest-after",
+    "rest-before",
+    "right",
+    "rotate",
+    "row-gap",
+    "ruby-align",
+    "ruby-position",
+    "scale",
+    "scroll-behavior",
+    "scroll-margin",
+    "scroll-margin-block",
+    "scroll-margin-block-end",
+    "scroll-margin-block-start",
+    "scroll-margin-bottom",
+    "scroll-margin-inline",
+    "scroll-margin-inline-end",
+    "scroll-margin-inline-start",
+    "scroll-margin-left",
+    "scroll-margin-right",
+    "scroll-margin-top",
+    "scroll-padding",
+    "scroll-padding-block",
+    "scroll-padding-block-end",
+    "scroll-padding-block-start",
+    "scroll-padding-bottom",
+    "scroll-padding-inline",
+    "scroll-padding-inline-end",
+    "scroll-padding-inline-start",
+    "scroll-padding-left",
+    "scroll-padding-right",
+    "scroll-padding-top",
+    "scroll-snap-align",
+    "scroll-snap-stop",
+    "scroll-snap-type",
+    "scroll-timeline",
+    "scroll-timeline-axis",
+    "scroll-timeline-name",
+    "scrollbar-color",
+    "scrollbar-gutter",
+    "scrollbar-width",
+    "shape-image-threshold",
+    "shape-margin",
+    "shape-outside",
+    "shape-rendering",
+    "speak",
+    "speak-as",
+    "src",
+    // @font-face
+    "stop-color",
+    "stop-opacity",
+    "stroke",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-miterlimit",
+    "stroke-opacity",
+    "stroke-width",
+    "tab-size",
+    "table-layout",
+    "text-align",
+    "text-align-all",
+    "text-align-last",
+    "text-anchor",
+    "text-combine-upright",
+    "text-decoration",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-skip",
+    "text-decoration-skip-ink",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "text-emphasis",
+    "text-emphasis-color",
+    "text-emphasis-position",
+    "text-emphasis-style",
+    "text-indent",
+    "text-justify",
+    "text-orientation",
+    "text-overflow",
+    "text-rendering",
+    "text-shadow",
+    "text-size-adjust",
+    "text-transform",
+    "text-underline-offset",
+    "text-underline-position",
+    "text-wrap",
+    "text-wrap-mode",
+    "text-wrap-style",
+    "timeline-scope",
+    "top",
+    "touch-action",
+    "transform",
+    "transform-box",
+    "transform-origin",
+    "transform-style",
+    "transition",
+    "transition-behavior",
+    "transition-delay",
+    "transition-duration",
+    "transition-property",
+    "transition-timing-function",
+    "translate",
+    "unicode-bidi",
+    "unicode-range",
+    "user-modify",
+    "user-select",
+    "vector-effect",
+    "vertical-align",
+    "view-timeline",
+    "view-timeline-axis",
+    "view-timeline-inset",
+    "view-timeline-name",
+    "view-transition-name",
+    "visibility",
+    "voice-balance",
+    "voice-duration",
+    "voice-family",
+    "voice-pitch",
+    "voice-range",
+    "voice-rate",
+    "voice-stress",
+    "voice-volume",
+    "white-space",
+    "white-space-collapse",
+    "widows",
+    "width",
+    "will-change",
+    "word-break",
+    "word-spacing",
+    "word-wrap",
+    "writing-mode",
+    "x",
+    "y",
+    "z-index",
+    "zoom"
+  ].sort().reverse();
+  function scss(hljs) {
+    const modes = MODES3(hljs);
+    const PSEUDO_ELEMENTS$1 = PSEUDO_ELEMENTS3;
+    const PSEUDO_CLASSES$1 = PSEUDO_CLASSES3;
+    const AT_IDENTIFIER = "@[a-z-]+";
+    const AT_MODIFIERS = "and or not only";
+    const IDENT_RE3 = "[a-zA-Z-][a-zA-Z0-9_-]*";
+    const VARIABLE = {
+      className: "variable",
+      begin: "(\\$" + IDENT_RE3 + ")\\b",
+      relevance: 0
+    };
+    return {
+      name: "SCSS",
+      case_insensitive: true,
+      illegal: "[=/|']",
+      contains: [
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        // to recognize keyframe 40% etc which are outside the scope of our
+        // attribute value mode
+        modes.CSS_NUMBER_MODE,
+        {
+          className: "selector-id",
+          begin: "#[A-Za-z0-9_-]+",
+          relevance: 0
+        },
+        {
+          className: "selector-class",
+          begin: "\\.[A-Za-z0-9_-]+",
+          relevance: 0
+        },
+        modes.ATTRIBUTE_SELECTOR_MODE,
+        {
+          className: "selector-tag",
+          begin: "\\b(" + TAGS3.join("|") + ")\\b",
+          // was there, before, but why?
+          relevance: 0
+        },
+        {
+          className: "selector-pseudo",
+          begin: ":(" + PSEUDO_CLASSES$1.join("|") + ")"
+        },
+        {
+          className: "selector-pseudo",
+          begin: ":(:)?(" + PSEUDO_ELEMENTS$1.join("|") + ")"
+        },
+        VARIABLE,
+        {
+          // pseudo-selector params
+          begin: /\(/,
+          end: /\)/,
+          contains: [modes.CSS_NUMBER_MODE]
+        },
+        modes.CSS_VARIABLE,
+        {
+          className: "attribute",
+          begin: "\\b(" + ATTRIBUTES3.join("|") + ")\\b"
+        },
+        { begin: "\\b(whitespace|wait|w-resize|visible|vertical-text|vertical-ideographic|uppercase|upper-roman|upper-alpha|underline|transparent|top|thin|thick|text|text-top|text-bottom|tb-rl|table-header-group|table-footer-group|sw-resize|super|strict|static|square|solid|small-caps|separate|se-resize|scroll|s-resize|rtl|row-resize|ridge|right|repeat|repeat-y|repeat-x|relative|progress|pointer|overline|outside|outset|oblique|nowrap|not-allowed|normal|none|nw-resize|no-repeat|no-drop|newspaper|ne-resize|n-resize|move|middle|medium|ltr|lr-tb|lowercase|lower-roman|lower-alpha|loose|list-item|line|line-through|line-edge|lighter|left|keep-all|justify|italic|inter-word|inter-ideograph|inside|inset|inline|inline-block|inherit|inactive|ideograph-space|ideograph-parenthesis|ideograph-numeric|ideograph-alpha|horizontal|hidden|help|hand|groove|fixed|ellipsis|e-resize|double|dotted|distribute|distribute-space|distribute-letter|distribute-all-lines|disc|disabled|default|decimal|dashed|crosshair|collapse|col-resize|circle|char|center|capitalize|break-word|break-all|bottom|both|bolder|bold|block|bidi-override|below|baseline|auto|always|all-scroll|absolute|table|table-cell)\\b" },
+        {
+          begin: /:/,
+          end: /[;}{]/,
+          relevance: 0,
+          contains: [
+            modes.BLOCK_COMMENT,
+            VARIABLE,
+            modes.HEXCOLOR,
+            modes.CSS_NUMBER_MODE,
+            modes.UNICODE_RANGE,
+            hljs.QUOTE_STRING_MODE,
+            hljs.APOS_STRING_MODE,
+            modes.IMPORTANT,
+            modes.FUNCTION_DISPATCH
+          ]
+        },
+        // matching these here allows us to treat them more like regular CSS
+        // rules so everything between the {} gets regular rule highlighting,
+        // which is what we want for page and font-face
+        {
+          begin: "@(page|font-face)",
+          keywords: {
+            $pattern: AT_IDENTIFIER,
+            keyword: "@page @font-face"
+          }
+        },
+        {
+          begin: "@",
+          end: "[{;]",
+          returnBegin: true,
+          keywords: {
+            $pattern: /[a-z-]+/,
+            keyword: AT_MODIFIERS,
+            attribute: MEDIA_FEATURES3.join(" ")
+          },
+          contains: [
+            {
+              begin: AT_IDENTIFIER,
+              className: "keyword"
+            },
+            {
+              begin: /[a-z-]+(?=:)/,
+              className: "attribute"
+            },
+            VARIABLE,
+            hljs.QUOTE_STRING_MODE,
+            hljs.APOS_STRING_MODE,
+            modes.HEXCOLOR,
+            modes.CSS_NUMBER_MODE
+          ]
+        },
+        modes.FUNCTION_DISPATCH
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/shell.js
+  function shell(hljs) {
+    return {
+      name: "Shell Session",
+      aliases: [
+        "console",
+        "shellsession"
+      ],
+      contains: [
+        {
+          className: "meta.prompt",
+          // We cannot add \s (spaces) in the regular expression otherwise it will be too broad and produce unexpected result.
+          // For instance, in the following example, it would match "echo /path/to/home >" as a prompt:
+          // echo /path/to/home > t.exe
+          begin: /^\s{0,3}[/~\w\d[\]()@-]*[>%$#][ ]?/,
+          starts: {
+            end: /[^\\](?=\s*$)/,
+            subLanguage: "bash"
+          }
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/sql.js
+  function sql(hljs) {
+    const regex = hljs.regex;
+    const COMMENT_MODE = hljs.COMMENT("--", "$");
+    const STRING = {
+      scope: "string",
+      variants: [
+        {
+          begin: /'/,
+          end: /'/,
+          contains: [{ match: /''/ }]
+        }
+      ]
+    };
+    const QUOTED_IDENTIFIER = {
+      begin: /"/,
+      end: /"/,
+      contains: [{ match: /""/ }]
+    };
+    const LITERALS3 = [
+      "true",
+      "false",
+      // Not sure it's correct to call NULL literal, and clauses like IS [NOT] NULL look strange that way.
+      // "null",
+      "unknown"
+    ];
+    const MULTI_WORD_TYPES = [
+      "double precision",
+      "large object",
+      "with timezone",
+      "without timezone"
+    ];
+    const TYPES3 = [
+      "bigint",
+      "binary",
+      "blob",
+      "boolean",
+      "char",
+      "character",
+      "clob",
+      "date",
+      "dec",
+      "decfloat",
+      "decimal",
+      "float",
+      "int",
+      "integer",
+      "interval",
+      "nchar",
+      "nclob",
+      "national",
+      "numeric",
+      "real",
+      "row",
+      "smallint",
+      "time",
+      "timestamp",
+      "varchar",
+      "varying",
+      // modifier (character varying)
+      "varbinary"
+    ];
+    const NON_RESERVED_WORDS = [
+      "add",
+      "asc",
+      "collation",
+      "desc",
+      "final",
+      "first",
+      "last",
+      "view"
+    ];
+    const RESERVED_WORDS = [
+      "abs",
+      "acos",
+      "all",
+      "allocate",
+      "alter",
+      "and",
+      "any",
+      "are",
+      "array",
+      "array_agg",
+      "array_max_cardinality",
+      "as",
+      "asensitive",
+      "asin",
+      "asymmetric",
+      "at",
+      "atan",
+      "atomic",
+      "authorization",
+      "avg",
+      "begin",
+      "begin_frame",
+      "begin_partition",
+      "between",
+      "bigint",
+      "binary",
+      "blob",
+      "boolean",
+      "both",
+      "by",
+      "call",
+      "called",
+      "cardinality",
+      "cascaded",
+      "case",
+      "cast",
+      "ceil",
+      "ceiling",
+      "char",
+      "char_length",
+      "character",
+      "character_length",
+      "check",
+      "classifier",
+      "clob",
+      "close",
+      "coalesce",
+      "collate",
+      "collect",
+      "column",
+      "commit",
+      "condition",
+      "connect",
+      "constraint",
+      "contains",
+      "convert",
+      "copy",
+      "corr",
+      "corresponding",
+      "cos",
+      "cosh",
+      "count",
+      "covar_pop",
+      "covar_samp",
+      "create",
+      "cross",
+      "cube",
+      "cume_dist",
+      "current",
+      "current_catalog",
+      "current_date",
+      "current_default_transform_group",
+      "current_path",
+      "current_role",
+      "current_row",
+      "current_schema",
+      "current_time",
+      "current_timestamp",
+      "current_path",
+      "current_role",
+      "current_transform_group_for_type",
+      "current_user",
+      "cursor",
+      "cycle",
+      "date",
+      "day",
+      "deallocate",
+      "dec",
+      "decimal",
+      "decfloat",
+      "declare",
+      "default",
+      "define",
+      "delete",
+      "dense_rank",
+      "deref",
+      "describe",
+      "deterministic",
+      "disconnect",
+      "distinct",
+      "double",
+      "drop",
+      "dynamic",
+      "each",
+      "element",
+      "else",
+      "empty",
+      "end",
+      "end_frame",
+      "end_partition",
+      "end-exec",
+      "equals",
+      "escape",
+      "every",
+      "except",
+      "exec",
+      "execute",
+      "exists",
+      "exp",
+      "external",
+      "extract",
+      "false",
+      "fetch",
+      "filter",
+      "first_value",
+      "float",
+      "floor",
+      "for",
+      "foreign",
+      "frame_row",
+      "free",
+      "from",
+      "full",
+      "function",
+      "fusion",
+      "get",
+      "global",
+      "grant",
+      "group",
+      "grouping",
+      "groups",
+      "having",
+      "hold",
+      "hour",
+      "identity",
+      "in",
+      "indicator",
+      "initial",
+      "inner",
+      "inout",
+      "insensitive",
+      "insert",
+      "int",
+      "integer",
+      "intersect",
+      "intersection",
+      "interval",
+      "into",
+      "is",
+      "join",
+      "json_array",
+      "json_arrayagg",
+      "json_exists",
+      "json_object",
+      "json_objectagg",
+      "json_query",
+      "json_table",
+      "json_table_primitive",
+      "json_value",
+      "lag",
+      "language",
+      "large",
+      "last_value",
+      "lateral",
+      "lead",
+      "leading",
+      "left",
+      "like",
+      "like_regex",
+      "listagg",
+      "ln",
+      "local",
+      "localtime",
+      "localtimestamp",
+      "log",
+      "log10",
+      "lower",
+      "match",
+      "match_number",
+      "match_recognize",
+      "matches",
+      "max",
+      "member",
+      "merge",
+      "method",
+      "min",
+      "minute",
+      "mod",
+      "modifies",
+      "module",
+      "month",
+      "multiset",
+      "national",
+      "natural",
+      "nchar",
+      "nclob",
+      "new",
+      "no",
+      "none",
+      "normalize",
+      "not",
+      "nth_value",
+      "ntile",
+      "null",
+      "nullif",
+      "numeric",
+      "octet_length",
+      "occurrences_regex",
+      "of",
+      "offset",
+      "old",
+      "omit",
+      "on",
+      "one",
+      "only",
+      "open",
+      "or",
+      "order",
+      "out",
+      "outer",
+      "over",
+      "overlaps",
+      "overlay",
+      "parameter",
+      "partition",
+      "pattern",
+      "per",
+      "percent",
+      "percent_rank",
+      "percentile_cont",
+      "percentile_disc",
+      "period",
+      "portion",
+      "position",
+      "position_regex",
+      "power",
+      "precedes",
+      "precision",
+      "prepare",
+      "primary",
+      "procedure",
+      "ptf",
+      "range",
+      "rank",
+      "reads",
+      "real",
+      "recursive",
+      "ref",
+      "references",
+      "referencing",
+      "regr_avgx",
+      "regr_avgy",
+      "regr_count",
+      "regr_intercept",
+      "regr_r2",
+      "regr_slope",
+      "regr_sxx",
+      "regr_sxy",
+      "regr_syy",
+      "release",
+      "result",
+      "return",
+      "returns",
+      "revoke",
+      "right",
+      "rollback",
+      "rollup",
+      "row",
+      "row_number",
+      "rows",
+      "running",
+      "savepoint",
+      "scope",
+      "scroll",
+      "search",
+      "second",
+      "seek",
+      "select",
+      "sensitive",
+      "session_user",
+      "set",
+      "show",
+      "similar",
+      "sin",
+      "sinh",
+      "skip",
+      "smallint",
+      "some",
+      "specific",
+      "specifictype",
+      "sql",
+      "sqlexception",
+      "sqlstate",
+      "sqlwarning",
+      "sqrt",
+      "start",
+      "static",
+      "stddev_pop",
+      "stddev_samp",
+      "submultiset",
+      "subset",
+      "substring",
+      "substring_regex",
+      "succeeds",
+      "sum",
+      "symmetric",
+      "system",
+      "system_time",
+      "system_user",
+      "table",
+      "tablesample",
+      "tan",
+      "tanh",
+      "then",
+      "time",
+      "timestamp",
+      "timezone_hour",
+      "timezone_minute",
+      "to",
+      "trailing",
+      "translate",
+      "translate_regex",
+      "translation",
+      "treat",
+      "trigger",
+      "trim",
+      "trim_array",
+      "true",
+      "truncate",
+      "uescape",
+      "union",
+      "unique",
+      "unknown",
+      "unnest",
+      "update",
+      "upper",
+      "user",
+      "using",
+      "value",
+      "values",
+      "value_of",
+      "var_pop",
+      "var_samp",
+      "varbinary",
+      "varchar",
+      "varying",
+      "versioning",
+      "when",
+      "whenever",
+      "where",
+      "width_bucket",
+      "window",
+      "with",
+      "within",
+      "without",
+      "year"
+    ];
+    const RESERVED_FUNCTIONS = [
+      "abs",
+      "acos",
+      "array_agg",
+      "asin",
+      "atan",
+      "avg",
+      "cast",
+      "ceil",
+      "ceiling",
+      "coalesce",
+      "corr",
+      "cos",
+      "cosh",
+      "count",
+      "covar_pop",
+      "covar_samp",
+      "cume_dist",
+      "dense_rank",
+      "deref",
+      "element",
+      "exp",
+      "extract",
+      "first_value",
+      "floor",
+      "json_array",
+      "json_arrayagg",
+      "json_exists",
+      "json_object",
+      "json_objectagg",
+      "json_query",
+      "json_table",
+      "json_table_primitive",
+      "json_value",
+      "lag",
+      "last_value",
+      "lead",
+      "listagg",
+      "ln",
+      "log",
+      "log10",
+      "lower",
+      "max",
+      "min",
+      "mod",
+      "nth_value",
+      "ntile",
+      "nullif",
+      "percent_rank",
+      "percentile_cont",
+      "percentile_disc",
+      "position",
+      "position_regex",
+      "power",
+      "rank",
+      "regr_avgx",
+      "regr_avgy",
+      "regr_count",
+      "regr_intercept",
+      "regr_r2",
+      "regr_slope",
+      "regr_sxx",
+      "regr_sxy",
+      "regr_syy",
+      "row_number",
+      "sin",
+      "sinh",
+      "sqrt",
+      "stddev_pop",
+      "stddev_samp",
+      "substring",
+      "substring_regex",
+      "sum",
+      "tan",
+      "tanh",
+      "translate",
+      "translate_regex",
+      "treat",
+      "trim",
+      "trim_array",
+      "unnest",
+      "upper",
+      "value_of",
+      "var_pop",
+      "var_samp",
+      "width_bucket"
+    ];
+    const POSSIBLE_WITHOUT_PARENS = [
+      "current_catalog",
+      "current_date",
+      "current_default_transform_group",
+      "current_path",
+      "current_role",
+      "current_schema",
+      "current_transform_group_for_type",
+      "current_user",
+      "session_user",
+      "system_time",
+      "system_user",
+      "current_time",
+      "localtime",
+      "current_timestamp",
+      "localtimestamp"
+    ];
+    const COMBOS = [
+      "create table",
+      "insert into",
+      "primary key",
+      "foreign key",
+      "not null",
+      "alter table",
+      "add constraint",
+      "grouping sets",
+      "on overflow",
+      "character set",
+      "respect nulls",
+      "ignore nulls",
+      "nulls first",
+      "nulls last",
+      "depth first",
+      "breadth first"
+    ];
+    const FUNCTIONS = RESERVED_FUNCTIONS;
+    const KEYWORDS3 = [
+      ...RESERVED_WORDS,
+      ...NON_RESERVED_WORDS
+    ].filter((keyword) => {
+      return !RESERVED_FUNCTIONS.includes(keyword);
+    });
+    const VARIABLE = {
+      scope: "variable",
+      match: /@[a-z0-9][a-z0-9_]*/
+    };
+    const OPERATOR = {
+      scope: "operator",
+      match: /[-+*/=%^~]|&&?|\|\|?|!=?|<(?:=>?|<|>)?|>[>=]?/,
+      relevance: 0
+    };
+    const FUNCTION_CALL = {
+      match: regex.concat(/\b/, regex.either(...FUNCTIONS), /\s*\(/),
+      relevance: 0,
+      keywords: { built_in: FUNCTIONS }
+    };
+    function kws_to_regex(list) {
+      return regex.concat(
+        /\b/,
+        regex.either(...list.map((kw) => {
+          return kw.replace(/\s+/, "\\s+");
+        })),
+        /\b/
+      );
+    }
+    const MULTI_WORD_KEYWORDS = {
+      scope: "keyword",
+      match: kws_to_regex(COMBOS),
+      relevance: 0
+    };
+    function reduceRelevancy(list, {
+      exceptions,
+      when
+    } = {}) {
+      const qualifyFn = when;
+      exceptions = exceptions || [];
+      return list.map((item) => {
+        if (item.match(/\|\d+$/) || exceptions.includes(item)) {
+          return item;
+        } else if (qualifyFn(item)) {
+          return `${item}|0`;
+        } else {
+          return item;
+        }
+      });
+    }
+    return {
+      name: "SQL",
+      case_insensitive: true,
+      // does not include {} or HTML tags `</`
+      illegal: /[{}]|<\//,
+      keywords: {
+        $pattern: /\b[\w\.]+/,
+        keyword: reduceRelevancy(KEYWORDS3, { when: (x2) => x2.length < 3 }),
+        literal: LITERALS3,
+        type: TYPES3,
+        built_in: POSSIBLE_WITHOUT_PARENS
+      },
+      contains: [
+        {
+          scope: "type",
+          match: kws_to_regex(MULTI_WORD_TYPES)
+        },
+        MULTI_WORD_KEYWORDS,
+        FUNCTION_CALL,
+        VARIABLE,
+        STRING,
+        QUOTED_IDENTIFIER,
+        hljs.C_NUMBER_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        COMMENT_MODE,
+        OPERATOR
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/swift.js
+  function source(re) {
+    if (!re) return null;
+    if (typeof re === "string") return re;
+    return re.source;
+  }
+  function lookahead(re) {
+    return concat("(?=", re, ")");
+  }
+  function concat(...args) {
+    const joined = args.map((x2) => source(x2)).join("");
+    return joined;
+  }
+  function stripOptionsFromArgs(args) {
+    const opts = args[args.length - 1];
+    if (typeof opts === "object" && opts.constructor === Object) {
+      args.splice(args.length - 1, 1);
+      return opts;
+    } else {
+      return {};
+    }
+  }
+  function either(...args) {
+    const opts = stripOptionsFromArgs(args);
+    const joined = "(" + (opts.capture ? "" : "?:") + args.map((x2) => source(x2)).join("|") + ")";
+    return joined;
+  }
+  var keywordWrapper = (keyword) => concat(
+    /\b/,
+    keyword,
+    /\w$/.test(keyword) ? /\b/ : /\B/
+  );
+  var dotKeywords = [
+    "Protocol",
+    // contextual
+    "Type"
+    // contextual
+  ].map(keywordWrapper);
+  var optionalDotKeywords = [
+    "init",
+    "self"
+  ].map(keywordWrapper);
+  var keywordTypes = [
+    "Any",
+    "Self"
+  ];
+  var keywords = [
+    // strings below will be fed into the regular `keywords` engine while regex
+    // will result in additional modes being created to scan for those keywords to
+    // avoid conflicts with other rules
+    "actor",
+    "any",
+    // contextual
+    "associatedtype",
+    "async",
+    "await",
+    /as\?/,
+    // operator
+    /as!/,
+    // operator
+    "as",
+    // operator
+    "borrowing",
+    // contextual
+    "break",
+    "case",
+    "catch",
+    "class",
+    "consume",
+    // contextual
+    "consuming",
+    // contextual
+    "continue",
+    "convenience",
+    // contextual
+    "copy",
+    // contextual
+    "default",
+    "defer",
+    "deinit",
+    "didSet",
+    // contextual
+    "distributed",
+    "do",
+    "dynamic",
+    // contextual
+    "each",
+    "else",
+    "enum",
+    "extension",
+    "fallthrough",
+    /fileprivate\(set\)/,
+    "fileprivate",
+    "final",
+    // contextual
+    "for",
+    "func",
+    "get",
+    // contextual
+    "guard",
+    "if",
+    "import",
+    "indirect",
+    // contextual
+    "infix",
+    // contextual
+    /init\?/,
+    /init!/,
+    "inout",
+    /internal\(set\)/,
+    "internal",
+    "in",
+    "is",
+    // operator
+    "isolated",
+    // contextual
+    "nonisolated",
+    // contextual
+    "lazy",
+    // contextual
+    "let",
+    "macro",
+    "mutating",
+    // contextual
+    "nonmutating",
+    // contextual
+    /open\(set\)/,
+    // contextual
+    "open",
+    // contextual
+    "operator",
+    "optional",
+    // contextual
+    "override",
+    // contextual
+    "package",
+    "postfix",
+    // contextual
+    "precedencegroup",
+    "prefix",
+    // contextual
+    /private\(set\)/,
+    "private",
+    "protocol",
+    /public\(set\)/,
+    "public",
+    "repeat",
+    "required",
+    // contextual
+    "rethrows",
+    "return",
+    "set",
+    // contextual
+    "some",
+    // contextual
+    "static",
+    "struct",
+    "subscript",
+    "super",
+    "switch",
+    "throws",
+    "throw",
+    /try\?/,
+    // operator
+    /try!/,
+    // operator
+    "try",
+    // operator
+    "typealias",
+    /unowned\(safe\)/,
+    // contextual
+    /unowned\(unsafe\)/,
+    // contextual
+    "unowned",
+    // contextual
+    "var",
+    "weak",
+    // contextual
+    "where",
+    "while",
+    "willSet"
+    // contextual
+  ];
+  var literals = [
+    "false",
+    "nil",
+    "true"
+  ];
+  var precedencegroupKeywords = [
+    "assignment",
+    "associativity",
+    "higherThan",
+    "left",
+    "lowerThan",
+    "none",
+    "right"
+  ];
+  var numberSignKeywords = [
+    "#colorLiteral",
+    "#column",
+    "#dsohandle",
+    "#else",
+    "#elseif",
+    "#endif",
+    "#error",
+    "#file",
+    "#fileID",
+    "#fileLiteral",
+    "#filePath",
+    "#function",
+    "#if",
+    "#imageLiteral",
+    "#keyPath",
+    "#line",
+    "#selector",
+    "#sourceLocation",
+    "#warning"
+  ];
+  var builtIns = [
+    "abs",
+    "all",
+    "any",
+    "assert",
+    "assertionFailure",
+    "debugPrint",
+    "dump",
+    "fatalError",
+    "getVaList",
+    "isKnownUniquelyReferenced",
+    "max",
+    "min",
+    "numericCast",
+    "pointwiseMax",
+    "pointwiseMin",
+    "precondition",
+    "preconditionFailure",
+    "print",
+    "readLine",
+    "repeatElement",
+    "sequence",
+    "stride",
+    "swap",
+    "swift_unboxFromSwiftValueWithType",
+    "transcode",
+    "type",
+    "unsafeBitCast",
+    "unsafeDowncast",
+    "withExtendedLifetime",
+    "withUnsafeMutablePointer",
+    "withUnsafePointer",
+    "withVaList",
+    "withoutActuallyEscaping",
+    "zip"
+  ];
+  var operatorHead = either(
+    /[/=\-+!*%<>&|^~?]/,
+    /[\u00A1-\u00A7]/,
+    /[\u00A9\u00AB]/,
+    /[\u00AC\u00AE]/,
+    /[\u00B0\u00B1]/,
+    /[\u00B6\u00BB\u00BF\u00D7\u00F7]/,
+    /[\u2016-\u2017]/,
+    /[\u2020-\u2027]/,
+    /[\u2030-\u203E]/,
+    /[\u2041-\u2053]/,
+    /[\u2055-\u205E]/,
+    /[\u2190-\u23FF]/,
+    /[\u2500-\u2775]/,
+    /[\u2794-\u2BFF]/,
+    /[\u2E00-\u2E7F]/,
+    /[\u3001-\u3003]/,
+    /[\u3008-\u3020]/,
+    /[\u3030]/
+  );
+  var operatorCharacter = either(
+    operatorHead,
+    /[\u0300-\u036F]/,
+    /[\u1DC0-\u1DFF]/,
+    /[\u20D0-\u20FF]/,
+    /[\uFE00-\uFE0F]/,
+    /[\uFE20-\uFE2F]/
+    // TODO: The following characters are also allowed, but the regex isn't supported yet.
+    // /[\u{E0100}-\u{E01EF}]/u
+  );
+  var operator = concat(operatorHead, operatorCharacter, "*");
+  var identifierHead = either(
+    /[a-zA-Z_]/,
+    /[\u00A8\u00AA\u00AD\u00AF\u00B2-\u00B5\u00B7-\u00BA]/,
+    /[\u00BC-\u00BE\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]/,
+    /[\u0100-\u02FF\u0370-\u167F\u1681-\u180D\u180F-\u1DBF]/,
+    /[\u1E00-\u1FFF]/,
+    /[\u200B-\u200D\u202A-\u202E\u203F-\u2040\u2054\u2060-\u206F]/,
+    /[\u2070-\u20CF\u2100-\u218F\u2460-\u24FF\u2776-\u2793]/,
+    /[\u2C00-\u2DFF\u2E80-\u2FFF]/,
+    /[\u3004-\u3007\u3021-\u302F\u3031-\u303F\u3040-\uD7FF]/,
+    /[\uF900-\uFD3D\uFD40-\uFDCF\uFDF0-\uFE1F\uFE30-\uFE44]/,
+    /[\uFE47-\uFEFE\uFF00-\uFFFD]/
+    // Should be /[\uFE47-\uFFFD]/, but we have to exclude FEFF.
+    // The following characters are also allowed, but the regexes aren't supported yet.
+    // /[\u{10000}-\u{1FFFD}\u{20000-\u{2FFFD}\u{30000}-\u{3FFFD}\u{40000}-\u{4FFFD}]/u,
+    // /[\u{50000}-\u{5FFFD}\u{60000-\u{6FFFD}\u{70000}-\u{7FFFD}\u{80000}-\u{8FFFD}]/u,
+    // /[\u{90000}-\u{9FFFD}\u{A0000-\u{AFFFD}\u{B0000}-\u{BFFFD}\u{C0000}-\u{CFFFD}]/u,
+    // /[\u{D0000}-\u{DFFFD}\u{E0000-\u{EFFFD}]/u
+  );
+  var identifierCharacter = either(
+    identifierHead,
+    /\d/,
+    /[\u0300-\u036F\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]/
+  );
+  var identifier = concat(identifierHead, identifierCharacter, "*");
+  var typeIdentifier = concat(/[A-Z]/, identifierCharacter, "*");
+  var keywordAttributes = [
+    "attached",
+    "autoclosure",
+    concat(/convention\(/, either("swift", "block", "c"), /\)/),
+    "discardableResult",
+    "dynamicCallable",
+    "dynamicMemberLookup",
+    "escaping",
+    "freestanding",
+    "frozen",
+    "GKInspectable",
+    "IBAction",
+    "IBDesignable",
+    "IBInspectable",
+    "IBOutlet",
+    "IBSegueAction",
+    "inlinable",
+    "main",
+    "nonobjc",
+    "NSApplicationMain",
+    "NSCopying",
+    "NSManaged",
+    concat(/objc\(/, identifier, /\)/),
+    "objc",
+    "objcMembers",
+    "propertyWrapper",
+    "requires_stored_property_inits",
+    "resultBuilder",
+    "Sendable",
+    "testable",
+    "UIApplicationMain",
+    "unchecked",
+    "unknown",
+    "usableFromInline",
+    "warn_unqualified_access"
+  ];
+  var availabilityKeywords = [
+    "iOS",
+    "iOSApplicationExtension",
+    "macOS",
+    "macOSApplicationExtension",
+    "macCatalyst",
+    "macCatalystApplicationExtension",
+    "watchOS",
+    "watchOSApplicationExtension",
+    "tvOS",
+    "tvOSApplicationExtension",
+    "swift"
+  ];
+  function swift(hljs) {
+    const WHITESPACE = {
+      match: /\s+/,
+      relevance: 0
+    };
+    const BLOCK_COMMENT = hljs.COMMENT(
+      "/\\*",
+      "\\*/",
+      { contains: ["self"] }
+    );
+    const COMMENTS = [
+      hljs.C_LINE_COMMENT_MODE,
+      BLOCK_COMMENT
+    ];
+    const DOT_KEYWORD = {
+      match: [
+        /\./,
+        either(...dotKeywords, ...optionalDotKeywords)
+      ],
+      className: { 2: "keyword" }
+    };
+    const KEYWORD_GUARD = {
+      // Consume .keyword to prevent highlighting properties and methods as keywords.
+      match: concat(/\./, either(...keywords)),
+      relevance: 0
+    };
+    const PLAIN_KEYWORDS = keywords.filter((kw) => typeof kw === "string").concat(["_|0"]);
+    const REGEX_KEYWORDS = keywords.filter((kw) => typeof kw !== "string").concat(keywordTypes).map(keywordWrapper);
+    const KEYWORD = { variants: [
+      {
+        className: "keyword",
+        match: either(...REGEX_KEYWORDS, ...optionalDotKeywords)
+      }
+    ] };
+    const KEYWORDS3 = {
+      $pattern: either(
+        /\b\w+/,
+        // regular keywords
+        /#\w+/
+        // number keywords
+      ),
+      keyword: PLAIN_KEYWORDS.concat(numberSignKeywords),
+      literal: literals
+    };
+    const KEYWORD_MODES = [
+      DOT_KEYWORD,
+      KEYWORD_GUARD,
+      KEYWORD
+    ];
+    const BUILT_IN_GUARD = {
+      // Consume .built_in to prevent highlighting properties and methods.
+      match: concat(/\./, either(...builtIns)),
+      relevance: 0
+    };
+    const BUILT_IN = {
+      className: "built_in",
+      match: concat(/\b/, either(...builtIns), /(?=\()/)
+    };
+    const BUILT_INS3 = [
+      BUILT_IN_GUARD,
+      BUILT_IN
+    ];
+    const OPERATOR_GUARD = {
+      // Prevent -> from being highlighting as an operator.
+      match: /->/,
+      relevance: 0
+    };
+    const OPERATOR = {
+      className: "operator",
+      relevance: 0,
+      variants: [
+        { match: operator },
+        {
+          // dot-operator: only operators that start with a dot are allowed to use dots as
+          // characters (..., ...<, .*, etc). So there rule here is: a dot followed by one or more
+          // characters that may also include dots.
+          match: `\\.(\\.|${operatorCharacter})+`
+        }
+      ]
+    };
+    const OPERATORS = [
+      OPERATOR_GUARD,
+      OPERATOR
+    ];
+    const decimalDigits3 = "([0-9]_*)+";
+    const hexDigits3 = "([0-9a-fA-F]_*)+";
+    const NUMBER = {
+      className: "number",
+      relevance: 0,
+      variants: [
+        // decimal floating-point-literal (subsumes decimal-literal)
+        { match: `\\b(${decimalDigits3})(\\.(${decimalDigits3}))?([eE][+-]?(${decimalDigits3}))?\\b` },
+        // hexadecimal floating-point-literal (subsumes hexadecimal-literal)
+        { match: `\\b0x(${hexDigits3})(\\.(${hexDigits3}))?([pP][+-]?(${decimalDigits3}))?\\b` },
+        // octal-literal
+        { match: /\b0o([0-7]_*)+\b/ },
+        // binary-literal
+        { match: /\b0b([01]_*)+\b/ }
+      ]
+    };
+    const ESCAPED_CHARACTER = (rawDelimiter = "") => ({
+      className: "subst",
+      variants: [
+        { match: concat(/\\/, rawDelimiter, /[0\\tnr"']/) },
+        { match: concat(/\\/, rawDelimiter, /u\{[0-9a-fA-F]{1,8}\}/) }
+      ]
+    });
+    const ESCAPED_NEWLINE = (rawDelimiter = "") => ({
+      className: "subst",
+      match: concat(/\\/, rawDelimiter, /[\t ]*(?:[\r\n]|\r\n)/)
+    });
+    const INTERPOLATION = (rawDelimiter = "") => ({
+      className: "subst",
+      label: "interpol",
+      begin: concat(/\\/, rawDelimiter, /\(/),
+      end: /\)/
+    });
+    const MULTILINE_STRING = (rawDelimiter = "") => ({
+      begin: concat(rawDelimiter, /"""/),
+      end: concat(/"""/, rawDelimiter),
+      contains: [
+        ESCAPED_CHARACTER(rawDelimiter),
+        ESCAPED_NEWLINE(rawDelimiter),
+        INTERPOLATION(rawDelimiter)
+      ]
+    });
+    const SINGLE_LINE_STRING = (rawDelimiter = "") => ({
+      begin: concat(rawDelimiter, /"/),
+      end: concat(/"/, rawDelimiter),
+      contains: [
+        ESCAPED_CHARACTER(rawDelimiter),
+        INTERPOLATION(rawDelimiter)
+      ]
+    });
+    const STRING = {
+      className: "string",
+      variants: [
+        MULTILINE_STRING(),
+        MULTILINE_STRING("#"),
+        MULTILINE_STRING("##"),
+        MULTILINE_STRING("###"),
+        SINGLE_LINE_STRING(),
+        SINGLE_LINE_STRING("#"),
+        SINGLE_LINE_STRING("##"),
+        SINGLE_LINE_STRING("###")
+      ]
+    };
+    const REGEXP_CONTENTS = [
+      hljs.BACKSLASH_ESCAPE,
+      {
+        begin: /\[/,
+        end: /\]/,
+        relevance: 0,
+        contains: [hljs.BACKSLASH_ESCAPE]
+      }
+    ];
+    const BARE_REGEXP_LITERAL = {
+      begin: /\/[^\s](?=[^/\n]*\/)/,
+      end: /\//,
+      contains: REGEXP_CONTENTS
+    };
+    const EXTENDED_REGEXP_LITERAL = (rawDelimiter) => {
+      const begin = concat(rawDelimiter, /\//);
+      const end = concat(/\//, rawDelimiter);
+      return {
+        begin,
+        end,
+        contains: [
+          ...REGEXP_CONTENTS,
+          {
+            scope: "comment",
+            begin: `#(?!.*${end})`,
+            end: /$/
+          }
+        ]
+      };
+    };
+    const REGEXP = {
+      scope: "regexp",
+      variants: [
+        EXTENDED_REGEXP_LITERAL("###"),
+        EXTENDED_REGEXP_LITERAL("##"),
+        EXTENDED_REGEXP_LITERAL("#"),
+        BARE_REGEXP_LITERAL
+      ]
+    };
+    const QUOTED_IDENTIFIER = { match: concat(/`/, identifier, /`/) };
+    const IMPLICIT_PARAMETER = {
+      className: "variable",
+      match: /\$\d+/
+    };
+    const PROPERTY_WRAPPER_PROJECTION = {
+      className: "variable",
+      match: `\\$${identifierCharacter}+`
+    };
+    const IDENTIFIERS = [
+      QUOTED_IDENTIFIER,
+      IMPLICIT_PARAMETER,
+      PROPERTY_WRAPPER_PROJECTION
+    ];
+    const AVAILABLE_ATTRIBUTE = {
+      match: /(@|#(un)?)available/,
+      scope: "keyword",
+      starts: { contains: [
+        {
+          begin: /\(/,
+          end: /\)/,
+          keywords: availabilityKeywords,
+          contains: [
+            ...OPERATORS,
+            NUMBER,
+            STRING
+          ]
+        }
+      ] }
+    };
+    const KEYWORD_ATTRIBUTE = {
+      scope: "keyword",
+      match: concat(/@/, either(...keywordAttributes), lookahead(either(/\(/, /\s+/)))
+    };
+    const USER_DEFINED_ATTRIBUTE = {
+      scope: "meta",
+      match: concat(/@/, identifier)
+    };
+    const ATTRIBUTES4 = [
+      AVAILABLE_ATTRIBUTE,
+      KEYWORD_ATTRIBUTE,
+      USER_DEFINED_ATTRIBUTE
+    ];
+    const TYPE = {
+      match: lookahead(/\b[A-Z]/),
+      relevance: 0,
+      contains: [
+        {
+          // Common Apple frameworks, for relevance boost
+          className: "type",
+          match: concat(/(AV|CA|CF|CG|CI|CL|CM|CN|CT|MK|MP|MTK|MTL|NS|SCN|SK|UI|WK|XC)/, identifierCharacter, "+")
+        },
+        {
+          // Type identifier
+          className: "type",
+          match: typeIdentifier,
+          relevance: 0
+        },
+        {
+          // Optional type
+          match: /[?!]+/,
+          relevance: 0
+        },
+        {
+          // Variadic parameter
+          match: /\.\.\./,
+          relevance: 0
+        },
+        {
+          // Protocol composition
+          match: concat(/\s+&\s+/, lookahead(typeIdentifier)),
+          relevance: 0
+        }
+      ]
+    };
+    const GENERIC_ARGUMENTS = {
+      begin: /</,
+      end: />/,
+      keywords: KEYWORDS3,
+      contains: [
+        ...COMMENTS,
+        ...KEYWORD_MODES,
+        ...ATTRIBUTES4,
+        OPERATOR_GUARD,
+        TYPE
+      ]
+    };
+    TYPE.contains.push(GENERIC_ARGUMENTS);
+    const TUPLE_ELEMENT_NAME = {
+      match: concat(identifier, /\s*:/),
+      keywords: "_|0",
+      relevance: 0
+    };
+    const TUPLE = {
+      begin: /\(/,
+      end: /\)/,
+      relevance: 0,
+      keywords: KEYWORDS3,
+      contains: [
+        "self",
+        TUPLE_ELEMENT_NAME,
+        ...COMMENTS,
+        REGEXP,
+        ...KEYWORD_MODES,
+        ...BUILT_INS3,
+        ...OPERATORS,
+        NUMBER,
+        STRING,
+        ...IDENTIFIERS,
+        ...ATTRIBUTES4,
+        TYPE
+      ]
+    };
+    const GENERIC_PARAMETERS = {
+      begin: /</,
+      end: />/,
+      keywords: "repeat each",
+      contains: [
+        ...COMMENTS,
+        TYPE
+      ]
+    };
+    const FUNCTION_PARAMETER_NAME = {
+      begin: either(
+        lookahead(concat(identifier, /\s*:/)),
+        lookahead(concat(identifier, /\s+/, identifier, /\s*:/))
+      ),
+      end: /:/,
+      relevance: 0,
+      contains: [
+        {
+          className: "keyword",
+          match: /\b_\b/
+        },
+        {
+          className: "params",
+          match: identifier
+        }
+      ]
+    };
+    const FUNCTION_PARAMETERS = {
+      begin: /\(/,
+      end: /\)/,
+      keywords: KEYWORDS3,
+      contains: [
+        FUNCTION_PARAMETER_NAME,
+        ...COMMENTS,
+        ...KEYWORD_MODES,
+        ...OPERATORS,
+        NUMBER,
+        STRING,
+        ...ATTRIBUTES4,
+        TYPE,
+        TUPLE
+      ],
+      endsParent: true,
+      illegal: /["']/
+    };
+    const FUNCTION_OR_MACRO = {
+      match: [
+        /(func|macro)/,
+        /\s+/,
+        either(QUOTED_IDENTIFIER.match, identifier, operator)
+      ],
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      contains: [
+        GENERIC_PARAMETERS,
+        FUNCTION_PARAMETERS,
+        WHITESPACE
+      ],
+      illegal: [
+        /\[/,
+        /%/
+      ]
+    };
+    const INIT_SUBSCRIPT = {
+      match: [
+        /\b(?:subscript|init[?!]?)/,
+        /\s*(?=[<(])/
+      ],
+      className: { 1: "keyword" },
+      contains: [
+        GENERIC_PARAMETERS,
+        FUNCTION_PARAMETERS,
+        WHITESPACE
+      ],
+      illegal: /\[|%/
+    };
+    const OPERATOR_DECLARATION = {
+      match: [
+        /operator/,
+        /\s+/,
+        operator
+      ],
+      className: {
+        1: "keyword",
+        3: "title"
+      }
+    };
+    const PRECEDENCEGROUP = {
+      begin: [
+        /precedencegroup/,
+        /\s+/,
+        typeIdentifier
+      ],
+      className: {
+        1: "keyword",
+        3: "title"
+      },
+      contains: [TYPE],
+      keywords: [
+        ...precedencegroupKeywords,
+        ...literals
+      ],
+      end: /}/
+    };
+    const CLASS_FUNC_DECLARATION = {
+      match: [
+        /class\b/,
+        /\s+/,
+        /func\b/,
+        /\s+/,
+        /\b[A-Za-z_][A-Za-z0-9_]*\b/
+      ],
+      scope: {
+        1: "keyword",
+        3: "keyword",
+        5: "title.function"
+      }
+    };
+    const CLASS_VAR_DECLARATION = {
+      match: [
+        /class\b/,
+        /\s+/,
+        /var\b/
+      ],
+      scope: {
+        1: "keyword",
+        3: "keyword"
+      }
+    };
+    const TYPE_DECLARATION = {
+      begin: [
+        /(struct|protocol|class|extension|enum|actor)/,
+        /\s+/,
+        identifier,
+        /\s*/
+      ],
+      beginScope: {
+        1: "keyword",
+        3: "title.class"
+      },
+      keywords: KEYWORDS3,
+      contains: [
+        GENERIC_PARAMETERS,
+        ...KEYWORD_MODES,
+        {
+          begin: /:/,
+          end: /\{/,
+          keywords: KEYWORDS3,
+          contains: [
+            {
+              scope: "title.class.inherited",
+              match: typeIdentifier
+            },
+            ...KEYWORD_MODES
+          ],
+          relevance: 0
+        }
+      ]
+    };
+    for (const variant of STRING.variants) {
+      const interpolation = variant.contains.find((mode) => mode.label === "interpol");
+      interpolation.keywords = KEYWORDS3;
+      const submodes = [
+        ...KEYWORD_MODES,
+        ...BUILT_INS3,
+        ...OPERATORS,
+        NUMBER,
+        STRING,
+        ...IDENTIFIERS
+      ];
+      interpolation.contains = [
+        ...submodes,
+        {
+          begin: /\(/,
+          end: /\)/,
+          contains: [
+            "self",
+            ...submodes
+          ]
+        }
+      ];
+    }
+    return {
+      name: "Swift",
+      keywords: KEYWORDS3,
+      contains: [
+        ...COMMENTS,
+        FUNCTION_OR_MACRO,
+        INIT_SUBSCRIPT,
+        CLASS_FUNC_DECLARATION,
+        CLASS_VAR_DECLARATION,
+        TYPE_DECLARATION,
+        OPERATOR_DECLARATION,
+        PRECEDENCEGROUP,
+        {
+          beginKeywords: "import",
+          end: /$/,
+          contains: [...COMMENTS],
+          relevance: 0
+        },
+        REGEXP,
+        ...KEYWORD_MODES,
+        ...BUILT_INS3,
+        ...OPERATORS,
+        NUMBER,
+        STRING,
+        ...IDENTIFIERS,
+        ...ATTRIBUTES4,
+        TYPE,
+        TUPLE
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/typescript.js
+  var IDENT_RE2 = "[A-Za-z$_][0-9A-Za-z$_]*";
+  var KEYWORDS2 = [
+    "as",
+    // for exports
+    "in",
+    "of",
+    "if",
+    "for",
+    "while",
+    "finally",
+    "var",
+    "new",
+    "function",
+    "do",
+    "return",
+    "void",
+    "else",
+    "break",
+    "catch",
+    "instanceof",
+    "with",
+    "throw",
+    "case",
+    "default",
+    "try",
+    "switch",
+    "continue",
+    "typeof",
+    "delete",
+    "let",
+    "yield",
+    "const",
+    "class",
+    // JS handles these with a special rule
+    // "get",
+    // "set",
+    "debugger",
+    "async",
+    "await",
+    "static",
+    "import",
+    "from",
+    "export",
+    "extends",
+    // It's reached stage 3, which is "recommended for implementation":
+    "using"
+  ];
+  var LITERALS2 = [
+    "true",
+    "false",
+    "null",
+    "undefined",
+    "NaN",
+    "Infinity"
+  ];
+  var TYPES2 = [
+    // Fundamental objects
+    "Object",
+    "Function",
+    "Boolean",
+    "Symbol",
+    // numbers and dates
+    "Math",
+    "Date",
+    "Number",
+    "BigInt",
+    // text
+    "String",
+    "RegExp",
+    // Indexed collections
+    "Array",
+    "Float32Array",
+    "Float64Array",
+    "Int8Array",
+    "Uint8Array",
+    "Uint8ClampedArray",
+    "Int16Array",
+    "Int32Array",
+    "Uint16Array",
+    "Uint32Array",
+    "BigInt64Array",
+    "BigUint64Array",
+    // Keyed collections
+    "Set",
+    "Map",
+    "WeakSet",
+    "WeakMap",
+    // Structured data
+    "ArrayBuffer",
+    "SharedArrayBuffer",
+    "Atomics",
+    "DataView",
+    "JSON",
+    // Control abstraction objects
+    "Promise",
+    "Generator",
+    "GeneratorFunction",
+    "AsyncFunction",
+    // Reflection
+    "Reflect",
+    "Proxy",
+    // Internationalization
+    "Intl",
+    // WebAssembly
+    "WebAssembly"
+  ];
+  var ERROR_TYPES2 = [
+    "Error",
+    "EvalError",
+    "InternalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError"
+  ];
+  var BUILT_IN_GLOBALS2 = [
+    "setInterval",
+    "setTimeout",
+    "clearInterval",
+    "clearTimeout",
+    "require",
+    "exports",
+    "eval",
+    "isFinite",
+    "isNaN",
+    "parseFloat",
+    "parseInt",
+    "decodeURI",
+    "decodeURIComponent",
+    "encodeURI",
+    "encodeURIComponent",
+    "escape",
+    "unescape"
+  ];
+  var BUILT_IN_VARIABLES2 = [
+    "arguments",
+    "this",
+    "super",
+    "console",
+    "window",
+    "document",
+    "localStorage",
+    "sessionStorage",
+    "module",
+    "global"
+    // Node.js
+  ];
+  var BUILT_INS2 = [].concat(
+    BUILT_IN_GLOBALS2,
+    TYPES2,
+    ERROR_TYPES2
+  );
+  function javascript2(hljs) {
+    const regex = hljs.regex;
+    const hasClosingTag = (match, { after }) => {
+      const tag = "</" + match[0].slice(1);
+      const pos = match.input.indexOf(tag, after);
+      return pos !== -1;
+    };
+    const IDENT_RE$1 = IDENT_RE2;
+    const FRAGMENT = {
+      begin: "<>",
+      end: "</>"
+    };
+    const XML_SELF_CLOSING = /<[A-Za-z0-9\\._:-]+\s*\/>/;
+    const XML_TAG = {
+      begin: /<[A-Za-z0-9\\._:-]+/,
+      end: /\/[A-Za-z0-9\\._:-]+>|\/>/,
+      /**
+       * @param {RegExpMatchArray} match
+       * @param {CallbackResponse} response
+       */
+      isTrulyOpeningTag: (match, response) => {
+        const afterMatchIndex = match[0].length + match.index;
+        const nextChar = match.input[afterMatchIndex];
+        if (
+          // HTML should not include another raw `<` inside a tag
+          // nested type?
+          // `<Array<Array<number>>`, etc.
+          nextChar === "<" || // the , gives away that this is not HTML
+          // `<T, A extends keyof T, V>`
+          nextChar === ","
+        ) {
+          response.ignoreMatch();
+          return;
+        }
+        if (nextChar === ">") {
+          if (!hasClosingTag(match, { after: afterMatchIndex })) {
+            response.ignoreMatch();
+          }
+        }
+        let m;
+        const afterMatch = match.input.substring(afterMatchIndex);
+        if (m = afterMatch.match(/^\s*=/)) {
+          response.ignoreMatch();
+          return;
+        }
+        if (m = afterMatch.match(/^\s+extends\s+/)) {
+          if (m.index === 0) {
+            response.ignoreMatch();
+            return;
+          }
+        }
+      }
+    };
+    const KEYWORDS$1 = {
+      $pattern: IDENT_RE2,
+      keyword: KEYWORDS2,
+      literal: LITERALS2,
+      built_in: BUILT_INS2,
+      "variable.language": BUILT_IN_VARIABLES2
+    };
+    const decimalDigits3 = "[0-9](_?[0-9])*";
+    const frac3 = `\\.(${decimalDigits3})`;
+    const decimalInteger = `0|[1-9](_?[0-9])*|0[0-7]*[89][0-9]*`;
+    const NUMBER = {
+      className: "number",
+      variants: [
+        // DecimalLiteral
+        { begin: `(\\b(${decimalInteger})((${frac3})|\\.)?|(${frac3}))[eE][+-]?(${decimalDigits3})\\b` },
+        { begin: `\\b(${decimalInteger})\\b((${frac3})\\b|\\.)?|(${frac3})\\b` },
+        // DecimalBigIntegerLiteral
+        { begin: `\\b(0|[1-9](_?[0-9])*)n\\b` },
+        // NonDecimalIntegerLiteral
+        { begin: "\\b0[xX][0-9a-fA-F](_?[0-9a-fA-F])*n?\\b" },
+        { begin: "\\b0[bB][0-1](_?[0-1])*n?\\b" },
+        { begin: "\\b0[oO][0-7](_?[0-7])*n?\\b" },
+        // LegacyOctalIntegerLiteral (does not include underscore separators)
+        // https://tc39.es/ecma262/#sec-additional-syntax-numeric-literals
+        { begin: "\\b0[0-7]+n?\\b" }
+      ],
+      relevance: 0
+    };
+    const SUBST = {
+      className: "subst",
+      begin: "\\$\\{",
+      end: "\\}",
+      keywords: KEYWORDS$1,
+      contains: []
+      // defined later
+    };
+    const HTML_TEMPLATE = {
+      begin: ".?html`",
+      end: "",
+      starts: {
+        end: "`",
+        returnEnd: false,
+        contains: [
+          hljs.BACKSLASH_ESCAPE,
+          SUBST
+        ],
+        subLanguage: "xml"
+      }
+    };
+    const CSS_TEMPLATE = {
+      begin: ".?css`",
+      end: "",
+      starts: {
+        end: "`",
+        returnEnd: false,
+        contains: [
+          hljs.BACKSLASH_ESCAPE,
+          SUBST
+        ],
+        subLanguage: "css"
+      }
+    };
+    const GRAPHQL_TEMPLATE = {
+      begin: ".?gql`",
+      end: "",
+      starts: {
+        end: "`",
+        returnEnd: false,
+        contains: [
+          hljs.BACKSLASH_ESCAPE,
+          SUBST
+        ],
+        subLanguage: "graphql"
+      }
+    };
+    const TEMPLATE_STRING = {
+      className: "string",
+      begin: "`",
+      end: "`",
+      contains: [
+        hljs.BACKSLASH_ESCAPE,
+        SUBST
+      ]
+    };
+    const JSDOC_COMMENT = hljs.COMMENT(
+      /\/\*\*(?!\/)/,
+      "\\*/",
+      {
+        relevance: 0,
+        contains: [
+          {
+            begin: "(?=@[A-Za-z]+)",
+            relevance: 0,
+            contains: [
+              {
+                className: "doctag",
+                begin: "@[A-Za-z]+"
+              },
+              {
+                className: "type",
+                begin: "\\{",
+                end: "\\}",
+                excludeEnd: true,
+                excludeBegin: true,
+                relevance: 0
+              },
+              {
+                className: "variable",
+                begin: IDENT_RE$1 + "(?=\\s*(-)|$)",
+                endsParent: true,
+                relevance: 0
+              },
+              // eat spaces (not newlines) so we can find
+              // types or variables
+              {
+                begin: /(?=[^\n])\s/,
+                relevance: 0
+              }
+            ]
+          }
+        ]
+      }
+    );
+    const COMMENT = {
+      className: "comment",
+      variants: [
+        JSDOC_COMMENT,
+        hljs.C_BLOCK_COMMENT_MODE,
+        hljs.C_LINE_COMMENT_MODE
+      ]
+    };
+    const SUBST_INTERNALS = [
+      hljs.APOS_STRING_MODE,
+      hljs.QUOTE_STRING_MODE,
+      HTML_TEMPLATE,
+      CSS_TEMPLATE,
+      GRAPHQL_TEMPLATE,
+      TEMPLATE_STRING,
+      // Skip numbers when they are part of a variable name
+      { match: /\$\d+/ },
+      NUMBER
+      // This is intentional:
+      // See https://github.com/highlightjs/highlight.js/issues/3288
+      // hljs.REGEXP_MODE
+    ];
+    SUBST.contains = SUBST_INTERNALS.concat({
+      // we need to pair up {} inside our subst to prevent
+      // it from ending too early by matching another }
+      begin: /\{/,
+      end: /\}/,
+      keywords: KEYWORDS$1,
+      contains: [
+        "self"
+      ].concat(SUBST_INTERNALS)
+    });
+    const SUBST_AND_COMMENTS = [].concat(COMMENT, SUBST.contains);
+    const PARAMS_CONTAINS = SUBST_AND_COMMENTS.concat([
+      // eat recursive parens in sub expressions
+      {
+        begin: /(\s*)\(/,
+        end: /\)/,
+        keywords: KEYWORDS$1,
+        contains: ["self"].concat(SUBST_AND_COMMENTS)
+      }
+    ]);
+    const PARAMS = {
+      className: "params",
+      // convert this to negative lookbehind in v12
+      begin: /(\s*)\(/,
+      // to match the parms with
+      end: /\)/,
+      excludeBegin: true,
+      excludeEnd: true,
+      keywords: KEYWORDS$1,
+      contains: PARAMS_CONTAINS
+    };
+    const CLASS_OR_EXTENDS = {
+      variants: [
+        // class Car extends vehicle
+        {
+          match: [
+            /class/,
+            /\s+/,
+            IDENT_RE$1,
+            /\s+/,
+            /extends/,
+            /\s+/,
+            regex.concat(IDENT_RE$1, "(", regex.concat(/\./, IDENT_RE$1), ")*")
+          ],
+          scope: {
+            1: "keyword",
+            3: "title.class",
+            5: "keyword",
+            7: "title.class.inherited"
+          }
+        },
+        // class Car
+        {
+          match: [
+            /class/,
+            /\s+/,
+            IDENT_RE$1
+          ],
+          scope: {
+            1: "keyword",
+            3: "title.class"
+          }
+        }
+      ]
+    };
+    const CLASS_REFERENCE = {
+      relevance: 0,
+      match: regex.either(
+        // Hard coded exceptions
+        /\bJSON/,
+        // Float32Array, OutT
+        /\b[A-Z][a-z]+([A-Z][a-z]*|\d)*/,
+        // CSSFactory, CSSFactoryT
+        /\b[A-Z]{2,}([A-Z][a-z]+|\d)+([A-Z][a-z]*)*/,
+        // FPs, FPsT
+        /\b[A-Z]{2,}[a-z]+([A-Z][a-z]+|\d)*([A-Z][a-z]*)*/
+        // P
+        // single letters are not highlighted
+        // BLAH
+        // this will be flagged as a UPPER_CASE_CONSTANT instead
+      ),
+      className: "title.class",
+      keywords: {
+        _: [
+          // se we still get relevance credit for JS library classes
+          ...TYPES2,
+          ...ERROR_TYPES2
+        ]
+      }
+    };
+    const USE_STRICT = {
+      label: "use_strict",
+      className: "meta",
+      relevance: 10,
+      begin: /^\s*['"]use (strict|asm)['"]/
+    };
+    const FUNCTION_DEFINITION = {
+      variants: [
+        {
+          match: [
+            /function/,
+            /\s+/,
+            IDENT_RE$1,
+            /(?=\s*\()/
+          ]
+        },
+        // anonymous function
+        {
+          match: [
+            /function/,
+            /\s*(?=\()/
+          ]
+        }
+      ],
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      label: "func.def",
+      contains: [PARAMS],
+      illegal: /%/
+    };
+    const UPPER_CASE_CONSTANT = {
+      relevance: 0,
+      match: /\b[A-Z][A-Z_0-9]+\b/,
+      className: "variable.constant"
+    };
+    function noneOf(list) {
+      return regex.concat("(?!", list.join("|"), ")");
+    }
+    const FUNCTION_CALL = {
+      match: regex.concat(
+        /\b/,
+        noneOf([
+          ...BUILT_IN_GLOBALS2,
+          "super",
+          "import",
+          "await"
+        ].map((x2) => `${x2}\\s*\\(`)),
+        IDENT_RE$1,
+        regex.lookahead(/\s*\(/)
+      ),
+      className: "title.function",
+      relevance: 0
+    };
+    const PROPERTY_ACCESS = {
+      begin: regex.concat(/\./, regex.lookahead(
+        regex.concat(IDENT_RE$1, /(?![0-9A-Za-z$_(])/)
+      )),
+      end: IDENT_RE$1,
+      excludeBegin: true,
+      keywords: "prototype",
+      className: "property",
+      relevance: 0
+    };
+    const GETTER_OR_SETTER = {
+      match: [
+        /get|set/,
+        /\s+/,
+        IDENT_RE$1,
+        /(?=\()/
+      ],
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      contains: [
+        {
+          // eat to avoid empty params
+          begin: /\(\)/
+        },
+        PARAMS
+      ]
+    };
+    const FUNC_LEAD_IN_RE = "(\\([^()]*(\\([^()]*(\\([^()]*\\)[^()]*)*\\)[^()]*)*\\)|" + hljs.UNDERSCORE_IDENT_RE + ")\\s*=>";
+    const FUNCTION_VARIABLE = {
+      match: [
+        /const|var|let/,
+        /\s+/,
+        IDENT_RE$1,
+        /\s*/,
+        /=\s*/,
+        /(async\s*)?/,
+        // async is optional
+        regex.lookahead(FUNC_LEAD_IN_RE)
+      ],
+      keywords: "async",
+      className: {
+        1: "keyword",
+        3: "title.function"
+      },
+      contains: [
+        PARAMS
+      ]
+    };
+    return {
+      name: "JavaScript",
+      aliases: ["js", "jsx", "mjs", "cjs"],
+      keywords: KEYWORDS$1,
+      // this will be extended by TypeScript
+      exports: { PARAMS_CONTAINS, CLASS_REFERENCE },
+      illegal: /#(?![$_A-Za-z])/,
+      contains: [
+        hljs.SHEBANG({
+          label: "shebang",
+          binary: "node",
+          relevance: 5
+        }),
+        USE_STRICT,
+        hljs.APOS_STRING_MODE,
+        hljs.QUOTE_STRING_MODE,
+        HTML_TEMPLATE,
+        CSS_TEMPLATE,
+        GRAPHQL_TEMPLATE,
+        TEMPLATE_STRING,
+        COMMENT,
+        // Skip numbers when they are part of a variable name
+        { match: /\$\d+/ },
+        NUMBER,
+        CLASS_REFERENCE,
+        {
+          scope: "attr",
+          match: IDENT_RE$1 + regex.lookahead(":"),
+          relevance: 0
+        },
+        FUNCTION_VARIABLE,
+        {
+          // "value" container
+          begin: "(" + hljs.RE_STARTERS_RE + "|\\b(case|return|throw)\\b)\\s*",
+          keywords: "return throw case",
+          relevance: 0,
+          contains: [
+            COMMENT,
+            hljs.REGEXP_MODE,
+            {
+              className: "function",
+              // we have to count the parens to make sure we actually have the
+              // correct bounding ( ) before the =>.  There could be any number of
+              // sub-expressions inside also surrounded by parens.
+              begin: FUNC_LEAD_IN_RE,
+              returnBegin: true,
+              end: "\\s*=>",
+              contains: [
+                {
+                  className: "params",
+                  variants: [
+                    {
+                      begin: hljs.UNDERSCORE_IDENT_RE,
+                      relevance: 0
+                    },
+                    {
+                      className: null,
+                      begin: /\(\s*\)/,
+                      skip: true
+                    },
+                    {
+                      begin: /(\s*)\(/,
+                      end: /\)/,
+                      excludeBegin: true,
+                      excludeEnd: true,
+                      keywords: KEYWORDS$1,
+                      contains: PARAMS_CONTAINS
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              // could be a comma delimited list of params to a function call
+              begin: /,/,
+              relevance: 0
+            },
+            {
+              match: /\s+/,
+              relevance: 0
+            },
+            {
+              // JSX
+              variants: [
+                { begin: FRAGMENT.begin, end: FRAGMENT.end },
+                { match: XML_SELF_CLOSING },
+                {
+                  begin: XML_TAG.begin,
+                  // we carefully check the opening tag to see if it truly
+                  // is a tag and not a false positive
+                  "on:begin": XML_TAG.isTrulyOpeningTag,
+                  end: XML_TAG.end
+                }
+              ],
+              subLanguage: "xml",
+              contains: [
+                {
+                  begin: XML_TAG.begin,
+                  end: XML_TAG.end,
+                  skip: true,
+                  contains: ["self"]
+                }
+              ]
+            }
+          ]
+        },
+        FUNCTION_DEFINITION,
+        {
+          // prevent this from getting swallowed up by function
+          // since they appear "function like"
+          beginKeywords: "while if switch catch for"
+        },
+        {
+          // we have to count the parens to make sure we actually have the correct
+          // bounding ( ).  There could be any number of sub-expressions inside
+          // also surrounded by parens.
+          begin: "\\b(?!function)" + hljs.UNDERSCORE_IDENT_RE + "\\([^()]*(\\([^()]*(\\([^()]*\\)[^()]*)*\\)[^()]*)*\\)\\s*\\{",
+          // end parens
+          returnBegin: true,
+          label: "func.def",
+          contains: [
+            PARAMS,
+            hljs.inherit(hljs.TITLE_MODE, { begin: IDENT_RE$1, className: "title.function" })
+          ]
+        },
+        // catch ... so it won't trigger the property rule below
+        {
+          match: /\.\.\./,
+          relevance: 0
+        },
+        PROPERTY_ACCESS,
+        // hack: prevents detection of keywords in some circumstances
+        // .keyword()
+        // $keyword = x
+        {
+          match: "\\$" + IDENT_RE$1,
+          relevance: 0
+        },
+        {
+          match: [/\bconstructor(?=\s*\()/],
+          className: { 1: "title.function" },
+          contains: [PARAMS]
+        },
+        FUNCTION_CALL,
+        UPPER_CASE_CONSTANT,
+        CLASS_OR_EXTENDS,
+        GETTER_OR_SETTER,
+        {
+          match: /\$[(.]/
+          // relevance booster for a pattern common to JS libs: `$(something)` and `$.something`
+        }
+      ]
+    };
+  }
+  function typescript(hljs) {
+    const regex = hljs.regex;
+    const tsLanguage = javascript2(hljs);
+    const IDENT_RE$1 = IDENT_RE2;
+    const TYPES3 = [
+      "any",
+      "void",
+      "number",
+      "boolean",
+      "string",
+      "object",
+      "never",
+      "symbol",
+      "bigint",
+      "unknown"
+    ];
+    const NAMESPACE = {
+      begin: [
+        /namespace/,
+        /\s+/,
+        hljs.IDENT_RE
+      ],
+      beginScope: {
+        1: "keyword",
+        3: "title.class"
+      }
+    };
+    const INTERFACE = {
+      beginKeywords: "interface",
+      end: /\{/,
+      excludeEnd: true,
+      keywords: {
+        keyword: "interface extends",
+        built_in: TYPES3
+      },
+      contains: [tsLanguage.exports.CLASS_REFERENCE]
+    };
+    const USE_STRICT = {
+      className: "meta",
+      relevance: 10,
+      begin: /^\s*['"]use strict['"]/
+    };
+    const TS_SPECIFIC_KEYWORDS = [
+      "type",
+      // "namespace",
+      "interface",
+      "public",
+      "private",
+      "protected",
+      "implements",
+      "declare",
+      "abstract",
+      "readonly",
+      "enum",
+      "override",
+      "satisfies"
+    ];
+    const KEYWORDS$1 = {
+      $pattern: IDENT_RE2,
+      keyword: KEYWORDS2.concat(TS_SPECIFIC_KEYWORDS),
+      literal: LITERALS2,
+      built_in: BUILT_INS2.concat(TYPES3),
+      "variable.language": BUILT_IN_VARIABLES2
+    };
+    const DECORATOR = {
+      className: "meta",
+      begin: "@" + IDENT_RE$1
+    };
+    const swapMode = (mode, label, replacement) => {
+      const indx = mode.contains.findIndex((m) => m.label === label);
+      if (indx === -1) {
+        throw new Error("can not find mode to replace");
+      }
+      mode.contains.splice(indx, 1, replacement);
+    };
+    Object.assign(tsLanguage.keywords, KEYWORDS$1);
+    tsLanguage.exports.PARAMS_CONTAINS.push(DECORATOR);
+    const ATTRIBUTE_HIGHLIGHT = tsLanguage.contains.find((c2) => c2.scope === "attr");
+    const OPTIONAL_KEY_OR_ARGUMENT = Object.assign(
+      {},
+      ATTRIBUTE_HIGHLIGHT,
+      { match: regex.concat(IDENT_RE$1, regex.lookahead(/\s*\?:/)) }
+    );
+    tsLanguage.exports.PARAMS_CONTAINS.push([
+      tsLanguage.exports.CLASS_REFERENCE,
+      // class reference for highlighting the params types
+      ATTRIBUTE_HIGHLIGHT,
+      // highlight the params key
+      OPTIONAL_KEY_OR_ARGUMENT
+      // Added for optional property assignment highlighting
+    ]);
+    tsLanguage.contains = tsLanguage.contains.concat([
+      DECORATOR,
+      NAMESPACE,
+      INTERFACE,
+      OPTIONAL_KEY_OR_ARGUMENT
+      // Added for optional property assignment highlighting
+    ]);
+    swapMode(tsLanguage, "shebang", hljs.SHEBANG());
+    swapMode(tsLanguage, "use_strict", USE_STRICT);
+    const functionDeclaration = tsLanguage.contains.find((m) => m.label === "func.def");
+    functionDeclaration.relevance = 0;
+    Object.assign(tsLanguage, {
+      name: "TypeScript",
+      aliases: [
+        "ts",
+        "tsx",
+        "mts",
+        "cts"
+      ]
+    });
+    return tsLanguage;
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/vbnet.js
+  function vbnet(hljs) {
+    const regex = hljs.regex;
+    const CHARACTER = {
+      className: "string",
+      begin: /"(""|[^/n])"C\b/
+    };
+    const STRING = {
+      className: "string",
+      begin: /"/,
+      end: /"/,
+      illegal: /\n/,
+      contains: [
+        {
+          // double quote escape
+          begin: /""/
+        }
+      ]
+    };
+    const MM_DD_YYYY = /\d{1,2}\/\d{1,2}\/\d{4}/;
+    const YYYY_MM_DD = /\d{4}-\d{1,2}-\d{1,2}/;
+    const TIME_12H = /(\d|1[012])(:\d+){0,2} *(AM|PM)/;
+    const TIME_24H = /\d{1,2}(:\d{1,2}){1,2}/;
+    const DATE = {
+      className: "literal",
+      variants: [
+        {
+          // #YYYY-MM-DD# (ISO-Date) or #M/D/YYYY# (US-Date)
+          begin: regex.concat(/# */, regex.either(YYYY_MM_DD, MM_DD_YYYY), / *#/)
+        },
+        {
+          // #H:mm[:ss]# (24h Time)
+          begin: regex.concat(/# */, TIME_24H, / *#/)
+        },
+        {
+          // #h[:mm[:ss]] A# (12h Time)
+          begin: regex.concat(/# */, TIME_12H, / *#/)
+        },
+        {
+          // date plus time
+          begin: regex.concat(
+            /# */,
+            regex.either(YYYY_MM_DD, MM_DD_YYYY),
+            / +/,
+            regex.either(TIME_12H, TIME_24H),
+            / *#/
+          )
+        }
+      ]
+    };
+    const NUMBER = {
+      className: "number",
+      relevance: 0,
+      variants: [
+        {
+          // Float
+          begin: /\b\d[\d_]*((\.[\d_]+(E[+-]?[\d_]+)?)|(E[+-]?[\d_]+))[RFD@!#]?/
+        },
+        {
+          // Integer (base 10)
+          begin: /\b\d[\d_]*((U?[SIL])|[%&])?/
+        },
+        {
+          // Integer (base 16)
+          begin: /&H[\dA-F_]+((U?[SIL])|[%&])?/
+        },
+        {
+          // Integer (base 8)
+          begin: /&O[0-7_]+((U?[SIL])|[%&])?/
+        },
+        {
+          // Integer (base 2)
+          begin: /&B[01_]+((U?[SIL])|[%&])?/
+        }
+      ]
+    };
+    const LABEL = {
+      className: "label",
+      begin: /^\w+:/
+    };
+    const DOC_COMMENT = hljs.COMMENT(/'''/, /$/, { contains: [
+      {
+        className: "doctag",
+        begin: /<\/?/,
+        end: />/
+      }
+    ] });
+    const COMMENT = hljs.COMMENT(null, /$/, { variants: [
+      { begin: /'/ },
+      {
+        // TODO: Use multi-class for leading spaces
+        begin: /([\t ]|^)REM(?=\s)/
+      }
+    ] });
+    const DIRECTIVES = {
+      className: "meta",
+      // TODO: Use multi-class for indentation once available
+      begin: /[\t ]*#(const|disable|else|elseif|enable|end|externalsource|if|region)\b/,
+      end: /$/,
+      keywords: { keyword: "const disable else elseif enable end externalsource if region then" },
+      contains: [COMMENT]
+    };
+    return {
+      name: "Visual Basic .NET",
+      aliases: ["vb"],
+      case_insensitive: true,
+      classNameAliases: { label: "symbol" },
+      keywords: {
+        keyword: "addhandler alias aggregate ansi as async assembly auto binary by byref byval call case catch class compare const continue custom declare default delegate dim distinct do each equals else elseif end enum erase error event exit explicit finally for friend from function get global goto group handles if implements imports in inherits interface into iterator join key let lib loop me mid module mustinherit mustoverride mybase myclass namespace narrowing new next notinheritable notoverridable of off on operator option optional order overloads overridable overrides paramarray partial preserve private property protected public raiseevent readonly redim removehandler resume return select set shadows shared skip static step stop structure strict sub synclock take text then throw to try unicode until using when where while widening with withevents writeonly yield",
+        built_in: (
+          // Operators https://docs.microsoft.com/dotnet/visual-basic/language-reference/operators
+          "addressof and andalso await directcast gettype getxmlnamespace is isfalse isnot istrue like mod nameof new not or orelse trycast typeof xor cbool cbyte cchar cdate cdbl cdec cint clng cobj csbyte cshort csng cstr cuint culng cushort"
+        ),
+        type: (
+          // Data types https://docs.microsoft.com/dotnet/visual-basic/language-reference/data-types
+          "boolean byte char date decimal double integer long object sbyte short single string uinteger ulong ushort"
+        ),
+        literal: "true false nothing"
+      },
+      illegal: "//|\\{|\\}|endif|gosub|variant|wend|^\\$ ",
+      contains: [
+        CHARACTER,
+        STRING,
+        DATE,
+        NUMBER,
+        LABEL,
+        DOC_COMMENT,
+        COMMENT,
+        DIRECTIVES
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/wasm.js
+  function wasm(hljs) {
+    hljs.regex;
+    const BLOCK_COMMENT = hljs.COMMENT(/\(;/, /;\)/);
+    BLOCK_COMMENT.contains.push("self");
+    const LINE_COMMENT = hljs.COMMENT(/;;/, /$/);
+    const KWS = [
+      "anyfunc",
+      "block",
+      "br",
+      "br_if",
+      "br_table",
+      "call",
+      "call_indirect",
+      "data",
+      "drop",
+      "elem",
+      "else",
+      "end",
+      "export",
+      "func",
+      "global.get",
+      "global.set",
+      "local.get",
+      "local.set",
+      "local.tee",
+      "get_global",
+      "get_local",
+      "global",
+      "if",
+      "import",
+      "local",
+      "loop",
+      "memory",
+      "memory.grow",
+      "memory.size",
+      "module",
+      "mut",
+      "nop",
+      "offset",
+      "param",
+      "result",
+      "return",
+      "select",
+      "set_global",
+      "set_local",
+      "start",
+      "table",
+      "tee_local",
+      "then",
+      "type",
+      "unreachable"
+    ];
+    const FUNCTION_REFERENCE = {
+      begin: [
+        /(?:func|call|call_indirect)/,
+        /\s+/,
+        /\$[^\s)]+/
+      ],
+      className: {
+        1: "keyword",
+        3: "title.function"
+      }
+    };
+    const ARGUMENT = {
+      className: "variable",
+      begin: /\$[\w_]+/
+    };
+    const PARENS = {
+      match: /(\((?!;)|\))+/,
+      className: "punctuation",
+      relevance: 0
+    };
+    const NUMBER = {
+      className: "number",
+      relevance: 0,
+      // borrowed from Prism, TODO: split out into variants
+      match: /[+-]?\b(?:\d(?:_?\d)*(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?|0x[\da-fA-F](?:_?[\da-fA-F])*(?:\.[\da-fA-F](?:_?[\da-fA-D])*)?(?:[pP][+-]?\d(?:_?\d)*)?)\b|\binf\b|\bnan(?::0x[\da-fA-F](?:_?[\da-fA-D])*)?\b/
+    };
+    const TYPE = {
+      // look-ahead prevents us from gobbling up opcodes
+      match: /(i32|i64|f32|f64)(?!\.)/,
+      className: "type"
+    };
+    const MATH_OPERATIONS = {
+      className: "keyword",
+      // borrowed from Prism, TODO: split out into variants
+      match: /\b(f32|f64|i32|i64)(?:\.(?:abs|add|and|ceil|clz|const|convert_[su]\/i(?:32|64)|copysign|ctz|demote\/f64|div(?:_[su])?|eqz?|extend_[su]\/i32|floor|ge(?:_[su])?|gt(?:_[su])?|le(?:_[su])?|load(?:(?:8|16|32)_[su])?|lt(?:_[su])?|max|min|mul|nearest|neg?|or|popcnt|promote\/f32|reinterpret\/[fi](?:32|64)|rem_[su]|rot[lr]|shl|shr_[su]|store(?:8|16|32)?|sqrt|sub|trunc(?:_[su]\/f(?:32|64))?|wrap\/i64|xor))\b/
+    };
+    const OFFSET_ALIGN = {
+      match: [
+        /(?:offset|align)/,
+        /\s*/,
+        /=/
+      ],
+      className: {
+        1: "keyword",
+        3: "operator"
+      }
+    };
+    return {
+      name: "WebAssembly",
+      keywords: {
+        $pattern: /[\w.]+/,
+        keyword: KWS
+      },
+      contains: [
+        LINE_COMMENT,
+        BLOCK_COMMENT,
+        OFFSET_ALIGN,
+        ARGUMENT,
+        PARENS,
+        FUNCTION_REFERENCE,
+        hljs.QUOTE_STRING_MODE,
+        TYPE,
+        MATH_OPERATIONS,
+        NUMBER
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/xml.js
+  function xml(hljs) {
+    const regex = hljs.regex;
+    const TAG_NAME_RE = regex.concat(/[\p{L}_]/u, regex.optional(/[\p{L}0-9_.-]*:/u), /[\p{L}0-9_.-]*/u);
+    const XML_IDENT_RE = /[\p{L}0-9._:-]+/u;
+    const XML_ENTITIES = {
+      className: "symbol",
+      begin: /&[a-z]+;|&#[0-9]+;|&#x[a-f0-9]+;/
+    };
+    const XML_META_KEYWORDS = {
+      begin: /\s/,
+      contains: [
+        {
+          className: "keyword",
+          begin: /#?[a-z_][a-z1-9_-]+/,
+          illegal: /\n/
+        }
+      ]
+    };
+    const XML_META_PAR_KEYWORDS = hljs.inherit(XML_META_KEYWORDS, {
+      begin: /\(/,
+      end: /\)/
+    });
+    const APOS_META_STRING_MODE = hljs.inherit(hljs.APOS_STRING_MODE, { className: "string" });
+    const QUOTE_META_STRING_MODE = hljs.inherit(hljs.QUOTE_STRING_MODE, { className: "string" });
+    const TAG_INTERNALS = {
+      endsWithParent: true,
+      illegal: /</,
+      relevance: 0,
+      contains: [
+        {
+          className: "attr",
+          begin: XML_IDENT_RE,
+          relevance: 0
+        },
+        {
+          begin: /=\s*/,
+          relevance: 0,
+          contains: [
+            {
+              className: "string",
+              endsParent: true,
+              variants: [
+                {
+                  begin: /"/,
+                  end: /"/,
+                  contains: [XML_ENTITIES]
+                },
+                {
+                  begin: /'/,
+                  end: /'/,
+                  contains: [XML_ENTITIES]
+                },
+                { begin: /[^\s"'=<>`]+/ }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    return {
+      name: "HTML, XML",
+      aliases: [
+        "html",
+        "xhtml",
+        "rss",
+        "atom",
+        "xjb",
+        "xsd",
+        "xsl",
+        "plist",
+        "wsf",
+        "svg"
+      ],
+      case_insensitive: true,
+      unicodeRegex: true,
+      contains: [
+        {
+          className: "meta",
+          begin: /<![a-z]/,
+          end: />/,
+          relevance: 10,
+          contains: [
+            XML_META_KEYWORDS,
+            QUOTE_META_STRING_MODE,
+            APOS_META_STRING_MODE,
+            XML_META_PAR_KEYWORDS,
+            {
+              begin: /\[/,
+              end: /\]/,
+              contains: [
+                {
+                  className: "meta",
+                  begin: /<![a-z]/,
+                  end: />/,
+                  contains: [
+                    XML_META_KEYWORDS,
+                    XML_META_PAR_KEYWORDS,
+                    QUOTE_META_STRING_MODE,
+                    APOS_META_STRING_MODE
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        hljs.COMMENT(
+          /<!--/,
+          /-->/,
+          { relevance: 10 }
+        ),
+        {
+          begin: /<!\[CDATA\[/,
+          end: /\]\]>/,
+          relevance: 10
+        },
+        XML_ENTITIES,
+        // xml processing instructions
+        {
+          className: "meta",
+          end: /\?>/,
+          variants: [
+            {
+              begin: /<\?xml/,
+              relevance: 10,
+              contains: [
+                QUOTE_META_STRING_MODE
+              ]
+            },
+            {
+              begin: /<\?[a-z][a-z0-9]+/
+            }
+          ]
+        },
+        {
+          className: "tag",
+          /*
+          The lookahead pattern (?=...) ensures that 'begin' only matches
+          '<style' as a single word, followed by a whitespace or an
+          ending bracket.
+          */
+          begin: /<style(?=\s|>)/,
+          end: />/,
+          keywords: { name: "style" },
+          contains: [TAG_INTERNALS],
+          starts: {
+            end: /<\/style>/,
+            returnEnd: true,
+            subLanguage: [
+              "css",
+              "xml"
+            ]
+          }
+        },
+        {
+          className: "tag",
+          // See the comment in the <style tag about the lookahead pattern
+          begin: /<script(?=\s|>)/,
+          end: />/,
+          keywords: { name: "script" },
+          contains: [TAG_INTERNALS],
+          starts: {
+            end: /<\/script>/,
+            returnEnd: true,
+            subLanguage: [
+              "javascript",
+              "handlebars",
+              "xml"
+            ]
+          }
+        },
+        // we need this for now for jSX
+        {
+          className: "tag",
+          begin: /<>|<\/>/
+        },
+        // open tag
+        {
+          className: "tag",
+          begin: regex.concat(
+            /</,
+            regex.lookahead(regex.concat(
+              TAG_NAME_RE,
+              // <tag/>
+              // <tag>
+              // <tag ...
+              regex.either(/\/>/, />/, /\s/)
+            ))
+          ),
+          end: /\/?>/,
+          contains: [
+            {
+              className: "name",
+              begin: TAG_NAME_RE,
+              relevance: 0,
+              starts: TAG_INTERNALS
+            }
+          ]
+        },
+        // close tag
+        {
+          className: "tag",
+          begin: regex.concat(
+            /<\//,
+            regex.lookahead(regex.concat(
+              TAG_NAME_RE,
+              />/
+            ))
+          ),
+          contains: [
+            {
+              className: "name",
+              begin: TAG_NAME_RE,
+              relevance: 0
+            },
+            {
+              begin: />/,
+              relevance: 0,
+              endsParent: true
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  // node_modules/.pnpm/highlight.js@11.11.2/node_modules/highlight.js/es/languages/yaml.js
+  function yaml(hljs) {
+    const LITERALS3 = "true false yes no null";
+    const URI_CHARACTERS = "[\\w#;/?:@&=+$,.~*'()[\\]]+";
+    const KEY = {
+      className: "attr",
+      variants: [
+        // added brackets support and special char support
+        { begin: /[\w*@][\w*@ :()\./-]*:(?=[ \t]|$)/ },
+        {
+          // double quoted keys - with brackets and special char support
+          begin: /"[\w*@][\w*@ :()\./-]*":(?=[ \t]|$)/
+        },
+        {
+          // single quoted keys - with brackets and special char support
+          begin: /'[\w*@][\w*@ :()\./-]*':(?=[ \t]|$)/
+        }
+      ]
+    };
+    const TEMPLATE_VARIABLES = {
+      className: "template-variable",
+      variants: [
+        {
+          // jinja templates Ansible
+          begin: /\{\{/,
+          end: /\}\}/
+        },
+        {
+          // Ruby i18n
+          begin: /%\{/,
+          end: /\}/
+        }
+      ]
+    };
+    const SINGLE_QUOTE_STRING = {
+      className: "string",
+      relevance: 0,
+      begin: /'/,
+      end: /'/,
+      contains: [
+        {
+          match: /''/,
+          scope: "char.escape",
+          relevance: 0
+        }
+      ]
+    };
+    const STRING = {
+      className: "string",
+      relevance: 0,
+      variants: [
+        {
+          begin: /"/,
+          end: /"/
+        },
+        { begin: /\S+/ }
+      ],
+      contains: [
+        hljs.BACKSLASH_ESCAPE,
+        TEMPLATE_VARIABLES
+      ]
+    };
+    const CONTAINER_STRING = hljs.inherit(STRING, { variants: [
+      {
+        begin: /'/,
+        end: /'/,
+        contains: [
+          {
+            begin: /''/,
+            relevance: 0
+          }
+        ]
+      },
+      {
+        begin: /"/,
+        end: /"/
+      },
+      { begin: /[^\s,{}[\]]+/ }
+    ] });
+    const DATE_RE = "[0-9]{4}(-[0-9][0-9]){0,2}";
+    const TIME_RE = "([Tt \\t][0-9][0-9]?(:[0-9][0-9]){2})?";
+    const FRACTION_RE = "(\\.[0-9]*)?";
+    const ZONE_RE = "([ \\t])*(Z|[-+][0-9][0-9]?(:[0-9][0-9])?)?";
+    const TIMESTAMP = {
+      className: "number",
+      begin: "\\b" + DATE_RE + TIME_RE + FRACTION_RE + ZONE_RE + "\\b"
+    };
+    const VALUE_CONTAINER = {
+      end: ",",
+      endsWithParent: true,
+      excludeEnd: true,
+      keywords: LITERALS3,
+      relevance: 0
+    };
+    const OBJECT = {
+      begin: /\{/,
+      end: /\}/,
+      contains: [VALUE_CONTAINER],
+      illegal: "\\n",
+      relevance: 0
+    };
+    const ARRAY = {
+      begin: "\\[",
+      end: "\\]",
+      contains: [VALUE_CONTAINER],
+      illegal: "\\n",
+      relevance: 0
+    };
+    const MODES4 = [
+      KEY,
+      {
+        className: "meta",
+        begin: "^---\\s*$",
+        relevance: 10
+      },
+      {
+        // multi line string
+        // Blocks start with a | or > followed by a newline
+        //
+        // Indentation of subsequent lines must be the same to
+        // be considered part of the block
+        className: "string",
+        begin: "[\\|>]([1-9]?[+-])?[ ]*\\n( +)[^ ][^\\n]*\\n(\\2[^\\n]+\\n?)*"
+      },
+      {
+        // Ruby/Rails erb
+        begin: "<%[%=-]?",
+        end: "[%-]?%>",
+        subLanguage: "ruby",
+        excludeBegin: true,
+        excludeEnd: true,
+        relevance: 0
+      },
+      {
+        // named tags
+        className: "type",
+        begin: "!\\w+!" + URI_CHARACTERS
+      },
+      // https://yaml.org/spec/1.2/spec.html#id2784064
+      {
+        // verbatim tags
+        className: "type",
+        begin: "!<" + URI_CHARACTERS + ">"
+      },
+      {
+        // primary tags
+        className: "type",
+        begin: "!" + URI_CHARACTERS
+      },
+      {
+        // secondary tags
+        className: "type",
+        begin: "!!" + URI_CHARACTERS
+      },
+      {
+        // fragment id &ref
+        className: "meta",
+        begin: "&" + hljs.UNDERSCORE_IDENT_RE + "$"
+      },
+      {
+        // fragment reference *ref
+        className: "meta",
+        begin: "\\*" + hljs.UNDERSCORE_IDENT_RE + "$"
+      },
+      {
+        // array listing
+        className: "bullet",
+        // TODO: remove |$ hack when we have proper look-ahead support
+        begin: "-(?=[ ]|$)",
+        relevance: 0
+      },
+      hljs.HASH_COMMENT_MODE,
+      {
+        beginKeywords: LITERALS3,
+        keywords: { literal: LITERALS3 }
+      },
+      TIMESTAMP,
+      // numbers are any valid C-style number that
+      // sit isolated from other words
+      {
+        className: "number",
+        begin: hljs.C_NUMBER_RE + "\\b",
+        relevance: 0
+      },
+      OBJECT,
+      ARRAY,
+      SINGLE_QUOTE_STRING,
+      STRING
+    ];
+    const VALUE_MODES = [...MODES4];
+    VALUE_MODES.pop();
+    VALUE_MODES.push(CONTAINER_STRING);
+    VALUE_CONTAINER.contains = VALUE_MODES;
+    return {
+      name: "YAML",
+      case_insensitive: true,
+      aliases: ["yml"],
+      contains: MODES4
+    };
+  }
+
+  // node_modules/.pnpm/lowlight@3.3.0/node_modules/lowlight/lib/common.js
+  var grammars = {
+    arduino,
+    bash,
+    c,
+    cpp,
+    csharp,
+    css,
+    diff,
+    go,
+    graphql,
+    ini,
+    java,
+    javascript,
+    json,
+    kotlin,
+    less,
+    lua,
+    makefile,
+    markdown,
+    objectivec,
+    perl,
+    php,
+    "php-template": phpTemplate,
+    plaintext,
+    python,
+    "python-repl": pythonRepl,
+    r,
+    ruby,
+    rust,
+    scss,
+    shell,
+    sql,
+    swift,
+    typescript,
+    vbnet,
+    wasm,
+    xml,
+    yaml
+  };
+
+  // node_modules/.pnpm/devlop@1.1.0/node_modules/devlop/lib/default.js
+  function ok() {
+  }
+
+  // node_modules/.pnpm/lowlight@3.3.0/node_modules/lowlight/lib/index.js
+  var emptyOptions = {};
+  var defaultPrefix = "hljs-";
+  function createLowlight(grammars2) {
+    const high = core_default.newInstance();
+    if (grammars2) {
+      register(grammars2);
+    }
+    return {
+      highlight,
+      highlightAuto,
+      listLanguages,
+      register,
+      registerAlias,
+      registered: registered2
+    };
+    function highlight(language, value, options) {
+      ok(typeof language === "string", "expected `string` as `name`");
+      ok(typeof value === "string", "expected `string` as `value`");
+      const settings = options || emptyOptions;
+      const prefix = typeof settings.prefix === "string" ? settings.prefix : defaultPrefix;
+      if (!high.getLanguage(language)) {
+        throw new Error("Unknown language: `" + language + "` is not registered");
+      }
+      high.configure({ __emitter: HastEmitter, classPrefix: prefix });
+      const result = (
+        /** @type {HighlightResult & {_emitter: HastEmitter}} */
+        high.highlight(value, { ignoreIllegals: true, language })
+      );
+      if (result.errorRaised) {
+        throw new Error("Could not highlight with `Highlight.js`", {
+          cause: result.errorRaised
+        });
+      }
+      const root = result._emitter.root;
+      const data = (
+        /** @type {RootData} */
+        root.data
+      );
+      data.language = result.language;
+      data.relevance = result.relevance;
+      return root;
+    }
+    function highlightAuto(value, options) {
+      ok(typeof value === "string", "expected `string` as `value`");
+      const settings = options || emptyOptions;
+      const subset = settings.subset || listLanguages();
+      let index = -1;
+      let relevance = 0;
+      let result;
+      while (++index < subset.length) {
+        const name = subset[index];
+        if (!high.getLanguage(name)) continue;
+        const current = highlight(name, value, options);
+        if (current.data && current.data.relevance !== void 0 && current.data.relevance > relevance) {
+          relevance = current.data.relevance;
+          result = current;
+        }
+      }
+      return result || {
+        type: "root",
+        children: [],
+        data: { language: void 0, relevance }
+      };
+    }
+    function listLanguages() {
+      return high.listLanguages();
+    }
+    function register(grammarsOrName, grammar) {
+      if (typeof grammarsOrName === "string") {
+        ok(grammar !== void 0, "expected `grammar`");
+        high.registerLanguage(grammarsOrName, grammar);
+      } else {
+        let name;
+        for (name in grammarsOrName) {
+          if (Object.hasOwn(grammarsOrName, name)) {
+            high.registerLanguage(name, grammarsOrName[name]);
+          }
+        }
+      }
+    }
+    function registerAlias(aliasesOrName, alias) {
+      if (typeof aliasesOrName === "string") {
+        ok(alias !== void 0);
+        high.registerAliases(
+          // Note: copy needed because hljs doesn’t accept readonly arrays yet.
+          typeof alias === "string" ? alias : [...alias],
+          { languageName: aliasesOrName }
+        );
+      } else {
+        let key;
+        for (key in aliasesOrName) {
+          if (Object.hasOwn(aliasesOrName, key)) {
+            const aliases = aliasesOrName[key];
+            high.registerAliases(
+              // Note: copy needed because hljs doesn’t accept readonly arrays yet.
+              typeof aliases === "string" ? aliases : [...aliases],
+              { languageName: key }
+            );
+          }
+        }
+      }
+    }
+    function registered2(aliasOrName) {
+      return Boolean(high.getLanguage(aliasOrName));
+    }
+  }
+  var HastEmitter = class {
+    /**
+     * @param {Readonly<HljsOptions>} options
+     *   Configuration.
+     * @returns
+     *   Instance.
+     */
+    constructor(options) {
+      this.options = options;
+      this.root = {
+        type: "root",
+        children: [],
+        data: { language: void 0, relevance: 0 }
+      };
+      this.stack = [this.root];
+    }
+    /**
+     * @param {string} value
+     *   Text to add.
+     * @returns {undefined}
+     *   Nothing.
+     *
+     */
+    addText(value) {
+      if (value === "") return;
+      const current = this.stack[this.stack.length - 1];
+      const tail = current.children[current.children.length - 1];
+      if (tail && tail.type === "text") {
+        tail.value += value;
+      } else {
+        current.children.push({ type: "text", value });
+      }
+    }
+    /**
+     *
+     * @param {unknown} rawName
+     *   Name to add.
+     * @returns {undefined}
+     *   Nothing.
+     */
+    startScope(rawName) {
+      this.openNode(String(rawName));
+    }
+    /**
+     * @returns {undefined}
+     *   Nothing.
+     */
+    endScope() {
+      this.closeNode();
+    }
+    /**
+     * @param {HastEmitter} other
+     *   Other emitter.
+     * @param {string} name
+     *   Name of the sublanguage.
+     * @returns {undefined}
+     *   Nothing.
+     */
+    __addSublanguage(other, name) {
+      const current = this.stack[this.stack.length - 1];
+      const results = (
+        /** @type {Array<ElementContent>} */
+        other.root.children
+      );
+      if (name) {
+        current.children.push({
+          type: "element",
+          tagName: "span",
+          properties: { className: [name] },
+          children: results
+        });
+      } else {
+        current.children.push(...results);
+      }
+    }
+    /**
+     * @param {string} name
+     *   Name to add.
+     * @returns {undefined}
+     *   Nothing.
+     */
+    openNode(name) {
+      const self = this;
+      const className = name.split(".").map(function(d, i2) {
+        return i2 ? d + "_".repeat(i2) : self.options.classPrefix + d;
+      });
+      const current = this.stack[this.stack.length - 1];
+      const child = {
+        type: "element",
+        tagName: "span",
+        properties: { className },
+        children: []
+      };
+      current.children.push(child);
+      this.stack.push(child);
+    }
+    /**
+     * @returns {undefined}
+     *   Nothing.
+     */
+    closeNode() {
+      this.stack.pop();
+    }
+    /**
+     * @returns {undefined}
+     *   Nothing.
+     */
+    finalize() {
+    }
+    /**
+     * @returns {string}
+     *   Nothing.
+     */
+    toHTML() {
+      return "";
+    }
+  };
+
   // src/RichText.js
+  var lowlight = createLowlight(grammars);
+  var CODE_LANGUAGES = [
+    { key: "", label: "纯文本" },
+    { key: "javascript", label: "JavaScript" },
+    { key: "typescript", label: "TypeScript" },
+    { key: "json", label: "JSON" },
+    { key: "html", label: "HTML" },
+    { key: "css", label: "CSS" },
+    { key: "xml", label: "XML" },
+    { key: "python", label: "Python" },
+    { key: "java", label: "Java" },
+    { key: "c", label: "C" },
+    { key: "cpp", label: "C++" },
+    { key: "csharp", label: "C#" },
+    { key: "go", label: "Go" },
+    { key: "rust", label: "Rust" },
+    { key: "php", label: "PHP" },
+    { key: "ruby", label: "Ruby" },
+    { key: "sql", label: "SQL" },
+    { key: "bash", label: "Shell" },
+    { key: "markdown", label: "Markdown" },
+    { key: "yaml", label: "YAML" },
+    { key: "ini", label: "INI" },
+    { key: "diff", label: "Diff" }
+  ];
+  var FONT_FAMILIES = [
+    { key: "", label: "默认字体" },
+    { key: "Microsoft YaHei, 微软雅黑, sans-serif", label: "微软雅黑" },
+    { key: "SimSun, 宋体, serif", label: "宋体" },
+    { key: "SimHei, 黑体, sans-serif", label: "黑体" },
+    { key: "KaiTi, 楷体, serif", label: "楷体" },
+    { key: "Arial, Helvetica, sans-serif", label: "Arial" },
+    { key: "Georgia, Times New Roman, serif", label: "Georgia" },
+    { key: "Consolas, Monaco, monospace", label: "等宽字体" }
+  ];
+  var FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 36];
+  var FontSize2 = Extension.create({
+    name: "fontSize",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [
+        {
+          types: this.options.types,
+          attributes: {
+            fontSize: {
+              default: null,
+              parseHTML: (element) => element.style.fontSize?.replace(/['"]+/g, "") ?? null,
+              renderHTML: (attributes) => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {}
+            }
+          }
+        }
+      ];
+    },
+    addCommands() {
+      return {
+        setFontSize: (size) => ({ chain }) => chain().setMark("textStyle", { fontSize: `${size}px` }).run(),
+        unsetFontSize: () => ({ chain }) => chain().setMark("textStyle", { fontSize: null }).removeEmptyTextStyle().run()
+      };
+    }
+  });
+  var codeBlockWithLanguage = () => CodeBlockLowlight.extend({
+    parseHTML() {
+      return [
+        {
+          tag: "pre",
+          preserveWhitespace: "full",
+          getAttrs: (element) => {
+            const code2 = element.querySelector("code");
+            if (!code2) return false;
+            const fromClass = Array.from(code2.classList ?? []).find((name) => name.startsWith("language-"));
+            const language = code2.getAttribute("data-language") || (fromClass ? fromClass.slice(9) : null);
+            return { language };
+          }
+        }
+      ];
+    },
+    renderHTML({ HTMLAttributes }) {
+      const language = HTMLAttributes.language || "text";
+      return [
+        "pre",
+        mergeAttributes(this.options.HTMLAttributes, { "data-language": language }),
+        ["code", { class: "hljs", "data-language": language }, 0]
+      ];
+    }
+  }).configure({ lowlight });
   function textToHtml(text) {
     return String(text ?? "").split(/\n{2,}/).map(
       (block) => `<p>${block.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`
@@ -26456,6 +42010,26 @@ ${prefix}
       { key: "underline", label: "U", title: "下划线 (Ctrl+U)", mark: "underline", underline: true },
       { key: "strike", label: "S", title: "删除线", mark: "strike" },
       { key: "highlight", label: "✎", title: "高亮", mark: "highlight" }
+    ],
+    [
+      {
+        menu: "fontFamily",
+        label: "字体",
+        title: "字体",
+        entries: FONT_FAMILIES.map((item) => ({ key: `font:${item.key}`, label: item.label, font: item.key }))
+      },
+      {
+        menu: "fontSize",
+        label: "字号",
+        title: "字号",
+        entries: FONT_SIZES.map((size) => ({ key: `size:${size}`, label: `${size} px`, size }))
+      },
+      {
+        menu: "codeLang",
+        label: "语言",
+        title: "代码块语言",
+        entries: CODE_LANGUAGES.map((item) => ({ key: `lang:${item.key}`, label: item.label, lang: item.key }))
+      }
     ],
     [
       {
@@ -26556,7 +42130,7 @@ ${prefix}
         const editor = new Editor({
           element: host,
           extensions: [
-            src_default4,
+            src_default4.configure({ codeBlock: false }),
             src_default3,
             src_default2.configure({ openOnClick: false, autolink: true }),
             localImage(resolveUrl ?? (() => null)),
@@ -26569,7 +42143,11 @@ ${prefix}
             src_default8,
             src_default9.configure({ nested: true }),
             src_default,
-            src_default10.configure({ placeholder: "在这里写这一节的正文：知识点、示例、练习…" })
+            src_default10.configure({ placeholder: "在这里写这一节的正文：知识点、示例、练习…" }),
+            TextStyle,
+            FontFamily,
+            FontSize2,
+            codeBlockWithLanguage()
           ],
           content: initial && initial.trim().length > 0 ? initial : "<p></p>",
           editorProps: { attributes: { class: "lw-rich-body" } },
@@ -26660,6 +42238,26 @@ ${prefix}
       const run3 = (key) => {
         const editor = editorRef.current;
         if (!editor) return;
+        if (key.startsWith("font:")) {
+          const family = key.slice(5);
+          if (family) editor.chain().focus().setFontFamily(family).run();
+          else editor.chain().focus().unsetFontFamily().run();
+          touch();
+          return;
+        }
+        if (key.startsWith("size:")) {
+          const size = Number(key.slice(5));
+          if (size) editor.chain().focus().setFontSize(size).run();
+          else editor.chain().focus().unsetFontSize().run();
+          touch();
+          return;
+        }
+        if (key.startsWith("lang:")) {
+          const lang = key.slice(5) || null;
+          editor.chain().focus().updateAttributes("codeBlock", { language: lang }).run();
+          touch();
+          return;
+        }
         const chain = editor.chain().focus();
         if (key === "bold") chain.toggleBold().run();
         else if (key === "italic") chain.toggleItalic().run();
@@ -26700,6 +42298,18 @@ ${prefix}
         if (tool.key === "h2") return editor.isActive("heading", { level: 2 });
         if (tool.key === "h3") return editor.isActive("heading", { level: 3 });
         if (tool.key === "paragraph") return editor.isActive("paragraph");
+        if (typeof tool.key === "string" && tool.key.startsWith("font:")) {
+          const family = tool.key.slice(5);
+          return family ? editor.isActive("textStyle", { fontFamily: family }) : !editor.getAttributes("textStyle").fontFamily;
+        }
+        if (typeof tool.key === "string" && tool.key.startsWith("size:")) {
+          const size = Number(tool.key.slice(5));
+          return Boolean(size) && editor.isActive("textStyle", { fontSize: `${size}px` });
+        }
+        if (typeof tool.key === "string" && tool.key.startsWith("lang:")) {
+          const lang = tool.key.slice(5) || null;
+          return editor.isActive("codeBlock", { language: lang });
+        }
         return false;
       };
       const label = state === "saving" ? "保存中…" : state === "saved" ? "已保存" : state === "unsaved" ? "未保存" : "";
@@ -26842,14 +42452,14 @@ ${prefix}
   function Q(l3) {
     let e = [];
     return (t) => {
-      let n = Math.max(0, Math.min(3, t - 1)), r = e[n];
-      return r || (r = l3(n), e[n] = r), r;
+      let n = Math.max(0, Math.min(3, t - 1)), r2 = e[n];
+      return r2 || (r2 = l3(n), e[n] = r2), r2;
     };
   }
   function h2(l3, e = "") {
-    let t = typeof l3 == "string" ? l3 : l3.source, n = { replace: (r, s) => {
+    let t = typeof l3 == "string" ? l3 : l3.source, n = { replace: (r2, s) => {
       let i2 = typeof s == "string" ? s : s.source;
-      return i2 = i2.replace(x.caret, "$1"), t = t.replace(r, i2), n;
+      return i2 = i2.replace(x.caret, "$1"), t = t.replace(r2, i2), n;
     }, getRegex: () => new RegExp(t, e) };
     return n;
   }
@@ -26963,8 +42573,8 @@ ${prefix}
   function st(l3) {
     return x.numericCharacterReference.test(l3) ? l3.replace(x.numericCharacterReferenceOrAmpersand, (e, t, n) => {
       if (t === void 0 && n === void 0) return "&amp;";
-      let r = t === void 0 ? Number.parseInt(n, 16) : Number.parseInt(t, 10);
-      return r === 0 || r > 1114111 || r >= 55296 && r <= 57343 ? "�" : r === 38 ? "&amp;" : String.fromCodePoint(r);
+      let r2 = t === void 0 ? Number.parseInt(n, 16) : Number.parseInt(t, 10);
+      return r2 === 0 || r2 > 1114111 || r2 >= 55296 && r2 <= 57343 ? "�" : r2 === 38 ? "&amp;" : String.fromCodePoint(r2);
     }) : l3;
   }
   function Ae(l3) {
@@ -26980,32 +42590,32 @@ ${prefix}
       let a = false, p = i2;
       for (; --p >= 0 && o[p] === "\\"; ) a = !a;
       return a ? "|" : " |";
-    }), n = t.split(x.splitPipe), r = 0;
+    }), n = t.split(x.splitPipe), r2 = 0;
     if (x.tableContent.test(n[0]) || n.shift(), n.length > 0 && !x.tableContent.test(n[n.length - 1]) && n.pop(), e) if (n.length > e) n.splice(e);
     else for (; n.length < e; ) n.push("");
-    for (; r < n.length; r++) {
-      let s = n[r], i2 = s.search(x.tableContent);
+    for (; r2 < n.length; r2++) {
+      let s = n[r2], i2 = s.search(x.tableContent);
       if (i2 === -1) {
-        n[r] = "";
+        n[r2] = "";
         continue;
       }
       let o = s.length;
       for (; !x.tableContent.test(s[o - 1]); ) o--;
-      n[r] = s.slice(i2, o).replace(x.slashPipe, "|");
+      n[r2] = s.slice(i2, o).replace(x.slashPipe, "|");
     }
     return n;
   }
   function B(l3, e, t) {
     let n = l3.length;
     if (n === 0) return "";
-    let r = 0;
-    for (; r < n; ) {
-      let s = l3.charAt(n - r - 1);
-      if (s === e && !t) r++;
-      else if (s !== e && t) r++;
+    let r2 = 0;
+    for (; r2 < n; ) {
+      let s = l3.charAt(n - r2 - 1);
+      if (s === e && !t) r2++;
+      else if (s !== e && t) r2++;
       else break;
     }
-    return l3.slice(0, n - r);
+    return l3.slice(0, n - r2);
   }
   function Ee(l3) {
     let e = l3.split(`
@@ -27029,14 +42639,14 @@ ${prefix}
   var ee = /* @__PURE__ */ new WeakMap();
   function Me(l3) {
     let e = { "*": -1, _: -1 }, t = -1, n = l3.length;
-    for (let r = 0; r < n; r++) {
-      let s = l3[r];
+    for (let r2 = 0; r2 < n; r2++) {
+      let s = l3[r2];
       if (s !== "*" && s !== "_" && s !== "~") continue;
-      let i2 = r === 0 ? `
-` : l3[r - 1], o = r + 1;
+      let i2 = r2 === 0 ? `
+` : l3[r2 - 1], o = r2 + 1;
       for (; o < n && l3[o] === s; ) o++;
       i2 !== " " && i2 !== "	" && i2 !== `
-` && i2 !== "\r" && i2 !== "\f" && (s === "~" ? t = r : e[s] = r), r = o - 1;
+` && i2 !== "\r" && i2 !== "\f" && (s === "~" ? t = r2 : e[s] = r2), r2 = o - 1;
     }
     return { maskedSrc: l3, lastPossibleEmStrongCloserIndex: e, lastPossibleDelCloserIndex: t };
   }
@@ -27058,43 +42668,43 @@ ${prefix}
   }
   function ne(l3, e = 0) {
     let t = e, n = "";
-    for (let r of l3) if (r === "	") {
+    for (let r2 of l3) if (r2 === "	") {
       let s = 4 - t % 4;
       n += " ".repeat(s), t += s;
-    } else n += r, t++;
+    } else n += r2, t++;
     return n;
   }
   function at(l3) {
     let e, t = false;
     return l3.map((n) => {
       if (t) return n;
-      let { depth: r, expanded: s, keptIndent: i2, content: o } = gn(n, e?.depth ?? 1 / 0);
-      if (e?.depth !== r && (e = void 0), e) {
+      let { depth: r2, expanded: s, keptIndent: i2, content: o } = gn(n, e?.depth ?? 1 / 0);
+      if (e?.depth !== r2 && (e = void 0), e) {
         let p = x.blockquoteFenceClose.exec(o)?.[1];
         return !p || p[0] !== e.marker[0] || p.length < e.marker.length ? i2 : (e = void 0, s);
       }
       if (t = x.blockquoteListItemStart.test(o), t) return n;
       let a = x.blockquoteFenceOpen.exec(o)?.[1];
-      return a && (e = { marker: a, depth: r }), s;
+      return a && (e = { marker: a, depth: r2 }), s;
     }).join(`
 `);
   }
   function gn(l3, e) {
-    let t = 0, n = 0, r = 0, s = 0, i2 = "";
-    for (; r < e; ) {
+    let t = 0, n = 0, r2 = 0, s = 0, i2 = "";
+    for (; r2 < e; ) {
       let u = t, d = n;
       for (; l3[u] === " " || l3[u] === "	"; ) d += rt(l3[u], d), u++;
       if (l3[u] !== ">" || d - s > 3) break;
-      i2 += " ".repeat(d - n) + ">", r++, t = u + 1, n = d + 1, s = l3[t] === " " || l3[t] === "	" ? n + 1 : n;
+      i2 += " ".repeat(d - n) + ">", r2++, t = u + 1, n = d + 1, s = l3[t] === " " || l3[t] === "	" ? n + 1 : n;
     }
-    if (r === 0) return { depth: r, expanded: l3, keptIndent: l3, content: l3 };
+    if (r2 === 0) return { depth: r2, expanded: l3, keptIndent: l3, content: l3 };
     let o = "", a = "";
     for (; (l3[t] === " " || l3[t] === "	") && n < s + 4; ) {
       let u = rt(l3[t], n);
       o += " ".repeat(u), a += n < s && u > 1 ? " ".repeat(u) : l3[t], n += u, t++;
     }
     let p = l3.slice(t);
-    return { depth: r, expanded: i2 + o + p, keptIndent: i2 + a + p, content: " ".repeat(Math.max(0, n - s)) + p };
+    return { depth: r2, expanded: i2 + o + p, keptIndent: i2 + a + p, content: " ".repeat(Math.max(0, n - s)) + p };
   }
   function rt(l3, e) {
     return l3 === "	" ? 4 - e % 4 : 1;
@@ -27103,9 +42713,9 @@ ${prefix}
     let t = "";
     for (let n = 0; n < l3.length; n++) {
       if (l3[n] === "`") {
-        let r = e.inline.code.exec(l3.slice(n));
-        if (r) {
-          t += r[0], n += r[0].length - 1;
+        let r2 = e.inline.code.exec(l3.slice(n));
+        if (r2) {
+          t += r2[0], n += r2[0].length - 1;
           continue;
         }
       }
@@ -27117,8 +42727,8 @@ ${prefix}
     }
     return t;
   }
-  function lt(l3, e, t, n, r) {
-    let s = e.href, i2 = e.title || null, o = kn(l3[1], r), a = l3[0].charAt(0) === "!", p = n.state.inLink, u = n.state.linkEmitted, d = n.state.inRawBlock;
+  function lt(l3, e, t, n, r2) {
+    let s = e.href, i2 = e.title || null, o = kn(l3[1], r2), a = l3[0].charAt(0) === "!", p = n.state.inLink, u = n.state.linkEmitted, d = n.state.inRawBlock;
     n.state.inLink = true, n.state.linkEmitted = false;
     let k = n.inlineTokens(o), g = n.state.linkEmitted;
     if (n.state.linkEmitted = u, n.state.inLink = p, !a) {
@@ -27131,9 +42741,9 @@ ${prefix}
     return { type: a ? "image" : "link", raw: t, href: s, title: i2, text: o, tokens: k };
   }
   function fn(l3, e, t, n) {
-    let r = l3.match(t.other.indentCodeCompensation);
-    if (r === null) return e;
-    let s = r[1].length;
+    let r2 = l3.match(t.other.indentCodeCompensation);
+    if (r2 === null) return e;
+    let s = r2[1].length;
     return e.split(`
 `).map((i2) => {
       let o = i2.match(t.other.beginningSpace);
@@ -27148,29 +42758,29 @@ ${prefix}
 `);
   }
   function ut(l3, e, t) {
-    let n = l3, r;
-    for (; !e.test(n) && (r = t.other.nestedBlockMarker.exec(n)); ) n = n.slice(r[0].length);
+    let n = l3, r2;
+    for (; !e.test(n) && (r2 = t.other.nestedBlockMarker.exec(n)); ) n = n.slice(r2[0].length);
     return n;
   }
   function pt(l3, e, t, n) {
     if (!e.includes("<")) return false;
-    for (let r = 0; r < e.length; r++) {
-      if (e[r] === "\\") {
-        r++;
+    for (let r2 = 0; r2 < e.length; r2++) {
+      if (e[r2] === "\\") {
+        r2++;
         continue;
       }
-      if (e[r] === "`") {
-        let o = n.inline.code.exec(e.slice(r));
+      if (e[r2] === "`") {
+        let o = n.inline.code.exec(e.slice(r2));
         if (o) {
-          r += o[0].length - 1;
+          r2 += o[0].length - 1;
           continue;
         }
       }
-      if (e[r] !== "<") continue;
-      let s = l3.slice(t + r), i2 = n.inline.tag.exec(s) || n.inline.autolink.exec(s);
+      if (e[r2] !== "<") continue;
+      let s = l3.slice(t + r2), i2 = n.inline.tag.exec(s) || n.inline.autolink.exec(s);
       if (i2) {
-        if (i2[0].length > e.length - r) return true;
-        r += i2[0].length - 1;
+        if (i2[0].length > e.length - r2) return true;
+        r2 += i2[0].length - 1;
       }
     }
     return false;
@@ -27190,16 +42800,16 @@ ${prefix}
       if (!this.options.pedantic && this.lexer?.state.lastToken?.type === "def") return;
       let t = this.rules.block.code.exec(e);
       if (t) {
-        let n = this.options.pedantic ? t[0] : Ee(t[0]), r = n.replace(this.rules.other.codeRemoveIndent, "");
-        return { type: "code", raw: n, codeBlockStyle: "indented", text: r };
+        let n = this.options.pedantic ? t[0] : Ee(t[0]), r2 = n.replace(this.rules.other.codeRemoveIndent, "");
+        return { type: "code", raw: n, codeBlockStyle: "indented", text: r2 };
       }
     }
     fences(e) {
       let t = this.rules.block.fences.exec(e);
       if (t) {
-        let n = t[0], r = fn(n, t[3] || "", this.rules, this.lexer.state.top && !this.lexer.state.inBlockquote);
-        t[3] !== void 0 && (r === "" || r.endsWith(`
-`)) && (r += `
+        let n = t[0], r2 = fn(n, t[3] || "", this.rules, this.lexer.state.top && !this.lexer.state.inBlockquote);
+        t[3] !== void 0 && (r2 === "" || r2.endsWith(`
+`)) && (r2 += `
 `);
         let s = t[2];
         if (s) {
@@ -27208,7 +42818,7 @@ ${prefix}
           for (; o > i2 && (s[o - 1] === " " || s[o - 1] === "	"); ) o--;
           s = s.slice(i2, o).replace(this.rules.inline.anyPunctuation, "$1");
         }
-        return { type: "code", raw: n, lang: s, text: r };
+        return { type: "code", raw: n, lang: s, text: r2 };
       }
     }
     heading(e) {
@@ -27216,8 +42826,8 @@ ${prefix}
       if (t) {
         let n = t[2].trim();
         if (this.rules.other.endingHash.test(n)) {
-          let r = B(n, "#");
-          (this.options.pedantic || !r || this.rules.other.endingSpaceTabChar.test(r)) && (n = r.trim());
+          let r2 = B(n, "#");
+          (this.options.pedantic || !r2 || this.rules.other.endingSpaceTabChar.test(r2)) && (n = r2.trim());
         }
         return { type: "heading", raw: B(t[0], `
 `), depth: t[1].length, text: n, tokens: this.lexer.inline(n) };
@@ -27233,7 +42843,7 @@ ${prefix}
       if (t) {
         let n = B(t[0], `
 `).split(`
-`), r = "", s = "", i2 = [];
+`), r2 = "", s = "", i2 = [];
         for (; n.length > 0; ) {
           let o = false, a = [], p;
           for (p = 0; p < n.length; p++) if (this.rules.other.blockquoteStart.test(n[p])) a.push(n[p]), o = true;
@@ -27243,11 +42853,11 @@ ${prefix}
           let u = a.join(`
 `), k = (this.lexer.state.top && !this.lexer.state.inBlockquote && u.includes("	") ? at(a) : u).replace(this.rules.other.blockquoteMarkerWhitespace, (R, _, b) => b.startsWith(" ") ? _ + " " + b.slice(1) : _ + ne(b, _.length)).replace(this.rules.other.blockquoteSetextReplace, `
     $1`).replace(this.rules.other.blockquoteSetextReplace2, "");
-          r = r ? `${r}
+          r2 = r2 ? `${r2}
 ${u}` : u, s = s ? `${s}
 ${k}` : k;
-          let g = this.lexer.state.top, c = this.lexer.state.inBlockquote, O = this.lexer.state.lastToken;
-          if (this.lexer.state.top = true, this.lexer.state.inBlockquote = true, this.lexer.blockTokens(k, i2, true), this.lexer.state.top = g, this.lexer.state.inBlockquote = c, n.length === 0) break;
+          let g = this.lexer.state.top, c2 = this.lexer.state.inBlockquote, O = this.lexer.state.lastToken;
+          if (this.lexer.state.top = true, this.lexer.state.inBlockquote = true, this.lexer.blockTokens(k, i2, true), this.lexer.state.top = g, this.lexer.state.inBlockquote = c2, n.length === 0) break;
           let m = i2.length - 1;
           for (; !this.options.pedantic && m >= 0 && i2[m].type === "space"; ) m--;
           let w = i2[m], f = i2.slice(m + 1).map((R) => R.raw).join("");
@@ -27258,10 +42868,10 @@ ${k}` : k;
 ` + _.replace(this.rules.other.blockquoteSetextReplace2, "");
             this.lexer.state.inBlockquote = true, this.lexer.state.lastToken = i2[m - 1];
             let L = this.blockquote(b);
-            this.lexer.state.inBlockquote = c, this.lexer.state.lastToken = O, i2.splice(m, i2.length - m, L);
+            this.lexer.state.inBlockquote = c2, this.lexer.state.lastToken = O, i2.splice(m, i2.length - m, L);
             let A = b.substring(L.raw.length).replace(/^\n/, ""), E = A ? A.split(`
 `).length : 0, Z = E ? n.slice(0, -E) : n;
-            if (Z.length > 0 && (r = `${r}
+            if (Z.length > 0 && (r2 = `${r2}
 ${Z.join(`
 `)}`), s = s.substring(0, s.length - f.length - R.text.length) + L.text, n = n.slice(Z.length), n.length > 0 && this.rules.other.blockquoteStart.test(n[0])) continue;
             break;
@@ -27271,13 +42881,13 @@ ${Z.join(`
 `);
             this.lexer.state.inBlockquote = true, this.lexer.state.lastToken = i2[m - 1];
             let b = this.list(_);
-            this.lexer.state.top = g, this.lexer.state.inBlockquote = c, this.lexer.state.lastToken = O, i2.splice(m, i2.length - m, b);
+            this.lexer.state.top = g, this.lexer.state.inBlockquote = c2, this.lexer.state.lastToken = O, i2.splice(m, i2.length - m, b);
             let L = R.raw.length + f.length, A = b.raw.length > L ? _.slice(L + 1, b.raw.length).split(`
 `).length : 0;
             if (A > 0) {
               let E = n.slice(0, A).join(`
 `);
-              r = `${r}
+              r2 = `${r2}
 ${E}`, s = `${s}
 ${E}`;
             }
@@ -27285,36 +42895,36 @@ ${E}`;
             continue;
           }
         }
-        return { type: "blockquote", raw: r, tokens: i2, text: s };
+        return { type: "blockquote", raw: r2, tokens: i2, text: s };
       }
     }
     list(e) {
       let t = this.rules.block.list.exec(e);
       if (t) {
         if (!this.options.pedantic && this.lexer.state.lastToken?.type === "text" && !this.rules.other.listInterruptsParagraph.test(e)) return;
-        let n = e, r = () => n.length - e.length, s = t[1].trim(), i2 = s.length > 1, o = { type: "list", raw: "", ordered: i2, start: i2 ? +s.slice(0, -1) : "", loose: false, items: [] };
+        let n = e, r2 = () => n.length - e.length, s = t[1].trim(), i2 = s.length > 1, o = { type: "list", raw: "", ordered: i2, start: i2 ? +s.slice(0, -1) : "", loose: false, items: [] };
         s = i2 ? `\\d{1,9}\\${s.slice(-1)}` : `\\${s}`, this.options.pedantic && (s = i2 ? s : "[*+-]");
         let a = this.rules.other.listItemRegex(s), p = false;
         for (; e; ) {
-          let g = false, c = "";
+          let g = false, c2 = "";
           if (!(t = a.exec(e)) || this.rules.block.hr.test(e)) break;
-          let O = r();
+          let O = r2();
           e = e.substring(t[0].length);
           let m = t[2].split(`
 `, 1)[0], w = t[1].length, f = this.options.pedantic ? ne(m, w) : m.replace(this.rules.other.leadingSpaceTab, (A) => ne(A, w)), R = e.split(`
 `, 1)[0], _ = !f.trim(), b = 0;
-          if (this.options.pedantic ? (b = 2, c = f.trimStart()) : _ ? b = w + 1 : (b = f.search(this.rules.other.nonSpaceChar), b = b > 4 ? 1 : b, c = f.slice(b), f = c, b += w), _ && this.rules.other.blankLine.test(R) && (e = e.substring(R.length + 1), g = true), !g) {
+          if (this.options.pedantic ? (b = 2, c2 = f.trimStart()) : _ ? b = w + 1 : (b = f.search(this.rules.other.nonSpaceChar), b = b > 4 ? 1 : b, c2 = f.slice(b), f = c2, b += w), _ && this.rules.other.blankLine.test(R) && (e = e.substring(R.length + 1), g = true), !g) {
             let A = this.rules.other.nextBulletRegex(b), E = this.rules.other.hrRegex(b), Z = this.rules.other.fencesBeginRegex(b), G = this.options.pedantic ? this.rules.other.pedanticHeadingBeginRegex(b) : this.rules.other.headingBeginRegex(b), re = this.rules.other.htmlBeginRegex(b), pe = this.rules.other.blockquoteBeginRegex(b), ce = false, N = this.options.pedantic ? -2 : -1, De = 0, he = 0;
             for (; e; ) {
               let qe = e.split(`
 `, 1)[0], q;
               if (R = qe, this.options.pedantic ? (R = R.replace(this.rules.other.listReplaceNesting, "  "), q = R) : q = R.replace(this.rules.other.leadingSpaceTab, (H) => ne(H)), Z.test(R) || G.test(R) || re.test(R) || pe.test(R) || A.test(R) || E.test(R)) break;
-              if (q.search(this.rules.other.nonSpaceChar) >= b || !R.trim()) c += `
+              if (q.search(this.rules.other.nonSpaceChar) >= b || !R.trim()) c2 += `
 ` + q.slice(b), ce = false;
               else {
                 if (_) break;
-                if (N > -2 && he <= c.length) {
-                  for (let C of c.slice(he).split(`
+                if (N > -2 && he <= c2.length) {
+                  for (let C of c2.slice(he).split(`
 `)) {
                     let K = C.search(this.rules.other.nonSpaceChar);
                     if (N >= 0 && K >= 0 && (K >= N + 4 || !this.rules.other.listTextInterrupt.test(C.slice(K)))) continue;
@@ -27328,10 +42938,10 @@ ${E}`;
                       break;
                     }
                   }
-                  he = c.length + 1;
+                  he = c2.length + 1;
                 }
                 let H = f;
-                if (!this.options.pedantic && !c.includes(`
+                if (!this.options.pedantic && !c2.includes(`
 `) && !f.includes("	") && (H = ut(f, E, this.rules), !H.trim())) break;
                 let me = H.replace(this.rules.other.tabCharGlobal, "    ").search(this.rules.other.nonSpaceChar) >= 4;
                 if (me && N < 0 || Z.test(H) || G.test(H) || re.test(H) || E.test(H)) break;
@@ -27345,44 +42955,44 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
                   let C = be[1].length, K = be[2].replace(this.rules.other.leadingSpaceTab, (se) => ne(se, C)), v = K.search(this.rules.other.nonSpaceChar);
                   v > 0 && v <= 4 && !this.rules.other.nestedBlockMarker.test(K.slice(v)) && q.search(this.rules.other.nonSpaceChar) >= C + v && this.rules.other.listInterruptsParagraph.test(q.slice(C + v)) && (He = `    ${q}`);
                 }
-                c += `
-` + He, he = c.length + 1, ce = true;
+                c2 += `
+` + He, he = c2.length + 1, ce = true;
               }
               _ = !R.trim(), e = e.substring(qe.length + 1), f = q.slice(b);
             }
           }
-          let L = n.slice(O, r());
-          o.loose || (p ? o.loose = true : this.rules.other.doubleBlankLine.test(L) && (p = true)), o.items.push({ type: "list_item", raw: L, task: !!this.options.gfm && this.rules.other.listIsTask.test(c), loose: false, text: c, tokens: [] });
+          let L = n.slice(O, r2());
+          o.loose || (p ? o.loose = true : this.rules.other.doubleBlankLine.test(L) && (p = true)), o.items.push({ type: "list_item", raw: L, task: !!this.options.gfm && this.rules.other.listIsTask.test(c2), loose: false, text: c2, tokens: [] });
         }
         let u = o.items.at(-1);
         if (u) u.raw = u.raw.trimEnd(), u.text = u.text.trimEnd();
         else return;
-        o.raw = n.slice(0, r()).trimEnd();
+        o.raw = n.slice(0, r2()).trimEnd();
         let d = [], k = this.lexer.state.top;
         for (let g of o.items) if (this.lexer.state.top = false, d.push(this.lexer.inlineQueue.length), g.tokens = this.lexer.blockTokens(g.text, []), !o.loose) {
-          let c = g.tokens.filter((m) => m.type === "space"), O = c.length > 0 && c.some((m) => this.rules.other.anyLine.test(m.raw));
+          let c2 = g.tokens.filter((m) => m.type === "space"), O = c2.length > 0 && c2.some((m) => this.rules.other.anyLine.test(m.raw));
           o.loose = O;
         }
         this.lexer.state.top = k;
         for (let g = 0; g < o.items.length; g++) {
-          let c = o.items[g], O = c.tokens[0];
-          if (c.task && (O?.type === "text" || O?.type === "paragraph")) {
-            c.text = c.text.replace(this.rules.other.listReplaceTask, ""), O.raw = O.raw.replace(this.rules.other.listReplaceTask, ""), O.text = O.text.replace(this.rules.other.listReplaceTask, "");
+          let c2 = o.items[g], O = c2.tokens[0];
+          if (c2.task && (O?.type === "text" || O?.type === "paragraph")) {
+            c2.text = c2.text.replace(this.rules.other.listReplaceTask, ""), O.raw = O.raw.replace(this.rules.other.listReplaceTask, ""), O.text = O.text.replace(this.rules.other.listReplaceTask, "");
             let m = this.lexer.inlineQueue;
             for (let f = d[g]; f < m.length; f++) if (m[f].tokens === O.tokens) {
               m[f].src = m[f].src.replace(this.rules.other.listReplaceTask, "");
               break;
             }
-            let w = this.rules.other.listTaskCheckbox.exec(c.raw);
+            let w = this.rules.other.listTaskCheckbox.exec(c2.raw);
             if (w) {
               let f = { type: "checkbox", raw: w[0] + " ", checked: w[0] !== "[ ]" };
-              c.checked = f.checked, o.loose ? c.tokens[0] && ["paragraph", "text"].includes(c.tokens[0].type) && "tokens" in c.tokens[0] && c.tokens[0].tokens ? (c.tokens[0].raw = f.raw + c.tokens[0].raw, c.tokens[0].text = f.raw + c.tokens[0].text, c.tokens[0].tokens.unshift(f)) : c.tokens.unshift({ type: "paragraph", raw: f.raw, text: f.raw, tokens: [f] }) : c.tokens.unshift(f);
+              c2.checked = f.checked, o.loose ? c2.tokens[0] && ["paragraph", "text"].includes(c2.tokens[0].type) && "tokens" in c2.tokens[0] && c2.tokens[0].tokens ? (c2.tokens[0].raw = f.raw + c2.tokens[0].raw, c2.tokens[0].text = f.raw + c2.tokens[0].text, c2.tokens[0].tokens.unshift(f)) : c2.tokens.unshift({ type: "paragraph", raw: f.raw, text: f.raw, tokens: [f] }) : c2.tokens.unshift(f);
             }
-          } else c.task && (c.task = false);
+          } else c2.task && (c2.task = false);
         }
         if (o.loose) for (let g of o.items) {
           g.loose = true;
-          for (let c of g.tokens) c.type === "text" && (c.type = "paragraph");
+          for (let c2 of g.tokens) c2.type === "text" && (c2.type = "paragraph");
         }
         return o;
       }
@@ -27392,17 +43002,17 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       if (t) {
         let n = this.lexer.state.lastToken?.type;
         if (!this.options.pedantic && (n === "paragraph" || n === "text") && !this.rules.other.htmlBeginRegex(4).test(e)) return;
-        let r = Ee(t[0]);
-        return { type: "html", block: true, raw: r, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: r };
+        let r2 = Ee(t[0]);
+        return { type: "html", block: true, raw: r2, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: r2 };
       }
     }
     def(e) {
       let t = this.rules.block.def.exec(e);
       if (t) {
         if (!this.rules.other.startAngleBracket.test(t[2]) && ze(t[2], "()") !== -1) return;
-        let n = te(t[1], this.options.pedantic), r = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", s = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
+        let n = te(t[1], this.options.pedantic), r2 = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", s = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
         return { type: "def", tag: n, raw: B(t[0], `
-`), href: r, title: s };
+`), href: r2, title: s };
       }
     }
     table(e) {
@@ -27411,11 +43021,11 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
         let o = this.rules.other.tableHeader.exec(e);
         if (!o || !this.rules.other.tableDelimiter.test(o[2]) || (t = ke(o[1]), n = o[2].replace(this.rules.other.tableAlignChars, "").split("|"), t.length !== n.length)) return;
       }
-      let r = this.rules.block.table.exec(e);
-      if (!r || !this.rules.other.tableDelimiter.test(r[2])) return;
-      t ??= ke(r[1]), n ??= r[2].replace(this.rules.other.tableAlignChars, "").split("|");
-      let s = this.rules.other.tableContent.test(r[3] ?? "") ? r[3].replace(this.rules.other.tableRowBlankLine, "").split(`
-`) : [], i2 = { type: "table", raw: B(r[0], `
+      let r2 = this.rules.block.table.exec(e);
+      if (!r2 || !this.rules.other.tableDelimiter.test(r2[2])) return;
+      t ??= ke(r2[1]), n ??= r2[2].replace(this.rules.other.tableAlignChars, "").split("|");
+      let s = this.rules.other.tableContent.test(r2[3] ?? "") ? r2[3].replace(this.rules.other.tableRowBlankLine, "").split(`
+`) : [], i2 = { type: "table", raw: B(r2[0], `
 `), header: [], align: [], rows: [] };
       if (t.length === n.length) {
         for (let o of n) this.rules.other.tableAlignRight.test(o) ? i2.align.push("right") : this.rules.other.tableAlignCenter.test(o) ? i2.align.push("center") : this.rules.other.tableAlignLeft.test(o) ? i2.align.push("left") : i2.align.push(null);
@@ -27427,9 +43037,9 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
     lheading(e) {
       let n = (!this.options.pedantic && this.lexer?.state.lastToken?.type === "def" ? this.rules.block.lheadingAfterDef : this.rules.block.lheading).exec(e);
       if (n) {
-        let r = n[1].trim();
+        let r2 = n[1].trim();
         return { type: "heading", raw: B(n[0], `
-`), depth: n[2].charAt(0) === "=" ? 1 : 2, text: r, tokens: this.lexer.inline(r) };
+`), depth: n[2].charAt(0) === "=" ? 1 : 2, text: r2, tokens: this.lexer.inline(r2) };
       }
     }
     paragraph(e) {
@@ -27443,8 +43053,8 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
     text(e) {
       let t = this.rules.block.text.exec(e);
       if (t) {
-        let n = t[0], r = t[0], s = this.rules.other.textIndentedContinuation.exec(e.slice(n.length));
-        return s && (n += s[0], r += s[0].replace(this.rules.other.codeRemoveIndent, "")), { type: "text", raw: n, text: r, tokens: this.lexer.inline(r) };
+        let n = t[0], r2 = t[0], s = this.rules.other.textIndentedContinuation.exec(e.slice(n.length));
+        return s && (n += s[0], r2 += s[0].replace(this.rules.other.codeRemoveIndent, "")), { type: "text", raw: n, text: r2, tokens: this.lexer.inline(r2) };
       }
     }
     escape(e) {
@@ -27463,8 +43073,8 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       if (t !== 91 && t !== 33) return;
       let n = this.rules.inline.link.exec(e);
       if (n) {
-        let r = n[0].charAt(0) === "!" ? 2 : 1;
-        if (!this.options.pedantic && pt(e, n[1], r, this.rules)) return;
+        let r2 = n[0].charAt(0) === "!" ? 2 : 1;
+        if (!this.options.pedantic && pt(e, n[1], r2, this.rules)) return;
         let s = n[2].trim();
         if (!this.options.pedantic && this.rules.other.startAngleBracket.test(s)) {
           if (!this.rules.other.endAngleBracket.test(s)) return;
@@ -27491,50 +43101,50 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
     reflink(e, t) {
       let n = e.charCodeAt(0);
       if (n !== 91 && n !== 33) return;
-      let r;
-      if ((r = this.rules.inline.reflink.exec(e)) || (r = this.rules.inline.nolink.exec(e))) {
-        let s = r[0].charAt(0) === "!" ? 2 : 1;
-        if (!this.options.pedantic && pt(e, r[1], s, this.rules)) return;
-        let i2 = t[te(r[2] || r[1], this.options.pedantic)];
+      let r2;
+      if ((r2 = this.rules.inline.reflink.exec(e)) || (r2 = this.rules.inline.nolink.exec(e))) {
+        let s = r2[0].charAt(0) === "!" ? 2 : 1;
+        if (!this.options.pedantic && pt(e, r2[1], s, this.rules)) return;
+        let i2 = t[te(r2[2] || r2[1], this.options.pedantic)];
         if (!i2) {
-          let o = r[0].charAt(0);
+          let o = r2[0].charAt(0);
           return { type: "text", raw: o, text: o };
         }
-        return lt(r, i2, r[0], this.lexer, this.rules);
+        return lt(r2, i2, r2[0], this.lexer, this.rules);
       }
     }
     emStrong(e, t, n = "") {
-      let r = this.rules.inline.emStrongLDelim.exec(e);
-      if (!r || !r[1] && !r[2] && !r[3] && !r[4]) return;
-      let s = r[0][0], i2 = n === s, o = t.length - e.length, a = o;
+      let r2 = this.rules.inline.emStrongLDelim.exec(e);
+      if (!r2 || !r2[1] && !r2[2] && !r2[3] && !r2[4]) return;
+      let s = r2[0][0], i2 = n === s, o = t.length - e.length, a = o;
       for (; !this.options.pedantic && a > 0 && t[a - 1] === s; ) a--;
       let p = [...t.slice(Math.max(0, a - 2), a)].at(-1) ?? "", u = p === "*" || p === "_" || !!this.rules.inline.punctuation.exec(p);
       a < o && (n = p);
       let d = a < o ? u : n === "*" || n === "_" || !!this.rules.inline.punctuation.exec(n);
-      if (r[4] && n.match(this.rules.other.unicodeAlphaNumeric)) return;
-      let k = r[1] || r[3] || "";
+      if (r2[4] && n.match(this.rules.other.unicodeAlphaNumeric)) return;
+      let k = r2[1] || r2[3] || "";
       if (!k || !n || d) {
-        let g = [...r[0]].length - 1, c, O, m = g, w = 0, f = o - a + g, R = !this.options.pedantic && !!p.trim() && (!!k || s === "*" && !u);
+        let g = [...r2[0]].length - 1, c2, O, m = g, w = 0, f = o - a + g, R = !this.options.pedantic && !!p.trim() && (!!k || s === "*" && !u);
         if (s !== "*" && s !== "_") return;
         let _ = s === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd, b = fe(this, t, s), L = t.length - e.length + g;
         if (b < L) return;
         t = t.slice(-1 * e.length + g);
         let A = b - L;
-        for (_.lastIndex = 0; (r = _.exec(t)) !== null && !(r.index > A); ) {
-          if (c = r[1] || r[2] || r[3] || r[4] || r[5] || r[6], !c) continue;
-          O = [...c].length;
+        for (_.lastIndex = 0; (r2 = _.exec(t)) !== null && !(r2.index > A); ) {
+          if (c2 = r2[1] || r2[2] || r2[3] || r2[4] || r2[5] || r2[6], !c2) continue;
+          O = [...c2].length;
           let E = O > m - g;
-          if (r[3] || r[4]) {
+          if (r2[3] || r2[4]) {
             m += O;
             continue;
-          } else if ((r[5] || r[6] || R && E) && f % 3 && !((f + O) % 3)) {
-            if (i2 && (r[5] || r[6])) break;
+          } else if ((r2[5] || r2[6] || R && E) && f % 3 && !((f + O) % 3)) {
+            if (i2 && (r2[5] || r2[6])) break;
             w += O;
             continue;
           }
           if (m -= O, m > 0) continue;
           O = Math.min(O, O + m + w);
-          let Z = [...r[0]][0].length, G = e.slice(0, g + r.index + Z + O);
+          let Z = [...r2[0]][0].length, G = e.slice(0, g + r2.index + Z + O);
           if (Math.min(g, O) % 2) {
             let pe = G.slice(1, -1);
             return { type: "em", raw: G, text: pe, tokens: this.lexer.inlineTokens(pe) };
@@ -27548,8 +43158,8 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       if (e.charCodeAt(0) !== 96) return;
       let t = this.rules.inline.code.exec(e);
       if (t) {
-        let n = t[2].replace(this.rules.other.newLineCharGlobal, " "), r = this.rules.other.nonSpaceChar.test(n), s = this.rules.other.startingSpaceChar.test(n) && this.rules.other.endingSpaceChar.test(n);
-        return r && s && (n = n.substring(1, n.length - 1)), { type: "codespan", raw: t[0], text: n };
+        let n = t[2].replace(this.rules.other.newLineCharGlobal, " "), r2 = this.rules.other.nonSpaceChar.test(n), s = this.rules.other.startingSpaceChar.test(n) && this.rules.other.endingSpaceChar.test(n);
+        return r2 && s && (n = n.substring(1, n.length - 1)), { type: "codespan", raw: t[0], text: n };
       }
     }
     br(e) {
@@ -27560,22 +43170,22 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
     }
     del(e, t, n = "") {
       if (e.charCodeAt(0) !== 126) return;
-      let r = this.rules.inline.delLDelim.exec(e);
-      if (!r) return;
-      if (!(r[1] || "") || !n || this.rules.inline.punctuation.exec(n)) {
-        let i2 = [...r[0]].length - 1, o, a, p = i2, u = this.rules.inline.delRDelim, d = xe(this, t), k = t.length - e.length + i2;
+      let r2 = this.rules.inline.delLDelim.exec(e);
+      if (!r2) return;
+      if (!(r2[1] || "") || !n || this.rules.inline.punctuation.exec(n)) {
+        let i2 = [...r2[0]].length - 1, o, a, p = i2, u = this.rules.inline.delRDelim, d = xe(this, t), k = t.length - e.length + i2;
         if (d < k) return;
         t = t.slice(-1 * e.length + i2);
         let g = d - k;
-        for (u.lastIndex = 0; (r = u.exec(t)) !== null && !(r.index > g); ) {
-          if (o = r[1] || r[2] || r[3] || r[4] || r[5] || r[6], !o || (a = [...o].length, a !== i2)) continue;
-          if (r[3] || r[4]) {
+        for (u.lastIndex = 0; (r2 = u.exec(t)) !== null && !(r2.index > g); ) {
+          if (o = r2[1] || r2[2] || r2[3] || r2[4] || r2[5] || r2[6], !o || (a = [...o].length, a !== i2)) continue;
+          if (r2[3] || r2[4]) {
             p += a;
             continue;
           }
           if (p -= a, p > 0) continue;
           a = Math.min(a, a + p);
-          let c = [...r[0]][0].length, O = e.slice(0, i2 + r.index + c + a), m = O.slice(i2, -i2);
+          let c2 = [...r2[0]][0].length, O = e.slice(0, i2 + r2.index + c2 + a), m = O.slice(i2, -i2);
           return { type: "del", raw: O, text: m, tokens: this.lexer.inlineTokens(m) };
         }
       }
@@ -27584,23 +43194,23 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       if (e.charCodeAt(0) !== 60) return;
       let t = this.rules.inline.autolink.exec(e);
       if (t) {
-        let n, r;
-        return t[2] === "@" ? (n = t[1], r = "mailto:" + n) : (n = t[1], r = n), { type: "link", raw: t[0], text: n, href: r, autolink: true, tokens: [{ type: "text", raw: n, text: n }] };
+        let n, r2;
+        return t[2] === "@" ? (n = t[1], r2 = "mailto:" + n) : (n = t[1], r2 = n), { type: "link", raw: t[0], text: n, href: r2, autolink: true, tokens: [{ type: "text", raw: n, text: n }] };
       }
     }
     url(e) {
       let t;
       if (t = this.rules.inline.url.exec(e)) {
-        let n, r;
-        if (t[2] === "@") n = t[0], r = "mailto:" + n;
+        let n, r2;
+        if (t[2] === "@") n = t[0], r2 = "mailto:" + n;
         else {
           let s;
           do
             s = t[0], t[0] = this.rules.inline._backpedal.exec(t[0])?.[0] ?? "";
           while (s !== t[0]);
-          n = t[0], t[1] === "www." ? r = "http://" + t[0] : r = t[0];
+          n = t[0], t[1] === "www." ? r2 = "http://" + t[0] : r2 = t[0];
         }
-        return { type: "link", raw: t[0], text: n, href: r, autolink: true, tokens: [{ type: "text", raw: n, text: n }] };
+        return { type: "link", raw: t[0], text: n, href: r2, autolink: true, tokens: [{ type: "text", raw: n, text: n }] };
       }
     }
     inlineText(e) {
@@ -27644,7 +43254,7 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
     }
     blockTokens(e, t = [], n = false) {
       this.tokenizer.lexer = this;
-      let r = this.state.lastToken;
+      let r2 = this.state.lastToken;
       this.options.pedantic && (e = e.replace(x.tabCharGlobal, "    ").replace(x.spaceLine, ""));
       let s = 1 / 0, i2, o = this.options.gfm && !this.options.pedantic && this.tokenizer.paragraph === I.prototype.paragraph;
       for (; e; ) {
@@ -27742,7 +43352,7 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
           break;
         }
       }
-      return this.state.top = true, this.state.lastToken = r, t;
+      return this.state.top = true, this.state.lastToken = r2, t;
     }
     inline(e, t = []) {
       return this.inlineQueue.push({ src: e, tokens: t }), t;
@@ -27752,8 +43362,8 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       let t = this.tokenizer.rules.inline.link;
       for (let n of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n[0]) && e.charAt(n.index - 1) !== "!") return true;
       for (let n of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
-        let r = n[0], s = r.lastIndexOf("[");
-        if (!(r.charAt(0) === "!" || !Object.hasOwn(this.tokens.links, te(r.slice(s + 1, -1), this.options.pedantic))) && !(s > 1 && this.linkInText(r.slice(1, s - 1)))) return true;
+        let r2 = n[0], s = r2.lastIndexOf("[");
+        if (!(r2.charAt(0) === "!" || !Object.hasOwn(this.tokens.links, te(r2.slice(s + 1, -1), this.options.pedantic))) && !(s > 1 && this.linkInText(r2.slice(1, s - 1)))) return true;
       }
       return false;
     }
@@ -27768,24 +43378,24 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       }
     }
     #t(e, t) {
-      let n = e.includes("*") || e.includes("_") || e.includes("~"), r = n || this.options.hooks?.emStrongMask || this.tokenizer.emStrong !== I.prototype.emStrong || this.tokenizer.del !== I.prototype.del ? this.#r(e) : e;
-      if (!n) return this.#e(e, r, t);
-      it(this.tokenizer, r);
+      let n = e.includes("*") || e.includes("_") || e.includes("~"), r2 = n || this.options.hooks?.emStrongMask || this.tokenizer.emStrong !== I.prototype.emStrong || this.tokenizer.del !== I.prototype.del ? this.#r(e) : e;
+      if (!n) return this.#e(e, r2, t);
+      it(this.tokenizer, r2);
       try {
-        return this.#e(e, r, t);
+        return this.#e(e, r2, t);
       } finally {
         ot(this.tokenizer);
       }
     }
     #e(e, t, n) {
-      let r = false, s = "", i2 = 1 / 0;
+      let r2 = false, s = "", i2 = 1 / 0;
       for (; e; ) {
         if (e.length < i2) i2 = e.length;
         else {
           this.infiniteLoopError(e.charCodeAt(0));
           break;
         }
-        r || (s = ""), r = false;
+        r2 || (s = ""), r2 = false;
         let o;
         if (this.options.extensions?.inline?.some((u) => (o = u.call({ lexer: this }, e, n)) ? (e = e.substring(o.raw.length), n.push(o), true) : false)) continue;
         if (o = this.tokenizer.escape(e)) {
@@ -27812,8 +43422,8 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
           if (fe(this.tokenizer, t, a) <= u) {
             let k = 1;
             for (; k < e.length && e.charCodeAt(k) === a.charCodeAt(0); ) k++;
-            let g = e.substring(0, k), c = n.at(-1);
-            c?.type === "text" && !!c.escaped === this.state.inRawBlock ? (c.raw += g, c.text += g) : n.push({ type: "text", raw: g, text: g, escaped: this.state.inRawBlock }), e = e.substring(k), s = a, r = true;
+            let g = e.substring(0, k), c2 = n.at(-1);
+            c2?.type === "text" && !!c2.escaped === this.state.inRawBlock ? (c2.raw += g, c2.text += g) : n.push({ type: "text", raw: g, text: g, escaped: this.state.inRawBlock }), e = e.substring(k), s = a, r2 = true;
             continue;
           }
         } else if (a === "~") {
@@ -27821,8 +43431,8 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
           if (xe(this.tokenizer, t) <= u) {
             let k = 1;
             for (; k < e.length && e.charCodeAt(k) === 126; ) k++;
-            let g = e.substring(0, k), c = n.at(-1);
-            c?.type === "text" && !!c.escaped === this.state.inRawBlock ? (c.raw += g, c.text += g) : n.push({ type: "text", raw: g, text: g, escaped: this.state.inRawBlock }), e = e.substring(k), s = a, r = true;
+            let g = e.substring(0, k), c2 = n.at(-1);
+            c2?.type === "text" && !!c2.escaped === this.state.inRawBlock ? (c2.raw += g, c2.text += g) : n.push({ type: "text", raw: g, text: g, escaped: this.state.inRawBlock }), e = e.substring(k), s = a, r2 = true;
             continue;
           }
         }
@@ -27858,7 +43468,7 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
           }), u < 1 / 0 && u >= 0 && (p = e.substring(0, u + 1));
         }
         if (o = this.tokenizer.inlineText(p)) {
-          e = e.substring(o.raw.length), o.raw.slice(-1) !== "_" && (s = o.raw.slice(-1)), r = true;
+          e = e.substring(o.raw.length), o.raw.slice(-1) !== "_" && (s = o.raw.slice(-1)), r2 = true;
           let u = n.at(-1);
           u?.type === "text" ? (u.raw += o.raw, u.text += o.text) : n.push(o);
           continue;
@@ -27871,11 +43481,11 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       return n;
     }
     #n(e, t) {
-      let { blockSkip: n, tag: r, autolink: s } = this.tokenizer.rules.inline, i2 = "", o = 0, a;
+      let { blockSkip: n, tag: r2, autolink: s } = this.tokenizer.rules.inline, i2 = "", o = 0, a;
       for (n.lastIndex = 0; a = n.exec(e); ) {
         let p = a.index + (a[2] ? a[2].length : 0), u = a.index + a[0].length;
         if (e.charAt(p) === "<") {
-          let d = t.slice(p), k = r.exec(d) || s.exec(d);
+          let d = t.slice(p), k = r2.exec(d) || s.exec(d);
           if (!k) {
             n.lastIndex = p + 1;
             continue;
@@ -27889,18 +43499,18 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
     #r(e) {
       let t = e;
       if (this.tokens.links && e.includes("[")) {
-        let n = this.tokenizer.rules.inline.reflinkSearch, r = (s) => {
+        let n = this.tokenizer.rules.inline.reflinkSearch, r2 = (s) => {
           let i2 = s.lastIndexOf("[");
           if (!Object.hasOwn(this.tokens.links, te(s.slice(i2 + 1, -1), this.options.pedantic))) return s;
           if (i2 > 1 && s.charAt(0) !== "!") {
             let o = s.slice(1, i2 - 1);
-            if (this.linkInText(o)) return "[" + o.replace(n, r) + "][" + "a".repeat(s.length - i2 - 2) + "]";
+            if (this.linkInText(o)) return "[" + o.replace(n, r2) + "][" + "a".repeat(s.length - i2 - 2) + "]";
           }
           return "[" + "a".repeat(s.length - 2) + "]";
         };
-        t = t.replace(n, r);
+        t = t.replace(n, r2);
       }
-      return t = t.replace(this.tokenizer.rules.inline.anyPunctuationOutsideCode, (n, r, s) => s ? "+".repeat(n.length) : r ? r + n.slice(r.length, -r.length).replace(/`/g, "+") + r : n), t = this.#n(t, e), t = this.options.hooks?.emStrongMask?.call({ lexer: this }, t) ?? t, t;
+      return t = t.replace(this.tokenizer.rules.inline.anyPunctuationOutsideCode, (n, r2, s) => s ? "+".repeat(n.length) : r2 ? r2 + n.slice(r2.length, -r2.length).replace(/`/g, "+") + r2 : n), t = this.#n(t, e), t = this.options.hooks?.emStrongMask?.call({ lexer: this }, t) ?? t, t;
     }
     infiniteLoopError(e) {
       let t = "Infinite loop on byte: " + e;
@@ -27911,18 +43521,18 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
   function Be(l3, e = false) {
     let t;
     for (let n = 0; n < l3.length; n++) {
-      let r = l3[n], s = r;
-      if (r.type === "codespan" || r.type === "escape" || e && r.type === "text") {
-        let i2 = P(r.text, true);
-        i2 !== r.text && (s = { ...r, text: i2 });
-      } else if (r.type === "link" && r.autolink) {
-        let i2 = P(r.text, true), o = r.tokens, a = o && (o.length === 1 && o[0].type === "text" && o[0].text === r.text ? i2 !== r.text ? [{ ...o[0], text: i2 }] : o : Be(o, true));
-        (i2 !== r.text || a !== o) && (s = a !== o ? { ...r, text: i2, tokens: a } : { ...r, text: i2 });
-      } else if ("tokens" in r && r.tokens) {
-        let i2 = Be(r.tokens, e);
-        i2 !== r.tokens && (s = { ...r, tokens: i2 });
+      let r2 = l3[n], s = r2;
+      if (r2.type === "codespan" || r2.type === "escape" || e && r2.type === "text") {
+        let i2 = P(r2.text, true);
+        i2 !== r2.text && (s = { ...r2, text: i2 });
+      } else if (r2.type === "link" && r2.autolink) {
+        let i2 = P(r2.text, true), o = r2.tokens, a = o && (o.length === 1 && o[0].type === "text" && o[0].text === r2.text ? i2 !== r2.text ? [{ ...o[0], text: i2 }] : o : Be(o, true));
+        (i2 !== r2.text || a !== o) && (s = a !== o ? { ...r2, text: i2, tokens: a } : { ...r2, text: i2 });
+      } else if ("tokens" in r2 && r2.tokens) {
+        let i2 = Be(r2.tokens, e);
+        i2 !== r2.tokens && (s = { ...r2, tokens: i2 });
       }
-      s !== r ? (t || (t = l3.slice(0, n)), t.push(s)) : t && t.push(r);
+      s !== r2 ? (t || (t = l3.slice(0, n)), t.push(s)) : t && t.push(r2);
     }
     return t || l3;
   }
@@ -27936,9 +43546,9 @@ ${R}`)) ? " ".repeat(me ? De : 4) + R.trimStart() : R, be = !this.options.pedant
       return "";
     }
     code({ text: e, lang: t, escaped: n }) {
-      let r = (t || "").trim().match(x.notSpaceStart)?.[0], s = e ? e.replace(x.endingNewline, "") + `
+      let r2 = (t || "").trim().match(x.notSpaceStart)?.[0], s = e ? e.replace(x.endingNewline, "") + `
 ` : "";
-      return r ? '<pre><code class="language-' + P(r) + '">' + (n ? s : P(s, true)) + `</code></pre>
+      return r2 ? '<pre><code class="language-' + P(r2) + '">' + (n ? s : P(s, true)) + `</code></pre>
 ` : "<pre><code>" + (n ? s : P(s, true)) + `</code></pre>
 `;
     }
@@ -27962,14 +43572,14 @@ ${this.parser.parse(e)}</blockquote>
 `;
     }
     list(e) {
-      let t = e.ordered, n = e.start, r = "";
+      let t = e.ordered, n = e.start, r2 = "";
       for (let o = 0; o < e.items.length; o++) {
         let a = e.items[o];
-        r += this.listitem(a);
+        r2 += this.listitem(a);
       }
       let s = t ? "ol" : "ul", i2 = t && n !== 1 ? ' start="' + n + '"' : "";
       return "<" + s + i2 + `>
-` + r + "</" + s + `>
+` + r2 + "</" + s + `>
 `;
     }
     listitem(e) {
@@ -27987,17 +43597,17 @@ ${this.parser.parse(e)}</blockquote>
       let t = "", n = "";
       for (let s = 0; s < e.header.length; s++) n += this.tablecell(e.header[s]);
       t += this.tablerow({ text: n });
-      let r = "";
+      let r2 = "";
       for (let s = 0; s < e.rows.length; s++) {
         let i2 = e.rows[s];
         n = "";
         for (let o = 0; o < i2.length; o++) n += this.tablecell(i2[o]);
-        r += this.tablerow({ text: n });
+        r2 += this.tablerow({ text: n });
       }
-      return r && (r = `<tbody>${r}</tbody>`), `<table>
+      return r2 && (r2 = `<tbody>${r2}</tbody>`), `<table>
 <thead>
 ` + t + `</thead>
-` + r + `</table>
+` + r2 + `</table>
 `;
     }
     tablerow({ text: e }) {
@@ -28025,15 +43635,15 @@ ${e}</tr>
     del({ tokens: e }) {
       return `<del>${this.parser.parseInline(e)}</del>`;
     }
-    link({ href: e, title: t, text: n, tokens: r, autolink: s }) {
-      let i2 = s ? P(n, true) : this.parser.parseInline(r), o = Ae(e);
+    link({ href: e, title: t, text: n, tokens: r2, autolink: s }) {
+      let i2 = s ? P(n, true) : this.parser.parseInline(r2), o = Ae(e);
       if (o === null) return i2;
       e = P(o, s);
       let a = '<a href="' + e + '"';
       return t && (a += ' title="' + P(t) + '"'), a += ">" + i2 + "</a>", a;
     }
-    image({ href: e, title: t, text: n, tokens: r }) {
-      r && (n = this.parser.parseInline(Be(r), this.parser.textRenderer));
+    image({ href: e, title: t, text: n, tokens: r2 }) {
+      r2 && (n = this.parser.parseInline(Be(r2), this.parser.textRenderer));
       let s = Ae(e);
       if (s === null) return P(n);
       e = s;
@@ -28095,15 +43705,15 @@ ${e}</tr>
       this.renderer.parser = this;
       let t = "";
       for (let n = 0; n < e.length; n++) {
-        let r = e[n], s = this.options.extensions?.renderers;
-        if (s && Object.hasOwn(s, r.type) && s[r.type]) {
-          let o = r, a = s[o.type].call({ parser: this }, o);
+        let r2 = e[n], s = this.options.extensions?.renderers;
+        if (s && Object.hasOwn(s, r2.type) && s[r2.type]) {
+          let o = r2, a = s[o.type].call({ parser: this }, o);
           if (a !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "checkbox", "html", "def", "paragraph", "text"].includes(o.type)) {
             t += a === false ? "" : a ?? "";
             continue;
           }
         }
-        let i2 = r;
+        let i2 = r2;
         switch (i2.type) {
           case "space": {
             t += this.renderer.space(i2);
@@ -28165,8 +43775,8 @@ ${e}</tr>
     parseInline(e, t = this.renderer) {
       t.parser = this;
       let n = "";
-      for (let r = 0; r < e.length; r++) {
-        let s = e[r], i2 = this.options.extensions?.renderers;
+      for (let r2 = 0; r2 < e.length; r2++) {
+        let s = e[r2], i2 = this.options.extensions?.renderers;
         if (i2 && Object.hasOwn(i2, s.type) && i2[s.type]) {
           let a = i2[s.type].call({ parser: this }, s);
           if (a !== false || !["escape", "html", "link", "image", "checkbox", "strong", "em", "codespan", "br", "del", "text"].includes(s.type)) {
@@ -28277,20 +43887,20 @@ ${e}</tr>
     }
     walkTokens(e, t) {
       let n = [];
-      for (let r of e) switch (F(n, t.call(this, r)), r.type) {
+      for (let r2 of e) switch (F(n, t.call(this, r2)), r2.type) {
         case "table": {
-          let s = r;
+          let s = r2;
           for (let i2 of s.header) F(n, this.walkTokens(i2.tokens, t));
           for (let i2 of s.rows) for (let o of i2) F(n, this.walkTokens(o.tokens, t));
           break;
         }
         case "list": {
-          let s = r;
+          let s = r2;
           F(n, this.walkTokens(s.items, t));
           break;
         }
         default: {
-          let s = r;
+          let s = r2;
           this.defaults.extensions?.childTokens?.[s.type] ? this.defaults.extensions.childTokens[s.type].forEach((i2) => {
             if (s[i2]) {
               let o = s[i2].flat(1 / 0);
@@ -28304,8 +43914,8 @@ ${e}</tr>
     use(...e) {
       let t = this.defaults.extensions || { renderers: /* @__PURE__ */ Object.create(null), childTokens: /* @__PURE__ */ Object.create(null) };
       return e.forEach((n) => {
-        let r = { ...n };
-        if (r.async = this.defaults.async || r.async || false, n.extensions && (n.extensions.forEach((s) => {
+        let r2 = { ...n };
+        if (r2.async = this.defaults.async || r2.async || false, n.extensions && (n.extensions.forEach((s) => {
           if (!s.name) throw new Error("extension name required");
           if ("renderer" in s && s.renderer) {
             let i2 = s.renderer, o = t.renderers[s.name];
@@ -28320,7 +43930,7 @@ ${e}</tr>
             i2 ? i2.unshift(s.tokenizer) : t[s.level] = [s.tokenizer], s.start && (s.level === "block" ? t.startBlock ? t.startBlock.push(s.start) : t.startBlock = [s.start] : s.level === "inline" && (t.startInline ? t.startInline.push(s.start) : t.startInline = [s.start]));
           }
           "childTokens" in s && s.childTokens && (t.childTokens[s.name] = s.childTokens);
-        }), r.extensions = t), n.renderer) {
+        }), r2.extensions = t), n.renderer) {
           let s = this.defaults.renderer || new D(this.defaults);
           for (let i2 in n.renderer) {
             if (!(i2 in s)) throw new Error(`renderer '${i2}' does not exist`);
@@ -28333,7 +43943,7 @@ ${e}</tr>
               return d === false && (d = p.apply(s, u)), d === false ? "" : d ?? "";
             };
           }
-          r.renderer = s;
+          r2.renderer = s;
         }
         if (n.tokenizer) {
           let s = this.defaults.tokenizer || new I(this.defaults);
@@ -28348,7 +43958,7 @@ ${e}</tr>
               return d === false && (d = p.apply(s, u)), d;
             };
           }
-          r.tokenizer = s;
+          r2.tokenizer = s;
         }
         if (n.hooks) {
           let s = this.defaults.hooks || new z();
@@ -28363,8 +43973,8 @@ ${e}</tr>
               s[o] = function(d) {
                 let k = (this && typeof this == "object" ? "options" in this && this.options ? this : "lexer" in this ? this.lexer?.options?.hooks : void 0 : void 0) ?? s;
                 if (u && k.options.async) return (async () => {
-                  let c = await a.call(k, d);
-                  return p.call(k, c);
+                  let c2 = await a.call(k, d);
+                  return p.call(k, c2);
                 })();
                 let g = a.call(k, d);
                 return p.call(k, g);
@@ -28379,16 +43989,16 @@ ${e}</tr>
               return k === false && (k = p.apply(d, u)), k;
             };
           }
-          r.hooks = s;
+          r2.hooks = s;
         }
         if (n.walkTokens) {
           let s = this.defaults.walkTokens, i2 = n.walkTokens;
-          r.walkTokens = function(o) {
+          r2.walkTokens = function(o) {
             let a = [];
             return F(a, i2.call(this, o)), s && F(a, s.call(this, o)), a;
           };
         }
-        this.defaults = { ...this.defaults, ...r };
+        this.defaults = { ...this.defaults, ...r2 };
       }), this;
     }
     setOptions(e) {
@@ -28401,8 +44011,8 @@ ${e}</tr>
       return S.parse(e, t ?? this.defaults);
     }
     parseMarkdown(e) {
-      return (n, r) => {
-        let s = { ...r }, i2 = { ...this.defaults, ...s }, o = this.onError(!!i2.silent, !!i2.async);
+      return (n, r2) => {
+        let s = { ...r2 }, i2 = { ...this.defaults, ...s }, o = this.onError(!!i2.silent, !!i2.async);
         if (this.defaults.async === true && s.async === false) return o(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
         if (typeof n > "u" || n === null) return o(new Error("marked(): input parameter is undefined or null"));
         if (typeof n != "string") return o(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n) + ", string expected"));
@@ -28425,18 +44035,18 @@ ${e}</tr>
     }
     onError(e, t) {
       return (n) => {
-        let r = n instanceof Error ? n : new Error(String(n)), s = r.message + `
+        let r2 = n instanceof Error ? n : new Error(String(n)), s = r2.message + `
 Please report this to https://github.com/markedjs/marked.`;
         if (e) {
           let i2 = "<p>An error occurred:</p><pre>" + P(s, true) + "</pre>";
           return t ? Promise.resolve(i2) : i2;
         }
         try {
-          r.message = s;
+          r2.message = s;
         } catch {
         }
-        if (t) return Promise.reject(r);
-        throw r;
+        if (t) return Promise.reject(r2);
+        throw r2;
       };
     }
   };
@@ -28637,7 +44247,7 @@ Please report this to https://github.com/markedjs/marked.`;
       required: "必填",
       deleteNode: "删除此节点"
     };
-    const css = `
+    const css2 = `
 .lw-root { --lw-accent: var(--dsw-alias-accent, var(--brand, #2f6feb)); --lw-line: var(--dsw-alias-border-subtle, var(--line, rgba(15,23,42,.09))); --lw-soft: var(--dsw-alias-bg-secondary, var(--hover, rgba(15,23,42,.035))); --lw-muted: var(--dsw-alias-text-secondary, var(--ink-2, #64748b)); --lw-text: var(--dsw-alias-text-primary, var(--ink, #0f172a)); --lw-surface: var(--dsw-alias-bg-primary, var(--surface, #fff)); --lw-field: var(--dsw-alias-bg-primary, var(--field, var(--surface, #fff)));
   display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--app-bg, var(--lw-surface)); -webkit-font-smoothing:antialiased; }
 .lw-root * { box-sizing:border-box; }
@@ -28722,12 +44332,41 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich-body ul, .lw-rich-body ol { margin:0 0 10px; padding-left:22px; }
 .lw-rich-body blockquote { margin:0 0 10px; padding:6px 12px; border-left:3px solid var(--lw-line); color:var(--lw-muted); }
 .lw-rich-body pre { background:var(--lw-soft); border-radius:8px; padding:10px 12px; overflow:auto; font-size:12.5px; }
+.lw-rich-body pre code { font-family:Consolas, Monaco, 'Courier New', monospace; background:transparent; padding:0; }
+.lw-rich-body pre[data-language]:not([data-language="text"])::before { content:attr(data-language); display:block; margin-bottom:6px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--lw-muted); opacity:.7; }
+/* highlight.js token colours (lowlight) */
+.lw-rich-body .hljs-keyword, .lw-rich-body .hljs-selector-tag, .lw-rich-body .hljs-literal, .lw-rich-body .hljs-section, .lw-rich-body .hljs-doctag { color:#c678dd; }
+.lw-rich-body .hljs-string, .lw-rich-body .hljs-attr, .lw-rich-body .hljs-template-variable, .lw-rich-body .hljs-addition { color:#2aa198; }
+.lw-rich-body .hljs-comment, .lw-rich-body .hljs-quote, .lw-rich-body .hljs-deletion { color:#8b949e; font-style:italic; }
+.lw-rich-body .hljs-number, .lw-rich-body .hljs-symbol, .lw-rich-body .hljs-bullet, .lw-rich-body .hljs-meta { color:#d19a66; }
+.lw-rich-body .hljs-title, .lw-rich-body .hljs-name, .lw-rich-body .hljs-type, .lw-rich-body .hljs-built_in, .lw-rich-body .hljs-class .hljs-title { color:#61aeee; }
+.lw-rich-body .hljs-variable, .lw-rich-body .hljs-params, .lw-rich-body .hljs-attribute { color:#e5c07b; }
+.lw-rich-body .hljs-emphasis { font-style:italic; }
+.lw-rich-body .hljs-strong { font-weight:700; }
 .lw-rich-body a { color:var(--lw-accent); }
 .lw-node-head { padding:16px 22px 12px; border-bottom:1px solid var(--lw-line); }
 .lw-tabs2 { display:flex; gap:20px; padding:0 22px; border-bottom:1px solid var(--lw-line); }
 .lw-tab2 { border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600; color:var(--lw-muted); padding:10px 0; cursor:pointer; position:relative; }
 .lw-tab2-on { color:var(--lw-text); }
 .lw-tab2-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--lw-accent); border-radius:2px; }
+.lw-bk-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.lw-bk-switch-item { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:76px; padding:12px 8px; border:1.5px solid var(--lw-line); border-radius:11px; background:var(--lw-surface); color:var(--lw-muted); font:inherit; cursor:pointer; transition:border-color .14s ease, background .14s ease, color .14s ease; }
+.lw-bk-switch-item:hover { border-color:color-mix(in srgb, var(--lw-accent) 50%, var(--lw-line)); color:var(--lw-text); }
+.lw-bk-switch-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); color:var(--lw-accent); }
+.lw-bk-switch-title { font-size:13px; font-weight:700; }
+.lw-bk-switch-sub { font-size:11px; color:var(--lw-muted); }
+.lw-filepick { display:flex; align-items:center; gap:12px; width:100%; min-height:74px; padding:13px 15px; border:1.5px dashed color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); border-radius:11px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease; }
+.lw-filepick:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, var(--lw-surface)); }
+.lw-filepick:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
+.lw-filepick-icon { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 13%, transparent); color:var(--lw-accent); }
+.lw-filepick-has .lw-filepick-icon { background:color-mix(in srgb, var(--lw-accent) 18%, transparent); }
+.lw-filepick-main { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+.lw-filepick-title { font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filepick-sub { font-size:11px; color:var(--lw-muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-import-pwd { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.lw-import-pwd-input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; }
+.lw-import-pwd-input::placeholder { color:var(--lw-muted); }
+.lw-import-pwd-hint { width:100%; font-size:11.5px; color:var(--lw-accent); }
 .lw-cols-focus { grid-template-columns:minmax(0,1fr); }
 .lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
 .lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
@@ -28735,7 +44374,18 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-chev:hover { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
 .lw-spacer-i { width:16px; flex:none; }
 .lw-portal { grid-column:2 / -1; overflow:auto; padding:22px 26px 40px; }
-.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:4px; }
+.lw-course-info { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:12px 16px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-course-info-item { display:flex; align-items:baseline; gap:6px; min-width:0; }
+.lw-course-info-label { font-size:10.5px; letter-spacing:.06em; color:var(--lw-muted); }
+.lw-course-info-value { font-size:13px; font-weight:600; color:var(--lw-text); }
+.lw-course-info-edit { margin-left:auto; display:inline-flex; align-items:center; gap:5px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-soft); color:var(--lw-text); font:inherit; font-size:11.5px; padding:6px 10px; cursor:pointer; }
+.lw-course-info-edit:hover { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-course-info-term { margin-left:0; border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
+.lw-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.lw-tools-label { font-size:11px; color:var(--lw-muted); letter-spacing:.06em; }
+.lw-tool-card { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; padding:7px 12px; cursor:pointer; }
+.lw-tool-card:hover { border-color:var(--lw-accent); color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 8%, var(--lw-surface)); }
+.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:12px; }
 @media (max-width:760px) { .lw-stat-row { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; background:var(--lw-surface); }
 .lw-stat-num { font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.1; }
@@ -28790,6 +44440,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; border-radius:11px 11px 0 0; overflow:hidden; }
 .lw-cover-badge { position:absolute; top:0; right:0; width:44px; height:44px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:1; }
 .lw-cover-badge > i { position:absolute; left:28px; top:15px; transform:translate(-50%,-50%) rotate(45deg); font-style:normal; white-space:nowrap; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:#1f2328; line-height:1; }
+.lw-cover-badge-adopted { background:linear-gradient(225deg, color-mix(in srgb, var(--lw-accent) 92%, white), color-mix(in srgb, var(--lw-accent) 78%, white)); }
+.lw-cover-badge-adopted > i { color:#fff; }
 .lw-course-body { flex:1; display:flex; flex-direction:column; padding:13px 15px 15px; }
 .lw-course-name { font-size:13.5px; font-weight:620; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
 .lw-course-titlerow { display:flex; align-items:center; gap:6px; }
@@ -29046,8 +44698,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-icon-option { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); color:var(--lw-muted); font:inherit; cursor:pointer; transition:border-color .12s ease, background .12s ease, color .12s ease; }
 .lw-icon-option:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
 .lw-icon-option-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 9%, var(--lw-surface)); color:var(--lw-accent); }
-.lw-icon-option-mark { width:34px; height:34px; display:grid; place-items:center; border-radius:8px; background:var(--lw-soft); }
-.lw-icon-option-label { font-size:10.5px; }
+.lw-icon-option-mark { width:46px; height:46px; display:grid; place-items:center; border-radius:9px; background:var(--lw-soft); }
+.lw-icon-option-label { font-size:11px; }
 .lw-library-folder-count { margin-left:auto; font-size:10.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:10px; padding:1px 7px; font-variant-numeric:tabular-nums; }
 .lw-library-folder-add { border-top:1px solid var(--lw-line); border-radius:0; margin-top:8px; padding-top:12px; color:var(--lw-muted); }
 .lw-library-folder-add .lw-library-folder-icon { background:transparent; border:1px dashed var(--lw-line); color:var(--lw-muted); }
@@ -29216,6 +44868,28 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-modal-close:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-modal-body { flex:1; min-height:0; overflow:auto; padding:12px 18px 12px; }
 .lw-modal-foot { display:flex; align-items:center; gap:10px; padding:10px 18px; border-top:1px solid var(--lw-line); }
+.lw-board { width:min(1180px, 96vw); height:min(840px, 92vh); display:flex; flex-direction:column; border-radius:13px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 28px 80px rgba(15,23,42,.34); overflow:hidden; }
+.lw-board-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); }
+.lw-board-title { font-size:14px; font-weight:700; }
+.lw-board-sub { font-size:11px; color:var(--lw-muted); }
+.lw-board-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:9px 14px; border-bottom:1px solid var(--lw-line); }
+.lw-board-tool { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; padding:5px 9px; border-radius:7px; cursor:pointer; }
+.lw-board-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
+.lw-board-tool-on { border-color:var(--lw-accent); color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 9%, transparent); }
+.lw-board-glyph { font-size:13px; line-height:1; min-width:12px; text-align:center; }
+.lw-board-sep { width:1px; align-self:stretch; background:var(--lw-line); margin:0 3px; }
+.lw-board-color { width:20px; height:20px; flex:none; border:2px solid transparent; border-radius:50%; cursor:pointer; box-shadow:0 0 0 1px var(--lw-line) inset; }
+.lw-board-color-on { border-color:var(--lw-surface); box-shadow:0 0 0 2px var(--lw-accent); }
+.lw-board-field { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--lw-muted); }
+.lw-board-field input[type='range'] { width:80px; }
+.lw-board-field input[type='number'] { width:52px; padding:3px 5px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:inherit; font:inherit; font-size:11.5px; }
+.lw-board-stage { position:relative; flex:1; min-height:0; padding:14px; background:var(--lw-soft); }
+.lw-board-canvas { display:block; width:100%; height:100%; background:#fff; border-radius:8px; border:1px solid var(--lw-line); box-shadow:0 2px 10px rgba(15,23,42,.08); touch-action:none; cursor:crosshair; }
+.lw-board-text-input { position:absolute; transform:translateY(-2px); padding:2px 4px; border:1px solid var(--lw-accent); border-radius:4px; background:rgba(255,255,255,.92); font-weight:600; outline:none; min-width:80px; }
+.lw-board-foot { display:flex; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--lw-line); }
+.lw-board-grow { flex:1; }
+.lw-board-tip { font-size:11px; color:var(--lw-muted); }
+@media (max-width: 760px) { .lw-board-sub, .lw-board-tip { display:none; } }
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
 .lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
 .lw-btn-solid:hover { background:color-mix(in srgb, var(--lw-accent) 88%, #000); border-color:color-mix(in srgb, var(--lw-accent) 88%, #000); }
@@ -29247,7 +44921,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       useEffect(() => {
         const el = document.createElement("style");
         el.setAttribute("data-lw", "1");
-        el.textContent = css;
+        el.textContent = css2;
         document.head.appendChild(el);
         return () => el.remove();
       }, []);
@@ -29267,12 +44941,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       }
       return null;
     };
-    const pathTitles = (nodes, id, trail = [], numbers = null) => {
+    const pathTitles = (nodes, id, trail = [], numbers = null, skipSelf = false) => {
       const ordinals = numbers ?? nodeNumbers(nodes ?? []);
       for (const node of nodes || []) {
         const next = [...trail, numberedLabel(node.title, ordinals.get(node.id) ?? "")];
-        if (node.id === id) return next.join(" / ");
-        const hit = pathTitles(node.children, id, next, ordinals);
+        if (node.id === id) return (skipSelf ? trail : next).join(" / ");
+        const hit = pathTitles(node.children, id, next, ordinals, skipSelf);
         if (hit) return hit;
       }
       return "";
@@ -29286,9 +44960,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     };
     const relativeTime = (iso) => {
       if (!iso) return "";
-      const diff = Date.now() - new Date(iso).getTime();
-      if (!Number.isFinite(diff) || diff < 0) return "";
-      const mins = Math.floor(diff / 6e4);
+      const diff2 = Date.now() - new Date(iso).getTime();
+      if (!Number.isFinite(diff2) || diff2 < 0) return "";
+      const mins = Math.floor(diff2 / 6e4);
       if (mins < 1) return "刚刚";
       if (mins < 60) return `${mins} 分钟前`;
       const hours = Math.floor(mins / 60);
@@ -29313,6 +44987,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h3("image", { href: PODIUM_LOGO, width: 256, height: 256, filter: "url(#podium-tint-mark)" })
       );
     }
+    const FILE_TYPE_ICONS = {
+      word: { abbr: "W", color: "#2b579a", label: "Word 文档" },
+      pdf: { abbr: "PDF", color: "#d24726", label: "PDF 文档" },
+      excel: { abbr: "X", color: "#217346", label: "Excel 表格" },
+      ppt: { abbr: "P", color: "#c43e1c", label: "PPT 演示" },
+      txt: { abbr: "T", color: "#5b6573", label: "纯文本" },
+      zip: { abbr: "ZIP", color: "#a67c00", label: "压缩包" }
+    };
     const FOLDER_ICONS = [
       { key: "folder", label: "文件夹" },
       { key: "book", label: "书本" },
@@ -29327,9 +45009,50 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       { key: "star", label: "星标" },
       { key: "heart", label: "收藏" },
       { key: "tag", label: "标签" },
-      { key: "grid", label: "网格" }
+      { key: "grid", label: "网格" },
+      { key: "word", label: "Word" },
+      { key: "pdf", label: "PDF" },
+      { key: "excel", label: "Excel" },
+      { key: "ppt", label: "PPT" },
+      { key: "txt", label: "文本" },
+      { key: "zip", label: "压缩包" }
     ];
     function LibIcon({ name, size = 15, strokeWidth = 1.7 }) {
+      const fileType = FILE_TYPE_ICONS[name];
+      if (fileType) {
+        const abbreviation = fileType.abbr;
+        const fontSize = abbreviation.length > 2 ? 9 : abbreviation.length > 1 ? 11.5 : 14;
+        return h3(
+          "svg",
+          {
+            viewBox: "0 0 24 24",
+            width: size,
+            height: size,
+            "aria-hidden": true,
+            style: { display: "block", flex: "none" }
+          },
+          h3("path", {
+            d: "M5 2.5H14L20.5 8V19A2.5 2.5 0 0 1 18 21.5H5A2.5 2.5 0 0 1 2.5 19V5A2.5 2.5 0 0 1 5 2.5Z",
+            fill: fileType.color
+          }),
+          h3("path", { d: "M14 2.5V8H20.5", fill: "none", stroke: "rgba(255,255,255,.6)", strokeWidth: 1.1, strokeLinejoin: "round" }),
+          h3("rect", { x: 3.5, y: 11, width: 16, height: 8.5, rx: 2.5, fill: "rgba(255,255,255,.96)" }),
+          h3(
+            "text",
+            {
+              x: 11.5,
+              y: 15.25,
+              "text-anchor": "middle",
+              "dominant-baseline": "central",
+              fill: fileType.color,
+              "font-size": fontSize,
+              "font-weight": 800,
+              "font-family": "system-ui, -apple-system, Segoe UI, Arial, sans-serif"
+            },
+            abbreviation
+          )
+        );
+      }
       const shapes = {
         folder: "M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.6 1.8h9.2A1.5 1.5 0 0 1 21 8.3v9.2a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z",
         grid: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
@@ -29375,7 +45098,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         { className: "lw-mask", onMouseDown: onClose },
         h3(
           "div",
-          { className: "lw-modal lw-icon-picker", onClick: (event) => event.stopPropagation() },
+          {
+            className: "lw-modal lw-icon-picker",
+            onMouseDown: (event) => event.stopPropagation(),
+            onClick: (event) => event.stopPropagation()
+          },
           h3(
             "div",
             { className: "lw-modal-head" },
@@ -29399,7 +45126,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   title: item.label,
                   onClick: () => onPick(item.key)
                 },
-                h3("span", { className: "lw-icon-option-mark" }, h3(LibIcon, { name: item.key, size: 20 })),
+                h3("span", { className: "lw-icon-option-mark" }, h3(LibIcon, { name: item.key, size: 30 })),
                 h3("span", { className: "lw-icon-option-label" }, item.label)
               )
             )
@@ -29528,6 +45255,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
+      const [boardOpen, setBoardOpen] = useState(false);
       const [packHint, setPackHint] = useState("");
       const [importedInfo, setImportedInfo] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
@@ -29550,12 +45278,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           return typeof id === "string" && id.length > 0 ? id : null;
         };
         const read = () => {
-          const source = ctx?.uiSession?.adapter?.current;
-          if (!source) {
+          const source2 = ctx?.uiSession?.adapter?.current;
+          if (!source2) {
             setSessionId(null);
             return;
           }
-          setSessionId(pick(typeof source.getSnapshot === "function" ? source.getSnapshot() : source.value));
+          setSessionId(pick(typeof source2.getSnapshot === "function" ? source2.getSnapshot() : source2.value));
         };
         read();
         const timer = setTimeout(read, 700);
@@ -29677,7 +45405,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             return;
           }
           setNotice({
-            text: `已采用为我的课：${result.data.name}（来源：${result.data.origin?.teacher || "未署名"}）`
+            text: result.data.alreadyAdopted ? `这门课这个学期已经采用过了，已为你打开原来的「${result.data.name}」，没有重复新建。` : `已采用为我的课：${result.data.name}（来源：${result.data.origin?.teacher || "未署名"}）`
           });
           setImportedInfo(null);
           await bootstrap();
@@ -30371,13 +46099,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         [call]
       );
       const doBackup = useCallback(
-        async ({ includeMedia, courseIds }) => {
+        async ({ includeMedia, courseIds, password }) => {
           setBusy(true);
           setPackHint("正在收集课程与附件…");
           const stage1 = setTimeout(() => setPackHint("正在压缩 zip…"), 900);
-          const stage2 = setTimeout(() => setPackHint("正在准备下载…"), 4e3);
+          const stage2 = setTimeout(() => setPackHint(password ? "正在加密备份…" : "正在准备下载…"), 4e3);
           try {
-            const result = await call("backup", { includeMedia, includeExports: false, withBytes: true, courseIds });
+            const result = await call("backup", {
+              includeMedia,
+              includeExports: false,
+              withBytes: true,
+              courseIds,
+              password: password || void 0
+            });
             if (!result.ok) {
               setError(result.message ?? "打包失败");
               return;
@@ -30387,7 +46121,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               const binary = atob(data.base64);
               const buffer = new Uint8Array(binary.length);
               for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
-              const url = URL.createObjectURL(new Blob([buffer], { type: "application/zip" }));
+              const url = URL.createObjectURL(new Blob([buffer], { type: data.encrypted ? "application/octet-stream" : "application/zip" }));
               const link = document.createElement("a");
               link.href = url;
               link.download = data.fileName;
@@ -30396,7 +46130,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               link.remove();
               setTimeout(() => URL.revokeObjectURL(url), 4e3);
               setNotice({
-                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}，请在「另存为」里选择保存位置`,
+                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}${data.encrypted ? "（已加密，恢复时需密码）" : ""}，请在「另存为」里选择保存位置`,
                 path: data.path
               });
             } else {
@@ -30416,11 +46150,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         [call]
       );
       const doImport = useCallback(
-        async ({ fileName, archiveBase64, mode }) => {
+        async ({ fileName, archiveBase64, mode, password }) => {
           setBusy(true);
-          setPackHint("正在解包并合并课程…");
+          setPackHint(password ? "正在解密并解包…" : "正在解包并合并课程…");
           try {
-            const result = await call("restorebackup", { fileName, archiveBase64, mode });
+            const result = await call("restorebackup", {
+              fileName,
+              archiveBase64,
+              mode,
+              password: password || void 0
+            });
             if (!result.ok) {
               setError(result.message ?? "导入失败");
               return;
@@ -30585,6 +46324,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         (id) => {
           setNodeId(id);
           setArtifactId(null);
+          setTreeCollapsed(false);
           setAssetsMode(false);
           setTemplatesMode(false);
           setHomeworkMode(false);
@@ -30689,6 +46429,17 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       };
       const showPortal = Boolean(course && !node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
       const showTextbook = Boolean(course && node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
+      React.useEffect(() => {
+        if (!course) return;
+        if (showTextbook) setTreeCollapsed(false);
+        else if (showPortal) setTreeCollapsed(true);
+      }, [course?.id, showPortal, showTextbook]);
+      React.useEffect(() => {
+        if (showPortal && course) {
+          void loadAssets();
+          void loadTemplates();
+        }
+      }, [showPortal, course?.id]);
       const openAddNode = (parent = node) => {
         if (!pack) return;
         const state = addChildState(parent);
@@ -31362,7 +47113,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               h3(
                 "div",
                 { className: "lw-mid-head" },
-                h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
+                pathTitles(course.nodes, node.id, [], null, true) ? h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id, [], null, true)) : null,
                 h3("div", { className: "lw-mid-title" }, node.title || "（未命名）"),
                 h3(
                   "div",
@@ -31520,8 +47271,61 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               void loadAssets();
             },
             onFolderIcon: (id, icon) => void onFolderIcon(id, icon),
+            onSetStartDate: (adoptTerm) => {
+              if (adoptTerm) {
+                void mutate("update", {
+                  patch: { fields: { ...course.fields ?? {}, term: adoptTerm } }
+                });
+                return;
+              }
+              setDialog({
+                title: "开学日期",
+                hint: "设置开学日期后，学期会自动推导（8 月及以后为第一学期，其余为第二学期）；它也用于把作业/考试的「第 N 周」换算成具体截止日期。",
+                columns: 1,
+                fields: [
+                  { key: "startDate", label: "开学日期", value: course.fields?.startDate ?? "", type: "date" }
+                ],
+                confirm: "保存",
+                onSubmit: (values) => {
+                  const term = termFromStartDate(values.startDate);
+                  void mutate("update", {
+                    patch: {
+                      fields: {
+                        ...course.fields ?? {},
+                        startDate: values.startDate,
+                        ...term ? { term } : {}
+                      }
+                    }
+                  });
+                }
+              });
+            },
+            tools: [
+              {
+                key: "whiteboard",
+                label: "白板",
+                icon: "grid",
+                hint: "内置本地白板：画笔、形状、文字板书与头脑风暴，随手就用，保存到课程资料",
+                run: () => setBoardOpen(true)
+              },
+              {
+                key: "draw",
+                label: "绘图",
+                icon: "image",
+                hint: "draw.io：免费开源的流程图 / 示意图工具",
+                run: () => window.open("https://app.diagrams.net/", "_blank", "noopener")
+              },
+              {
+                key: "record",
+                label: "录视频",
+                icon: "video",
+                hint: "免费在线录屏，录制讲解视频（浏览器按提示授权屏幕）",
+                run: () => window.open("https://www.screencastify.com/", "_blank", "noopener")
+              }
+            ],
             assets,
-            folders: libraryFolders
+            folders: libraryFolders,
+            templates
           }) : null
         ),
         nodeMenu && course ? (() => {
@@ -31655,7 +47459,343 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             return result.ok ? result.data : null;
           }
         }) : null,
-        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null
+        dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        boardOpen && course ? h3(Whiteboard, {
+          courseId: course.id,
+          call,
+          onClose: () => setBoardOpen(false),
+          onNotice: (value) => setNotice(value),
+          onSaved: () => void loadAssets()
+        }) : null
+      );
+    }
+    function Whiteboard({ courseId, call, onClose, onNotice, onSaved }) {
+      const canvasRef = useRef(null);
+      const wrapRef = useRef(null);
+      const drawingRef = useRef(null);
+      const historyRef = useRef([]);
+      const indexRef = useRef(-1);
+      const [tool, setTool] = useState("pen");
+      const [color, setColor] = useState("#22272e");
+      const [size, setSize] = useState(3);
+      const [textSize, setTextSize] = useState(28);
+      const [textValue, setTextValue] = useState("");
+      const [textAt, setTextAt] = useState(null);
+      const textCommittedRef = useRef(false);
+      const [busy, setBusy] = useState(false);
+      const [, setHistoryVersion] = useState(0);
+      const snapshot = useCallback(() => {
+        const canvas = canvasRef.current;
+        return canvas ? canvas.toDataURL("image/png") : null;
+      }, []);
+      const pushHistory = useCallback(() => {
+        const data = snapshot();
+        if (!data) return;
+        const history2 = historyRef.current.slice(0, indexRef.current + 1);
+        history2.push(data);
+        if (history2.length > 50) history2.shift();
+        historyRef.current = history2;
+        indexRef.current = history2.length - 1;
+        setHistoryVersion((v) => v + 1);
+      }, [snapshot]);
+      const restore = useCallback((data) => {
+        const canvas = canvasRef.current;
+        if (!canvas || !data) return;
+        const ctx = canvas.getContext("2d");
+        const image = new Image();
+        image.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, 0, 0);
+        };
+        image.src = data;
+      }, []);
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return void 0;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(320, Math.round((rect.width || 1e3) * dpr));
+        canvas.height = Math.max(200, Math.round((rect.height || 600) * dpr));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        historyRef.current = [];
+        indexRef.current = -1;
+        pushHistory();
+        return void 0;
+      }, [pushHistory]);
+      const point = (event) => {
+        const canvas = canvasRef.current;
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) / rect.width * canvas.width,
+          y: (event.clientY - rect.top) / rect.height * canvas.height
+        };
+      };
+      const strokeStyle = () => {
+        const ctx = canvasRef.current.getContext("2d");
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = size;
+      };
+      const onDown = (event) => {
+        if (busy || textAt) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const p = point(event);
+        if (tool === "text") {
+          textCommittedRef.current = false;
+          setTextValue("");
+          setTextAt(p);
+          return;
+        }
+        const ctx = canvasRef.current.getContext("2d");
+        strokeStyle();
+        const baseData = ctx.getImageData(0, 0, canvasRef.current.width, canvasRef.current.height);
+        drawingRef.current = { tool, start: p, last: p, base: baseData };
+        if (tool === "pen" || tool === "eraser") {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        }
+      };
+      const onMove = (event) => {
+        const draw = drawingRef.current;
+        if (!draw) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext("2d");
+        const p = point(event);
+        if (draw.tool === "pen") {
+          strokeStyle();
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        } else if (draw.tool === "eraser") {
+          ctx.save();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = size * 6;
+          ctx.beginPath();
+          ctx.moveTo(draw.last.x, draw.last.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.putImageData(draw.base, 0, 0);
+          strokeStyle();
+          const a = draw.start;
+          if (draw.tool === "line" || draw.tool === "arrow") {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            if (draw.tool === "arrow") {
+              const angle = Math.atan2(p.y - a.y, p.x - a.x);
+              const head = Math.max(12, size * 4);
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - head * Math.cos(angle - Math.PI / 6), p.y - head * Math.sin(angle - Math.PI / 6));
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - head * Math.cos(angle + Math.PI / 6), p.y - head * Math.sin(angle + Math.PI / 6));
+              ctx.stroke();
+            }
+          } else if (draw.tool === "rect") {
+            ctx.strokeRect(a.x, a.y, p.x - a.x, p.y - a.y);
+          } else if (draw.tool === "ellipse") {
+            ctx.beginPath();
+            ctx.ellipse((a.x + p.x) / 2, (a.y + p.y) / 2, Math.abs(p.x - a.x) / 2, Math.abs(p.y - a.y) / 2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        draw.last = p;
+      };
+      const onUp = () => {
+        if (!drawingRef.current) return;
+        drawingRef.current = null;
+        pushHistory();
+      };
+      const commitText = () => {
+        if (!textAt || textCommittedRef.current) return;
+        textCommittedRef.current = true;
+        const value = textValue.trim();
+        setTextAt(null);
+        if (!value) return;
+        const ctx = canvasRef.current.getContext("2d");
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.font = `600 ${textSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
+        ctx.textBaseline = "top";
+        ctx.fillText(value, textAt.x, textAt.y);
+        ctx.restore();
+        pushHistory();
+      };
+      const undo2 = () => {
+        if (indexRef.current <= 0) return;
+        indexRef.current -= 1;
+        restore(historyRef.current[indexRef.current]);
+        setHistoryVersion((v) => v + 1);
+      };
+      const redo2 = () => {
+        if (indexRef.current >= historyRef.current.length - 1) return;
+        indexRef.current += 1;
+        restore(historyRef.current[indexRef.current]);
+        setHistoryVersion((v) => v + 1);
+      };
+      const clear = () => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        pushHistory();
+      };
+      const save = async () => {
+        if (textAt) commitText();
+        const data = snapshot();
+        if (!data || busy) return;
+        setBusy(true);
+        try {
+          const base64 = data.slice(data.indexOf(",") + 1);
+          const fileName = `白板-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}-${Date.now().toString(36)}.png`;
+          const result = await call("mediaimport", { courseId, fileName, base64 });
+          if (!result.ok) {
+            onNotice?.({ text: `保存失败：${result.message ?? result.code}` });
+            return;
+          }
+          onNotice?.({ text: `白板已保存到课程资料：${fileName}` });
+          await onSaved?.();
+        } finally {
+          setBusy(false);
+        }
+      };
+      const tools = [
+        ["pen", "画笔", "✎"],
+        ["line", "直线", "╱"],
+        ["arrow", "箭头", "➜"],
+        ["rect", "矩形", "▭"],
+        ["ellipse", "椭圆", "◯"],
+        ["text", "文字", "T"],
+        ["eraser", "橡皮", "⌫"]
+      ];
+      const colors = ["#22272e", "#d24726", "#2b6cb0", "#217346", "#a67c00", "#8b5cf6"];
+      const canUndo = indexRef.current > 0;
+      const canRedo = indexRef.current < historyRef.current.length - 1;
+      return h3(
+        "div",
+        { className: "lw-mask", onMouseDown: onClose },
+        h3(
+          "div",
+          { className: "lw-board", onMouseDown: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-board-head" },
+            h3("div", { className: "lw-board-title" }, "白板 · 本地板书"),
+            h3("span", { className: "lw-board-sub" }, "画笔 / 形状 / 文字随手板书，保存后进入课程资料库"),
+            h3("span", { className: "lw-grow" }),
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
+          ),
+          h3(
+            "div",
+            { className: "lw-board-bar" },
+            ...tools.map(
+              ([key, label, glyph]) => h3(
+                "button",
+                {
+                  key,
+                  className: `lw-board-tool ${tool === key ? "lw-board-tool-on" : ""}`,
+                  title: label,
+                  onClick: () => setTool(key)
+                },
+                h3("span", { className: "lw-board-glyph" }, glyph),
+                h3("span", null, label)
+              )
+            ),
+            h3("span", { className: "lw-board-sep" }),
+            ...colors.map(
+              (c2) => h3("button", {
+                key: c2,
+                className: `lw-board-color ${color === c2 ? "lw-board-color-on" : ""}`,
+                style: { background: c2 },
+                title: "笔触颜色",
+                onClick: () => setColor(c2)
+              })
+            ),
+            h3(
+              "label",
+              { className: "lw-board-field" },
+              "粗细",
+              h3("input", {
+                type: "range",
+                min: 1,
+                max: 16,
+                value: size,
+                onChange: (event) => setSize(Number(event.target.value))
+              })
+            ),
+            h3(
+              "label",
+              { className: "lw-board-field" },
+              "字号",
+              h3("input", {
+                type: "number",
+                min: 12,
+                max: 96,
+                value: textSize,
+                onChange: (event) => setTextSize(Math.min(96, Math.max(12, Number(event.target.value) || 28)))
+              })
+            )
+          ),
+          h3(
+            "div",
+            { className: "lw-board-stage", ref: wrapRef },
+            h3("canvas", {
+              ref: canvasRef,
+              className: "lw-board-canvas",
+              onPointerDown: onDown,
+              onPointerMove: onMove,
+              onPointerUp: onUp,
+              onPointerCancel: onUp
+            }),
+            textAt ? h3("input", {
+              className: "lw-board-text-input",
+              style: {
+                left: `${textAt.x / (canvasRef.current?.width || 1) * 100}%`,
+                top: `${textAt.y / (canvasRef.current?.height || 1) * 100}%`,
+                fontSize: `${textSize / (window.devicePixelRatio || 1)}px`,
+                color
+              },
+              value: textValue,
+              autoFocus: true,
+              placeholder: "输入文字，回车确认",
+              onChange: (event) => setTextValue(event.target.value),
+              onKeyDown: (event) => {
+                if (event.key === "Enter") commitText();
+                if (event.key === "Escape") {
+                  textCommittedRef.current = true;
+                  setTextAt(null);
+                }
+              },
+              onBlur: () => commitText()
+            }) : null
+          ),
+          h3(
+            "div",
+            { className: "lw-board-foot" },
+            h3("button", { className: "lw-btn lw-btn-compact", disabled: !canUndo, onClick: undo2 }, "撤销"),
+            h3("button", { className: "lw-btn lw-btn-compact", disabled: !canRedo, onClick: redo2 }, "重做"),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", onClick: clear }, "清空"),
+            h3("span", { className: "lw-board-grow" }),
+            h3("span", { className: "lw-board-tip" }, "保存后，白板 PNG 会出现在课程资料库中"),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: onClose }, "关闭"),
+            h3(
+              "button",
+              { className: "lw-btn lw-btn-solid", disabled: busy, onClick: () => void save() },
+              busy ? "保存中…" : "保存到资料库"
+            )
+          )
+        )
       );
     }
     function PromptDialog({ dialog, onClose }) {
@@ -31926,6 +48066,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       }
       return list;
     };
+    const termFromStartDate = (value) => {
+      if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return "";
+      const year = Number(value.slice(0, 4));
+      const month = Number(value.slice(5, 7));
+      const first2 = month >= 8;
+      const startYear = first2 ? year : year - 1;
+      return `${startYear}-${startYear + 1}${first2 ? "第一学期" : "第二学期"}`;
+    };
     const buildCustomPack = (levelNames, template) => {
       const names = levelNames.map((name) => name.trim()).filter(Boolean);
       if (names.length < 2) return null;
@@ -32025,7 +48173,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   }
                 },
                 h3("span", null, initial),
-                h3("span", { className: "lw-cover-badge", title: entry.pinned ? "原创 · 置顶" : entry.origin ? "原创 · 采用" : "原创" }, h3("i", null, "原创"))
+                h3(
+                  "span",
+                  {
+                    className: `lw-cover-badge ${entry.origin ? "lw-cover-badge-adopted" : ""}`,
+                    title: entry.origin ? `采用自：${entry.origin.name || entry.origin.from || "共享课程"}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ""}` : entry.pinned ? "原创 · 置顶" : "自建原创"
+                  },
+                  h3("i", null, entry.origin ? "采用" : "原创")
+                )
               ),
               h3(
                 "div",
@@ -32059,7 +48214,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   { className: "lw-course-chips" },
                   h3("span", { className: "lw-chip" }, entry.term || "未定学期"),
                   h3("span", { className: "lw-chip" }, `${entry.units ?? 0} 单元`),
-                  h3("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`)
+                  h3("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`),
+                  entry.origin ? h3(
+                    "span",
+                    {
+                      className: "lw-chip lw-chip-origin",
+                      title: `采用自 ${entry.origin.name || entry.origin.from || "共享课程"}${entry.origin.teacher ? ` · ${entry.origin.teacher}` : ""}${entry.origin.adoptedAt ? ` · ${String(entry.origin.adoptedAt).slice(0, 10)}` : ""}`
+                    },
+                    `采用·${entry.origin.name || entry.origin.teacher || "共享"}`
+                  ) : null
                 )
               )
             );
@@ -32121,8 +48284,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           "div",
           { className: "lw-tabs" },
           [
-            ["teach", "自编课程", "自己编写教学材料"],
-            ["learn", "共享课程", "教研组同事教过，拿来直接用"]
+            ["teach", "我的课程", "自己编的 + 采用同事的，都是我的课，可直接编辑上课"],
+            ["learn", "共享课程", "教研组同事教过、还没采用的课程包，只读预览"]
           ].map(
             ([key, label, hint]) => h3(
               "button",
@@ -32130,7 +48293,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               label
             )
           ),
-          h3("span", { className: "lw-tab-hint" }, tab === "teach" ? "自己编写教学材料" : "教研组同事教过，拿来直接用"),
+          h3("span", { className: "lw-tab-hint" }, tab === "teach" ? "自己编的 + 采用同事的，都能直接上课" : "同事发来、还没采用的课程包，先预览再采用"),
           tab === "learn" ? h3(
             "button",
             {
@@ -32176,6 +48339,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [busy, setBusy] = useState(false);
       const [detail, setDetail] = useState(null);
       const [nodeId, setNodeId] = useState(null);
+      const [password, setPassword] = useState("");
+      const [needPassword, setNeedPassword] = useState("");
       const inputRef = useRef(null);
       const load = async () => {
         const result = await call("importedlist", {});
@@ -32186,33 +48351,52 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         void load();
       }, []);
       const pick = () => inputRef.current?.click();
+      const pendingRef = useRef(null);
+      const importFile = async (file, pwd) => {
+        setBusy(true);
+        try {
+          const base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result ?? "").split(",")[1] ?? "");
+            reader.onerror = () => reject(reader.error ?? new Error("读取文件失败"));
+            reader.readAsDataURL(file);
+          });
+          const result = await call("importedimport", { fileName: file.name, archiveBase64: base64, password: pwd || void 0 });
+          if (!result.ok) {
+            if (result.code === "password-required" || result.code === "password-wrong") {
+              pendingRef.current = file;
+              setNeedPassword(result.code === "password-wrong" ? "密码不正确，请重新输入解密密码" : "这是加密课程包，请输入解密密码");
+              onNotice({ text: result.message ?? "需要解密密码" });
+              return;
+            }
+            onNotice({ text: result.message ?? "导入失败" });
+            return;
+          }
+          pendingRef.current = null;
+          setNeedPassword("");
+          setPassword("");
+          const packs = result.data.packages ?? [];
+          const brief = packs.filter((p) => p.version != null).map((p) => `${p.name} 第 ${p.version} 版（+${p.added} ~${p.updated} -${p.removed}）`).join("；");
+          onNotice({ text: `已导入 ${result.data.imported} 门课程包${brief ? `：${brief}` : ""}` });
+          await load();
+        } catch (error) {
+          onNotice({ text: `导入失败：${error?.message ?? error}` });
+        } finally {
+          setBusy(false);
+          if (inputRef.current) inputRef.current.value = "";
+          await load();
+        }
+      };
       const upload = (file) => {
         if (!file) return;
-        setBusy(true);
-        const reader = new FileReader();
-        reader.onload = () => {
-          void (async () => {
-            try {
-              const base64 = String(reader.result ?? "").split(",")[1] ?? "";
-              const result = await call("importedimport", { fileName: file.name, archiveBase64: base64 });
-              if (!result.ok) {
-                onNotice({ text: result.message ?? "导入失败" });
-                return;
-              }
-              const packs = result.data.packages ?? [];
-              const brief = packs.filter((p) => p.version != null).map((p) => `${p.name} 第 ${p.version} 版（+${p.added} ~${p.updated} -${p.removed}）`).join("；");
-              onNotice({ text: `已导入 ${result.data.imported} 门课程包${brief ? `：${brief}` : ""}` });
-              await load();
-            } catch (error) {
-              onNotice({ text: `导入失败：${error?.message ?? error}` });
-            } finally {
-              setBusy(false);
-              if (inputRef.current) inputRef.current.value = "";
-              await load();
-            }
-          })();
-        };
-        reader.readAsDataURL(file);
+        pendingRef.current = null;
+        setNeedPassword("");
+        void importFile(file, password);
+      };
+      const retryWithPassword = () => {
+        const file = pendingRef.current;
+        if (!file || !password) return;
+        void importFile(file, password);
       };
       const open = async (item) => {
         if (onOpenPackage) {
@@ -32247,10 +48431,26 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         id: "lw-import-file",
         ref: inputRef,
         type: "file",
-        accept: ".zip",
+        accept: ".zip,.dshbak",
         style: { display: "none" },
         onChange: (event) => upload(event.target.files?.[0])
       });
+      const passwordField = h3(
+        "div",
+        { className: "lw-import-pwd", style: { marginTop: 10 } },
+        needPassword ? h3("div", { className: "lw-import-pwd-hint" }, needPassword) : null,
+        h3("input", {
+          type: "password",
+          className: "lw-import-pwd-input",
+          value: password,
+          placeholder: "解密密码（加密课程包才需要，明文包留空即可）",
+          onChange: (event) => setPassword(event.target.value),
+          onKeyDown: (event) => {
+            if (event.key === "Enter" && needPassword) retryWithPassword();
+          }
+        }),
+        needPassword && pendingRef.current ? h3("button", { className: "lw-btn lw-btn-primary lw-btn-compact", disabled: busy || !password, onClick: retryWithPassword }, "用密码重试") : null
+      );
       const [tab, setTab] = useState("overview");
       const [pack, setPack] = useState(null);
       const [assets, setAssets] = useState([]);
@@ -32435,13 +48635,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h3(
             "div",
             { className: "lw-welcome-sub" },
-            "同事把教过的课导出成课程包（.zip）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。"
+            "同事把教过的课导出成课程包（.zip 或加密的 .dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。"
           ),
           h3(
             "button",
             { className: "lw-btn lw-btn-primary", style: { marginTop: 14 }, disabled: busy, onClick: pick },
-            busy ? "导入中…" : "导入课程包（.zip）"
-          )
+            busy ? "导入中…" : "导入课程包（.zip / .dshbak）"
+          ),
+          passwordField
         ) : h3(
           "div",
           null,
@@ -32508,7 +48709,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 )
               );
             })
-          )
+          ),
+          passwordField
         )
       );
     }
@@ -32560,7 +48762,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h3(
           "div",
           { className: "lw-node-head" },
-          h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id)),
+          pathTitles(course.nodes, node.id, [], null, true) ? h3("div", { className: "lw-crumb" }, pathTitles(course.nodes, node.id, [], null, true)) : null,
           h3(
             "div",
             { className: "lw-node-heading" },
@@ -33740,6 +49942,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [mode, setMode] = useState("copy");
       const [scope, setScope] = useState("all");
       const [media, setMedia] = useState(true);
+      const [backupPassword, setBackupPassword] = useState("");
+      const [restorePassword, setRestorePassword] = useState("");
       const [picked, setPicked] = useState([]);
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
@@ -33748,7 +49952,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const pickFile2 = () => {
         const input = document.createElement("input");
         input.type = "file";
-        input.accept = ".zip,application/zip";
+        input.accept = ".zip,.dshbak,application/zip";
         input.onchange = () => {
           const chosen = input.files && input.files[0];
           if (!chosen) return;
@@ -33767,7 +49971,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         setLocalError(null);
         try {
           const base64 = await fileToBase64(file);
-          await onImport({ fileName: file.name, archiveBase64: base64, mode });
+          await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
         } catch (failure) {
           setLocalError(`读取文件失败：${failure?.message ?? failure}`);
         } finally {
@@ -33775,7 +49979,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         }
       };
       const canBackup = scope === "all" || picked.length > 0;
-      const startBackup = () => onBackup({ includeMedia: media, courseIds: scope === "part" ? picked : void 0 });
+      const startBackup = () => onBackup({
+        includeMedia: media,
+        courseIds: scope === "part" ? picked : void 0,
+        password: backupPassword
+      });
       const choice = (active, label, onClick, sub) => h3(
         "button",
         {
@@ -33817,16 +50025,26 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             { className: "lw-modal-body" },
             h3(
               "div",
-              { className: "lw-tabs2", style: { marginBottom: 14 } },
+              { className: "lw-bk-switch", style: { marginBottom: 16 } },
               h3(
                 "button",
-                { className: `lw-tab2 ${tab === "backup" ? "lw-tab2-on" : ""}`, onClick: () => setTab("backup") },
-                "备份"
+                {
+                  className: `lw-bk-switch-item ${tab === "backup" ? "lw-bk-switch-on" : ""}`,
+                  onClick: () => setTab("backup")
+                },
+                h3(LibIcon, { name: "backup", size: 20 }),
+                h3("span", { className: "lw-bk-switch-title" }, "打包备份"),
+                h3("span", { className: "lw-bk-switch-sub" }, "把课程打包导出")
               ),
               h3(
                 "button",
-                { className: `lw-tab2 ${tab === "restore" ? "lw-tab2-on" : ""}`, onClick: () => setTab("restore") },
-                "恢复"
+                {
+                  className: `lw-bk-switch-item ${tab === "restore" ? "lw-bk-switch-on" : ""}`,
+                  onClick: () => setTab("restore")
+                },
+                h3(LibIcon, { name: "folder", size: 20 }),
+                h3("span", { className: "lw-bk-switch-title" }, "恢复课程"),
+                h3("span", { className: "lw-bk-switch-sub" }, "从备份导入课程")
               )
             ),
             tab === "backup" ? h3(
@@ -33873,25 +50091,51 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 { className: "lw-choices" },
                 choice(media, "带上资料", () => setMedia(true), "课件、讲义、视频一起打包，体积较大"),
                 choice(!media, "只打包结构与文档", () => setMedia(false), "体积小，适合先迁结构")
+              ),
+              h3("div", { className: "lw-label", style: { marginTop: 14 } }, "加密密码（可选）"),
+              h3("input", {
+                type: "password",
+                className: "lw-input",
+                placeholder: "设置密码后，备份会被加密，别人无法直接解压查看",
+                value: backupPassword,
+                onChange: (event) => setBackupPassword(event.target.value)
+              }),
+              h3(
+                "div",
+                { className: "lw-count", style: { marginTop: 4 } },
+                backupPassword ? "已启用加密：恢复时必须输入相同密码。请务必记住密码，忘记后无法找回。" : "留空则不加密，任何拿到 zip 的人都能直接查看里面的文档。"
               )
             ) : h3(
               "div",
               null,
               h3("div", { className: "lw-label" }, "备份文件"),
               h3(
-                "div",
-                { className: "lw-qrow", style: { marginBottom: 10 } },
-                h3("button", { className: "lw-btn", onClick: pickFile2 }, file ? "重新选择…" : "选择备份文件…"),
-                file ? h3("span", { className: "lw-count", title: file.name }, `${file.name} · ${(file.size / 1024).toFixed(0)} KB`) : h3("span", { className: "lw-count" }, "还没有选择文件")
+                "button",
+                { className: `lw-filepick ${file ? "lw-filepick-has" : ""}`, onClick: pickFile2, style: { marginBottom: 12 }, title: file ? file.name : "点击选择备份文件" },
+                h3("span", { className: "lw-filepick-icon" }, h3(LibIcon, { name: file ? "file" : "folder", size: 22 })),
+                h3(
+                  "span",
+                  { className: "lw-filepick-main" },
+                  h3("span", { className: "lw-filepick-title" }, file ? file.name : "选择备份文件"),
+                  h3("span", { className: "lw-filepick-sub" }, file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : "点击选择 .zip 或 .dshbak 备份文件")
+                )
               ),
               h3("div", { className: "lw-label" }, "导入方式"),
               h3(
                 "div",
                 { className: "lw-choices" },
                 choice(mode === "copy", "新建课程", () => setMode("copy"), "冲突时自动改名，不覆盖现有课程"),
-                choice(mode === "replace", "覆盖同名课程", () => setMode("replace"), "导入前会自动存一份快照，可回滚"),
+                choice(mode === "replace", "覆盖同名课程", () => setMode("replace"), "按课程名匹配并覆盖，导入前自动存快照可回滚"),
                 choice(mode === "assets", "只合并资料库附件", () => setMode("assets"), "不动课程结构，只把附件并进来")
               ),
+              h3("div", { className: "lw-label", style: { marginTop: 14 } }, "解密密码（加密备份必填）"),
+              h3("input", {
+                type: "password",
+                className: "lw-input",
+                placeholder: "备份时若设置了密码，在这里输入",
+                value: restorePassword,
+                onChange: (event) => setRestorePassword(event.target.value)
+              }),
               localError ? h3("div", { className: "lw-err", style: { margin: "10px 0 0" } }, localError) : null
             )
           ),
@@ -34687,7 +50931,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
       return index >= 0 ? `${levels[index].name}级` : "节点级";
     };
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onFolderIcon, assets, folders }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onFolderIcon, onSetStartDate, assets, folders, templates, tools }) {
       const [ovIconPicker, setOvIconPicker] = useState(null);
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
@@ -34773,19 +51017,95 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         const doc3 = courseDocOf(definition.key);
         return doc3 && (doc3.file || filledOf(doc3, definition) > 0);
       }).length;
+      const homeworkFiles = Array.isArray(course.homework) ? course.homework : [];
+      const examFiles = Array.isArray(course.exams) ? course.exams : [];
+      const templateFiles = Array.isArray(templates) ? templates : [];
+      const allFileCount = libFiles.length + homeworkFiles.length + examFiles.length + templateFiles.length;
+      const lessonNodes = classMetrics.leaves;
+      const lessonDone = lessonNodes.filter((node) => {
+        const status = statusOfNode(course, node.id);
+        return status === "done" || status === "exported";
+      }).length;
+      const lessonDoing = lessonNodes.filter((node) => statusOfNode(course, node.id) === "draft").length;
+      const lessonTotal = lessonNodes.length;
       const focusState = classStates.find((item) => item.cls.id === activeClassId) ?? classStates.find((item) => item.progress.started) ?? classStates[0] ?? null;
       const focusNodeId = focusState ? focusState.progress.nextNodeId ?? focusState.progress.currentNodeId ?? classMetrics.leaves[0]?.id ?? null : null;
+      const startDate = course.fields?.startDate ?? "";
+      const currentTerm = course.fields?.term ?? "";
+      const derivedTerm = termFromStartDate(startDate);
+      const toolList = Array.isArray(tools) && tools.length ? tools : [];
       return h3(
         "div",
         { className: "lw-overview" },
+        h3(
+          "div",
+          { className: "lw-course-info" },
+          h3(
+            "div",
+            { className: "lw-course-info-item" },
+            h3("span", { className: "lw-course-info-label" }, "课程"),
+            h3("span", { className: "lw-course-info-value" }, course.fields?.name || "未命名课程")
+          ),
+          h3(
+            "div",
+            { className: "lw-course-info-item" },
+            h3("span", { className: "lw-course-info-label" }, "学期"),
+            h3("span", { className: "lw-course-info-value" }, currentTerm || derivedTerm || "未定")
+          ),
+          h3(
+            "button",
+            {
+              className: "lw-course-info-edit",
+              title: "设置开学日期，学期会据此自动推导（8 月及以后为第一学期）",
+              onClick: () => onSetStartDate?.()
+            },
+            h3(LibIcon, { name: "calendar", size: 14 }),
+            startDate ? `开学 ${startDate}` : "设置开学日期"
+          ),
+          derivedTerm && derivedTerm !== currentTerm ? h3(
+            "button",
+            {
+              className: "lw-course-info-edit lw-course-info-term",
+              title: `按开学日期把学期改为「${derivedTerm}」`,
+              onClick: () => onSetStartDate?.(derivedTerm)
+            },
+            `采用 ${derivedTerm}`
+          ) : null
+        ),
+        toolList.length ? h3(
+          "div",
+          { className: "lw-tools" },
+          h3("span", { className: "lw-tools-label" }, "教学工具"),
+          ...toolList.map(
+            (tool) => h3(
+              "button",
+              {
+                key: tool.key,
+                className: "lw-tool-card",
+                title: tool.hint || tool.label,
+                onClick: () => tool.run?.()
+              },
+              h3(LibIcon, { name: tool.icon || "grid", size: 16 }),
+              h3("span", null, tool.label)
+            )
+          )
+        ) : null,
         h3(
           "div",
           { className: "lw-stat-row" },
           ...[
             { num: String(classCount), label: "授课班级", hint: classCount ? "个班在带" : "点下方添加班级" },
             { num: `${avgPercent}%`, label: "平均进度", hint: classCount ? "各班已讲学时均值" : "暂无进度" },
-            { num: String(Math.max(0, totalHours - coveredHours)), label: "待讲学时", hint: `全程共 ${totalHours} 学时` },
-            { num: `${docReadyCount}/${definitions.length}`, label: "课程文档", hint: "已就绪 / 应准备" }
+            {
+              num: `${lessonDone}/${lessonTotal}`,
+              label: "已完结课时",
+              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotal} 课时`
+            },
+            {
+              num: String(allFileCount),
+              label: "课程文档",
+              hint: `资料 ${libFiles.length} · 作业 ${homeworkFiles.length} · 考试 ${examFiles.length} · 模板 ${templateFiles.length} 份`
+            }
           ].map(
             (stat) => h3(
               "div",

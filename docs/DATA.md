@@ -21,7 +21,7 @@
   exports/<课程名>/            导出的 docx / md / html
   versions/<课程 id>/          版本快照
   trash/                      回收站（保留 30 天）
-  backups/                    备份 zip
+  backups/                    备份 zip，或加密备份 .dshbak（AES-256-GCM 密封容器，需密码恢复）
   package-state/<课程 id>.json  上次导出课程包的内容快照与版本历史
 ```
 

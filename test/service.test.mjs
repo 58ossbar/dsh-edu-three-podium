@@ -737,6 +737,13 @@ test('library folder icons can be changed, persisted and validated', async () =>
   const listed = (await service.library({ courseId: course.id })).data.folders;
   assert.equal(listed.find((f) => f.id === folder.data.id).icon, 'image', 'icon is returned by library()');
 
+  // Colour-coded file-type icons are accepted too.
+  for (const icon of ['word', 'pdf', 'excel', 'ppt', 'txt', 'zip']) {
+    const set = await service.libraryFolderIcon({ courseId: course.id, folderId: folder.data.id, icon });
+    assert.equal(set.ok, true, `${icon} should be a valid icon: ${set.message}`);
+    assert.equal(set.data.icon, icon);
+  }
+
   const bad = await service.libraryFolderIcon({ courseId: course.id, folderId: folder.data.id, icon: 'nope' });
   assert.equal(bad.ok, false);
   assert.equal(bad.code, 'bad-icon');

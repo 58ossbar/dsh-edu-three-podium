@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { Store } from '../lib/store.js';
 import { LessonService } from '../lib/service.js';
 import { sha256Hex } from '../lib/package.js';
+import { sealBytes } from '../lib/archive.js';
 
 const bundleDir = fileURLToPath(new URL('..', import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -175,6 +176,27 @@ test('importedImport validates a v1 package, keeps packageMeta, repoints attachm
   assert.equal('packageMeta' in after.data.course, false);
 });
 
+test('adopting the same package for the same term twice is idempotent', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+
+  const { service: learner } = await freshService();
+  await learner.importedImport({ archivePath: exported.data.path });
+  const item = (await learner.importedList()).data.items[0];
+
+  const first = await learner.importedAdopt({ importedId: item.id });
+  assert.equal(first.ok, true, first.message);
+  assert.equal(first.data.alreadyAdopted, undefined);
+  assert.equal((await learner.listCourses()).data.length, 1);
+
+  const second = await learner.importedAdopt({ importedId: item.id });
+  assert.equal(second.ok, true, second.message);
+  assert.equal(second.data.alreadyAdopted, true);
+  assert.equal(second.data.courseId, first.data.courseId, 'returns the original course, not a new one');
+  assert.equal((await learner.listCourses()).data.length, 1, 'no duplicate course created');
+});
+
 test('tampered or escaping manifests are refused without changing imported/', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
@@ -336,4 +358,102 @@ test('restoreBackup of a legacy backup repoints course-document files to the res
   const plan = restoredCourse.artifacts.find((a) => a.kind === 'plan' && !a.anchorNodeId);
   assert.ok(plan.file.path.includes(path.join('media', restoredCourse.id)), 'points at the restored course media folder');
   assert.ok((await fs.stat(plan.file.path)).size > 0);
+});
+
+test('encrypted backup is sealed and cannot be opened without the password', async () => {
+  const { service: sender } = await freshService();
+  await seedCourse(sender);
+  const backup = await sender.backup({ includeMedia: false, password: '正确密码', withBytes: true });
+  assert.equal(backup.ok, true, backup.message);
+  assert.equal(backup.data.encrypted, true);
+  assert.ok(path.basename(backup.data.path).endsWith('.dshbak'));
+  assert.ok(backup.data.fileName?.endsWith('.dshbak'));
+  const raw = await fs.readFile(backup.data.path);
+  assert.equal(raw.subarray(0, 7).toString('ascii'), 'DSENC01', 'sealed container magic present');
+
+  const { service: target } = await freshService();
+  const noPassword = await target.restoreBackup({ archivePath: backup.data.path, mode: 'copy' });
+  assert.equal(noPassword.ok, false);
+  assert.equal(noPassword.code, 'password-required');
+  const wrong = await target.restoreBackup({ archivePath: backup.data.path, mode: 'copy', password: '错的' });
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.code, 'password-wrong');
+  const right = await target.restoreBackup({ archivePath: backup.data.path, mode: 'copy', password: '正确密码' });
+  assert.equal(right.ok, true, right.message);
+  assert.equal(right.data.courses, 1);
+  assert.equal((await target.listCourses()).data.length, 1);
+});
+
+test('numeric password restores across full-width and whitespace variants', async () => {
+  const { service: sender } = await freshService();
+  await seedCourse(sender);
+  // An IME can turn "123456" into visually identical full-width "１２３４５６".
+  const backup = await sender.backup({ includeMedia: false, password: '１２３４５６', withBytes: true });
+  assert.equal(backup.ok, true, backup.message);
+
+  for (const password of ['123456', '１２３４５６', ' 123456 ']) {
+    const { service: target } = await freshService();
+    const restored = await target.restoreBackup({
+      fileName: backup.data.fileName,
+      archiveBase64: backup.data.base64,
+      mode: 'copy',
+      password,
+    });
+    assert.equal(restored.ok, true, `${JSON.stringify(password)} should open the backup: ${restored.message}`);
+    assert.equal(restored.data.courses, 1);
+  }
+});
+
+test('encrypted course package imports with password, and plain packages need none', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const exported = await sender.backupCourse({ courseId: course.id });
+  assert.equal(exported.ok, true, exported.message);
+  const plainZip = await fs.readFile(exported.data.path);
+
+  // A plain course package imports directly, with no password.
+  {
+    const { service: target } = await freshService();
+    const imported = await target.importedImport({
+      fileName: 'package.zip', archiveBase64: plainZip.toString('base64'),
+    });
+    assert.equal(imported.ok, true, imported.message);
+    assert.equal(imported.data.imported, 1);
+    assert.equal((await target.importedList()).data.items.length, 1);
+  }
+
+  // Seal the same package like an encrypted .dshbak.
+  const sealed = sealBytes(plainZip, '包密码');
+  assert.equal(sealed.subarray(0, 7).toString('ascii'), 'DSENC01');
+  const sealB64 = sealed.toString('base64');
+
+  const noPassword = await (await freshService()).service.importedImport({ fileName: 'package.dshbak', archiveBase64: sealB64 });
+  assert.equal(noPassword.ok, false);
+  assert.equal(noPassword.code, 'password-required');
+
+  const wrong = await (await freshService()).service.importedImport({ fileName: 'package.dshbak', archiveBase64: sealB64, password: '错的' });
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.code, 'password-wrong');
+
+  const right = await (await freshService()).service.importedImport({ fileName: 'package.dshbak', archiveBase64: sealB64, password: '包密码' });
+  assert.equal(right.ok, true, right.message);
+  assert.equal(right.data.imported, 1);
+});
+
+test('restoreBackup replace overwrites a same-name course even with a different id', async () => {
+  const { service: sender } = await freshService();
+  await seedCourse(sender); // name: C语言程序设计
+  const backup = await sender.backup({ includeMedia: false });
+
+  const { service: target } = await freshService();
+  // Target already has a course with the same name but a different id.
+  const local = await target.createCourse({ packId: 'undergrad-lecture', fields: { name: 'C语言程序设计', term: '本地学期' } });
+  const localId = local.data.id;
+
+  const replaced = await target.restoreBackup({ archivePath: backup.data.path, mode: 'replace' });
+  assert.equal(replaced.ok, true, replaced.message);
+  assert.equal(replaced.data.imported[0].replaced, true);
+  const list = (await target.listCourses()).data;
+  assert.equal(list.length, 1, 'same-name course replaced, not duplicated');
+  assert.equal(list[0].id, localId, 'kept the existing local course id');
 });

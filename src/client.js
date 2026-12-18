@@ -150,12 +150,41 @@ export function factory(require) {
 .lw-rich-body ul, .lw-rich-body ol { margin:0 0 10px; padding-left:22px; }
 .lw-rich-body blockquote { margin:0 0 10px; padding:6px 12px; border-left:3px solid var(--lw-line); color:var(--lw-muted); }
 .lw-rich-body pre { background:var(--lw-soft); border-radius:8px; padding:10px 12px; overflow:auto; font-size:12.5px; }
+.lw-rich-body pre code { font-family:Consolas, Monaco, 'Courier New', monospace; background:transparent; padding:0; }
+.lw-rich-body pre[data-language]:not([data-language="text"])::before { content:attr(data-language); display:block; margin-bottom:6px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--lw-muted); opacity:.7; }
+/* highlight.js token colours (lowlight) */
+.lw-rich-body .hljs-keyword, .lw-rich-body .hljs-selector-tag, .lw-rich-body .hljs-literal, .lw-rich-body .hljs-section, .lw-rich-body .hljs-doctag { color:#c678dd; }
+.lw-rich-body .hljs-string, .lw-rich-body .hljs-attr, .lw-rich-body .hljs-template-variable, .lw-rich-body .hljs-addition { color:#2aa198; }
+.lw-rich-body .hljs-comment, .lw-rich-body .hljs-quote, .lw-rich-body .hljs-deletion { color:#8b949e; font-style:italic; }
+.lw-rich-body .hljs-number, .lw-rich-body .hljs-symbol, .lw-rich-body .hljs-bullet, .lw-rich-body .hljs-meta { color:#d19a66; }
+.lw-rich-body .hljs-title, .lw-rich-body .hljs-name, .lw-rich-body .hljs-type, .lw-rich-body .hljs-built_in, .lw-rich-body .hljs-class .hljs-title { color:#61aeee; }
+.lw-rich-body .hljs-variable, .lw-rich-body .hljs-params, .lw-rich-body .hljs-attribute { color:#e5c07b; }
+.lw-rich-body .hljs-emphasis { font-style:italic; }
+.lw-rich-body .hljs-strong { font-weight:700; }
 .lw-rich-body a { color:var(--lw-accent); }
 .lw-node-head { padding:16px 22px 12px; border-bottom:1px solid var(--lw-line); }
 .lw-tabs2 { display:flex; gap:20px; padding:0 22px; border-bottom:1px solid var(--lw-line); }
 .lw-tab2 { border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600; color:var(--lw-muted); padding:10px 0; cursor:pointer; position:relative; }
 .lw-tab2-on { color:var(--lw-text); }
 .lw-tab2-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--lw-accent); border-radius:2px; }
+.lw-bk-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.lw-bk-switch-item { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:76px; padding:12px 8px; border:1.5px solid var(--lw-line); border-radius:11px; background:var(--lw-surface); color:var(--lw-muted); font:inherit; cursor:pointer; transition:border-color .14s ease, background .14s ease, color .14s ease; }
+.lw-bk-switch-item:hover { border-color:color-mix(in srgb, var(--lw-accent) 50%, var(--lw-line)); color:var(--lw-text); }
+.lw-bk-switch-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); color:var(--lw-accent); }
+.lw-bk-switch-title { font-size:13px; font-weight:700; }
+.lw-bk-switch-sub { font-size:11px; color:var(--lw-muted); }
+.lw-filepick { display:flex; align-items:center; gap:12px; width:100%; min-height:74px; padding:13px 15px; border:1.5px dashed color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); border-radius:11px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease; }
+.lw-filepick:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, var(--lw-surface)); }
+.lw-filepick:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
+.lw-filepick-icon { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 13%, transparent); color:var(--lw-accent); }
+.lw-filepick-has .lw-filepick-icon { background:color-mix(in srgb, var(--lw-accent) 18%, transparent); }
+.lw-filepick-main { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+.lw-filepick-title { font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-filepick-sub { font-size:11px; color:var(--lw-muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-import-pwd { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.lw-import-pwd-input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; }
+.lw-import-pwd-input::placeholder { color:var(--lw-muted); }
+.lw-import-pwd-hint { width:100%; font-size:11.5px; color:var(--lw-accent); }
 .lw-cols-focus { grid-template-columns:minmax(0,1fr); }
 .lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
 .lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
@@ -163,7 +192,18 @@ export function factory(require) {
 .lw-chev:hover { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
 .lw-spacer-i { width:16px; flex:none; }
 .lw-portal { grid-column:2 / -1; overflow:auto; padding:22px 26px 40px; }
-.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:4px; }
+.lw-course-info { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:12px 16px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-course-info-item { display:flex; align-items:baseline; gap:6px; min-width:0; }
+.lw-course-info-label { font-size:10.5px; letter-spacing:.06em; color:var(--lw-muted); }
+.lw-course-info-value { font-size:13px; font-weight:600; color:var(--lw-text); }
+.lw-course-info-edit { margin-left:auto; display:inline-flex; align-items:center; gap:5px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-soft); color:var(--lw-text); font:inherit; font-size:11.5px; padding:6px 10px; cursor:pointer; }
+.lw-course-info-edit:hover { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-course-info-term { margin-left:0; border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
+.lw-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.lw-tools-label { font-size:11px; color:var(--lw-muted); letter-spacing:.06em; }
+.lw-tool-card { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; padding:7px 12px; cursor:pointer; }
+.lw-tool-card:hover { border-color:var(--lw-accent); color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 8%, var(--lw-surface)); }
+.lw-stat-row { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:12px; }
 @media (max-width:760px) { .lw-stat-row { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .lw-stat { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; background:var(--lw-surface); }
 .lw-stat-num { font-size:22px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.1; }
@@ -218,6 +258,8 @@ export function factory(require) {
 .lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; border-radius:11px 11px 0 0; overflow:hidden; }
 .lw-cover-badge { position:absolute; top:0; right:0; width:44px; height:44px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:1; }
 .lw-cover-badge > i { position:absolute; left:28px; top:15px; transform:translate(-50%,-50%) rotate(45deg); font-style:normal; white-space:nowrap; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:#1f2328; line-height:1; }
+.lw-cover-badge-adopted { background:linear-gradient(225deg, color-mix(in srgb, var(--lw-accent) 92%, white), color-mix(in srgb, var(--lw-accent) 78%, white)); }
+.lw-cover-badge-adopted > i { color:#fff; }
 .lw-course-body { flex:1; display:flex; flex-direction:column; padding:13px 15px 15px; }
 .lw-course-name { font-size:13.5px; font-weight:620; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
 .lw-course-titlerow { display:flex; align-items:center; gap:6px; }
@@ -474,8 +516,8 @@ export function factory(require) {
 .lw-icon-option { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); color:var(--lw-muted); font:inherit; cursor:pointer; transition:border-color .12s ease, background .12s ease, color .12s ease; }
 .lw-icon-option:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
 .lw-icon-option-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 9%, var(--lw-surface)); color:var(--lw-accent); }
-.lw-icon-option-mark { width:34px; height:34px; display:grid; place-items:center; border-radius:8px; background:var(--lw-soft); }
-.lw-icon-option-label { font-size:10.5px; }
+.lw-icon-option-mark { width:46px; height:46px; display:grid; place-items:center; border-radius:9px; background:var(--lw-soft); }
+.lw-icon-option-label { font-size:11px; }
 .lw-library-folder-count { margin-left:auto; font-size:10.5px; color:var(--lw-muted); background:var(--lw-soft); border-radius:10px; padding:1px 7px; font-variant-numeric:tabular-nums; }
 .lw-library-folder-add { border-top:1px solid var(--lw-line); border-radius:0; margin-top:8px; padding-top:12px; color:var(--lw-muted); }
 .lw-library-folder-add .lw-library-folder-icon { background:transparent; border:1px dashed var(--lw-line); color:var(--lw-muted); }
@@ -644,6 +686,28 @@ export function factory(require) {
 .lw-modal-close:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-modal-body { flex:1; min-height:0; overflow:auto; padding:12px 18px 12px; }
 .lw-modal-foot { display:flex; align-items:center; gap:10px; padding:10px 18px; border-top:1px solid var(--lw-line); }
+.lw-board { width:min(1180px, 96vw); height:min(840px, 92vh); display:flex; flex-direction:column; border-radius:13px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 28px 80px rgba(15,23,42,.34); overflow:hidden; }
+.lw-board-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); }
+.lw-board-title { font-size:14px; font-weight:700; }
+.lw-board-sub { font-size:11px; color:var(--lw-muted); }
+.lw-board-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:9px 14px; border-bottom:1px solid var(--lw-line); }
+.lw-board-tool { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; padding:5px 9px; border-radius:7px; cursor:pointer; }
+.lw-board-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
+.lw-board-tool-on { border-color:var(--lw-accent); color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 9%, transparent); }
+.lw-board-glyph { font-size:13px; line-height:1; min-width:12px; text-align:center; }
+.lw-board-sep { width:1px; align-self:stretch; background:var(--lw-line); margin:0 3px; }
+.lw-board-color { width:20px; height:20px; flex:none; border:2px solid transparent; border-radius:50%; cursor:pointer; box-shadow:0 0 0 1px var(--lw-line) inset; }
+.lw-board-color-on { border-color:var(--lw-surface); box-shadow:0 0 0 2px var(--lw-accent); }
+.lw-board-field { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--lw-muted); }
+.lw-board-field input[type='range'] { width:80px; }
+.lw-board-field input[type='number'] { width:52px; padding:3px 5px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:inherit; font:inherit; font-size:11.5px; }
+.lw-board-stage { position:relative; flex:1; min-height:0; padding:14px; background:var(--lw-soft); }
+.lw-board-canvas { display:block; width:100%; height:100%; background:#fff; border-radius:8px; border:1px solid var(--lw-line); box-shadow:0 2px 10px rgba(15,23,42,.08); touch-action:none; cursor:crosshair; }
+.lw-board-text-input { position:absolute; transform:translateY(-2px); padding:2px 4px; border:1px solid var(--lw-accent); border-radius:4px; background:rgba(255,255,255,.92); font-weight:600; outline:none; min-width:80px; }
+.lw-board-foot { display:flex; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--lw-line); }
+.lw-board-grow { flex:1; }
+.lw-board-tip { font-size:11px; color:var(--lw-muted); }
+@media (max-width: 760px) { .lw-board-sub, .lw-board-tip { display:none; } }
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
 .lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
 .lw-btn-solid:hover { background:color-mix(in srgb, var(--lw-accent) 88%, #000); border-color:color-mix(in srgb, var(--lw-accent) 88%, #000); }
@@ -699,13 +763,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       return null;
     };
 
-    const pathTitles = (nodes, id, trail = [], numbers = null) => {
+    const pathTitles = (nodes, id, trail = [], numbers = null, skipSelf = false) => {
       // The right-hand breadcrumb uses the same live ordinals as the tree.
+      // `skipSelf` leaves out the current node so the breadcrumb (ancestors)
+      // and the big heading (current node) don't repeat the same title.
       const ordinals = numbers ?? nodeNumbers(nodes ?? []);
       for (const node of nodes || []) {
         const next = [...trail, numberedLabel(node.title, ordinals.get(node.id) ?? '')];
-        if (node.id === id) return next.join(' / ');
-        const hit = pathTitles(node.children, id, next, ordinals);
+        if (node.id === id) return (skipSelf ? trail : next).join(' / ');
+        const hit = pathTitles(node.children, id, next, ordinals, skipSelf);
         if (hit) return hit;
       }
       return '';
@@ -752,6 +818,20 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
     }
 
+    /**
+     * Colour-coded file-type icons: a brand-coloured document with an
+     * abbreviation, so a glance tells Word / PDF / Excel / PPT apart.
+     * Keys mirror the extra entries in LIBRARY_FOLDER_ICONS in lib/service.js.
+     */
+    const FILE_TYPE_ICONS = {
+      word: { abbr: 'W', color: '#2b579a', label: 'Word 文档' },
+      pdf: { abbr: 'PDF', color: '#d24726', label: 'PDF 文档' },
+      excel: { abbr: 'X', color: '#217346', label: 'Excel 表格' },
+      ppt: { abbr: 'P', color: '#c43e1c', label: 'PPT 演示' },
+      txt: { abbr: 'T', color: '#5b6573', label: '纯文本' },
+      zip: { abbr: 'ZIP', color: '#a67c00', label: '压缩包' },
+    };
+
     /** Icons a library folder can show, with labels for the picker. Keys mirror LIBRARY_FOLDER_ICONS in lib/service.js. */
     const FOLDER_ICONS = [
       { key: 'folder', label: '文件夹' },
@@ -768,10 +848,51 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       { key: 'heart', label: '收藏' },
       { key: 'tag', label: '标签' },
       { key: 'grid', label: '网格' },
+      { key: 'word', label: 'Word' },
+      { key: 'pdf', label: 'PDF' },
+      { key: 'excel', label: 'Excel' },
+      { key: 'ppt', label: 'PPT' },
+      { key: 'txt', label: '文本' },
+      { key: 'zip', label: '压缩包' },
     ];
 
     /** Thin line icons for the material library; inherit currentColor. */
     function LibIcon({ name, size = 15, strokeWidth = 1.7 }) {
+      const fileType = FILE_TYPE_ICONS[name];
+      if (fileType) {
+        const abbreviation = fileType.abbr;
+        const fontSize = abbreviation.length > 2 ? 9 : abbreviation.length > 1 ? 11.5 : 14;
+        return h(
+          'svg',
+          {
+            viewBox: '0 0 24 24',
+            width: size,
+            height: size,
+            'aria-hidden': true,
+            style: { display: 'block', flex: 'none' },
+          },
+          h('path', {
+            d: 'M5 2.5H14L20.5 8V19A2.5 2.5 0 0 1 18 21.5H5A2.5 2.5 0 0 1 2.5 19V5A2.5 2.5 0 0 1 5 2.5Z',
+            fill: fileType.color,
+          }),
+          h('path', { d: 'M14 2.5V8H20.5', fill: 'none', stroke: 'rgba(255,255,255,.6)', strokeWidth: 1.1, strokeLinejoin: 'round' }),
+          h('rect', { x: 3.5, y: 11, width: 16, height: 8.5, rx: 2.5, fill: 'rgba(255,255,255,.96)' }),
+          h(
+            'text',
+            {
+              x: 11.5,
+              y: 15.25,
+              'text-anchor': 'middle',
+              'dominant-baseline': 'central',
+              fill: fileType.color,
+              'font-size': fontSize,
+              'font-weight': 800,
+              'font-family': 'system-ui, -apple-system, Segoe UI, Arial, sans-serif',
+            },
+            abbreviation,
+          ),
+        );
+      }
       const shapes = {
         folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.6 1.8h9.2A1.5 1.5 0 0 1 21 8.3v9.2a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
         grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
@@ -819,7 +940,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         { className: 'lw-mask', onMouseDown: onClose },
         h(
           'div',
-          { className: 'lw-modal lw-icon-picker', onClick: (event) => event.stopPropagation() },
+          {
+            className: 'lw-modal lw-icon-picker',
+            onMouseDown: (event) => event.stopPropagation(),
+            onClick: (event) => event.stopPropagation(),
+          },
           h(
             'div',
             { className: 'lw-modal-head' },
@@ -843,7 +968,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   title: item.label,
                   onClick: () => onPick(item.key),
                 },
-                h('span', { className: 'lw-icon-option-mark' }, h(LibIcon, { name: item.key, size: 20 })),
+                h('span', { className: 'lw-icon-option-mark' }, h(LibIcon, { name: item.key, size: 30 })),
                 h('span', { className: 'lw-icon-option-label' }, item.label),
               ),
             ),
@@ -978,6 +1103,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
+      const [boardOpen, setBoardOpen] = useState(false);
       const [packHint, setPackHint] = useState('');
       // set when the open course came from a package: { teacher, source, id }
       const [importedInfo, setImportedInfo] = useState(null);
@@ -1156,7 +1282,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             return;
           }
           setNotice({
-            text: `已采用为我的课：${result.data.name}（来源：${result.data.origin?.teacher || '未署名'}）`,
+            text: result.data.alreadyAdopted
+              ? `这门课这个学期已经采用过了，已为你打开原来的「${result.data.name}」，没有重复新建。`
+              : `已采用为我的课：${result.data.name}（来源：${result.data.origin?.teacher || '未署名'}）`,
           });
           setImportedInfo(null);
           await bootstrap();
@@ -1907,13 +2035,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
 
       const doBackup = useCallback(
-        async ({ includeMedia, courseIds }) => {
+        async ({ includeMedia, courseIds, password }) => {
           setBusy(true);
           setPackHint('正在收集课程与附件…');
           const stage1 = setTimeout(() => setPackHint('正在压缩 zip…'), 900);
-          const stage2 = setTimeout(() => setPackHint('正在准备下载…'), 4000);
+          const stage2 = setTimeout(() => setPackHint(password ? '正在加密备份…' : '正在准备下载…'), 4000);
           try {
-            const result = await call('backup', { includeMedia, includeExports: false, withBytes: true, courseIds });
+            const result = await call('backup', {
+              includeMedia,
+              includeExports: false,
+              withBytes: true,
+              courseIds,
+              password: password || undefined,
+            });
             if (!result.ok) {
               setError(result.message ?? '打包失败');
               return;
@@ -1923,7 +2057,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               const binary = atob(data.base64);
               const buffer = new Uint8Array(binary.length);
               for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
-              const url = URL.createObjectURL(new Blob([buffer], { type: 'application/zip' }));
+              const url = URL.createObjectURL(new Blob([buffer], { type: data.encrypted ? 'application/octet-stream' : 'application/zip' }));
               const link = document.createElement('a');
               link.href = url;
               link.download = data.fileName;
@@ -1932,7 +2066,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               link.remove();
               setTimeout(() => URL.revokeObjectURL(url), 4000);
               setNotice({
-                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}，请在「另存为」里选择保存位置`,
+                text: `已打包 ${data.files} 个文件（${Math.round(data.bytes / 1024)} KB）${data.fileName}${data.encrypted ? '（已加密，恢复时需密码）' : ''}，请在「另存为」里选择保存位置`,
                 path: data.path,
               });
             } else {
@@ -1953,11 +2087,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
 
       const doImport = useCallback(
-        async ({ fileName, archiveBase64, mode }) => {
+        async ({ fileName, archiveBase64, mode, password }) => {
           setBusy(true);
-          setPackHint('正在解包并合并课程…');
+          setPackHint(password ? '正在解密并解包…' : '正在解包并合并课程…');
           try {
-            const result = await call('restorebackup', { fileName, archiveBase64, mode });
+            const result = await call('restorebackup', {
+              fileName,
+              archiveBase64,
+              mode,
+              password: password || undefined,
+            });
             if (!result.ok) {
               setError(result.message ?? '导入失败');
               return;
@@ -2146,6 +2285,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         (id) => {
           setNodeId(id);
           setArtifactId(null);
+          // Selecting a node (including via "去上课" from the progress panel)
+          // must reveal the chapter tree, never leave it folded as on 总览.
+          setTreeCollapsed(false);
           // Selecting a node always lands on that node's editor, never a top-level panel.
           setAssetsMode(false);
           setTemplatesMode(false);
@@ -2259,6 +2401,23 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       // 活教材 is the textbook itself: the course tree plus the selected node's content.
       // It is "on" whenever the teacher is reading/editing a node's body.
       const showTextbook = Boolean(course && node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
+
+      // The chapter tree belongs to the textbook: expand it when reading a
+      // node, and fold it away on the course overview where it just adds noise.
+      React.useEffect(() => {
+        if (!course) return;
+        if (showTextbook) setTreeCollapsed(false);
+        else if (showPortal) setTreeCollapsed(true);
+      }, [course?.id, showPortal, showTextbook]);
+
+      // The overview counts files from all four libraries, so make sure their
+      // data is current whenever the course-level portal is shown.
+      React.useEffect(() => {
+        if (showPortal && course) {
+          void loadAssets();
+          void loadTemplates();
+        }
+      }, [showPortal, course?.id]);
 
       // Electron does not implement window.prompt, so every new name goes
       // through the panel's own dialog.
@@ -3022,7 +3181,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                         h(
                           'div',
                           { className: 'lw-mid-head' },
-                          h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id)),
+                          pathTitles(course.nodes, node.id, [], null, true)
+                            ? h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id, [], null, true))
+                            : null,
                           h('div', { className: 'lw-mid-title' }, node.title || '（未命名）'),
                           h(
                             'div',
@@ -3201,8 +3362,61 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                       void loadAssets();
                     },
                     onFolderIcon: (id, icon) => void onFolderIcon(id, icon),
+                    onSetStartDate: (adoptTerm) => {
+                      if (adoptTerm) {
+                        void mutate('update', {
+                          patch: { fields: { ...(course.fields ?? {}), term: adoptTerm } },
+                        });
+                        return;
+                      }
+                      setDialog({
+                        title: '开学日期',
+                        hint: '设置开学日期后，学期会自动推导（8 月及以后为第一学期，其余为第二学期）；它也用于把作业/考试的「第 N 周」换算成具体截止日期。',
+                        columns: 1,
+                        fields: [
+                          { key: 'startDate', label: '开学日期', value: course.fields?.startDate ?? '', type: 'date' },
+                        ],
+                        confirm: '保存',
+                        onSubmit: (values) => {
+                          const term = termFromStartDate(values.startDate);
+                          void mutate('update', {
+                            patch: {
+                              fields: {
+                                ...(course.fields ?? {}),
+                                startDate: values.startDate,
+                                ...(term ? { term } : {}),
+                              },
+                            },
+                          });
+                        },
+                      });
+                    },
+                    tools: [
+                      {
+                        key: 'whiteboard',
+                        label: '白板',
+                        icon: 'grid',
+                        hint: '内置本地白板：画笔、形状、文字板书与头脑风暴，随手就用，保存到课程资料',
+                        run: () => setBoardOpen(true),
+                      },
+                      {
+                        key: 'draw',
+                        label: '绘图',
+                        icon: 'image',
+                        hint: 'draw.io：免费开源的流程图 / 示意图工具',
+                        run: () => window.open('https://app.diagrams.net/', '_blank', 'noopener'),
+                      },
+                      {
+                        key: 'record',
+                        label: '录视频',
+                        icon: 'video',
+                        hint: '免费在线录屏，录制讲解视频（浏览器按提示授权屏幕）',
+                        run: () => window.open('https://www.screencastify.com/', '_blank', 'noopener'),
+                      },
+                    ],
                     assets,
                     folders: libraryFolders,
+                    templates,
                   })
                 : null,
             ),
@@ -3328,8 +3542,361 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             })
           : null,
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        boardOpen && course
+          ? h(Whiteboard, {
+              courseId: course.id,
+              call,
+              onClose: () => setBoardOpen(false),
+              onNotice: (value) => setNotice(value),
+              onSaved: () => void loadAssets(),
+            })
+          : null,
       );
     }
+
+    /** Local, dependency-free whiteboard: canvas drawing saved into course assets. */
+    function Whiteboard({ courseId, call, onClose, onNotice, onSaved }) {
+      const canvasRef = useRef(null);
+      const wrapRef = useRef(null);
+      const drawingRef = useRef(null);
+      const historyRef = useRef([]);
+      const indexRef = useRef(-1);
+      const [tool, setTool] = useState('pen');
+      const [color, setColor] = useState('#22272e');
+      const [size, setSize] = useState(3);
+      const [textSize, setTextSize] = useState(28);
+      const [textValue, setTextValue] = useState('');
+      const [textAt, setTextAt] = useState(null);
+      const textCommittedRef = useRef(false);
+      const [busy, setBusy] = useState(false);
+      const [, setHistoryVersion] = useState(0);
+
+      const snapshot = useCallback(() => {
+        const canvas = canvasRef.current;
+        return canvas ? canvas.toDataURL('image/png') : null;
+      }, []);
+
+      const pushHistory = useCallback(() => {
+        const data = snapshot();
+        if (!data) return;
+        const history = historyRef.current.slice(0, indexRef.current + 1);
+        history.push(data);
+        if (history.length > 50) history.shift();
+        historyRef.current = history;
+        indexRef.current = history.length - 1;
+        setHistoryVersion((v) => v + 1);
+      }, [snapshot]);
+
+      const restore = useCallback((data) => {
+        const canvas = canvasRef.current;
+        if (!canvas || !data) return;
+        const ctx = canvas.getContext('2d');
+        const image = new Image();
+        image.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, 0, 0);
+        };
+        image.src = data;
+      }, []);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return undefined;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(320, Math.round((rect.width || 1000) * dpr));
+        canvas.height = Math.max(200, Math.round((rect.height || 600) * dpr));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        historyRef.current = [];
+        indexRef.current = -1;
+        pushHistory();
+        return undefined;
+      }, [pushHistory]);
+
+      const point = (event) => {
+        const canvas = canvasRef.current;
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+        };
+      };
+
+      const strokeStyle = () => {
+        const ctx = canvasRef.current.getContext('2d');
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = size;
+      };
+
+      const onDown = (event) => {
+        if (busy || textAt) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const p = point(event);
+        if (tool === 'text') {
+          textCommittedRef.current = false;
+          setTextValue('');
+          setTextAt(p);
+          return;
+        }
+        const ctx = canvasRef.current.getContext('2d');
+        strokeStyle();
+        const baseData = ctx.getImageData(0, 0, canvasRef.current.width, canvasRef.current.height);
+        drawingRef.current = { tool, start: p, last: p, base: baseData };
+        if (tool === 'pen' || tool === 'eraser') {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        }
+      };
+
+      const onMove = (event) => {
+        const draw = drawingRef.current;
+        if (!draw) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        const p = point(event);
+        if (draw.tool === 'pen') {
+          strokeStyle();
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        } else if (draw.tool === 'eraser') {
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = size * 6;
+          ctx.beginPath();
+          ctx.moveTo(draw.last.x, draw.last.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.putImageData(draw.base, 0, 0);
+          strokeStyle();
+          const a = draw.start;
+          if (draw.tool === 'line' || draw.tool === 'arrow') {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            if (draw.tool === 'arrow') {
+              const angle = Math.atan2(p.y - a.y, p.x - a.x);
+              const head = Math.max(12, size * 4);
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - head * Math.cos(angle - Math.PI / 6), p.y - head * Math.sin(angle - Math.PI / 6));
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - head * Math.cos(angle + Math.PI / 6), p.y - head * Math.sin(angle + Math.PI / 6));
+              ctx.stroke();
+            }
+          } else if (draw.tool === 'rect') {
+            ctx.strokeRect(a.x, a.y, p.x - a.x, p.y - a.y);
+          } else if (draw.tool === 'ellipse') {
+            ctx.beginPath();
+            ctx.ellipse((a.x + p.x) / 2, (a.y + p.y) / 2, Math.abs(p.x - a.x) / 2, Math.abs(p.y - a.y) / 2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        draw.last = p;
+      };
+
+      const onUp = () => {
+        if (!drawingRef.current) return;
+        drawingRef.current = null;
+        pushHistory();
+      };
+
+      const commitText = () => {
+        if (!textAt || textCommittedRef.current) return;
+        textCommittedRef.current = true;
+        const value = textValue.trim();
+        setTextAt(null);
+        if (!value) return;
+        const ctx = canvasRef.current.getContext('2d');
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.font = `600 ${textSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(value, textAt.x, textAt.y);
+        ctx.restore();
+        pushHistory();
+      };
+
+      const undo = () => {
+        if (indexRef.current <= 0) return;
+        indexRef.current -= 1;
+        restore(historyRef.current[indexRef.current]);
+        setHistoryVersion((v) => v + 1);
+      };
+
+      const redo = () => {
+        if (indexRef.current >= historyRef.current.length - 1) return;
+        indexRef.current += 1;
+        restore(historyRef.current[indexRef.current]);
+        setHistoryVersion((v) => v + 1);
+      };
+
+      const clear = () => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        pushHistory();
+      };
+
+      const save = async () => {
+        if (textAt) commitText();
+        const data = snapshot();
+        if (!data || busy) return;
+        setBusy(true);
+        try {
+          const base64 = data.slice(data.indexOf(',') + 1);
+          const fileName = `白板-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}.png`;
+          const result = await call('mediaimport', { courseId, fileName, base64 });
+          if (!result.ok) {
+            onNotice?.({ text: `保存失败：${result.message ?? result.code}` });
+            return;
+          }
+          onNotice?.({ text: `白板已保存到课程资料：${fileName}` });
+          await onSaved?.();
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const tools = [
+        ['pen', '画笔', '✎'],
+        ['line', '直线', '╱'],
+        ['arrow', '箭头', '➜'],
+        ['rect', '矩形', '▭'],
+        ['ellipse', '椭圆', '◯'],
+        ['text', '文字', 'T'],
+        ['eraser', '橡皮', '⌫'],
+      ];
+      const colors = ['#22272e', '#d24726', '#2b6cb0', '#217346', '#a67c00', '#8b5cf6'];
+      const canUndo = indexRef.current > 0;
+      const canRedo = indexRef.current < historyRef.current.length - 1;
+
+      return h(
+        'div',
+        { className: 'lw-mask', onMouseDown: onClose },
+        h(
+          'div',
+          { className: 'lw-board', onMouseDown: (event) => event.stopPropagation() },
+          h(
+            'div',
+            { className: 'lw-board-head' },
+            h('div', { className: 'lw-board-title' }, '白板 · 本地板书'),
+            h('span', { className: 'lw-board-sub' }, '画笔 / 形状 / 文字随手板书，保存后进入课程资料库'),
+            h('span', { className: 'lw-grow' }),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'lw-board-bar' },
+            ...tools.map(([key, label, glyph]) =>
+              h(
+                'button',
+                {
+                  key,
+                  className: `lw-board-tool ${tool === key ? 'lw-board-tool-on' : ''}`,
+                  title: label,
+                  onClick: () => setTool(key),
+                },
+                h('span', { className: 'lw-board-glyph' }, glyph),
+                h('span', null, label),
+              ),
+            ),
+            h('span', { className: 'lw-board-sep' }),
+            ...colors.map((c) =>
+              h('button', {
+                key: c,
+                className: `lw-board-color ${color === c ? 'lw-board-color-on' : ''}`,
+                style: { background: c },
+                title: '笔触颜色',
+                onClick: () => setColor(c),
+              }),
+            ),
+            h(
+              'label',
+              { className: 'lw-board-field' },
+              '粗细',
+              h('input', {
+                type: 'range', min: 1, max: 16, value: size,
+                onChange: (event) => setSize(Number(event.target.value)),
+              }),
+            ),
+            h(
+              'label',
+              { className: 'lw-board-field' },
+              '字号',
+              h('input', {
+                type: 'number', min: 12, max: 96, value: textSize,
+                onChange: (event) => setTextSize(Math.min(96, Math.max(12, Number(event.target.value) || 28))),
+              }),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'lw-board-stage', ref: wrapRef },
+            h('canvas', {
+              ref: canvasRef,
+              className: 'lw-board-canvas',
+              onPointerDown: onDown,
+              onPointerMove: onMove,
+              onPointerUp: onUp,
+              onPointerCancel: onUp,
+            }),
+            textAt
+              ? h('input', {
+                  className: 'lw-board-text-input',
+                  style: {
+                    left: `${(textAt.x / (canvasRef.current?.width || 1)) * 100}%`,
+                    top: `${(textAt.y / (canvasRef.current?.height || 1)) * 100}%`,
+                    fontSize: `${textSize / (window.devicePixelRatio || 1)}px`,
+                    color,
+                  },
+                  value: textValue,
+                  autoFocus: true,
+                  placeholder: '输入文字，回车确认',
+                  onChange: (event) => setTextValue(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') commitText();
+                    if (event.key === 'Escape') {
+                      textCommittedRef.current = true;
+                      setTextAt(null);
+                    }
+                  },
+                  onBlur: () => commitText(),
+                })
+              : null,
+          ),
+          h(
+            'div',
+            { className: 'lw-board-foot' },
+            h('button', { className: 'lw-btn lw-btn-compact', disabled: !canUndo, onClick: undo }, '撤销'),
+            h('button', { className: 'lw-btn lw-btn-compact', disabled: !canRedo, onClick: redo }, '重做'),
+            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', onClick: clear }, '清空'),
+            h('span', { className: 'lw-board-grow' }),
+            h('span', { className: 'lw-board-tip' }, '保存后，白板 PNG 会出现在课程资料库中'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, '关闭'),
+            h(
+              'button',
+              { className: 'lw-btn lw-btn-solid', disabled: busy, onClick: () => void save() },
+              busy ? '保存中…' : '保存到资料库',
+            ),
+          ),
+        ),
+      );
+    }
+
     function PromptDialog({ dialog, onClose }) {
       const [values, setValues] = useState(() =>
         Object.fromEntries((dialog.fields ?? []).map((field) => [field.key, field.value ?? ''])),
@@ -3648,6 +4215,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       return list;
     };
 
+    /** Derive the academic term from the school start date (Aug+ = term 1, else term 2). */
+    const termFromStartDate = (value) => {
+      if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return '';
+      const year = Number(value.slice(0, 4));
+      const month = Number(value.slice(5, 7));
+      const first = month >= 8;
+      const startYear = first ? year : year - 1;
+      return `${startYear}-${startYear + 1}${first ? '第一学期' : '第二学期'}`;
+    };
+
     /**
      * Build a user-defined pack from level names. The layer beside the deepest
      * one carries hours; the deepest one is generated from them. Artifact
@@ -3757,7 +4334,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   },
                 },
                 h('span', null, initial),
-                h('span', { className: 'lw-cover-badge', title: entry.pinned ? '原创 · 置顶' : entry.origin ? '原创 · 采用' : '原创' }, h('i', null, '原创')),
+                h(
+                  'span',
+                  {
+                    className: `lw-cover-badge ${entry.origin ? 'lw-cover-badge-adopted' : ''}`,
+                    title: entry.origin
+                      ? `采用自：${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ''}`
+                      : entry.pinned
+                        ? '原创 · 置顶'
+                        : '自建原创',
+                  },
+                  h('i', null, entry.origin ? '采用' : '原创'),
+                ),
               ),
               h(
                 'div',
@@ -3794,6 +4382,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   h('span', { className: 'lw-chip' }, entry.term || '未定学期'),
                   h('span', { className: 'lw-chip' }, `${entry.units ?? 0} 单元`),
                   h('span', { className: 'lw-chip' }, `${entry.lessons ?? 0} 课时`),
+                  entry.origin
+                    ? h(
+                        'span',
+                        {
+                          className: 'lw-chip lw-chip-origin',
+                          title: `采用自 ${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? ` · ${entry.origin.teacher}` : ''}${entry.origin.adoptedAt ? ` · ${String(entry.origin.adoptedAt).slice(0, 10)}` : ''}`,
+                        },
+                        `采用·${entry.origin.name || entry.origin.teacher || '共享'}`,
+                      )
+                    : null,
                 ),
               ),
             );
@@ -3859,8 +4457,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           'div',
           { className: 'lw-tabs' },
           [
-            ['teach', '自编课程', '自己编写教学材料'],
-            ['learn', '共享课程', '教研组同事教过，拿来直接用'],
+            ['teach', '我的课程', '自己编的 + 采用同事的，都是我的课，可直接编辑上课'],
+            ['learn', '共享课程', '教研组同事教过、还没采用的课程包，只读预览'],
           ].map(([key, label, hint]) =>
             h(
               'button',
@@ -3868,7 +4466,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               label,
             ),
           ),
-          h('span', { className: 'lw-tab-hint' }, tab === 'teach' ? '自己编写教学材料' : '教研组同事教过，拿来直接用'),
+          h('span', { className: 'lw-tab-hint' }, tab === 'teach' ? '自己编的 + 采用同事的，都能直接上课' : '同事发来、还没采用的课程包，先预览再采用'),
           tab === 'learn'
             ? h(
                 'button',
@@ -3929,6 +4527,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [busy, setBusy] = useState(false);
       const [detail, setDetail] = useState(null);
       const [nodeId, setNodeId] = useState(null);
+      const [password, setPassword] = useState('');
+      const [needPassword, setNeedPassword] = useState('');
       const inputRef = useRef(null);
 
       const load = async () => {
@@ -3943,36 +4543,58 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 
       const pick = () => inputRef.current?.click();
 
+      const pendingRef = useRef(null);
+
+      const importFile = async (file, pwd) => {
+        setBusy(true);
+        try {
+          const base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
+            reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'));
+            reader.readAsDataURL(file);
+          });
+          const result = await call('importedimport', { fileName: file.name, archiveBase64: base64, password: pwd || undefined });
+          if (!result.ok) {
+            if (result.code === 'password-required' || result.code === 'password-wrong') {
+              pendingRef.current = file;
+              setNeedPassword(result.code === 'password-wrong' ? '密码不正确，请重新输入解密密码' : '这是加密课程包，请输入解密密码');
+              onNotice({ text: result.message ?? '需要解密密码' });
+              return;
+            }
+            onNotice({ text: result.message ?? '导入失败' });
+            return;
+          }
+          pendingRef.current = null;
+          setNeedPassword('');
+          setPassword('');
+          const packs = result.data.packages ?? [];
+          const brief = packs
+            .filter((p) => p.version != null)
+            .map((p) => `${p.name} 第 ${p.version} 版（+${p.added} ~${p.updated} -${p.removed}）`)
+            .join('；');
+          onNotice({ text: `已导入 ${result.data.imported} 门课程包${brief ? `：${brief}` : ''}` });
+          await load();
+        } catch (error) {
+          onNotice({ text: `导入失败：${error?.message ?? error}` });
+        } finally {
+          setBusy(false);
+          if (inputRef.current) inputRef.current.value = '';
+          await load();
+        }
+      };
+
       const upload = (file) => {
         if (!file) return;
-        setBusy(true);
-        const reader = new FileReader();
-        reader.onload = () => {
-          void (async () => {
-            try {
-              const base64 = String(reader.result ?? '').split(',')[1] ?? '';
-              const result = await call('importedimport', { fileName: file.name, archiveBase64: base64 });
-              if (!result.ok) {
-                onNotice({ text: result.message ?? '导入失败' });
-                return;
-              }
-              const packs = result.data.packages ?? [];
-              const brief = packs
-                .filter((p) => p.version != null)
-                .map((p) => `${p.name} 第 ${p.version} 版（+${p.added} ~${p.updated} -${p.removed}）`)
-                .join('；');
-              onNotice({ text: `已导入 ${result.data.imported} 门课程包${brief ? `：${brief}` : ''}` });
-              await load();
-            } catch (error) {
-              onNotice({ text: `导入失败：${error?.message ?? error}` });
-            } finally {
-              setBusy(false);
-              if (inputRef.current) inputRef.current.value = '';
-              await load();
-            }
-          })();
-        };
-        reader.readAsDataURL(file);
+        pendingRef.current = null;
+        setNeedPassword('');
+        void importFile(file, password);
+      };
+
+      const retryWithPassword = () => {
+        const file = pendingRef.current;
+        if (!file || !password) return;
+        void importFile(file, password);
       };
 
       const open = async (item) => {
@@ -4010,10 +4632,29 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         id: 'lw-import-file',
         ref: inputRef,
         type: 'file',
-        accept: '.zip',
+        accept: '.zip,.dshbak',
         style: { display: 'none' },
         onChange: (event) => upload(event.target.files?.[0]),
       });
+
+      const passwordField = h(
+        'div',
+        { className: 'lw-import-pwd', style: { marginTop: 10 } },
+        needPassword ? h('div', { className: 'lw-import-pwd-hint' }, needPassword) : null,
+        h('input', {
+          type: 'password',
+          className: 'lw-import-pwd-input',
+          value: password,
+          placeholder: '解密密码（加密课程包才需要，明文包留空即可）',
+          onChange: (event) => setPassword(event.target.value),
+          onKeyDown: (event) => {
+            if (event.key === 'Enter' && needPassword) retryWithPassword();
+          },
+        }),
+        needPassword && pendingRef.current
+          ? h('button', { className: 'lw-btn lw-btn-primary lw-btn-compact', disabled: busy || !password, onClick: retryWithPassword }, '用密码重试')
+          : null,
+      );
 
       const [tab, setTab] = useState('overview');
       const [pack, setPack] = useState(null);
@@ -4209,13 +4850,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               h(
                 'div',
                 { className: 'lw-welcome-sub' },
-                '同事把教过的课导出成课程包（.zip）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。',
+                '同事把教过的课导出成课程包（.zip 或加密的 .dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。',
               ),
               h(
                 'button',
                 { className: 'lw-btn lw-btn-primary', style: { marginTop: 14 }, disabled: busy, onClick: pick },
-                busy ? '导入中…' : '导入课程包（.zip）',
+                busy ? '导入中…' : '导入课程包（.zip / .dshbak）',
               ),
+              passwordField,
             )
           : h(
               'div',
@@ -4284,6 +4926,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   );
                 }),
               ),
+              passwordField,
             ),
       );
     }
@@ -4342,7 +4985,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h(
           'div',
           { className: 'lw-node-head' },
-          h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id)),
+          pathTitles(course.nodes, node.id, [], null, true)
+            ? h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id, [], null, true))
+            : null,
           h(
             'div',
             { className: 'lw-node-heading' },
@@ -5692,6 +6337,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [mode, setMode] = useState('copy');
       const [scope, setScope] = useState('all');
       const [media, setMedia] = useState(true);
+      const [backupPassword, setBackupPassword] = useState('');
+      const [restorePassword, setRestorePassword] = useState('');
       const [picked, setPicked] = useState([]);
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
@@ -5703,7 +6350,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const pickFile = () => {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.zip,application/zip';
+        input.accept = '.zip,.dshbak,application/zip';
         input.onchange = () => {
           const chosen = input.files && input.files[0];
           if (!chosen) return;
@@ -5723,7 +6370,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         setLocalError(null);
         try {
           const base64 = await fileToBase64(file);
-          await onImport({ fileName: file.name, archiveBase64: base64, mode });
+          await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
         } catch (failure) {
           setLocalError(`读取文件失败：${failure?.message ?? failure}`);
         } finally {
@@ -5732,7 +6379,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       };
 
       const canBackup = scope === 'all' || picked.length > 0;
-      const startBackup = () => onBackup({ includeMedia: media, courseIds: scope === 'part' ? picked : undefined });
+      const startBackup = () =>
+        onBackup({
+          includeMedia: media,
+          courseIds: scope === 'part' ? picked : undefined,
+          password: backupPassword,
+        });
 
       const choice = (active, label, onClick, sub) =>
         h(
@@ -5779,16 +6431,26 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             { className: 'lw-modal-body' },
             h(
               'div',
-              { className: 'lw-tabs2', style: { marginBottom: 14 } },
+              { className: 'lw-bk-switch', style: { marginBottom: 16 } },
               h(
                 'button',
-                { className: `lw-tab2 ${tab === 'backup' ? 'lw-tab2-on' : ''}`, onClick: () => setTab('backup') },
-                '备份',
+                {
+                  className: `lw-bk-switch-item ${tab === 'backup' ? 'lw-bk-switch-on' : ''}`,
+                  onClick: () => setTab('backup'),
+                },
+                h(LibIcon, { name: 'backup', size: 20 }),
+                h('span', { className: 'lw-bk-switch-title' }, '打包备份'),
+                h('span', { className: 'lw-bk-switch-sub' }, '把课程打包导出'),
               ),
               h(
                 'button',
-                { className: `lw-tab2 ${tab === 'restore' ? 'lw-tab2-on' : ''}`, onClick: () => setTab('restore') },
-                '恢复',
+                {
+                  className: `lw-bk-switch-item ${tab === 'restore' ? 'lw-bk-switch-on' : ''}`,
+                  onClick: () => setTab('restore'),
+                },
+                h(LibIcon, { name: 'folder', size: 20 }),
+                h('span', { className: 'lw-bk-switch-title' }, '恢复课程'),
+                h('span', { className: 'lw-bk-switch-sub' }, '从备份导入课程'),
               ),
             ),
             tab === 'backup'
@@ -5841,27 +6503,53 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     choice(media, '带上资料', () => setMedia(true), '课件、讲义、视频一起打包，体积较大'),
                     choice(!media, '只打包结构与文档', () => setMedia(false), '体积小，适合先迁结构'),
                   ),
+                  h('div', { className: 'lw-label', style: { marginTop: 14 } }, '加密密码（可选）'),
+                  h('input', {
+                    type: 'password',
+                    className: 'lw-input',
+                    placeholder: '设置密码后，备份会被加密，别人无法直接解压查看',
+                    value: backupPassword,
+                    onChange: (event) => setBackupPassword(event.target.value),
+                  }),
+                  h(
+                    'div',
+                    { className: 'lw-count', style: { marginTop: 4 } },
+                    backupPassword
+                      ? '已启用加密：恢复时必须输入相同密码。请务必记住密码，忘记后无法找回。'
+                      : '留空则不加密，任何拿到 zip 的人都能直接查看里面的文档。',
+                  ),
                 )
               : h(
                   'div',
                   null,
                   h('div', { className: 'lw-label' }, '备份文件'),
                   h(
-                    'div',
-                    { className: 'lw-qrow', style: { marginBottom: 10 } },
-                    h('button', { className: 'lw-btn', onClick: pickFile }, file ? '重新选择…' : '选择备份文件…'),
-                    file
-                      ? h('span', { className: 'lw-count', title: file.name }, `${file.name} · ${(file.size / 1024).toFixed(0)} KB`)
-                      : h('span', { className: 'lw-count' }, '还没有选择文件'),
+                    'button',
+                    { className: `lw-filepick ${file ? 'lw-filepick-has' : ''}`, onClick: pickFile, style: { marginBottom: 12 }, title: file ? file.name : '点击选择备份文件' },
+                    h('span', { className: 'lw-filepick-icon' }, h(LibIcon, { name: file ? 'file' : 'folder', size: 22 })),
+                    h(
+                      'span',
+                      { className: 'lw-filepick-main' },
+                      h('span', { className: 'lw-filepick-title' }, file ? file.name : '选择备份文件'),
+                      h('span', { className: 'lw-filepick-sub' }, file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : '点击选择 .zip 或 .dshbak 备份文件'),
+                    ),
                   ),
                   h('div', { className: 'lw-label' }, '导入方式'),
                   h(
                     'div',
                     { className: 'lw-choices' },
                     choice(mode === 'copy', '新建课程', () => setMode('copy'), '冲突时自动改名，不覆盖现有课程'),
-                    choice(mode === 'replace', '覆盖同名课程', () => setMode('replace'), '导入前会自动存一份快照，可回滚'),
+                    choice(mode === 'replace', '覆盖同名课程', () => setMode('replace'), '按课程名匹配并覆盖，导入前自动存快照可回滚'),
                     choice(mode === 'assets', '只合并资料库附件', () => setMode('assets'), '不动课程结构，只把附件并进来'),
                   ),
+                  h('div', { className: 'lw-label', style: { marginTop: 14 } }, '解密密码（加密备份必填）'),
+                  h('input', {
+                    type: 'password',
+                    className: 'lw-input',
+                    placeholder: '备份时若设置了密码，在这里输入',
+                    value: restorePassword,
+                    onChange: (event) => setRestorePassword(event.target.value),
+                  }),
                   localError ? h('div', { className: 'lw-err', style: { margin: '10px 0 0' } }, localError) : null,
                 ),
           ),
@@ -6729,7 +7417,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     };
 
     /** Course home: what this course has, how far it got, where to go next. */
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onFolderIcon, assets, folders }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onFolderIcon, onSetStartDate, assets, folders, templates, tools }) {
       const [ovIconPicker, setOvIconPicker] = useState(null);
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
@@ -6827,6 +7515,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         const doc = courseDocOf(definition.key);
         return doc && (doc.file || filledOf(doc, definition) > 0);
       }).length;
+      // 课程文档口径：资料库 + 作业库 + 考试题库 + 模板库的全部文件总数。
+      const homeworkFiles = Array.isArray(course.homework) ? course.homework : [];
+      const examFiles = Array.isArray(course.exams) ? course.exams : [];
+      const templateFiles = Array.isArray(templates) ? templates : [];
+      const allFileCount = libFiles.length + homeworkFiles.length + examFiles.length + templateFiles.length;
+      // 课时口径：已完结（已审/已导出）、进行中（草稿）、全部（所有叶子课时）。
+      const lessonNodes = classMetrics.leaves;
+      const lessonDone = lessonNodes.filter((node) => {
+        const status = statusOfNode(course, node.id);
+        return status === 'done' || status === 'exported';
+      }).length;
+      const lessonDoing = lessonNodes.filter((node) => statusOfNode(course, node.id) === 'draft').length;
+      const lessonTotal = lessonNodes.length;
       const focusState =
         classStates.find((item) => item.cls.id === activeClassId)
         ?? classStates.find((item) => item.progress.started)
@@ -6836,17 +7537,87 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         ? (focusState.progress.nextNodeId ?? focusState.progress.currentNodeId ?? classMetrics.leaves[0]?.id ?? null)
         : null;
 
+      const startDate = course.fields?.startDate ?? '';
+      const currentTerm = course.fields?.term ?? '';
+      const derivedTerm = termFromStartDate(startDate);
+      const toolList = Array.isArray(tools) && tools.length ? tools : [];
+
       return h(
         'div',
         { className: 'lw-overview' },
+        h(
+          'div',
+          { className: 'lw-course-info' },
+          h(
+            'div',
+            { className: 'lw-course-info-item' },
+            h('span', { className: 'lw-course-info-label' }, '课程'),
+            h('span', { className: 'lw-course-info-value' }, course.fields?.name || '未命名课程'),
+          ),
+          h(
+            'div',
+            { className: 'lw-course-info-item' },
+            h('span', { className: 'lw-course-info-label' }, '学期'),
+            h('span', { className: 'lw-course-info-value' }, currentTerm || derivedTerm || '未定'),
+          ),
+          h(
+            'button',
+            {
+              className: 'lw-course-info-edit',
+              title: '设置开学日期，学期会据此自动推导（8 月及以后为第一学期）',
+              onClick: () => onSetStartDate?.(),
+            },
+            h(LibIcon, { name: 'calendar', size: 14 }),
+            startDate ? `开学 ${startDate}` : '设置开学日期',
+          ),
+          derivedTerm && derivedTerm !== currentTerm
+            ? h(
+                'button',
+                {
+                  className: 'lw-course-info-edit lw-course-info-term',
+                  title: `按开学日期把学期改为「${derivedTerm}」`,
+                  onClick: () => onSetStartDate?.(derivedTerm),
+                },
+                `采用 ${derivedTerm}`,
+              )
+            : null,
+        ),
+        toolList.length
+          ? h(
+              'div',
+              { className: 'lw-tools' },
+              h('span', { className: 'lw-tools-label' }, '教学工具'),
+              ...toolList.map((tool) =>
+                h(
+                  'button',
+                  {
+                    key: tool.key,
+                    className: 'lw-tool-card',
+                    title: tool.hint || tool.label,
+                    onClick: () => tool.run?.(),
+                  },
+                  h(LibIcon, { name: tool.icon || 'grid', size: 16 }),
+                  h('span', null, tool.label),
+                ),
+              ),
+            )
+          : null,
         h(
           'div',
           { className: 'lw-stat-row' },
           ...[
             { num: String(classCount), label: '授课班级', hint: classCount ? '个班在带' : '点下方添加班级' },
             { num: `${avgPercent}%`, label: '平均进度', hint: classCount ? '各班已讲学时均值' : '暂无进度' },
-            { num: String(Math.max(0, totalHours - coveredHours)), label: '待讲学时', hint: `全程共 ${totalHours} 学时` },
-            { num: `${docReadyCount}/${definitions.length}`, label: '课程文档', hint: '已就绪 / 应准备' },
+            {
+              num: `${lessonDone}/${lessonTotal}`,
+              label: '已完结课时',
+              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotal} 课时`,
+            },
+            {
+              num: String(allFileCount),
+              label: '课程文档',
+              hint: `资料 ${libFiles.length} · 作业 ${homeworkFiles.length} · 考试 ${examFiles.length} · 模板 ${templateFiles.length} 份`,
+            },
           ].map((stat) =>
             h(
               'div',
