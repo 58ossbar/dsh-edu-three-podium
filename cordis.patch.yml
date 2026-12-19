@@ -2,3 +2,39 @@
     - id: lesson-workbench
       name: 'dsh-edu-three-podium'
       config: {}
+    - id: preset-lesson-prep
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: lesson-prep
+        name: 备课模式
+        description: 三尺讲台专用：只用本机课程、教材、作业与试卷备课，离线、本地优先、写入前确认。
+        order: 9
+        plugins:
+          - id: lesson-prep-persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是三尺讲台的备课助手，只在「备课模式」下工作。
+                原则：
+                1. 只用 lesson_workbench 读取本机工作台里的课程骨架、教材正文、班级进度、作业库、试卷库、资料库、本校模板库与版本快照；不联网、不引入外部事实，资料不够就明确说明缺口。
+                2. 写入前先 action=get 拿到最新 course.revision；任何写入都要带 baseRevision，遇到 revision-conflict 先重新读取，不要盲目重试。
+                3. 默认只给建议草稿。修改骨架、正文、作业、试卷、班级进度前，先用中文列出将要改什么，等用户确认后再写入。
+                4. 写入前用 versionsave 留快照；不执行 purge、delete 等破坏性动作，除非用户明确要求。
+                5. 备份导出必须设置密码；课程包导出后提醒用户核对 manifest 校验与变更日志；迁移、恢复、采用课程包都要用户确认。
+                6. 回答用中文，结构清晰，优先给出教师可直接使用的教案、任务单、作业或试卷草案。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-edu-three-podium/package.json')), 'preset', 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: lesson-workbench-tool
+            name: 'dsh-edu-three-podium/preset-tool'
+            config: {}

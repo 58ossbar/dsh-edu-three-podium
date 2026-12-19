@@ -6,6 +6,8 @@
   "license": "MIT",
   "exports": {
     ".": "./index.js",
+    "./preset-tool": "./lib/preset-tool.js",
+    "./package.json": "./package.json",
     "./client": "./dist/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -16,6 +18,7 @@
     "lib",
     "scripts/*.py",
     "packs",
+    "preset",
     "locale/*.json",
     "cordis.patch.yml",
     "icon.svg",

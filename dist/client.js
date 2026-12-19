@@ -44498,6 +44498,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-brand-mark { width:38px; height:38px; flex:none; border-radius:11px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); }
 .lw-brand-name { font-size:17px; font-weight:680; letter-spacing:.02em; white-space:nowrap; }
 .lw-brand-sub { margin-top:3px; font-size:11.5px; color:var(--lw-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:440px; }
+.lw-mode-hint { display:flex; align-items:center; gap:8px; margin:6px 26px 0; padding:8px 12px; border:1px solid color-mix(in srgb, var(--lw-accent) 28%, var(--lw-line)); border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 6%, transparent); color:var(--lw-muted); font-size:12px; line-height:1.5; }
+.lw-mode-hint strong { color:var(--lw-accent); font-weight:700; white-space:nowrap; }
 .lw-tabs { display:flex; gap:26px; padding:10px 26px 0; border-bottom:1px solid var(--lw-line); }
 .lw-tab { position:relative; border:0; background:transparent; font:inherit; font-size:13.5px; font-weight:600; color:var(--lw-muted); padding:8px 0 12px; cursor:pointer; }
 .lw-tab:hover { color:var(--lw-text); }
@@ -48412,6 +48414,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             },
             "开发小助手"
           )
+        ),
+        h3(
+          "div",
+          { className: "lw-mode-hint", title: "在 DSH 左上角模式下拉中选择备课模式" },
+          h3("strong", null, "备课模式"),
+          h3("span", null, "：想让 Agent 基于本机资料备课，请在 DSH 左上角模式下拉中选择「备课模式」。")
         ),
         h3(
           "div",
