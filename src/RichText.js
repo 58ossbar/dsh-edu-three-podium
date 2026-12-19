@@ -121,6 +121,56 @@ const codeBlockWithLanguage = () =>
         ['code', { class: 'hljs', 'data-language': language }, 0],
       ];
     },
+    addNodeView() {
+      return ({ node, editor, getPos }) => {
+        let current = node;
+        const wrap = document.createElement('div');
+        wrap.className = 'lw-code-wrap';
+        const bar = document.createElement('div');
+        bar.className = 'lw-code-langbar';
+        bar.setAttribute('contenteditable', 'false');
+        const select = document.createElement('select');
+        select.className = 'lw-code-lang';
+        select.title = '切换代码块语言';
+        for (const item of CODE_LANGUAGES) {
+          const option = document.createElement('option');
+          option.value = item.key;
+          option.textContent = item.label;
+          select.appendChild(option);
+        }
+        select.addEventListener('mousedown', (event) => event.stopPropagation());
+        select.addEventListener('change', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, language: select.value || null });
+          editor.view.dispatch(tr);
+        });
+        bar.appendChild(select);
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.className = 'hljs';
+        pre.appendChild(code);
+        wrap.appendChild(bar);
+        wrap.appendChild(pre);
+        const sync = (next) => {
+          current = next;
+          const language = next.attrs.language || '';
+          select.value = language;
+          pre.setAttribute('data-language', language || 'text');
+          code.setAttribute('data-language', language || 'text');
+        };
+        sync(node);
+        return {
+          dom: wrap,
+          contentDOM: code,
+          update(updated) {
+            if (updated.type.name !== current.type.name) return false;
+            sync(updated);
+            return true;
+          },
+        };
+      };
+    },
   }).configure({ lowlight });
 
 /** Turn plain text (newline separated) into the HTML a ProseMirror doc accepts. */
@@ -222,12 +272,6 @@ const GROUPS = [
       label: '字号',
       title: '字号',
       entries: FONT_SIZES.map((size) => ({ key: `size:${size}`, label: `${size} px`, size })),
-    },
-    {
-      menu: 'codeLang',
-      label: '语言',
-      title: '代码块语言',
-      entries: CODE_LANGUAGES.map((item) => ({ key: `lang:${item.key}`, label: item.label, lang: item.key })),
     },
   ],
   [
@@ -462,7 +506,7 @@ export function createRichText(React) {
     const run = (key) => {
       const editor = editorRef.current;
       if (!editor) return;
-      // Menu entries encode their value in the key: font:, size:, lang:.
+      // Menu entries encode their value in the key: font:, size:.
       if (key.startsWith('font:')) {
         const family = key.slice(5);
         if (family) editor.chain().focus().setFontFamily(family).run();
@@ -474,12 +518,6 @@ export function createRichText(React) {
         const size = Number(key.slice(5));
         if (size) editor.chain().focus().setFontSize(size).run();
         else editor.chain().focus().unsetFontSize().run();
-        touch();
-        return;
-      }
-      if (key.startsWith('lang:')) {
-        const lang = key.slice(5) || null;
-        editor.chain().focus().updateAttributes('codeBlock', { language: lang }).run();
         touch();
         return;
       }
@@ -531,10 +569,6 @@ export function createRichText(React) {
       if (typeof tool.key === 'string' && tool.key.startsWith('size:')) {
         const size = Number(tool.key.slice(5));
         return Boolean(size) && editor.isActive('textStyle', { fontSize: `${size}px` });
-      }
-      if (typeof tool.key === 'string' && tool.key.startsWith('lang:')) {
-        const lang = tool.key.slice(5) || null;
-        return editor.isActive('codeBlock', { language: lang });
       }
       return false;
     };

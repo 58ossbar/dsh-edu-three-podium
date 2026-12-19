@@ -13,7 +13,7 @@
   courses/<课程 id>.json       一门课的全部内容：骨架、正文、资源引用、课程文档、作业与试卷、考试安排
   media/<课程 id>/            该课上传的附件（图片/音视频/文档）
     └─ .library.json         资料库的分类、显示名与图标（重命名/改图标/移动只改这里，不动文件路径）
-  templates/                  全校共用的模板库（各高校 Word 模板）
+  templates/                  本校教师共用的模板库（本校 Word 模板）
     └─ .templates.json       模板分类与显示名
   imported/                   课程包（别人导出的课，只读，不进 index.json）
   imported-media/<课程包 id>/  课程包随带的附件

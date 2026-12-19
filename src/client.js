@@ -100,11 +100,6 @@ export function factory(require) {
 .lw-resizer::after { content:''; width:3px; height:34px; border-radius:3px; background:var(--lw-line); transition:background .12s ease; }
 .lw-resizer:hover::after, .lw-resizer-active::after { background:var(--lw-accent); }
 .lw-resizer-tree, .lw-resizer-dir { left:0; }
-.lw-dir-collapse { float:right; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--lw-line); background:var(--lw-surface); color:var(--lw-muted); padding:3px; border-radius:6px; cursor:pointer; transition:background .12s ease, color .12s ease, border-color .12s ease; }
-.lw-dir-collapse:hover { background:var(--lw-soft); color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
-.lw-dir-rail { width:34px; flex:none; border:1px solid var(--lw-line); border-radius:12px; padding:8px 4px; background:var(--lw-soft); display:flex; flex-direction:column; align-items:center; gap:8px; }
-.lw-dir-rail-btn { border:0; background:transparent; color:var(--lw-muted); font-size:16px; line-height:1; padding:4px; border-radius:6px; cursor:pointer; writing-mode:vertical-rl; letter-spacing:2px; }
-.lw-dir-rail-btn:hover { background:var(--lw-surface); color:var(--lw-accent); }
 .lw-rich { display:flex; flex-direction:column; min-height:0; flex:1; }
 .lw-root { position:relative; }
 .lw-rich-max { position:absolute; inset:0; z-index:20; background-color:var(--lw-surface); box-shadow:0 0 0 1px var(--lw-line); }
@@ -152,6 +147,11 @@ export function factory(require) {
 .lw-rich-body pre { background:var(--lw-soft); border-radius:8px; padding:10px 12px; overflow:auto; font-size:12.5px; }
 .lw-rich-body pre code { font-family:Consolas, Monaco, 'Courier New', monospace; background:transparent; padding:0; }
 .lw-rich-body pre[data-language]:not([data-language="text"])::before { content:attr(data-language); display:block; margin-bottom:6px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--lw-muted); opacity:.7; }
+.lw-rich-body .lw-code-wrap { position:relative; }
+.lw-rich-body .lw-code-langbar { display:flex; justify-content:flex-end; padding:5px 8px 0; }
+.lw-rich-body .lw-code-lang { font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
+.lw-rich-body .lw-code-wrap pre { margin:0; }
+.lw-rich-body .lw-code-wrap pre::before { display:none !important; }
 /* highlight.js token colours (lowlight) */
 .lw-rich-body .hljs-keyword, .lw-rich-body .hljs-selector-tag, .lw-rich-body .hljs-literal, .lw-rich-body .hljs-section, .lw-rich-body .hljs-doctag { color:#c678dd; }
 .lw-rich-body .hljs-string, .lw-rich-body .hljs-attr, .lw-rich-body .hljs-template-variable, .lw-rich-body .hljs-addition { color:#2aa198; }
@@ -422,6 +422,7 @@ export function factory(require) {
 .lw-editor-title { font-size:13.5px; font-weight:620; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-field { padding:0 22px 16px; }
 .lw-label { font-size:11px; font-weight:600; letter-spacing:.02em; color:var(--lw-muted); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.lw-req { color:#dc2626; font-size:13px; font-weight:700; line-height:1; }
 .lw-input, .lw-area { width:100%; font:inherit; font-size:12.5px; line-height:1.7; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:8px; padding:8px 10px; transition:border-color .12s ease, box-shadow .12s ease; }
 .lw-area { resize:vertical; min-height:78px; }
 .lw-input:focus, .lw-area:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
@@ -502,7 +503,6 @@ export function factory(require) {
 .lw-assets { grid-column:2 / -1; overflow:auto; padding:22px 28px 48px; }
 .lw-assets-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
 .lw-library { display:grid; grid-template-columns:var(--lw-dir-w, 170px) minmax(0,1fr); gap:14px; align-items:start; }
-.lw-library-dir-collapsed { grid-template-columns:34px minmax(0,1fr); }
 .lw-library-side { position:relative; border:1px solid var(--lw-line); border-radius:14px; padding:10px 7px; background:linear-gradient(180deg, var(--lw-soft), transparent 56%), var(--lw-surface); box-shadow:0 6px 22px rgba(15,23,42,.05); }
 .lw-library-side-title { font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--lw-muted); padding:4px 10px 10px; }
 .lw-library-folder { position:relative; display:flex; align-items:center; gap:7px; width:100%; border:1px solid transparent; background:transparent; color:var(--lw-text); font-size:12px; padding:8px 7px; margin:2px 0; border-radius:9px; cursor:pointer; text-align:left; transition:background .12s ease, color .12s ease; }
@@ -686,8 +686,8 @@ export function factory(require) {
 .lw-modal-close:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-modal-body { flex:1; min-height:0; overflow:auto; padding:12px 18px 12px; }
 .lw-modal-foot { display:flex; align-items:center; gap:10px; padding:10px 18px; border-top:1px solid var(--lw-line); }
-.lw-board { width:min(1180px, 96vw); height:min(840px, 92vh); display:flex; flex-direction:column; border-radius:13px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 28px 80px rgba(15,23,42,.34); overflow:hidden; }
-.lw-board-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); background:linear-gradient(180deg, color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)), var(--lw-surface)); }
+.lw-board { width:100vw; height:100vh; box-sizing:border-box; padding-top:env(titlebar-area-height, 0px); display:flex; flex-direction:column; border-radius:0; background:var(--lw-surface); border:0; box-shadow:none; overflow:hidden; }
+.lw-board-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); background:linear-gradient(180deg, color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)), var(--lw-surface)); -webkit-app-region:no-drag; }
 .lw-board-title { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:700; }
 .lw-board-title::before { content:''; width:4px; height:15px; border-radius:2px; background:var(--lw-accent); }
 .lw-board-sub { font-size:11px; color:var(--lw-muted); }
@@ -706,15 +706,12 @@ export function factory(require) {
 .lw-board-field { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--lw-muted); }
 .lw-board-field input[type='range'] { width:80px; }
 .lw-board-field input[type='number'] { width:52px; padding:3px 5px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:inherit; font:inherit; font-size:11.5px; }
-.lw-board-stage { position:relative; flex:1; min-height:0; padding:14px; background:var(--lw-soft); }
+.lw-board-stage { position:relative; flex:1; min-height:0; padding:10px; background:var(--lw-soft); }
 .lw-board-canvas { display:block; width:100%; height:100%; background:#fff; border-radius:8px; border:1px solid var(--lw-line); box-shadow:0 2px 10px rgba(15,23,42,.08); touch-action:none; cursor:crosshair; }
-.lw-board-text-input { position:absolute; transform:translateY(-2px); padding:2px 4px; border:1px solid var(--lw-accent); border-radius:4px; background:rgba(255,255,255,.92); font-weight:600; outline:none; min-width:80px; }
+.lw-board-text-input { position:absolute; transform:translateY(-50%); padding:2px 4px; border:1px solid var(--lw-accent); border-radius:4px; background:rgba(255,255,255,.92); font-weight:600; outline:none; min-width:80px; }
 .lw-board-foot { display:flex; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--lw-line); }
 .lw-board-grow { flex:1; }
 .lw-board-tip { font-size:11px; color:var(--lw-muted); }
-.lw-board-max { width:100vw; height:100vh; border-radius:0; border:0; box-shadow:none; }
-.lw-board-max .lw-board-head { padding-right:calc(100vw - env(titlebar-area-width, 100vw) + 14px); }
-.lw-board-max .lw-board-stage { padding:10px; }
 @media (max-width: 760px) { .lw-board-sub, .lw-board-tip { display:none; } }
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
 .lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
@@ -2044,6 +2041,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 
       const doBackup = useCallback(
         async ({ includeMedia, courseIds, password }) => {
+          if (!password || !String(password).trim()) {
+            setError('备份压缩包必须设置加密密码');
+            return;
+          }
           setBusy(true);
           setPackHint('正在收集课程与附件…');
           const stage1 = setTimeout(() => setPackHint('正在压缩 zip…'), 900);
@@ -2852,7 +2853,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   'button',
                   {
                     className: `lw-seg-item ${templatesMode ? 'lw-seg-on' : ''}`,
-                    title: '全校共用的模板库：上传各高校的 Word 模板，按分类整理',
+                    title: '本校模板库：上传本校的 Word 模板，按分类整理，供本校教师共用',
                     onClick: () => {
                       setAssetsMode(false);
                       setHomeworkMode(false);
@@ -3404,8 +3405,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                         key: 'whiteboard',
                         label: '白板',
                         icon: 'grid',
-                        hint: '内置本地白板：画笔、形状、文字板书与头脑风暴，随手就用，保存到课程资料',
-                        run: () => setBoardOpen(true),
+                        hint: '内置本地白板：打开即全屏，画笔、形状、文字板书随手就用，保存到课程资料',
+                        run: () => {
+                          try {
+                            if (document.documentElement?.requestFullscreen) {
+                              Promise.resolve(document.documentElement.requestFullscreen()).catch(() => {});
+                            }
+                          } catch {}
+                          setBoardOpen(true);
+                        },
                       },
                       {
                         key: 'draw',
@@ -3577,7 +3585,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [textAt, setTextAt] = useState(null);
       const textCommittedRef = useRef(false);
       const [busy, setBusy] = useState(false);
-      const [maximized, setMaximized] = useState(false);
+      const closingRef = useRef(false);
+      const onCloseRef = useRef(onClose);
+      onCloseRef.current = onClose;
+      const closeBoard = useCallback(() => {
+        if (closingRef.current) return;
+        closingRef.current = true;
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            Promise.resolve(document.exitFullscreen()).catch(() => {});
+          }
+        } catch {}
+        onCloseRef.current?.();
+      }, []);
       const [, setHistoryVersion] = useState(0);
 
       const snapshot = useCallback(() => {
@@ -3626,30 +3646,44 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         return undefined;
       }, [pushHistory]);
 
+      const fitCanvas = useCallback(
+        () =>
+          requestAnimationFrame(() => {
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const nextW = Math.max(320, Math.round((rect.width || 1000) * dpr));
+            const nextH = Math.max(200, Math.round((rect.height || 600) * dpr));
+            if (canvas.width === nextW && canvas.height === nextH) return;
+            const backup = document.createElement('canvas');
+            backup.width = canvas.width;
+            backup.height = canvas.height;
+            backup.getContext('2d').drawImage(canvas, 0, 0);
+            canvas.width = nextW;
+            canvas.height = nextH;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, nextW, nextH);
+            if (backup.width > 0 && backup.height > 0) ctx.drawImage(backup, 0, 0, nextW, nextH);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+          }),
+        [],
+      );
+
       useEffect(() => {
-        const frame = requestAnimationFrame(() => {
-          const canvas = canvasRef.current;
-          if (!canvas) return;
-          const rect = canvas.getBoundingClientRect();
-          const dpr = window.devicePixelRatio || 1;
-          const nextW = Math.max(320, Math.round((rect.width || 1000) * dpr));
-          const nextH = Math.max(200, Math.round((rect.height || 600) * dpr));
-          if (canvas.width === nextW && canvas.height === nextH) return;
-          const backup = document.createElement('canvas');
-          backup.width = canvas.width;
-          backup.height = canvas.height;
-          backup.getContext('2d').drawImage(canvas, 0, 0);
-          canvas.width = nextW;
-          canvas.height = nextH;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, nextW, nextH);
-          if (backup.width > 0 && backup.height > 0) ctx.drawImage(backup, 0, 0, nextW, nextH);
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-        });
-        return () => cancelAnimationFrame(frame);
-      }, [maximized]);
+        const frame = fitCanvas();
+        const onFullscreenChange = () => {
+          if (document.fullscreenElement) fitCanvas();
+          else closeBoard();
+        };
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        return () => {
+          cancelAnimationFrame(frame);
+          document.removeEventListener('fullscreenchange', onFullscreenChange);
+        };
+      }, [fitCanvas, closeBoard]);
 
       const point = (event) => {
         const canvas = canvasRef.current;
@@ -3702,7 +3736,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         } else if (draw.tool === 'eraser') {
           ctx.save();
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = size * 6;
+          ctx.lineWidth = Math.max(40, size * 12);
           ctx.beginPath();
           ctx.moveTo(draw.last.x, draw.last.y);
           ctx.lineTo(p.x, p.y);
@@ -3733,6 +3767,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             ctx.beginPath();
             ctx.ellipse((a.x + p.x) / 2, (a.y + p.y) / 2, Math.abs(p.x - a.x) / 2, Math.abs(p.y - a.y) / 2, 0, 0, Math.PI * 2);
             ctx.stroke();
+          } else if (draw.tool === 'triangle') {
+            ctx.beginPath();
+            ctx.moveTo((a.x + p.x) / 2, a.y);
+            ctx.lineTo(p.x, p.y);
+            ctx.lineTo(a.x, p.y);
+            ctx.closePath();
+            ctx.stroke();
           }
         }
         draw.last = p;
@@ -3742,6 +3783,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (!drawingRef.current) return;
         drawingRef.current = null;
         pushHistory();
+      };
+
+      const onDoubleClick = (event) => {
+        if (busy || textAt) return;
+        const p = point(event);
+        textCommittedRef.current = false;
+        setTextValue('');
+        setTextAt(p);
       };
 
       const commitText = () => {
@@ -3811,19 +3860,33 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         ['arrow', '箭头', '➜'],
         ['rect', '矩形', '▭'],
         ['ellipse', '椭圆', '◯'],
+        ['triangle', '三角形', '△'],
         ['text', '文字', 'T'],
         ['eraser', '橡皮', '⌫'],
       ];
       const colors = ['#22272e', '#d24726', '#2b6cb0', '#217346', '#a67c00', '#8b5cf6'];
       const canUndo = indexRef.current > 0;
       const canRedo = indexRef.current < historyRef.current.length - 1;
+      const textPos = textAt
+        ? (() => {
+            const canvas = canvasRef.current;
+            const stage = wrapRef.current;
+            if (!canvas || !stage) return { left: '0px', top: '0px' };
+            const canvasRect = canvas.getBoundingClientRect();
+            const stageRect = stage.getBoundingClientRect();
+            return {
+              left: `${canvasRect.left - stageRect.left + (textAt.x / (canvas.width || 1)) * canvasRect.width}px`,
+              top: `${canvasRect.top - stageRect.top + (textAt.y / (canvas.height || 1)) * canvasRect.height}px`,
+            };
+          })()
+        : null;
 
       return h(
         'div',
-        { className: 'lw-mask', onMouseDown: onClose },
+        { className: 'lw-mask', onMouseDown: closeBoard },
         h(
           'div',
-          { className: `lw-board${maximized ? ' lw-board-max' : ''}`, onMouseDown: (event) => event.stopPropagation() },
+          { className: 'lw-board', onMouseDown: (event) => event.stopPropagation() },
           h(
             'div',
             { className: 'lw-board-head' },
@@ -3833,16 +3896,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h(
               'div',
               { className: 'lw-board-actions' },
-              h(
-                'button',
-                {
-                  className: 'lw-board-act',
-                  title: maximized ? '还原为窗口' : '全屏最大化',
-                  onClick: () => setMaximized((value) => !value),
-                },
-                maximized ? '还原' : '最大化',
-              ),
-              h('button', { className: 'lw-board-act lw-board-act-close', title: '关闭', onClick: onClose }, '×'),
+              h('button', { className: 'lw-board-act lw-board-act-close', title: '关闭白板（Esc）', onClick: closeBoard }, '×'),
             ),
           ),
           h(
@@ -3900,13 +3954,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               onPointerMove: onMove,
               onPointerUp: onUp,
               onPointerCancel: onUp,
+              onDoubleClick: onDoubleClick,
             }),
             textAt
               ? h('input', {
                   className: 'lw-board-text-input',
                   style: {
-                    left: `${(textAt.x / (canvasRef.current?.width || 1)) * 100}%`,
-                    top: `${(textAt.y / (canvasRef.current?.height || 1)) * 100}%`,
+                    ...textPos,
                     fontSize: `${textSize / (window.devicePixelRatio || 1)}px`,
                     color,
                   },
@@ -3932,8 +3986,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h('button', { className: 'lw-btn lw-btn-compact', disabled: !canRedo, onClick: redo }, '重做'),
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', onClick: clear }, '清空'),
             h('span', { className: 'lw-board-grow' }),
-            h('span', { className: 'lw-board-tip' }, '保存后，白板 PNG 会出现在课程资料库中'),
-            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, '关闭'),
+            h('span', { className: 'lw-board-tip' }, '双击图形可加文字；保存后白板 PNG 会出现在课程资料库中'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: closeBoard }, '关闭'),
             h(
               'button',
               { className: 'lw-btn lw-btn-solid', disabled: busy, onClick: () => void save() },
@@ -6425,7 +6479,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         }
       };
 
-      const canBackup = scope === 'all' || picked.length > 0;
+      const canBackup = (scope === 'all' || picked.length > 0) && Boolean(backupPassword.trim());
       const startBackup = () =>
         onBackup({
           includeMedia: media,
@@ -6550,21 +6604,21 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     choice(media, '带上资料', () => setMedia(true), '课件、讲义、视频一起打包，体积较大'),
                     choice(!media, '只打包结构与文档', () => setMedia(false), '体积小，适合先迁结构'),
                   ),
-                  h('div', { className: 'lw-label', style: { marginTop: 14 } }, '加密密码（可选）'),
+                  h(
+                    'div',
+                    { className: 'lw-label', style: { marginTop: 14 } },
+                    '加密密码',
+                    h('span', { className: 'lw-req' }, '*'),
+                    '（必填）',
+                  ),
                   h('input', {
                     type: 'password',
                     className: 'lw-input',
-                    placeholder: '设置密码后，备份会被加密，别人无法直接解压查看',
+                    placeholder: '必须设置密码：备份会被加密，恢复时需输入同一密码',
                     value: backupPassword,
+                    autoFocus: true,
                     onChange: (event) => setBackupPassword(event.target.value),
                   }),
-                  h(
-                    'div',
-                    { className: 'lw-count', style: { marginTop: 4 } },
-                    backupPassword
-                      ? '已启用加密：恢复时必须输入相同密码。请务必记住密码，忘记后无法找回。'
-                      : '留空则不加密，任何拿到 zip 的人都能直接查看里面的文档。',
-                  ),
                 )
               : h(
                   'div',
@@ -6595,6 +6649,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     className: 'lw-input',
                     placeholder: '备份时若设置了密码，在这里输入',
                     value: restorePassword,
+                    autoFocus: true,
                     onChange: (event) => setRestorePassword(event.target.value),
                   }),
                   localError ? h('div', { className: 'lw-err', style: { margin: '10px 0 0' } }, localError) : null,
@@ -6974,12 +7029,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const dirs = Array.isArray(folders) ? folders : [];
       const label = {
         title: templateMode ? '模板库' : '资料库',
-        hint: templateMode ? '上传各高校的 Word 模板，按分类整理，全校共用' : '任意格式都可以上传',
+        hint: templateMode ? '上传本校的 Word 模板，按分类整理，供本校教师共用' : '任意格式都可以上传',
         dir: templateMode ? '模板分类' : '资料库目录',
         upload: templateMode ? '上传模板' : '上传文件',
         addFolder: templateMode ? '新建分类' : '新建文件夹',
         empty: templateMode
-          ? '这个分类还没有模板。上传各高校的 Word 模板到这里，或换个分类看看。'
+          ? '这个分类还没有模板。上传本校的 Word 模板到这里，或换个分类看看。'
           : '这个目录还没有文件。上传课件、视频、PDF 到这里，或换个分类看看。',
       };
       const fileLabel = (asset) => asset.label || String(asset.name ?? '').replace(/^[a-z0-9]+-/, '');
@@ -7252,30 +7307,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           'div',
           {
             ref: libraryRef,
-            className: `lw-library ${dirCollapsed ? 'lw-library-dir-collapsed' : ''}`,
+            className: 'lw-library',
             style: { '--lw-dir-w': `${dirWidth}px` },
           },
-          dirCollapsed
-            ? h(
-                'div',
-                { className: 'lw-dir-rail' },
-                h(
-                  'button',
-                  { className: 'lw-dir-rail-btn', title: `展开${label.dir}`, onClick: () => onToggleDir?.() },
-                  '目录 ›',
-                ),
-              )
-            : h(
+          h(
             'div',
             { className: 'lw-library-side' },
-            h(
-              'div',
-              { className: 'lw-library-side-title' },
-              label.dir,
-              onToggleDir
-                ? h('button', { className: 'lw-dir-collapse', title: '收起目录', onClick: () => onToggleDir() }, h(LibIcon, { name: 'collapse', size: 15, strokeWidth: 2.2 }))
-                : null,
-            ),
+            h('div', { className: 'lw-library-side-title' }, label.dir),
             folderButton('', '全部', undefined, 'grid'),
             dirs.map((folder) => folderButton(folder.id, folder.name, countIn(folder.id), folder.icon)),
             readOnly
