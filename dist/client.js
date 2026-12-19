@@ -44281,10 +44281,193 @@ Please report this to https://github.com/markedjs/marked.`;
       required: "必填",
       deleteNode: "删除此节点"
     };
+    const PREF_KEY = "lw.preferences.v1";
+    const THEMES = [
+      { key: "native", label: "原生清透 (Native)", swatch: "#2f6feb" },
+      { key: "cream", label: "末日纸感 (Cream)", swatch: "#b45309" },
+      { key: "claude", label: "Claude 暖书卷 (Claude)", swatch: "#b4532a" },
+      { key: "bit8", label: "8-Bit 掌机 (8-Bit)", swatch: "#4ade80" },
+      { key: "mint", label: "晴空薄荷 (Mint)", swatch: "#0f9f7e" },
+      { key: "glass", label: "晴空玻璃 (Glass)", swatch: "#4f6edb" },
+      { key: "eink", label: "护眼墨水屏 (E-Ink)", swatch: "#111827" },
+      { key: "blueprint", label: "工程晒图 (Blueprint)", swatch: "#38bdf8" },
+      { key: "riso", label: "波普孔版 (Riso)", swatch: "#e11d48" },
+      { key: "mica", label: "云母流光 (Mica)", swatch: "#7c5cd6" },
+      { key: "song", label: "宋韵朱砂 (Song)", swatch: "#b23a2b" },
+      { key: "aqua", label: "晴空水晶 (Aqua)", swatch: "#0284c7" },
+      { key: "gazette", label: "铅字晨报 (Gazette)", swatch: "#8a5a00" }
+    ];
+    const FONTS = [
+      { key: "system", label: "跟随系统 / 风格 (Style Font)", stack: "inherit" },
+      { key: "youyuan", label: "幼圆等宽 (YouYuan)", stack: '"YouYuan", "STYouYuan", "Microsoft YaHei", sans-serif' },
+      { key: "songkai", label: "中宋 + 楷书 (Song + Kai)", stack: '"Songti SC", STSong, SimSun, KaiTi, serif' },
+      { key: "fangsong", label: "工程仿宋 (FangSong)", stack: 'FangSong, STFangsong, "FangSong_GB2312", serif' },
+      { key: "poster", label: "重磅画报黑 (Poster)", stack: '"Arial Black", "Microsoft YaHei", "PingFang SC", sans-serif' },
+      { key: "retro98", label: "千禧新宋 (Retro 98)", stack: '"MS Sans Serif", Tahoma, SimSun, sans-serif' },
+      { key: "serif", label: "思源书宋 (Serif)", stack: '"Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", serif' },
+      { key: "modern", label: "现代思源黑 (Modern)", stack: '"Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif' }
+    ];
+    const GUIDE_STEPS = [
+      {
+        title: "从一门课开始",
+        subtitle: "课程骨架是所有备课资料的目录。",
+        bullets: [
+          "点左侧「三尺讲台」进入工作台。",
+          "新建课程时选择本科理论课、高职项目化或实训实践课规范包。",
+          "建好后，章节、课时和四类产出会按规范自动长出来。"
+        ],
+        tip: "已有课程会从本机数据目录自动读取，不需要登录或联网。"
+      },
+      {
+        title: "把教材和产出写进来",
+        subtitle: "左侧选节点，中间看正文，右侧写作业、教案等产出。",
+        bullets: [
+          "在节点正文里粘贴教材内容，支持标题、表格、图片、代码块。",
+          "可导入 Word/PPT/Markdown；正文可导出 Word、Markdown、HTML。",
+          "资料库放课件、图片和模板；节点可以引用资料，避免重复上传。"
+        ],
+        tip: "每次写入前会留快照；误删可从回收站恢复。"
+      },
+      {
+        title: "布置作业与组织考试",
+        subtitle: "题库、组卷、考试安排都在同一门课里。",
+        bullets: [
+          "作业库支持五种题型，可按班级布置并设置相对截止日。",
+          "试卷库可从正文快速组卷，支持题目和选项乱序。",
+          "学生版自动去掉答案与评分点；教师版保留完整答案。"
+        ],
+        tip: "当前版本还没有作业回执跟踪，建议先用导出表 + 催交名单替代。"
+      },
+      {
+        title: "用备课模式交给 Agent",
+        subtitle: "顶层模式下拉框里选择「备课模式」。",
+        bullets: [
+          "在对话里说：“拿《数据结构》最新数据，给我第 2 章《线性表》的教学实施方案草稿”。",
+          "Agent 会通过 lesson_workbench 读取本机课程数据，默认先给草稿。",
+          "确认后再写入；工具带 revision 冲突保护，不会盲目覆盖。"
+        ],
+        tip: "备课模式只挂载本机工具和技能，不联网找资料。"
+      },
+      {
+        title: "备份、迁移与课程包",
+        subtitle: "教师自己的资料，要能带得走。",
+        bullets: [
+          "加密备份是整机/单课迁移的主方式，导出时必须设置密码。",
+          "课程包用于同事之间交换，带 manifest、change log 和导入预览。",
+          "回收站保留 30 天，版本快照可在覆盖前手动留下。"
+        ],
+        tip: "请勿把课程包当作加密备份；明文课程包导出后要妥善保存。"
+      }
+    ];
+    function readPreferences() {
+      const fallback = { theme: "native", font: "system", guideSeen: false };
+      try {
+        return { ...fallback, ...JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}") };
+      } catch {
+        return fallback;
+      }
+    }
+    function GuideDialog({ step, onStep, onClose }) {
+      const current = GUIDE_STEPS[step] ?? GUIDE_STEPS[0];
+      return h3(
+        "div",
+        { className: "lw-mask", onMouseDown: onClose },
+        h3(
+          "div",
+          { className: "lw-modal lw-guide-modal", onMouseDown: (event) => event.stopPropagation() },
+          h3(
+            "div",
+            { className: "lw-modal-head" },
+            h3("div", { className: "lw-guide-mark" }, h3(PodiumIcon)),
+            h3(
+              "div",
+              null,
+              h3("h3", null, "三尺讲台 · 上手引导"),
+              h3("div", { className: "lw-note" }, "5 步了解工作台、备课模式与数据安全边界")
+            ),
+            h3("div", { className: "lw-guide-step-count" }, `${step + 1} / ${GUIDE_STEPS.length}`),
+            h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-body" },
+            h3(
+              "div",
+              { className: "lw-guide-hero" },
+              h3("div", { className: "lw-guide-title" }, current.title),
+              h3("div", { className: "lw-guide-sub" }, current.subtitle)
+            ),
+            h3(
+              "div",
+              { className: "lw-guide-body" },
+              h3(
+                "ul",
+                { className: "lw-guide-list" },
+                current.bullets.map((line, index) => h3("li", { key: index }, line))
+              ),
+              h3("div", { className: "lw-guide-tip" }, current.tip)
+            )
+          ),
+          h3(
+            "div",
+            { className: "lw-modal-foot" },
+            h3(
+              "div",
+              { className: "lw-guide-dots" },
+              GUIDE_STEPS.map(
+                (_, index) => h3("button", {
+                  key: index,
+                  className: `lw-guide-dot ${index === step ? "lw-guide-dot-on" : ""}`,
+                  title: `第 ${index + 1} 步`,
+                  onClick: () => onStep(index)
+                })
+              )
+            ),
+            h3("div", { className: "lw-grow" }),
+            h3("button", { className: "lw-btn lw-btn-ghost", onClick: onClose }, "跳过"),
+            step > 0 ? h3("button", { className: "lw-btn", onClick: () => onStep(step - 1) }, "上一步") : null,
+            h3(
+              "button",
+              {
+                className: "lw-btn lw-btn-solid",
+                onClick: () => step + 1 < GUIDE_STEPS.length ? onStep(step + 1) : onClose()
+              },
+              step + 1 < GUIDE_STEPS.length ? "下一步" : "完成"
+            )
+          )
+        )
+      );
+    }
     const css2 = `
 .lw-root { --lw-accent: var(--dsw-alias-accent, var(--brand, #2f6feb)); --lw-line: var(--dsw-alias-border-subtle, var(--line, rgba(15,23,42,.09))); --lw-soft: var(--dsw-alias-bg-secondary, var(--hover, rgba(15,23,42,.035))); --lw-muted: var(--dsw-alias-text-secondary, var(--ink-2, #64748b)); --lw-text: var(--dsw-alias-text-primary, var(--ink, #0f172a)); --lw-surface: var(--dsw-alias-bg-primary, var(--surface, #fff)); --lw-field: var(--dsw-alias-bg-primary, var(--field, var(--surface, #fff)));
-  display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--app-bg, var(--lw-surface)); -webkit-font-smoothing:antialiased; }
+  display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--lw-bg, var(--app-bg, var(--lw-surface))); -webkit-font-smoothing:antialiased; }
 .lw-root * { box-sizing:border-box; }
+.lw-utilbar { position:relative; z-index:40; flex:none; display:flex; align-items:center; gap:8px; min-height:40px; padding:7px 20px; border-bottom:1px solid var(--lw-line); background:var(--lw-surface); }
+.lw-utilbar-sep { width:1px; height:16px; background:var(--lw-line); margin:0 2px; }
+.lw-utilbar-note { font-size:11px; color:var(--lw-muted); white-space:nowrap; }
+.lw-guide-btn { color:var(--lw-accent); }
+.lw-pref-btn { font-size:11.5px; padding:5px 9px; }
+.lw-pref-dot { width:9px; height:9px; flex:none; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.12); }
+.lw-pref-value { color:var(--lw-text); font-weight:600; max-width:128px; overflow:hidden; text-overflow:ellipsis; }
+.lw-pref-menu { min-width:238px; max-height:340px; overflow:auto; }
+.lw-pref-item { display:flex; align-items:center; gap:8px; width:100%; }
+.lw-pref-item span:nth-child(2) { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; }
+.lw-pref-check { color:var(--lw-accent); font-weight:700; }
+.lw-guide-modal { width:720px; max-width:94vw; }
+.lw-guide-hero { display:flex; align-items:center; gap:12px; padding:18px 20px 12px; }
+.lw-guide-mark { width:36px; height:36px; flex:none; border-radius:10px; display:grid; place-items:center; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-guide-step-count { margin-left:auto; font-size:11px; color:var(--lw-muted); font-variant-numeric:tabular-nums; }
+.lw-guide-body { padding:4px 22px 16px; }
+.lw-guide-title { font-size:18px; font-weight:680; letter-spacing:.01em; }
+.lw-guide-sub { margin-top:6px; font-size:12.5px; line-height:1.7; color:var(--lw-muted); }
+.lw-guide-list { display:flex; flex-direction:column; gap:9px; margin:18px 0 0; padding:0; list-style:none; }
+.lw-guide-list li { position:relative; padding-left:20px; font-size:12.5px; line-height:1.7; color:var(--lw-text); }
+.lw-guide-list li::before { content:'✓'; position:absolute; left:0; top:0; color:var(--lw-accent); font-weight:700; }
+.lw-guide-tip { margin-top:18px; padding:10px 12px; border-radius:9px; border:1px solid color-mix(in srgb, var(--lw-accent) 24%, var(--lw-line)); background:color-mix(in srgb, var(--lw-accent) 6%, transparent); color:var(--lw-muted); font-size:12px; line-height:1.7; }
+.lw-guide-dots { display:flex; align-items:center; gap:5px; }
+.lw-guide-dot { width:6px; height:6px; border-radius:50%; background:var(--lw-line); border:0; padding:0; cursor:pointer; }
+.lw-guide-dot-on { background:var(--lw-accent); width:16px; border-radius:4px; }
+@media (max-width: 760px) { .lw-utilbar-note { display:none; } .lw-pref-value { max-width:72px; } }
 .lw-btn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--lw-line); background:transparent; color:inherit; border-radius:7px; padding:5px 11px; font:inherit; font-size:12px; line-height:1.4; cursor:pointer; white-space:nowrap; transition:background .12s ease, border-color .12s ease, color .12s ease; }
 .lw-btn:hover { background:var(--lw-soft); }
 .lw-btn:disabled { opacity:.45; cursor:default; }
@@ -44957,6 +45140,20 @@ html[data-theme='dark'] .lw-root .lw-class-goto { color:color-mix(in srgb, var(-
 html[data-theme='dark'] .lw-root .lw-node-no { opacity:.9; }
 html[data-theme='dark'] .lw-root .lw-stat-hint,
 html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
+/* Workbench-only themes. They override host aliases inside the injected panel. */
+.lw-root[data-lw-theme='cream'] { --lw-bg:#f4efe6; --lw-accent:#a4531c; --lw-line:#dfd2bd; --lw-soft:#eee3d2; --lw-muted:#7b6b57; --lw-text:#3a3026; --lw-surface:#fbf6ec; --lw-field:#fffaf1; color-scheme:light; }
+.lw-root[data-lw-theme='claude'] { --lw-bg:#f6f1e8; --lw-accent:#b4532a; --lw-line:#e4d6c4; --lw-soft:#eee2d2; --lw-muted:#806b5b; --lw-text:#3e312a; --lw-surface:#fffaf2; --lw-field:#fffdf8; color-scheme:light; }
+.lw-root[data-lw-theme='bit8'] { --lw-bg:#0b1220; --lw-accent:#45e08a; --lw-line:#26364f; --lw-soft:#152338; --lw-muted:#8fb2c9; --lw-text:#d7fbe9; --lw-surface:#0f1b2d; --lw-field:#0c1728; color-scheme:dark; }
+.lw-root[data-lw-theme='mint'] { --lw-bg:#eef8f4; --lw-accent:#0f8f70; --lw-line:#cfe5da; --lw-soft:#e2f2ea; --lw-muted:#52796c; --lw-text:#173b31; --lw-surface:#fbfffd; --lw-field:#ffffff; color-scheme:light; }
+.lw-root[data-lw-theme='glass'] { --lw-bg:#eef3fb; --lw-accent:#4f6edb; --lw-line:#d7e0f2; --lw-soft:#e7edfa; --lw-muted:#647293; --lw-text:#1f2b45; --lw-surface:rgba(255,255,255,.86); --lw-field:rgba(255,255,255,.92); color-scheme:light; }
+.lw-root[data-lw-theme='eink'] { --lw-bg:#e8e9e5; --lw-accent:#1f2937; --lw-line:#c9ccc4; --lw-soft:#ddded9; --lw-muted:#5f665f; --lw-text:#1c211d; --lw-surface:#f7f8f4; --lw-field:#fffefa; color-scheme:light; }
+.lw-root[data-lw-theme='blueprint'] { --lw-bg:#0b2545; --lw-accent:#67d4ff; --lw-line:#245584; --lw-soft:#123762; --lw-muted:#9bc5e8; --lw-text:#e2f3ff; --lw-surface:#0f2d52; --lw-field:#0b2441; color-scheme:dark; }
+.lw-root[data-lw-theme='riso'] { --lw-bg:#fff4f1; --lw-accent:#d62f52; --lw-line:#efc9cd; --lw-soft:#ffe3e4; --lw-muted:#905766; --lw-text:#4d2632; --lw-surface:#fffaf8; --lw-field:#fffdfc; color-scheme:light; }
+.lw-root[data-lw-theme='mica'] { --lw-bg:#f5f2fb; --lw-accent:#7158c7; --lw-line:#ddd5ef; --lw-soft:#ece6f8; --lw-muted:#6f648c; --lw-text:#30284a; --lw-surface:#fdfbff; --lw-field:#ffffff; color-scheme:light; }
+.lw-root[data-lw-theme='song'] { --lw-bg:#fff7f2; --lw-accent:#b23a2b; --lw-line:#ead4c8; --lw-soft:#f8e8dd; --lw-muted:#8a6a5f; --lw-text:#4a2f28; --lw-surface:#fffdf9; --lw-field:#fffefa; color-scheme:light; }
+.lw-root[data-lw-theme='aqua'] { --lw-bg:#ebf9fc; --lw-accent:#0284b9; --lw-line:#c8e7ef; --lw-soft:#ddf2f7; --lw-muted:#517c88; --lw-text:#16424d; --lw-surface:#fbfeff; --lw-field:#ffffff; color-scheme:light; }
+.lw-root[data-lw-theme='gazette'] { --lw-bg:#f1efe8; --lw-accent:#8a5a00; --lw-line:#d2cdbf; --lw-soft:#e7e3d8; --lw-muted:#6f6a5e; --lw-text:#26241f; --lw-surface:#fbfaf5; --lw-field:#fffefa; color-scheme:light; }
+.lw-root[data-lw-theme='bit8'] *, .lw-root[data-lw-theme='blueprint'] * { text-shadow:none; }
 `;
     function useStyles() {
       useEffect(() => {
@@ -45246,6 +45443,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     };
     function Workbench({ ctx }) {
       useStyles();
+      const [prefs, setPrefs] = useState(readPreferences);
+      const [prefMenu, setPrefMenu] = useState(null);
+      const [guideOpen, setGuideOpen] = useState(false);
+      const [guideStep, setGuideStep] = useState(0);
       const [sessionId, setSessionId] = useState(null);
       const [packs, setPacks] = useState([]);
       const [courses, setCourses] = useState([]);
@@ -46339,6 +46540,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         } catch {
         }
       }, [treeCollapsed, dirCollapsed]);
+      useEffect(() => {
+        try {
+          localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+        } catch {
+        }
+      }, [prefs]);
+      useEffect(() => {
+        if (!prefs.guideSeen) setGuideOpen(true);
+      }, [prefs.guideSeen]);
       const setDirWidth = (delta) => setLayoutWidths((current) => ({ ...current, dir: Math.max(150, Math.min(360, current.dir + delta)) }));
       const visibleRows = useMemo(() => {
         if (!course) return [];
@@ -46724,9 +46934,92 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           diag ? h3("pre", { className: "lw-diag-pre" }, diag) : null
         )
       );
+      const currentTheme = THEMES.find((item) => item.key === prefs.theme) ?? THEMES[0];
+      const currentFont = FONTS.find((item) => item.key === prefs.font) ?? FONTS[0];
+      const shortLabel = (label) => label.replace(/\s*\([^)]*\)$/, "");
+      const prefTrigger = (kind, label, value, swatch) => h3(
+        "button",
+        {
+          className: "lw-btn lw-pref-btn",
+          title: `${label}：${value}`,
+          onClick: () => setPrefMenu((current) => current === kind ? null : kind)
+        },
+        swatch ? h3("span", { className: "lw-pref-dot", style: { background: swatch } }) : null,
+        label,
+        h3("span", { className: "lw-pref-value" }, shortLabel(value)),
+        h3("span", { className: "lw-caret" }, "▾")
+      );
+      const themeMenu = prefMenu === "theme" ? h3(
+        "div",
+        { className: "lw-menu lw-pref-menu" },
+        THEMES.map(
+          (item) => h3(
+            "button",
+            {
+              key: item.key,
+              className: `lw-menu-item lw-pref-item ${prefs.theme === item.key ? "lw-tool-on" : ""}`,
+              onClick: () => {
+                setPrefs((current) => ({ ...current, theme: item.key }));
+                setPrefMenu(null);
+              }
+            },
+            h3("span", { className: "lw-pref-dot", style: { background: item.swatch } }),
+            h3("span", null, item.label),
+            prefs.theme === item.key ? h3("span", { className: "lw-pref-check" }, "✓") : null
+          )
+        )
+      ) : null;
+      const fontMenu = prefMenu === "font" ? h3(
+        "div",
+        { className: "lw-menu lw-pref-menu" },
+        FONTS.map(
+          (item) => h3(
+            "button",
+            {
+              key: item.key,
+              className: `lw-menu-item lw-pref-item ${prefs.font === item.key ? "lw-tool-on" : ""}`,
+              onClick: () => {
+                setPrefs((current) => ({ ...current, font: item.key }));
+                setPrefMenu(null);
+              }
+            },
+            h3("span", { className: "lw-pref-dot", style: { background: "transparent" } }),
+            h3("span", { style: { fontFamily: item.stack } }, item.label),
+            prefs.font === item.key ? h3("span", { className: "lw-pref-check" }, "✓") : null
+          )
+        )
+      ) : null;
       return h3(
         "div",
-        { className: "lw-root" },
+        {
+          className: "lw-root",
+          "data-lw-theme": prefs.theme,
+          "data-lw-font": prefs.font,
+          style: { fontFamily: currentFont.stack === "inherit" ? void 0 : currentFont.stack }
+        },
+        h3(
+          "div",
+          { className: "lw-utilbar" },
+          h3(
+            "button",
+            {
+              className: "lw-btn lw-guide-btn",
+              title: "打开三尺讲台上手引导",
+              onClick: () => {
+                setGuideStep(0);
+                setGuideOpen(true);
+                setPrefMenu(null);
+              }
+            },
+            "? 引导"
+          ),
+          h3("div", { className: "lw-utilbar-sep" }),
+          h3("div", { className: "lw-menu-wrap" }, prefTrigger("theme", "主题", currentTheme.label, currentTheme.swatch), themeMenu),
+          h3("div", { className: "lw-menu-wrap" }, prefTrigger("font", "字体", currentFont.label), fontMenu),
+          h3("div", { className: "lw-grow" }),
+          h3("span", { className: "lw-utilbar-note" }, "本机工作台 · 离线可用")
+        ),
+        prefMenu ? h3("div", { className: "lw-menu-mask", onClick: () => setPrefMenu(null) }) : null,
         h3(
           "div",
           { className: "lw-head", style: course ? void 0 : { display: "none" } },
@@ -47514,6 +47807,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         }) : null,
         dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        guideOpen ? h3(GuideDialog, {
+          step: guideStep,
+          onStep: setGuideStep,
+          onClose: () => {
+            setGuideOpen(false);
+            setPrefs((current) => ({ ...current, guideSeen: true }));
+          }
+        }) : null,
         boardOpen && course ? h3(Whiteboard, {
           courseId: course.id,
           call,
