@@ -8,7 +8,7 @@ import { createRichText, textToHtml } from './RichText.js';
 import { articleTemplateCss } from '../lib/article-format.js';
 import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
-import { CLASS_COLORS, classProgress, classProgressHours, leafHoursByNode, sequenceMetrics } from '../lib/teaching-progress.js';
+import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
 import { nodeHours } from '../lib/hours.js';
 
 export function factory(require) {
@@ -1030,14 +1030,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (hit) return hit;
       }
       return '';
-    };
-
-    const statusOfNode = (course, nodeId) => {
-      const list = (course?.artifacts ?? []).filter((artifact) => artifact.anchorNodeId === nodeId);
-      if (list.some((a) => a.status === 'exported')) return 'exported';
-      if (list.some((a) => a.status === 'reviewed')) return 'done';
-      if (list.some((a) => a.status === 'draft')) return 'draft';
-      return 'idle';
     };
 
     /** Format hours cleanly so split shares like 1.5 never show long float tails. */
@@ -3472,7 +3464,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                         const currentClasses = classStates.filter(({ cls }) => cls.currentNodeId === row.id);
                         const shownClasses = activeClass ? currentClasses.filter(({ cls }) => cls.id === activeClass.cls.id) : currentClasses;
                         const rowIsCurrent = shownClasses.length > 0;
-                        const rowIsDone = Boolean(activeClass && activeClass.progress.completedIds.has(row.id));
+                        const tickClasses = activeClass ? [activeClass] : classStates.filter((item) => item.progress.started);
+                        const rowIsDone = tickClasses.some((item) => item.progress.completedIds.has(row.id));
                         return h(
                           'div',
                           {
@@ -3508,7 +3501,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                           row.keyPoint ? h('span', { className: 'lw-node-key-mark', title: '重点节点' }, '★') : null,
                           h('span', { className: 'lw-item-title', title: row.title || '' }, row.title || '（未命名）'),
                           rowIsDone
-                            ? h('span', { className: 'lw-progress-check', title: `${activeClass.cls.name} 已讲完` }, '✓')
+                            ? h(
+                                'span',
+                                {
+                                  className: 'lw-progress-check',
+                                  title: `${activeClass?.cls.name ?? tickClasses[0]?.cls.name ?? '班级'} 已讲到这里`,
+                                },
+                                '✓',
+                              )
                             : null,
                           shownClasses.length > 0
                             ? h(
@@ -8255,7 +8255,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       // Teaching cockpit: the numbers and the next lesson a teacher checks first.
       const classCount = classStates.length;
       const avgPercent = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.percent, 0) / classCount) : 0;
-      const totalHours = progress?.totalHours > 0 ? progress.totalHours : classStates[0]?.progress.total ?? 0;
       const docReadyCount = definitions.filter((definition) => {
         const doc = courseDocOf(definition.key);
         return doc && (doc.file || filledOf(doc, definition) > 0);
@@ -8265,26 +8264,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const examFiles = Array.isArray(course.exams) ? course.exams : [];
       const templateFiles = Array.isArray(templates) ? templates : [];
       const allFileCount = libFiles.length + homeworkFiles.length + examFiles.length + templateFiles.length;
-      // 课时口径：与课程总学时一致，把有学时的教学单元拆分到叶子课时后加权统计。
-      const leafHours = leafHoursByNode(nodes, classMetrics, pack);
-      const lessonNodes = classMetrics.leaves;
-      let lessonDoneHours = 0;
-      let lessonDoingHours = 0;
-      for (const node of lessonNodes) {
-        const share = leafHours.byId.get(node.id) ?? 0;
-        const status = statusOfNode(course, node.id);
-        if (status === 'done' || status === 'exported') lessonDoneHours += share;
-        else if (status === 'draft') lessonDoingHours += share;
-      }
-      const lessonTotal = totalHours > 0 ? totalHours : leafHours.total;
-      const lessonDone = formatHours(lessonDoneHours);
-      const lessonDoing = formatHours(lessonDoingHours);
-      const lessonTotalText = formatHours(lessonTotal);
       const focusState =
         classStates.find((item) => item.cls.id === activeClassId)
         ?? classStates.find((item) => item.progress.started)
         ?? classStates[0]
         ?? null;
+      // 已完结学时按“当前班级讲到这里”统计，和进度卡片、班级进度行保持同一口径。
+      const lessonTotal = focusState?.progress.total ?? 0;
+      const lessonDoneHours = focusState?.progress.coveredCount ?? 0;
+      const lessonDoingHours = Math.max(0, lessonTotal - lessonDoneHours);
+      const lessonDone = formatHours(lessonDoneHours);
+      const lessonDoing = formatHours(lessonDoingHours);
+      const lessonTotalText = formatHours(lessonTotal);
       const focusNodeId = focusState
         ? (focusState.progress.nextNodeId ?? focusState.progress.currentNodeId ?? classMetrics.leaves[0]?.id ?? null)
         : null;
@@ -8363,7 +8354,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             {
               num: `${lessonDone}/${lessonTotalText}`,
               label: '已完结学时',
-              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotalText} 学时`,
+              hint: `已讲 ${lessonDone} · 未讲 ${lessonDoing} · 全部 ${lessonTotalText} 学时`,
             },
             {
               num: String(allFileCount),
