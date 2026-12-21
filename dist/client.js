@@ -42667,6 +42667,8 @@ ${shared}`;
       const [linkDraft, setLinkDraft] = useState(null);
       const [presetId, setPresetId] = useState(() => normalizeArticlePreset(articlePreset));
       const presetRef = useRef(normalizeArticlePreset(articlePreset));
+      const saveQueue = useRef(Promise.resolve());
+      const mountedRef = useRef(true);
       const [, setTick] = useState(0);
       saveRef.current = onSave;
       uploadRef.current = onUploadFile;
@@ -42677,14 +42679,24 @@ ${shared}`;
       presetRef.current = presetId;
       const flush = useCallback(() => {
         const editor = editorRef.current;
-        if (!editor) return;
+        if (!editor) return Promise.resolve();
         if (timer.current) {
           clearTimeout(timer.current);
           timer.current = null;
         }
-        setState("saving");
-        saveRef.current(editor.getHTML(), presetRef.current);
-        setState("saved");
+        const queued = saveQueue.current.then(async () => {
+          if (mountedRef.current) setState("saving");
+          try {
+            const saved = await saveRef.current?.(editor.getHTML(), presetRef.current);
+            if (mountedRef.current) setState(saved === null || saved === false ? "unsaved" : "saved");
+            return saved;
+          } catch {
+            if (mountedRef.current) setState("unsaved");
+            return null;
+          }
+        });
+        saveQueue.current = queued;
+        return queued;
       }, []);
       useEffect(() => {
         const host = hostRef.current;
@@ -42743,14 +42755,18 @@ ${shared}`;
         setState("idle");
         return () => {
           host.removeEventListener("keydown", onHistoryKey, true);
-          if (timer.current) clearTimeout(timer.current);
+          if (timer.current) {
+            clearTimeout(timer.current);
+            timer.current = null;
+            void saveRef.current?.(editor.getHTML(), presetRef.current);
+          }
           editor.destroy();
           editorRef.current = null;
         };
       }, [nodeId]);
       useEffect(
         () => () => {
-          if (timer.current) clearTimeout(timer.current);
+          mountedRef.current = false;
         },
         []
       );
@@ -45423,6 +45439,7 @@ ${articleTemplateCss()}
 .lw-progress-bar { height:100%; width:38%; border-radius:99px; background:var(--lw-accent); animation:lw-slide 1.1s ease-in-out infinite; }
 @keyframes lw-slide { 0% { transform:translateX(-40%); } 100% { transform:translateX(280%); } }
 .lw-chip-origin { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 35%, transparent); background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
+.lw-chip-key { color:#a16207; border-color:color-mix(in srgb,#eab308 45%, transparent); background:color-mix(in srgb,#eab308 12%, transparent); font-weight:600; }
 .lw-package-author { display:flex; align-items:center; gap:5px; margin-top:5px; font-size:11.5px; color:var(--lw-muted); }
 .lw-package-author b { font-weight:600; color:var(--lw-text); }
 .lw-package-author-label { color:var(--lw-muted); }
@@ -45483,6 +45500,10 @@ ${articleTemplateCss()}
 .lw-node[data-depth='1'] { background:linear-gradient(to right, transparent 0, transparent 26px, var(--lw-line) 26px, var(--lw-line) 27px, transparent 27px); }
 .lw-node[data-depth='2'] { background:linear-gradient(to right, transparent 0, transparent 44px, var(--lw-line) 44px, var(--lw-line) 45px, transparent 45px); }
 .lw-node-orphan { opacity:.42; }
+.lw-node-key { background:color-mix(in srgb, var(--lw-accent) 10%, transparent); box-shadow:inset 3px 0 0 var(--lw-accent); font-weight:600; }
+.lw-node-key:hover { background:color-mix(in srgb, var(--lw-accent) 16%, transparent); }
+.lw-node-key .lw-item-title { color:var(--lw-accent); }
+.lw-node-key-mark { flex:none; color:#eab308; font-size:12px; line-height:1; text-shadow:0 0 6px rgba(234,179,8,.45); }
 .lw-class-strip { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:0 18px 8px; }
 .lw-class-chip { display:inline-flex; align-items:center; gap:4px; max-width:100%; border:1px solid color-mix(in srgb, var(--tc-color) 30%, var(--lw-line)); background:color-mix(in srgb, var(--tc-color) 7%, transparent); color:var(--lw-text); border-radius:999px; padding:2px 8px 2px 6px; font:inherit; font-size:10.5px; line-height:1.5; cursor:pointer; }
 .lw-class-chip:hover { background:color-mix(in srgb, var(--tc-color) 14%, transparent); }
@@ -46180,6 +46201,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     function Workbench({ ctx }) {
       useStyles();
       const [prefs, setPrefs] = useState(readPreferences);
+      const savePrefs = (patch) => {
+        const next = { ...prefs, ...patch };
+        setPrefs(next);
+        try {
+          localStorage.setItem(PREF_KEY, JSON.stringify(next));
+        } catch {
+        }
+      };
       const [prefMenu, setPrefMenu] = useState(null);
       const [guideOpen, setGuideOpen] = useState(false);
       const [guideStep, setGuideStep] = useState(0);
@@ -46187,6 +46216,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [packs, setPacks] = useState([]);
       const [courses, setCourses] = useState([]);
       const [course, setCourse] = useState(null);
+      const courseRef = useRef(null);
+      const writeQueue = useRef(Promise.resolve());
       const [pack, setPack] = useState(null);
       const [progress, setProgress] = useState(null);
       const [nodeId, setNodeId] = useState(null);
@@ -46314,6 +46345,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
           const next = result.data.course;
           setImportedInfo(null);
+          courseRef.current = next;
           setCourse(next);
           setPack(result.data.pack);
           setActiveClassId(
@@ -46339,6 +46371,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             return;
           }
           const next = result.data.course;
+          courseRef.current = next;
           setCourse(next);
           setImportedInfo({
             teacher: next.fields?.teacher || item.teacher || "",
@@ -46392,25 +46425,39 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         [call, bootstrap, openCourse]
       );
       const mutateRaw = useCallback(
-        async (action, payload) => {
-          if (!course) return null;
-          setError(null);
-          setBusy(true);
-          const result = await call(action, { courseId: course.id, baseRevision: course.revision, ...payload });
-          setBusy(false);
-          if (!result.ok) {
-            if (result.code === "revision-conflict") {
-              setError("这份内容刚在别处被改动过，已重新载入最新版本。");
-              await openCourse(course.id);
-            } else {
-              setError(result.message ?? "操作没有成功");
+        (action, payload) => {
+          const run3 = async () => {
+            const current = courseRef.current;
+            if (!current) return null;
+            setError(null);
+            setBusy(true);
+            try {
+              const result = await call(action, {
+                courseId: current.id,
+                baseRevision: current.revision,
+                ...payload
+              });
+              if (!result.ok) {
+                if (result.code === "revision-conflict") {
+                  setError("这份内容刚在别处被改动过，已重新载入最新版本。");
+                  await openCourse(current.id);
+                } else {
+                  setError(result.message ?? "操作没有成功");
+                }
+                return null;
+              }
+              courseRef.current = result.data ?? current;
+              await openCourse(current.id);
+              return result.data;
+            } finally {
+              setBusy(false);
             }
-            return null;
-          }
-          await openCourse(course.id);
-          return result.data;
+          };
+          const queued = writeQueue.current.then(run3, run3);
+          writeQueue.current = queued.catch(() => null);
+          return queued;
         },
-        [call, course, openCourse]
+        [call, openCourse]
       );
       const mutate = useCallback(
         async (action, payload) => {
@@ -46917,6 +46964,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   return;
                 }
                 if (course?.id === entry.id) {
+                  courseRef.current = null;
                   setCourse(null);
                   setPack(null);
                   setProgress(null);
@@ -47700,7 +47748,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               key: item.key,
               className: `lw-menu-item lw-pref-item ${prefs.theme === item.key ? "lw-tool-on" : ""}`,
               onClick: () => {
-                setPrefs((current) => ({ ...current, theme: item.key }));
+                savePrefs({ theme: item.key });
                 setPrefMenu(null);
               }
             },
@@ -47720,7 +47768,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               key: item.key,
               className: `lw-menu-item lw-pref-item ${prefs.font === item.key ? "lw-tool-on" : ""}`,
               onClick: () => {
-                setPrefs((current) => ({ ...current, font: item.key }));
+                savePrefs({ font: item.key });
                 setPrefMenu(null);
               }
             },
@@ -47770,6 +47818,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               className: "lw-btn lw-btn-back",
               title: importedInfo ? "返回课程包列表" : "返回课程列表",
               onClick: () => {
+                courseRef.current = null;
                 setCourse(null);
                 setPack(null);
                 setNodeId(null);
@@ -48105,7 +48154,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   "div",
                   {
                     key: row.id,
-                    className: `lw-item lw-node ${row.id === nodeId ? "lw-item-on" : ""} ${row.orphaned ? "lw-node-orphan" : ""} ${rowIsCurrent ? "lw-node-current" : ""} ${rowIsDone ? "lw-node-done" : ""}`,
+                    className: `lw-item lw-node ${row.id === nodeId ? "lw-item-on" : ""} ${row.orphaned ? "lw-node-orphan" : ""} ${rowIsCurrent ? "lw-node-current" : ""} ${rowIsDone ? "lw-node-done" : ""} ${row.keyPoint ? "lw-node-key" : ""}`,
                     style: { "--lw-indent": `${8 + depth * 18}px`, ...activeClass ? { "--tc-color": activeClass.color } : {} },
                     "data-depth": depth,
                     onClick: () => selectNode(row.id),
@@ -48129,6 +48178,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     open ? "−" : "+"
                   ) : h3("span", { className: "lw-spacer-i" }),
                   rowNumber ? h3("span", { className: "lw-node-no", title: "按当前位置自动编号", "aria-label": `序号 ${rowNumber}` }, rowNumber) : null,
+                  row.keyPoint ? h3("span", { className: "lw-node-key-mark", title: "重点节点" }, "★") : null,
                   h3("span", { className: "lw-item-title", title: row.title || "" }, row.title || "（未命名）"),
                   rowIsDone ? h3("span", { className: "lw-progress-check", title: `${activeClass.cls.name} 已讲完` }, "✓") : null,
                   shownClasses.length > 0 ? h3(
@@ -48446,7 +48496,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 className: "lw-ctx",
                 style: {
                   left: Math.max(8, Math.min(nodeMenu.x, (window.innerWidth || 900) - 210)),
-                  top: Math.max(8, Math.min(nodeMenu.y, (window.innerHeight || 700) - 250))
+                  top: Math.max(8, Math.min(nodeMenu.y, (window.innerHeight || 700) - 300))
                 },
                 onMouseDown: (event) => event.stopPropagation()
               },
@@ -48487,6 +48537,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   }
                 },
                 "标记授课进度…"
+              ),
+              h3(
+                "button",
+                {
+                  className: "lw-ctx-item",
+                  title: target.keyPoint ? "取消后节点恢复普通显示" : "把节点标为重点，在结构树中突出显示",
+                  onClick: () => {
+                    close2();
+                    void mutate("node", {
+                      op: "update",
+                      nodeId: target.id,
+                      patch: { keyPoint: !target.keyPoint }
+                    });
+                  }
+                },
+                target.keyPoint ? "★ 取消重点" : "☆ 标为重点"
               ),
               h3("button", { className: "lw-ctx-item", onClick: () => {
                 close2();
@@ -49789,11 +49855,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     key: entry.node.id,
                     role: "button",
                     tabIndex: 0,
-                    className: `lw-item lw-node ${entry.node.id === nodeId ? "lw-item-on" : ""}`,
+                    className: `lw-item lw-node ${entry.node.id === nodeId ? "lw-item-on" : ""} ${entry.node.keyPoint ? "lw-node-key" : ""}`,
                     style: { "--lw-indent": `${8 + entry.depth * 18}px` },
                     onClick: () => setNodeId(entry.node.id)
                   },
                   entry.number ? h3("span", { className: "lw-node-no", title: "按当前位置自动编号" }, entry.number) : null,
+                  entry.node.keyPoint ? h3("span", { className: "lw-node-key-mark", title: "重点节点" }, "★") : null,
                   h3("span", { className: "lw-item-title" }, entry.node.title || "（未命名）"),
                   entry.node.hours ? h3("span", { className: "lw-item-meta" }, `${entry.node.hours} 学时`) : null
                 )
@@ -50019,6 +50086,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             ) : null,
             h3("span", { className: "lw-chip" }, `${levelName}级`),
             h3("span", { className: "lw-chip" }, `${resources.length} 份资料`),
+            node.keyPoint ? h3("span", { className: "lw-chip lw-chip-key", title: "已在结构树中突出显示" }, "★ 重点") : null,
             nodeHomework.length > 0 ? h3(
               "button",
               { className: "lw-chip lw-chip-link", onClick: onOpenHomework, title: "查看这份作业的布置情况" },
@@ -50089,7 +50157,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             html: node.contentHtml,
             plain: node.content,
             articlePreset: node.articlePreset ?? "",
-            onSave: (value, preset) => void mutate("node", {
+            onSave: (value, preset) => mutate("node", {
               op: "update",
               nodeId: node.id,
               patch: { contentHtml: value, articlePreset: preset ?? "" }

@@ -959,6 +959,38 @@ test('updateNode persists articlePreset and HTML export uses the chosen template
   await fs.rm(outDir, { recursive: true, force: true });
 });
 
+test('updateNode persists the key-point marker on a node', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const added = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章 重点',
+    baseRevision: course.revision,
+  });
+  const nodeId = added.data.nodes[0].id;
+  const marked = await service.updateNode({
+    courseId: course.id,
+    nodeId,
+    patch: { keyPoint: true },
+    baseRevision: added.data.revision,
+  });
+  assert.equal(marked.ok, true, marked.message);
+  assert.equal(marked.data.nodes[0].keyPoint, true);
+
+  const reread = await service.getCourse({ courseId: course.id });
+  assert.equal(reread.data.course.nodes[0].keyPoint, true);
+
+  const cleared = await service.updateNode({
+    courseId: course.id,
+    nodeId,
+    patch: { keyPoint: false },
+    baseRevision: marked.data.revision,
+  });
+  assert.equal(cleared.ok, true, cleared.message);
+  assert.equal(cleared.data.nodes[0].keyPoint, false);
+});
+
 test('builtin packs allow children at 1.1 -> 1.1.1, 1.1.2 but refuse a fourth level', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);

@@ -440,6 +440,8 @@ export function createRichText(React) {
     const [linkDraft, setLinkDraft] = useState(null);
     const [presetId, setPresetId] = useState(() => normalizeArticlePreset(articlePreset));
     const presetRef = useRef(normalizeArticlePreset(articlePreset));
+    const saveQueue = useRef(Promise.resolve());
+    const mountedRef = useRef(true);
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
@@ -453,14 +455,24 @@ export function createRichText(React) {
 
     const flush = useCallback(() => {
       const editor = editorRef.current;
-      if (!editor) return;
+      if (!editor) return Promise.resolve();
       if (timer.current) {
         clearTimeout(timer.current);
         timer.current = null;
       }
-      setState('saving');
-      saveRef.current(editor.getHTML(), presetRef.current);
-      setState('saved');
+      const queued = saveQueue.current.then(async () => {
+        if (mountedRef.current) setState('saving');
+        try {
+          const saved = await saveRef.current?.(editor.getHTML(), presetRef.current);
+          if (mountedRef.current) setState(saved === null || saved === false ? 'unsaved' : 'saved');
+          return saved;
+        } catch {
+          if (mountedRef.current) setState('unsaved');
+          return null;
+        }
+      });
+      saveQueue.current = queued;
+      return queued;
     }, []);
 
     useEffect(() => {
@@ -523,7 +535,12 @@ export function createRichText(React) {
       setState('idle');
       return () => {
         host.removeEventListener('keydown', onHistoryKey, true);
-        if (timer.current) clearTimeout(timer.current);
+        if (timer.current) {
+          clearTimeout(timer.current);
+          timer.current = null;
+          // Switching nodes before the debounce fires must not lose the edit.
+          void saveRef.current?.(editor.getHTML(), presetRef.current);
+        }
         editor.destroy();
         editorRef.current = null;
       };
@@ -534,7 +551,7 @@ export function createRichText(React) {
 
     useEffect(
       () => () => {
-        if (timer.current) clearTimeout(timer.current);
+        mountedRef.current = false;
       },
       [],
     );
