@@ -45750,17 +45750,23 @@ ${articleTemplateCss()}
 .lw-row-on { background:color-mix(in srgb, var(--lw-accent) 4%, transparent); }
 .lw-subtable { background:var(--lw-surface); }
 .lw-pager { display:flex; align-items:center; gap:10px; }
-.lw-modal-preview { width:760px; max-height:88vh; }
-.lw-pv-paper { background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:8px; padding:18px 22px; font-size:12.5px; line-height:1.75; }
-.lw-pv-item { padding:8px 0; border-bottom:1px dashed var(--lw-line); }
+.lw-modal.lw-modal-preview { width:min(1120px,98vw); max-width:98vw; max-height:94vh; }
+.lw-modal-preview .lw-modal-body { padding:18px 24px 22px; }
+.lw-pv-paper { width:min(900px,100%); margin:0 auto; padding:36px 46px 30px; background:#fff; color:#1f2937; border:1px solid #d8dde5; border-radius:4px; box-shadow:0 8px 24px rgba(15,23,42,.08); font-family:"Songti SC","SimSun",serif; font-size:15px; line-height:2; }
+.lw-pv-paper-head { text-align:center; margin-bottom:14px; padding-bottom:14px; border-bottom:2px solid #1f2937; }
+.lw-pv-paper-title { font-size:20px; font-weight:700; letter-spacing:.08em; }
+.lw-pv-paper-sub { margin-top:6px; font-size:12.5px; line-height:1.7; color:#4b5563; }
+.lw-pv-paper-info { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 18px; margin:10px 0 20px; font-size:13px; color:#374151; }
+.lw-pv-section { margin:22px 0 6px; font-size:15px; font-weight:700; color:#111827; }
+.lw-pv-item { padding:12px 0 14px; border-bottom:1px dashed #d1d5db; }
 .lw-pv-item:last-child { border-bottom:0; }
-.lw-pv-q { display:flex; gap:6px; font-weight:600; }
-.lw-pv-num { min-width:22px; color:var(--lw-accent); }
-.lw-pv-score { margin-left:auto; font-weight:400; color:var(--lw-muted); font-size:11px; }
-.lw-pv-opts { margin:4px 0 0 28px; color:var(--lw-text); }
-.lw-pv-blank { height:44px; margin-left:28px; border-bottom:1px solid var(--lw-line); }
-.lw-pv-answer { margin:6px 0 0 28px; color:var(--lw-accent); font-size:12px; }
-.lw-pv-foot { text-align:right; color:var(--lw-muted); font-size:11px; padding-top:10px; }
+.lw-pv-q { display:flex; align-items:flex-start; gap:10px; font-weight:600; font-size:15px; }
+.lw-pv-num { min-width:30px; color:#1d4ed8; }
+.lw-pv-score { margin-left:auto; font-weight:400; color:#6b7280; font-size:12.5px; white-space:nowrap; }
+.lw-pv-opts { margin:8px 0 0 40px; display:grid; gap:6px; color:#1f2937; font-size:14.5px; }
+.lw-pv-blank { height:60px; margin-left:40px; border-bottom:1px solid #9ca3af; }
+.lw-pv-answer { margin:10px 0 0 40px; padding:8px 10px; border-left:3px solid #d97706; border-radius:4px; background:#fffbeb; color:#92400e; font-size:13px; line-height:1.75; }
+.lw-pv-foot { margin-top:20px; text-align:right; color:#6b7280; font-size:12.5px; padding-top:10px; border-top:1px solid #e5e7eb; }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-ctx-mask { position:fixed; inset:0; z-index:60; }
 .lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
@@ -47634,16 +47640,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       };
       const openEditHours = (target) => {
         if (!target) return;
+        const level = (pack?.levels ?? []).find((entry) => entry.key === target.levelKey);
+        const aggregate = Boolean(level && !level.hours && (target.children ?? []).length > 0);
+        const currentHours = nodeHours(pack, target);
         setDialog({
           title: "修改学时",
-          hint: "课时数由学时自动生成，改这里就会按规则增删课时。",
+          hint: aggregate ? "这是汇总节点：设置后会把学时按比例分配到下级，子节点合计等于这里。" : "课时数由学时自动生成，改这里就会按规则增删课时。",
           columns: 1,
-          fields: [{ key: "hours", label: "学时数", value: String(target.hours ?? 2) }],
+          fields: [{ key: "hours", label: "学时数", value: String(currentHours || 2) }],
           confirm: "保存",
           onSubmit: (values) => {
             const hours = Number(values.hours);
             if (!Number.isFinite(hours) || hours < 0) return;
-            void mutate("node", { op: "update", nodeId: target.id, patch: { hours } });
+            void mutate("node", { op: "hours", nodeId: target.id, hours: Math.round(hours) });
           }
         });
       };
@@ -48197,7 +48206,17 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                       )
                     )
                   ) : null,
-                  row.hours ? h3("span", { className: "lw-item-meta" }, `${row.hours} 学时`) : null,
+                  nodeHours(pack, row) > 0 ? h3(
+                    "span",
+                    {
+                      className: "lw-item-meta",
+                      title: (() => {
+                        const level = (pack?.levels ?? []).find((entry) => entry.key === row.levelKey);
+                        return level && !level.hours && (row.children ?? []).length > 0 ? "由下级节点课时汇总" : "本节点学时";
+                      })()
+                    },
+                    `${nodeHours(pack, row)} 学时`
+                  ) : null,
                   row.orphaned ? h3("span", { className: "lw-item-meta" }, TEXT.orphaned) : null
                 );
               }),
@@ -48564,7 +48583,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   close2();
                   openEditHours(target);
                 } },
-                `修改学时（当前 ${target.hours ?? 0}）`
+                `修改学时（当前 ${nodeHours(pack, target)}）`
               ) : null,
               h3(
                 "button",
@@ -50030,6 +50049,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const resources = node.resources ?? [];
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? "节点";
+      const hoursValue = nodeHours(pack, node);
       const nodeOrdinals = nodeNumbers(course.nodes ?? []);
       const nodeNumber = nodeOrdinals.get(node.id) ?? "";
       const saveResources = (next) => void mutate("node", { op: "update", nodeId: node.id, patch: { resources: next } });
@@ -50079,10 +50099,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h3(
             "div",
             { className: "lw-chips" },
-            node.hours !== void 0 ? h3(
+            hoursValue > 0 ? h3(
               "button",
-              { className: "lw-chip lw-chip-link", onClick: () => onEditHours?.(node), title: "修改学时" },
-              `${node.hours} 学时`
+              {
+                className: "lw-chip lw-chip-link",
+                onClick: () => onEditHours?.(node),
+                title: node.hoursOverride !== void 0 ? "章课时（下级合计，可修改）" : "修改学时"
+              },
+              `${hoursValue} 学时`
             ) : null,
             h3("span", { className: "lw-chip" }, `${levelName}级`),
             h3("span", { className: "lw-chip" }, `${resources.length} 份资料`),
@@ -51579,13 +51603,27 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : "";
       const examNote = record?.date ? `${record.date} ${record.time || ""}${record.minutes ? ` · ${record.minutes} 分钟` : ""}${record.room ? ` · ${record.room}` : ""}`.trim() : "";
+      const isExamPaper = assignment.kind === "exam" || Boolean(record?.date);
+      const paperLabel = isExamPaper ? "试卷" : "作业";
+      const sectionLabels = { choice: "选择题", judge: "判断题", blank: "填空题", short: "简答题", group: "综合题" };
+      const sections = [];
+      for (const item of assignment.questions ?? []) {
+        const kind = item.kind ?? "short";
+        let section = sections.find((entry) => entry.kind === kind);
+        if (!section) {
+          section = { kind, label: sectionLabels[kind] ?? "其他题目", items: [] };
+          sections.push(section);
+        }
+        section.items.push(item);
+      }
+      const sectionNumber = (index) => ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][index] ?? String(index + 1);
       const question = (item, number) => {
         const head = h3(
           "div",
           { className: "lw-pv-q" },
           h3("span", { className: "lw-pv-num" }, number),
           h3("span", null, item.stem || "（未填写题干）"),
-          h3("span", { className: "lw-pv-score" }, item.score ? `${item.score} 分` : "")
+          h3("span", { className: "lw-pv-score" }, scoreOf(item) ? `${scoreOf(item)} 分` : "")
         );
         const blocks = [head];
         if (item.kind === "choice") {
@@ -51631,7 +51669,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h3(
               "div",
               { style: { flex: 1, minWidth: 0 } },
-              h3("h3", null, assignment.title || "作业"),
+              h3("h3", null, assignment.title || `未命名${paperLabel}`),
               h3(
                 "div",
                 { className: "lw-modal-sub" },
@@ -51666,8 +51704,38 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h3(
               "div",
               { className: "lw-pv-paper" },
-              (assignment.questions ?? []).length === 0 ? h3("div", { className: "lw-empty-block" }, "这份作业还没有题目。") : (assignment.questions ?? []).map((item, index) => question(item, `${index + 1}.`)),
-              h3("div", { className: "lw-pv-foot" }, `共 ${(assignment.questions ?? []).length} 题 · ${total} 分`)
+              h3(
+                "div",
+                { className: "lw-pv-paper-head" },
+                h3("div", { className: "lw-pv-paper-title" }, assignment.title || `未命名${paperLabel}`),
+                h3(
+                  "div",
+                  { className: "lw-pv-paper-sub" },
+                  [
+                    course.fields?.name,
+                    examNote ? `考试时间：${examNote}` : due ? `截止：${due}` : null,
+                    `满分：${total} 分`,
+                    teacher ? "教师版（含答案）" : null
+                  ].filter(Boolean).join("　·　")
+                )
+              ),
+              h3(
+                "div",
+                { className: "lw-pv-paper-info" },
+                h3("span", null, record?.className ? `班级：${record.className}` : "班级：____________"),
+                h3("span", null, "姓名：____________"),
+                h3("span", null, "学号：____________"),
+                h3("span", null, "得分：____________")
+              ),
+              sections.length === 0 ? h3("div", { className: "lw-empty-block" }, `这份${paperLabel}还没有题目。`) : sections.map(
+                (section, sectionIndex) => h3(
+                  "div",
+                  { key: section.kind },
+                  h3("div", { className: "lw-pv-section" }, `${sectionNumber(sectionIndex)}、${section.label}（共 ${section.items.length} 题）`),
+                  section.items.map((item, index) => question(item, `${index + 1}.`))
+                )
+              ),
+              h3("div", { className: "lw-pv-foot" }, `共 ${(assignment.questions ?? []).length} 题 · 满分 ${total} 分`)
             )
           ),
           h3(

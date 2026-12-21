@@ -991,6 +991,55 @@ test('updateNode persists the key-point marker on a node', async () => {
   assert.equal(cleared.data.nodes[0].keyPoint, false);
 });
 
+test('setNodeHours spreads chapter hours across child sections and keeps the total', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const chapter = await service.addNode({
+    courseId: course.id,
+    parentId: null,
+    title: '第1章',
+    baseRevision: course.revision,
+  });
+  const chapterId = chapter.data.nodes[0].id;
+  const first = await service.addNode({
+    courseId: course.id,
+    parentId: chapterId,
+    title: '1.1 概述',
+    hours: 2,
+    baseRevision: chapter.data.revision,
+  });
+  const second = await service.addNode({
+    courseId: course.id,
+    parentId: chapterId,
+    title: '1.2 进阶',
+    hours: 3,
+    baseRevision: first.data.revision,
+  });
+  const set = await service.setNodeHours({
+    courseId: course.id,
+    nodeId: chapterId,
+    hours: 10,
+    baseRevision: second.data.revision,
+  });
+  assert.equal(set.ok, true, set.message);
+  const updatedChapter = set.data.nodes[0];
+  assert.equal(updatedChapter.hoursOverride, 10);
+  assert.deepEqual(
+    updatedChapter.children.map((child) => child.hours),
+    [4, 6],
+  );
+  assert.equal(updatedChapter.children.reduce((sum, child) => sum + child.hours, 0), 10);
+
+  const sectionUpdate = await service.setNodeHours({
+    courseId: course.id,
+    nodeId: updatedChapter.children[0].id,
+    hours: 7,
+    baseRevision: set.data.revision,
+  });
+  assert.equal(sectionUpdate.ok, true, sectionUpdate.message);
+  assert.equal(sectionUpdate.data.nodes[0].children[0].hours, 7);
+});
+
 test('builtin packs allow children at 1.1 -> 1.1.1, 1.1.2 but refuse a fourth level', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
