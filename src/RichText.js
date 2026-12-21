@@ -15,6 +15,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { FontFamily } from '@tiptap/extension-font-family';
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import { createLowlight, common } from 'lowlight';
+import { ARTICLE_PRESETS, normalizeArticlePreset } from '../lib/article-format.js';
 
 const lowlight = createLowlight(common);
 
@@ -59,6 +60,37 @@ const FONT_FAMILIES = [
 // Font sizes in px applied through the text-style mark.
 const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 36];
 
+// Quick text colours for the font colour picker; the last row opens a native colour input.
+const TEXT_COLORS = [
+  { label: '默认', value: '' },
+  { label: '黑色', value: '#111827' },
+  { label: '灰色', value: '#64748b' },
+  { label: '红色', value: '#dc2626' },
+  { label: '橙色', value: '#ea580c' },
+  { label: '黄色', value: '#ca8a04' },
+  { label: '绿色', value: '#16a34a' },
+  { label: '青色', value: '#0891b2' },
+  { label: '蓝色', value: '#2563eb' },
+  { label: '紫色', value: '#7c3aed' },
+  { label: '粉色', value: '#db2777' },
+  { label: '棕色', value: '#92400e' },
+];
+
+function normalizeColorValue(value) {
+  const raw = String(value ?? '').trim();
+  const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i.exec(raw);
+  if (rgb) {
+    return `#${[rgb[1], rgb[2], rgb[3]]
+      .map((part) => Number(part).toString(16).padStart(2, '0'))
+      .join('')}`;
+  }
+  return raw.toLowerCase();
+}
+
+function sameColor(left, right) {
+  return normalizeColorValue(left) === normalizeColorValue(right);
+}
+
 /** Text-style based font size mark: `setFontSize` / `unsetFontSize`. */
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -89,6 +121,40 @@ const FontSize = Extension.create({
         () =>
         ({ chain }) =>
           chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run(),
+    };
+  },
+});
+
+/** Text-style based font colour mark: `setTextColor` / `unsetTextColor`. */
+const TextColor = Extension.create({
+  name: 'textColor',
+  addOptions() {
+    return { types: ['textStyle'] };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          color: {
+            default: null,
+            parseHTML: (element) => element.style.color?.replace(/['"]+/g, '') ?? null,
+            renderHTML: (attributes) => (attributes.color ? { style: `color: ${attributes.color}` } : {}),
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      setTextColor:
+        (color) =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { color }).run(),
+      unsetTextColor:
+        () =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { color: null }).removeEmptyTextStyle().run(),
     };
   },
 });
@@ -129,6 +195,8 @@ const codeBlockWithLanguage = () =>
         const bar = document.createElement('div');
         bar.className = 'lw-code-langbar';
         bar.setAttribute('contenteditable', 'false');
+        const tag = document.createElement('span');
+        tag.className = 'lw-code-tag';
         const select = document.createElement('select');
         select.className = 'lw-code-lang';
         select.title = '切换代码块语言';
@@ -145,6 +213,7 @@ const codeBlockWithLanguage = () =>
           const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, language: select.value || null });
           editor.view.dispatch(tr);
         });
+        bar.appendChild(tag);
         bar.appendChild(select);
         const pre = document.createElement('pre');
         const code = document.createElement('code');
@@ -158,6 +227,10 @@ const codeBlockWithLanguage = () =>
           select.value = language;
           pre.setAttribute('data-language', language || 'text');
           code.setAttribute('data-language', language || 'text');
+          const matched = CODE_LANGUAGES.find((item) => item.key === language);
+          tag.textContent = language
+            ? (matched?.label || language).toUpperCase()
+            : 'TEXT';
         };
         sync(node);
         return {
@@ -251,8 +324,12 @@ const pickDocument = () =>
     input.click();
   });
 
-/** Compact toolbar: direct icon buttons plus four drop-down groups. */
+/** Compact toolbar: history first, then icon buttons and drop-down groups. */
 const GROUPS = [
+  [
+    { key: 'undo', label: '↺', title: '撤销 (Ctrl+Z，可连续撤销)' },
+    { key: 'redo', label: '↻', title: '重做 (Ctrl+Y / Ctrl+Shift+Z)' },
+  ],
   [
     { key: 'bold', label: 'B', title: '加粗 (Ctrl+B)', mark: 'bold', bold: true },
     { key: 'italic', label: 'I', title: '斜体 (Ctrl+I)', mark: 'italic', italic: true },
@@ -272,6 +349,13 @@ const GROUPS = [
       label: '字号',
       title: '字号',
       entries: FONT_SIZES.map((size) => ({ key: `size:${size}`, label: `${size} px`, size })),
+    },
+    {
+      menu: 'textColor',
+      label: 'A',
+      title: '字体颜色',
+      colorTool: true,
+      entries: [],
     },
   ],
   [
@@ -328,11 +412,7 @@ const GROUPS = [
     { key: 'alignCenter', label: '↔', title: '居中', mark: { textAlign: 'center' } },
     { key: 'alignRight', label: '➡', title: '右对齐', mark: { textAlign: 'right' } },
   ],
-  [
-    { key: 'undo', label: '↺', title: '撤销' },
-    { key: 'redo', label: '↻', title: '重做' },
-    { key: 'clear', label: '⌫', title: '清除格式' },
-  ],
+  [{ key: 'clear', label: '⌫', title: '清除格式' }],
 ];
 
 /**
@@ -343,7 +423,7 @@ export function createRichText(React) {
   const { useCallback, useEffect, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
+  function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
@@ -358,6 +438,8 @@ export function createRichText(React) {
     const [expanded, setExpanded] = useState(false);
     const [menuPos, setMenuPos] = useState(null);
     const [linkDraft, setLinkDraft] = useState(null);
+    const [presetId, setPresetId] = useState(() => normalizeArticlePreset(articlePreset));
+    const presetRef = useRef(normalizeArticlePreset(articlePreset));
     const [, setTick] = useState(0);
 
     saveRef.current = onSave;
@@ -367,11 +449,17 @@ export function createRichText(React) {
     mediaPathRef.current = onAddMediaPath;
     exportRef.current = onExport;
 
+    presetRef.current = presetId;
+
     const flush = useCallback(() => {
       const editor = editorRef.current;
       if (!editor) return;
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
       setState('saving');
-      saveRef.current(editor.getHTML());
+      saveRef.current(editor.getHTML(), presetRef.current);
       setState('saved');
     }, []);
 
@@ -382,7 +470,7 @@ export function createRichText(React) {
       const editor = new Editor({
         element: host,
         extensions: [
-          StarterKit.configure({ codeBlock: false }),
+          StarterKit.configure({ codeBlock: false, undoRedo: { depth: 200, newGroupDelay: 500 } }),
           Underline,
           Link.configure({ openOnClick: false, autolink: true }),
           localImage(resolveUrl ?? (() => null)),
@@ -399,6 +487,7 @@ export function createRichText(React) {
           TextStyle,
           FontFamily,
           FontSize,
+          TextColor,
           codeBlockWithLanguage(),
         ],
         content: initial && initial.trim().length > 0 ? initial : '<p></p>',
@@ -411,8 +500,29 @@ export function createRichText(React) {
         onSelectionUpdate: () => setTick((value) => value + 1),
       });
       editorRef.current = editor;
+      if (presetRef.current) editor.view.dom.setAttribute('data-article-preset', presetRef.current);
+      // Capture undo/redo before ProseMirror or the desktop host menu can
+      // intercept them, so both toolbar buttons and keyboard shortcuts share
+      // the same multi-step history.
+      const onHistoryKey = (event) => {
+        if (event.isComposing || event.altKey) return;
+        if (!event.ctrlKey && !event.metaKey) return;
+        const key = String(event.key || '').toLowerCase();
+        if (key === 'z') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.shiftKey) editor.commands.redo();
+          else editor.commands.undo();
+        } else if (key === 'y') {
+          event.preventDefault();
+          event.stopPropagation();
+          editor.commands.redo();
+        }
+      };
+      host.addEventListener('keydown', onHistoryKey, true);
       setState('idle');
       return () => {
+        host.removeEventListener('keydown', onHistoryKey, true);
         if (timer.current) clearTimeout(timer.current);
         editor.destroy();
         editorRef.current = null;
@@ -428,6 +538,19 @@ export function createRichText(React) {
       },
       [],
     );
+
+    useEffect(() => {
+      const normalized = normalizeArticlePreset(articlePreset);
+      presetRef.current = normalized;
+      setPresetId((current) => (current === normalized ? current : normalized));
+    }, [articlePreset]);
+
+    useEffect(() => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      if (presetId) editor.view.dom.setAttribute('data-article-preset', presetId);
+      else editor.view.dom.removeAttribute('data-article-preset');
+    }, [presetId]);
 
     useEffect(() => {
       if (!expanded) return undefined;
@@ -521,6 +644,23 @@ export function createRichText(React) {
         touch();
         return;
       }
+      if (key.startsWith('color:')) {
+        const color = key.slice(6);
+        if (color) editor.chain().focus().setTextColor(color).run();
+        else editor.chain().focus().unsetTextColor().run();
+        touch();
+        return;
+      }
+      if (key === 'undo') {
+        if (editor.can().undo()) editor.commands.undo();
+        touch();
+        return;
+      }
+      if (key === 'redo') {
+        if (editor.can().redo()) editor.commands.redo();
+        touch();
+        return;
+      }
       const chain = editor.chain().focus();
       if (key === 'bold') chain.toggleBold().run();
       else if (key === 'italic') chain.toggleItalic().run();
@@ -541,8 +681,6 @@ export function createRichText(React) {
       else if (key === 'alignLeft') chain.setTextAlign('left').run();
       else if (key === 'alignCenter') chain.setTextAlign('center').run();
       else if (key === 'alignRight') chain.setTextAlign('right').run();
-      else if (key === 'undo') chain.undo().run();
-      else if (key === 'redo') chain.redo().run();
       else if (key === 'clear') chain.unsetAllMarks().clearNodes().run();
       else if (key === 'link') return addLink();
       else if (key === 'image') return insertImage();
@@ -573,6 +711,31 @@ export function createRichText(React) {
       return false;
     };
 
+    const applyTextColor = (color) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      if (color) editor.chain().focus().setTextColor(color).run();
+      else editor.chain().focus().unsetTextColor().run();
+      touch();
+      setOpenMenu(null);
+    };
+
+    const chooseArticlePreset = (nextId) => {
+      const value = normalizeArticlePreset(nextId);
+      setPresetId(value);
+      presetRef.current = value;
+      setOpenMenu(null);
+      const editor = editorRef.current;
+      if (editor) {
+        if (value) editor.view.dom.setAttribute('data-article-preset', value);
+        else editor.view.dom.removeAttribute('data-article-preset');
+      }
+      flush();
+    };
+
+    const activeTextColor = editorRef.current ? editorRef.current.getAttributes('textStyle').color || '' : '';
+    const canUndo = editorRef.current ? editorRef.current.can().undo() : false;
+    const canRedo = editorRef.current ? editorRef.current.can().redo() : false;
     const label = state === 'saving' ? '保存中…' : state === 'saved' ? '已保存' : state === 'unsaved' ? '未保存' : '';
 
     const buttonStyle = (tool) => ({
@@ -602,7 +765,7 @@ export function createRichText(React) {
                       h(
                         'button',
                         {
-                          className: `lw-tool ${openMenu === tool.menu ? 'lw-tool-on' : ''}`,
+                          className: `lw-tool ${openMenu === tool.menu || (tool.colorTool && activeTextColor) ? 'lw-tool-on' : ''}`,
                           title: tool.title,
                           onMouseDown: (event) => event.preventDefault(),
                           onClick: (event) => {
@@ -611,13 +774,22 @@ export function createRichText(React) {
                               return;
                             }
                             const rect = event.currentTarget.getBoundingClientRect();
-                            const width = 176;
+                            const width = tool.menu === 'textColor' ? 228 : 176;
                             const left = Math.max(8, Math.min(rect.left, (window.innerWidth || 900) - width - 8));
                             setMenuPos({ left, top: rect.bottom + 4 });
                             setOpenMenu(tool.menu);
                           },
                         },
-                        tool.label,
+                        tool.colorTool
+                          ? h(
+                              'span',
+                              {
+                                className: 'lw-color-glyph',
+                                style: { color: activeTextColor || 'currentColor' },
+                              },
+                              tool.label,
+                            )
+                          : tool.label,
                         h('span', { className: 'lw-caret' }, '▾'),
                       ),
 
@@ -629,6 +801,8 @@ export function createRichText(React) {
                         className: `lw-tool ${activeOf(tool) ? 'lw-tool-on' : ''}`,
                         title: tool.title,
                         style: buttonStyle(tool),
+                        disabled:
+                          (tool.key === 'undo' && !canUndo) || (tool.key === 'redo' && !canRedo),
                         onMouseDown: (event) => event.preventDefault(),
                         onClick: () => run(tool.key),
                       },
@@ -650,7 +824,28 @@ export function createRichText(React) {
             expanded ? '⤡' : '⤢',
           ),
         ),
-        h('div', { className: 'lw-rich-tail' }, h('span', { className: 'lw-count' }, label)),
+        h(
+          'div',
+          { className: 'lw-rich-tail' },
+          h(
+            'label',
+            { className: 'lw-article-picker', title: '选择文章排版模板，统一套用模板的字体、字号、颜色和序号样式' },
+            h('span', { className: 'lw-article-picker-label' }, '排版模板'),
+            h(
+              'select',
+              {
+                className: 'lw-article-select',
+                'aria-label': '文章排版模板',
+                value: presetId,
+                onChange: (event) => chooseArticlePreset(event.target.value),
+                onMouseDown: (event) => event.stopPropagation(),
+              },
+              h('option', { value: '' }, '默认外观'),
+              ARTICLE_PRESETS.map((preset) => h('option', { key: preset.id, value: preset.id }, preset.label)),
+            ),
+          ),
+          h('span', { className: 'lw-count' }, label),
+        ),
       ),
       openMenu && menuPos
         ? h(
@@ -660,21 +855,61 @@ export function createRichText(React) {
               style: { left: `${menuPos.left}px`, top: `${menuPos.top}px` },
               onMouseDown: (event) => event.stopPropagation(),
             },
-            (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry) =>
-              h(
-                'button',
-                {
-                  key: entry.key,
-                  className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
-                  onMouseDown: (event) => event.preventDefault(),
-                  onClick: () => {
-                    setOpenMenu(null);
-                    run(entry.key);
-                  },
-                },
-                entry.label,
-              ),
-            ),
+            openMenu === 'textColor'
+              ? h(
+                  'div',
+                  { className: 'lw-color-menu' },
+                  h('div', { className: 'lw-color-title' }, '字体颜色'),
+                  h(
+                    'div',
+                    { className: 'lw-color-grid' },
+                    TEXT_COLORS.map((item) =>
+                      h(
+                        'button',
+                        {
+                          key: item.value || 'default',
+                          className: `lw-color-swatch ${sameColor(activeTextColor, item.value) ? 'lw-color-swatch-on' : ''} ${item.value === '' ? 'lw-color-swatch-default' : ''}`,
+                          title: item.label,
+                          'aria-label': item.label,
+                          style: item.value ? { background: item.value } : undefined,
+                          onMouseDown: (event) => event.preventDefault(),
+                          onClick: () => applyTextColor(item.value),
+                        },
+                        item.value === '' ? '∅' : '',
+                      ),
+                    ),
+                  ),
+                  h(
+                    'div',
+                    { className: 'lw-color-custom' },
+                    h('span', { className: 'lw-color-title' }, '自定义颜色'),
+                    h('input', {
+                      type: 'color',
+                      className: 'lw-color-input',
+                      title: '选择自定义字体颜色',
+                      value: /^#[0-9a-f]{6}$/i.test(normalizeColorValue(activeTextColor))
+                        ? normalizeColorValue(activeTextColor)
+                        : '#2563eb',
+                      onMouseDown: (event) => event.stopPropagation(),
+                      onChange: (event) => applyTextColor(event.target.value),
+                    }),
+                  ),
+                )
+              : (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry) =>
+                  h(
+                    'button',
+                    {
+                      key: entry.key,
+                      className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
+                      onMouseDown: (event) => event.preventDefault(),
+                      onClick: () => {
+                        setOpenMenu(null);
+                        run(entry.key);
+                      },
+                    },
+                    entry.label,
+                  ),
+                ),
           )
         : null,
       linkDraft

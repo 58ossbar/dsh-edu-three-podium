@@ -5,9 +5,10 @@ equire('react') is the module
  * table's React, handed in by the loader — React is never bundled.
  */
 import { createRichText, textToHtml } from './RichText.js';
+import { articleTemplateCss } from '../lib/article-format.js';
 import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
-import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
+import { CLASS_COLORS, classProgress, classProgressHours, leafHoursByNode, sequenceMetrics } from '../lib/teaching-progress.js';
 
 export function factory(require) {
     const React = require('react');
@@ -292,18 +293,36 @@ export function factory(require) {
 .lw-rich-max { position:absolute; inset:0; z-index:20; background-color:var(--lw-surface); box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
 .lw-rich-max .lw-rich-toolbar { padding:8px 20px; border-bottom:1px solid var(--lw-line); }
-.lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:nowrap; min-width:0; }
-.lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; margin-left:auto; }
+.lw-rich-tools { display:flex; align-items:center; gap:2px; flex:1 1 auto; flex-wrap:nowrap; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; padding-bottom:2px; }
+.lw-rich-tools::-webkit-scrollbar { height:5px; }
+.lw-rich-tools::-webkit-scrollbar-thumb { background:var(--lw-line); border-radius:4px; }
+.lw-tool-group { flex:none; }
+.lw-tool:disabled { opacity:.35; cursor:default; background:transparent; color:var(--lw-muted); }
+.lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; margin-left:auto; padding-left:6px; }
 .lw-menu-float { position:fixed; z-index:2147483000; min-width:176px; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); }
 .lw-link-pop { position:fixed; z-index:2147483000; left:50%; top:64px; transform:translateX(-50%); width:min(420px, 90vw); background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:10px; box-shadow:0 18px 44px rgba(15,23,42,.22); padding:12px; display:flex; flex-direction:column; gap:8px; }
 .lw-link-title { font-size:12px; font-weight:600; color:var(--lw-muted); }
 .lw-link-actions { display:flex; justify-content:flex-end; gap:6px; }
+.lw-article-picker { display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 4px 0 8px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); }
+.lw-article-picker-label { font-size:10.5px; color:var(--lw-muted); white-space:nowrap; }
+.lw-article-select { border:0; background:transparent; color:var(--lw-text); font:inherit; font-size:11.5px; outline:none; cursor:pointer; padding:2px 2px; max-width:88px; }
+.lw-color-glyph { display:inline-block; font-weight:800; line-height:1; padding-bottom:1px; border-bottom:2px solid currentColor; }
+.lw-color-menu { display:flex; flex-direction:column; gap:8px; min-width:204px; padding:2px; }
+.lw-color-title { font-size:11px; color:var(--lw-muted); }
+.lw-color-grid { display:grid; grid-template-columns:repeat(6, 26px); gap:6px; }
+.lw-color-swatch { width:26px; height:26px; border-radius:7px; border:1px solid var(--lw-line); padding:0; display:grid; place-items:center; color:var(--lw-muted); font-size:11px; cursor:pointer; }
+.lw-color-swatch:hover { transform:scale(1.06); }
+.lw-color-swatch-on { outline:2px solid var(--lw-accent); outline-offset:1px; }
+.lw-color-swatch-default { background:repeating-linear-gradient(45deg, var(--lw-surface), var(--lw-surface) 4px, var(--lw-soft) 4px, var(--lw-soft) 8px); }
+.lw-color-custom { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:7px; border-top:1px solid var(--lw-line); }
+.lw-color-input { width:34px; height:24px; padding:0; border:1px solid var(--lw-line); border-radius:6px; background:transparent; cursor:pointer; }
+@media (max-width: 900px) { .lw-article-picker-label { display:none; } }
 .lw-rich-max .lw-rich-host { flex:1; min-height:0; overflow:auto; }
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }
 .lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--lw-surface); }
-.lw-tool-group { display:flex; align-items:center; gap:2px; }
+.lw-tool-group { display:flex; align-items:center; gap:2px; flex:none; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
 .lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-tool-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
@@ -335,7 +354,8 @@ export function factory(require) {
 .lw-rich-body pre code { font-family:Consolas, Monaco, 'Courier New', monospace; background:transparent; padding:0; }
 .lw-rich-body pre[data-language]:not([data-language="text"])::before { content:attr(data-language); display:block; margin-bottom:6px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--lw-muted); opacity:.7; }
 .lw-rich-body .lw-code-wrap { position:relative; }
-.lw-rich-body .lw-code-langbar { display:flex; justify-content:flex-end; padding:5px 8px 0; }
+.lw-rich-body .lw-code-langbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px 0; }
+.lw-rich-body .lw-code-tag { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--lw-muted); }
 .lw-rich-body .lw-code-lang { font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
 .lw-rich-body .lw-code-wrap pre { margin:0; }
 .lw-rich-body .lw-code-wrap pre::before { display:none !important; }
@@ -349,6 +369,7 @@ export function factory(require) {
 .lw-rich-body .hljs-emphasis { font-style:italic; }
 .lw-rich-body .hljs-strong { font-weight:700; }
 .lw-rich-body a { color:var(--lw-accent); }
+${articleTemplateCss()}
 .lw-node-head { padding:16px 22px 12px; border-bottom:1px solid var(--lw-line); }
 .lw-tabs2 { display:flex; gap:20px; padding:0 22px; border-bottom:1px solid var(--lw-line); }
 .lw-tab2 { border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600; color:var(--lw-muted); padding:10px 0; cursor:pointer; position:relative; }
@@ -368,10 +389,18 @@ export function factory(require) {
 .lw-filepick-main { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
 .lw-filepick-title { font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filepick-sub { font-size:11px; color:var(--lw-muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-import-pwd-box { width:min(440px,100%); margin:12px auto 0; padding:10px 12px; border:1px solid color-mix(in srgb,var(--lw-accent) 38%,var(--lw-line)); border-radius:10px; background:color-mix(in srgb,var(--lw-accent) 6%,var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 10%, transparent); text-align:left; transition:border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.lw-import-pwd-box-alert { border-color:color-mix(in srgb,#dc2626 48%,var(--lw-line)); background:color-mix(in srgb,#dc2626 5%,var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 12%, transparent); }
+.lw-import-pwd-head { display:flex; align-items:center; gap:7px; margin-bottom:6px; font-size:11.5px; font-weight:650; color:var(--lw-text); }
+.lw-import-pwd-tag { padding:1px 7px; border-radius:999px; font-size:10px; font-weight:650; line-height:1.6; background:color-mix(in srgb,var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
+.lw-import-pwd-tag-alert { background:color-mix(in srgb,#dc2626 14%, transparent); color:#b91c1c; }
 .lw-import-pwd { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.lw-import-pwd-input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; }
+.lw-import-pwd-input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; transition:border-color .14s ease, box-shadow .14s ease; }
 .lw-import-pwd-input::placeholder { color:var(--lw-muted); }
-.lw-import-pwd-hint { width:100%; font-size:11.5px; color:var(--lw-accent); }
+.lw-import-pwd-lit { border-color:var(--lw-accent) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 14%, transparent), 0 0 14px color-mix(in srgb,var(--lw-accent) 16%, transparent); outline:none; }
+.lw-import-pwd-input:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 20%, transparent); }
+.lw-import-pwd-hint { width:100%; margin-bottom:6px; font-size:11.5px; font-weight:600; line-height:1.6; color:#b91c1c; }
+.lw-import-pwd-alert { border-color:#dc2626 !important; background:color-mix(in srgb,#dc2626 6%, var(--lw-surface)) !important; box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 14px color-mix(in srgb,#dc2626 20%, transparent) !important; outline:none; }
 .lw-cols-focus { grid-template-columns:minmax(0,1fr); }
 .lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
 .lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
@@ -615,6 +644,7 @@ export function factory(require) {
 .lw-input, .lw-area { width:100%; font:inherit; font-size:12.5px; line-height:1.7; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:8px; padding:8px 10px; transition:border-color .12s ease, box-shadow .12s ease; }
 .lw-area { resize:vertical; min-height:78px; }
 .lw-input:focus, .lw-area:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
+.lw-input-lit { border-color:var(--lw-accent) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 14%, transparent), 0 0 14px color-mix(in srgb,var(--lw-accent) 14%, transparent) !important; }
 .lw-input { height:36px; padding:0 10px; line-height:34px; }
 .lw-form .lw-input { font-size:12.5px; padding:5px 9px; }
 .lw-table { width:100%; border-collapse:separate; border-spacing:0; font-size:11.5px; border:1px solid var(--lw-line); border-radius:8px; overflow:hidden; }
@@ -867,6 +897,11 @@ export function factory(require) {
 .lw-export-dir { flex:1; min-width:220px; }
 .lw-export-dir input { width:100%; }
 .lw-export-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+.lw-modal-alert { margin:0 0 12px; padding:9px 11px; border:1px solid color-mix(in srgb,#dc2626 28%, transparent); border-radius:8px; font-size:12px; line-height:1.65; color:#b91c1c; background:color-mix(in srgb,#dc2626 8%, var(--lw-surface)); word-break:break-word; }
+.lw-pwd-alert { display:flex; align-items:flex-start; gap:7px; margin-top:8px; padding:8px 10px; border:1px solid color-mix(in srgb,#dc2626 28%, transparent); border-radius:8px; font-size:11.5px; line-height:1.65; color:#b91c1c; background:color-mix(in srgb,#dc2626 8%, var(--lw-surface)); word-break:break-word; }
+.lw-pwd-alert-dot { flex:none; width:16px; height:16px; margin-top:1px; display:grid; place-items:center; border-radius:50%; background:#dc2626; color:#fff; font-size:11px; font-weight:700; line-height:1; }
+.lw-input-pwd-alert { border-color:#dc2626 !important; background:color-mix(in srgb,#dc2626 6%, var(--lw-surface)) !important; box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 16px color-mix(in srgb,#dc2626 24%, transparent) !important; animation:lw-pwd-pulse .9s ease; }
+@keyframes lw-pwd-pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb,#dc2626 40%, transparent); } 65% { box-shadow:0 0 0 9px color-mix(in srgb,#dc2626 0%, transparent); } 100% { box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 16px color-mix(in srgb,#dc2626 24%, transparent); } }
 .lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
 .lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
 .lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
@@ -991,6 +1026,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       if (list.some((a) => a.status === 'reviewed')) return 'done';
       if (list.some((a) => a.status === 'draft')) return 'draft';
       return 'idle';
+    };
+
+    /** Format hours cleanly so split shares like 1.5 never show long float tails. */
+    const formatHours = (value) => {
+      const rounded = Math.round((Number(value) || 0) * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
     };
 
     const relativeTime = (iso) => {
@@ -1712,6 +1753,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         }
       }, [call, course]);
 
+      const refreshCourses = useCallback(async () => {
+        const result = await call('list', {});
+        if (result.ok && Array.isArray(result.data)) setCourses(result.data);
+      }, [call]);
+
       const promptText = useCallback((title, hint, initial, onSubmit) => {
         setDialog({
           title,
@@ -1734,8 +1780,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           const result = await call(action, payload);
           if (!result.ok) setNotice({ text: `操作失败：${result.message ?? result.code}` });
           await loadAssets();
+          await refreshCourses();
         },
-        [call, loadAssets],
+        [call, loadAssets, refreshCourses],
       );
 
       const onFolderAdd = useCallback(
@@ -1777,6 +1824,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               if (!result.ok) setError(result.message ?? `上传失败：${file.name}`);
             }
             await loadAssets();
+            await refreshCourses();
           } catch (failure) {
             setError(`上传失败：${failure?.message ?? failure}`);
           } finally {
@@ -1784,7 +1832,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         };
         input.click();
-      }, [call, course, loadAssets]);
+      }, [call, course, loadAssets, refreshCourses]);
 
       const loadTemplates = useCallback(async () => {
         const result = await call('templates');
@@ -2000,11 +2048,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           },
         });
       };
-
-      const refreshCourses = useCallback(async () => {
-        const result = await call('list', {});
-        if (result.ok && Array.isArray(result.data)) setCourses(result.data);
-      }, [call]);
 
       const togglePin = useCallback(
         async (entry) => {
@@ -2239,7 +2282,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         })();
       };
 
-      const openBackup = useCallback(() => setImportOpen(true), []);
+      const openBackup = useCallback(() => {
+        // The gallery's top banners sit underneath the modal mask; clear them so
+        // stale notices never peek out from behind the backup window.
+        setError(null);
+        setNotice(null);
+        setImportOpen(true);
+      }, []);
 
       const saveAssetAs = useCallback(
         (asset) => saveAssetToDisk(call, asset, setNotice),
@@ -2249,12 +2298,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const doBackup = useCallback(
         async ({ includeMedia, courseIds, password }) => {
           if (!password || !String(password).trim()) {
-            setError('备份压缩包必须设置加密密码');
-            return;
+            return { ok: false, code: 'password-required', message: '备份压缩包必须设置加密密码' };
           }
           setBusy(true);
           setPackHint('正在收集课程与附件…');
-          const stage1 = setTimeout(() => setPackHint('正在压缩 zip…'), 900);
+          const stage1 = setTimeout(() => setPackHint('正在打包压缩…'), 900);
           const stage2 = setTimeout(() => setPackHint(password ? '正在加密备份…' : '正在准备下载…'), 4000);
           try {
             const result = await call('backup', {
@@ -2265,8 +2313,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               password: password || undefined,
             });
             if (!result.ok) {
-              setError(result.message ?? '打包失败');
-              return;
+              return result;
             }
             const data = result.data;
             if (data.base64 && data.fileName) {
@@ -2292,6 +2339,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               });
             }
             setImportOpen(false);
+            return result;
           } finally {
             clearTimeout(stage1);
             clearTimeout(stage2);
@@ -2314,12 +2362,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               password: password || undefined,
             });
             if (!result.ok) {
-              setError(result.message ?? '导入失败');
-              return;
+              return result;
             }
             setImportOpen(false);
             await refreshCourses();
             setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
+            return result;
           } finally {
             setBusy(false);
           }
@@ -3008,6 +3056,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     setNodeId(null);
                     setArtifactId(null);
                     setProgress(null);
+                    void refreshCourses();
                   },
                 },
                 h('span', { className: 'lw-back-mark' }, h(LibIcon, { name: 'left', size: 15, strokeWidth: 2 })),
@@ -3621,6 +3670,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                         const result = await call('templateuse', { path: asset.path, courseId: course?.id });
                         setNotice(result.ok ? { text: `已把模板复制进「${course?.fields?.name || '本课'}」的资料库，可据此新建文档` } : { text: `使用失败：${result.message ?? result.code}` });
                         void loadAssets();
+                        void refreshCourses();
                       })(),
                     onPrompt: promptText,
                     onConfirm: confirmText,
@@ -3840,7 +3890,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               courses: visibleCourses,
               onClose: () => setImportOpen(false),
               onImport: (payload) => doImport(payload),
-              onBackup: (options) => void doBackup(options),
+              onBackup: (options) => doBackup(options),
             })
           : null,
         creating
@@ -3872,7 +3922,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               call,
               onClose: () => setBoardOpen(false),
               onNotice: (value) => setNotice(value),
-              onSaved: () => void loadAssets(),
+              onSaved: () => {
+                void loadAssets();
+                void refreshCourses();
+              },
             })
           : null,
       );
@@ -4790,7 +4843,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   { className: 'lw-course-chips' },
                   h('span', { className: 'lw-chip' }, entry.term || '未定学期'),
                   h('span', { className: 'lw-chip' }, `${entry.units ?? 0} 单元`),
-                  h('span', { className: 'lw-chip' }, `${entry.lessons ?? 0} 课时`),
+                  h('span', { className: 'lw-chip', title: '课程总学时' }, `${entry.hours ?? entry.lessons ?? 0} 课时`),
+                  h('span', { className: 'lw-chip', title: '资料库文件数' }, `${entry.materials ?? 0} 份资料`),
                   entry.origin
                     ? h(
                         'span',
@@ -4945,6 +4999,30 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [password, setPassword] = useState('');
       const [needPassword, setNeedPassword] = useState('');
       const inputRef = useRef(null);
+      const pwdInputRef = useRef(null);
+
+      const pulseSharedPassword = ({ error = false, select = false } = {}) => {
+        const focus = () => {
+          const input = pwdInputRef.current;
+          if (!input) return;
+          input.focus();
+          if (select && input.value && typeof input.select === 'function') input.select();
+          input.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+          const rgb = error ? '220,38,38' : '37,99,235';
+          input.animate?.(
+            [
+              { boxShadow: `0 0 0 0 rgba(${rgb},.42)` },
+              { boxShadow: `0 0 0 9px rgba(${rgb},0)` },
+            ],
+            { duration: 650, easing: 'ease-out' },
+          );
+        };
+        focus();
+        window.setTimeout(focus, 60);
+      };
+
+      const focusSharedPassword = () => pulseSharedPassword({ error: true, select: true });
+      const lightSharedPassword = () => pulseSharedPassword({ error: false });
 
       const load = async () => {
         const result = await call('importedlist', {});
@@ -4956,7 +5034,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         void load();
       }, []);
 
-      const pick = () => inputRef.current?.click();
+      const pick = () => {
+        lightSharedPassword();
+        inputRef.current?.click();
+      };
 
       const pendingRef = useRef(null);
 
@@ -4973,8 +5054,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           if (!result.ok) {
             if (result.code === 'password-required' || result.code === 'password-wrong') {
               pendingRef.current = file;
-              setNeedPassword(result.code === 'password-wrong' ? '密码不正确，请重新输入解密密码' : '这是加密课程包，请输入解密密码');
-              onNotice({ text: result.message ?? '需要解密密码' });
+              setNeedPassword(
+                result.code === 'password-wrong'
+                  ? '密码不正确，请重新输入导出时设置的密码'
+                  : '备份包已加密，请输入导出时设置的密码',
+              );
+              focusSharedPassword();
               return;
             }
             onNotice({ text: result.message ?? '导入失败' });
@@ -5003,6 +5088,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (!file) return;
         pendingRef.current = null;
         setNeedPassword('');
+        lightSharedPassword();
         void importFile(file, password);
       };
 
@@ -5047,28 +5133,44 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         id: 'lw-import-file',
         ref: inputRef,
         type: 'file',
-        accept: '.zip,.dshbak',
+        accept: '.dshbak',
         style: { display: 'none' },
         onChange: (event) => upload(event.target.files?.[0]),
       });
 
       const passwordField = h(
         'div',
-        { className: 'lw-import-pwd', style: { marginTop: 10 } },
+        { className: `lw-import-pwd-box ${needPassword ? 'lw-import-pwd-box-alert' : ''}` },
+        h(
+          'div',
+          { className: 'lw-import-pwd-head' },
+          h('span', null, '解密密码'),
+          h(
+            'span',
+            { className: `lw-import-pwd-tag ${needPassword ? 'lw-import-pwd-tag-alert' : ''}` },
+            needPassword ? '必填' : '备份包必填',
+          ),
+        ),
         needPassword ? h('div', { className: 'lw-import-pwd-hint' }, needPassword) : null,
-        h('input', {
-          type: 'password',
-          className: 'lw-import-pwd-input',
-          value: password,
-          placeholder: '解密密码（加密课程包才需要，明文包留空即可）',
-          onChange: (event) => setPassword(event.target.value),
-          onKeyDown: (event) => {
-            if (event.key === 'Enter' && needPassword) retryWithPassword();
-          },
-        }),
-        needPassword && pendingRef.current
-          ? h('button', { className: 'lw-btn lw-btn-primary lw-btn-compact', disabled: busy || !password, onClick: retryWithPassword }, '用密码重试')
-          : null,
+        h(
+          'div',
+          { className: 'lw-import-pwd' },
+          h('input', {
+            ref: pwdInputRef,
+            type: 'password',
+            className: `lw-import-pwd-input ${needPassword ? 'lw-import-pwd-alert' : 'lw-import-pwd-lit'}`,
+            value: password,
+            placeholder: '请输入导出时设置的解密密码',
+            'aria-invalid': needPassword ? 'true' : undefined,
+            onChange: (event) => setPassword(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter' && needPassword) retryWithPassword();
+            },
+          }),
+          needPassword && pendingRef.current
+            ? h('button', { className: 'lw-btn lw-btn-primary lw-btn-compact', disabled: busy || !password, onClick: retryWithPassword }, '用密码重试')
+            : null,
+        ),
       );
 
       const [tab, setTab] = useState('overview');
@@ -5197,6 +5299,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     h('div', { className: 'lw-mid-title', style: { marginBottom: 10 } }, active.title || '（未命名）'),
                     h('div', {
                       className: 'lw-rich-body lw-pack-content',
+                      'data-article-preset': active.articlePreset || undefined,
                       dangerouslySetInnerHTML: { __html: active.contentHtml || '<p class="lw-count">这一节没有正文</p>' },
                     }),
                     (active.resources ?? []).length > 0
@@ -5265,12 +5368,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               h(
                 'div',
                 { className: 'lw-welcome-sub' },
-                '同事把教过的课导出成课程包（.zip 或加密的 .dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。',
+                '同事把教过的课打包成加密备份包（.dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。备份包必须输入导出时设置的密码。',
               ),
               h(
                 'button',
-                { className: 'lw-btn lw-btn-primary', style: { marginTop: 14 }, disabled: busy, onClick: pick },
-                busy ? '导入中…' : '导入课程包（.zip / .dshbak）',
+                {
+                  className: 'lw-btn lw-btn-primary',
+                  style: { marginTop: 14 },
+                  disabled: busy,
+                  onClick: pick,
+                  title: '导入加密备份包（.dshbak）',
+                },
+                busy ? '导入中…' : '导入加密备份包（.dshbak）',
               ),
               passwordField,
             )
@@ -5498,7 +5607,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             nodeId: node.id,
             html: node.contentHtml,
             plain: node.content,
-            onSave: (value) => void mutate('node', { op: 'update', nodeId: node.id, patch: { contentHtml: value } }),
+            articlePreset: node.articlePreset ?? '',
+            onSave: (value, preset) =>
+              void mutate('node', {
+                op: 'update',
+                nodeId: node.id,
+                patch: { contentHtml: value, articlePreset: preset ?? '' },
+              }),
             onUploadFile,
             resolveUrl: loadMedia,
             onImport: onImportFile,
@@ -6757,7 +6872,28 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [picked, setPicked] = useState([]);
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
+      const [pwdAlert, setPwdAlert] = useState(null);
+      const restorePwdRef = useRef(null);
       const list = Array.isArray(courses) ? courses : [];
+
+      const focusRestorePassword = () => {
+        const focus = () => {
+          const input = restorePwdRef.current;
+          if (!input) return;
+          input.focus();
+          if (input.value && typeof input.select === 'function') input.select();
+          input.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+          input.animate?.(
+            [
+              { boxShadow: '0 0 0 0 rgba(220,38,38,.42)' },
+              { boxShadow: '0 0 0 9px rgba(220,38,38,0)' },
+            ],
+            { duration: 650, easing: 'ease-out' },
+          );
+        };
+        focus();
+        window.setTimeout(focus, 60);
+      };
 
       const toggle = (id) =>
         setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -6765,7 +6901,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const pickFile = () => {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.zip,.dshbak,application/zip';
+        input.accept = '.dshbak';
         input.onchange = () => {
           const chosen = input.files && input.files[0];
           if (!chosen) return;
@@ -6774,7 +6910,23 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             return;
           }
           setLocalError(null);
+          setPwdAlert(null);
           setFile(chosen);
+          const focus = () => {
+            const el = restorePwdRef.current;
+            if (!el) return;
+            el.focus();
+            el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+            el.animate?.(
+              [
+                { boxShadow: '0 0 0 0 rgba(37,99,235,.42)' },
+                { boxShadow: '0 0 0 9px rgba(37,99,235,0)' },
+              ],
+              { duration: 650, easing: 'ease-out' },
+            );
+          };
+          focus();
+          window.setTimeout(focus, 60);
         };
         input.click();
       };
@@ -6783,23 +6935,53 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (!file) return;
         setReading(true);
         setLocalError(null);
+        setPwdAlert(null);
         try {
-          const base64 = await fileToBase64(file);
-          await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
+          let base64;
+          try {
+            base64 = await fileToBase64(file);
+          } catch (failure) {
+            setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+            return;
+          }
+          const outcome = await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
+          if (outcome && outcome.ok === false) {
+            if (outcome.code === 'password-required' || outcome.code === 'password-wrong') {
+              setPwdAlert({
+                code: outcome.code,
+                message:
+                  outcome.message ||
+                  (outcome.code === 'password-wrong'
+                    ? '密码不正确，请重新输入导出时设置的密码'
+                    : '备份包已加密，请输入导出时设置的密码'),
+              });
+              focusRestorePassword();
+            } else {
+              setLocalError(outcome.message ?? '导入失败');
+            }
+          }
         } catch (failure) {
-          setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+          setLocalError(`导入失败：${failure?.message ?? failure}`);
         } finally {
           setReading(false);
         }
       };
 
       const canBackup = (scope === 'all' || picked.length > 0) && Boolean(backupPassword.trim());
-      const startBackup = () =>
-        onBackup({
-          includeMedia: media,
-          courseIds: scope === 'part' ? picked : undefined,
-          password: backupPassword,
-        });
+      const startBackup = async () => {
+        setLocalError(null);
+        setPwdAlert(null);
+        try {
+          const outcome = await onBackup({
+            includeMedia: media,
+            courseIds: scope === 'part' ? picked : undefined,
+            password: backupPassword,
+          });
+          if (outcome && outcome.ok === false) setLocalError(outcome.message ?? '打包失败');
+        } catch (failure) {
+          setLocalError(`打包失败：${failure?.message ?? failure}`);
+        }
+      };
 
       const choice = (active, label, onClick, sub) =>
         h(
@@ -6835,8 +7017,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 'div',
                 { className: 'lw-modal-sub' },
                 tab === 'backup'
-                  ? '把工作台打包成 zip；打完后由你选择存到哪里。'
-                  : '选一个备份 zip，把里面的课程导入进来。',
+                  ? '把工作台加密打包成 .dshbak；打完后由你选择存到哪里。'
+                  : '选择加密备份包（.dshbak），输入导出时设置的密码后导入课程。',
               ),
             ),
             h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
@@ -6844,6 +7026,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h(
             'div',
             { className: 'lw-modal-body' },
+            localError ? h('div', { className: 'lw-modal-alert' }, localError) : null,
             h(
               'div',
               { className: 'lw-bk-switch', style: { marginBottom: 16 } },
@@ -6851,21 +7034,29 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 'button',
                 {
                   className: `lw-bk-switch-item ${tab === 'backup' ? 'lw-bk-switch-on' : ''}`,
-                  onClick: () => setTab('backup'),
+                  onClick: () => {
+                    setTab('backup');
+                    setLocalError(null);
+                    setPwdAlert(null);
+                  },
                 },
                 h(LibIcon, { name: 'backup', size: 20 }),
                 h('span', { className: 'lw-bk-switch-title' }, '打包备份'),
-                h('span', { className: 'lw-bk-switch-sub' }, '把课程打包导出'),
+                h('span', { className: 'lw-bk-switch-sub' }, '加密打包并导出'),
               ),
               h(
                 'button',
                 {
                   className: `lw-bk-switch-item ${tab === 'restore' ? 'lw-bk-switch-on' : ''}`,
-                  onClick: () => setTab('restore'),
+                  onClick: () => {
+                    setTab('restore');
+                    setLocalError(null);
+                    setPwdAlert(null);
+                  },
                 },
                 h(LibIcon, { name: 'folder', size: 20 }),
                 h('span', { className: 'lw-bk-switch-title' }, '恢复课程'),
-                h('span', { className: 'lw-bk-switch-sub' }, '从备份导入课程'),
+                h('span', { className: 'lw-bk-switch-sub' }, '从备份包导入课程'),
               ),
             ),
             tab === 'backup'
@@ -6927,8 +7118,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   ),
                   h('input', {
                     type: 'password',
-                    className: 'lw-input',
-                    placeholder: '必须设置密码：备份会被加密，恢复时需输入同一密码',
+                    className: 'lw-input lw-input-lit',
+                    placeholder: '必须设置密码（备份包会加密，恢复时需输入同一密码）',
                     value: backupPassword,
                     autoFocus: true,
                     onChange: (event) => setBackupPassword(event.target.value),
@@ -6937,16 +7128,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               : h(
                   'div',
                   null,
-                  h('div', { className: 'lw-label' }, '备份文件'),
+                  h('div', { className: 'lw-label' }, '备份包文件'),
                   h(
                     'button',
-                    { className: `lw-filepick ${file ? 'lw-filepick-has' : ''}`, onClick: pickFile, style: { marginBottom: 12 }, title: file ? file.name : '点击选择备份文件' },
+                    { className: `lw-filepick ${file ? 'lw-filepick-has' : ''}`, onClick: pickFile, style: { marginBottom: 12 }, title: file ? file.name : '点击选择加密备份包或课程包' },
                     h('span', { className: 'lw-filepick-icon' }, h(LibIcon, { name: file ? 'file' : 'folder', size: 22 })),
                     h(
                       'span',
                       { className: 'lw-filepick-main' },
-                      h('span', { className: 'lw-filepick-title' }, file ? file.name : '选择备份文件'),
-                      h('span', { className: 'lw-filepick-sub' }, file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : '点击选择 .zip 或 .dshbak 备份文件'),
+                      h('span', { className: 'lw-filepick-title' }, file ? file.name : '选择加密备份包（.dshbak）'),
+                      h(
+                        'span',
+                        { className: 'lw-filepick-sub' },
+                        file
+                          ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择`
+                          : '点击选择 .dshbak 加密备份包',
+                      ),
                     ),
                   ),
                   h('div', { className: 'lw-label' }, '导入方式'),
@@ -6957,16 +7154,34 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     choice(mode === 'replace', '覆盖同名课程', () => setMode('replace'), '按课程名匹配并覆盖，导入前自动存快照可回滚'),
                     choice(mode === 'assets', '只合并资料库附件', () => setMode('assets'), '不动课程结构，只把附件并进来'),
                   ),
-                  h('div', { className: 'lw-label', style: { marginTop: 14 } }, '解密密码（加密备份必填）'),
+                  h(
+                    'div',
+                    { className: 'lw-label', style: { marginTop: 14 } },
+                    '解密密码',
+                    h('span', { className: 'lw-req' }, '*'),
+                    pwdAlert ? '（请输入正确的导出密码）' : '（备份包必填）',
+                  ),
                   h('input', {
+                    ref: restorePwdRef,
                     type: 'password',
-                    className: 'lw-input',
-                    placeholder: '备份时若设置了密码，在这里输入',
+                    className: `lw-input ${pwdAlert ? 'lw-input-pwd-alert' : 'lw-input-lit'}`,
+                    placeholder: '请输入导出时设置的密码',
                     value: restorePassword,
                     autoFocus: true,
+                    'aria-invalid': pwdAlert ? 'true' : undefined,
                     onChange: (event) => setRestorePassword(event.target.value),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter' && file && !reading) void submit();
+                    },
                   }),
-                  localError ? h('div', { className: 'lw-err', style: { margin: '10px 0 0' } }, localError) : null,
+                  pwdAlert
+                    ? h(
+                        'div',
+                        { className: 'lw-pwd-alert', role: 'alert' },
+                        h('span', { className: 'lw-pwd-alert-dot' }, '!'),
+                        h('span', null, pwdAlert.message),
+                      )
+                    : null,
                 ),
           ),
           h(
@@ -6982,8 +7197,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     : '请至少勾选一门课程'
                   : `将打包全部 ${list.length} 门课程`
                 : file
-                  ? '准备导入所选备份'
-                  : '请先选择备份文件',
+                  ? '准备导入所选备份包'
+                  : '请先选择备份包文件',
             ),
             busy
               ? h(
@@ -7831,7 +8046,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         const classStates = classList.map((cls, index) => {
           const state = classProgress(nodes, cls.currentNodeId, classMetrics);
           const hours = classProgressHours(nodes, cls.currentNodeId, classMetrics, pack);
-          const total = hours.total || headerTotalHours || 0;
+          const total = headerTotalHours > 0 ? headerTotalHours : hours.total;
           const covered = hours.covered;
           return {
             cls,
@@ -7908,8 +8123,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       // Teaching cockpit: the numbers and the next lesson a teacher checks first.
       const classCount = classStates.length;
       const avgPercent = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.percent, 0) / classCount) : 0;
-      const totalHours = progress?.totalHours ?? classStates[0]?.progress.total ?? 0;
-      const coveredHours = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.coveredCount, 0) / classCount) : 0;
+      const totalHours = progress?.totalHours > 0 ? progress.totalHours : classStates[0]?.progress.total ?? 0;
       const docReadyCount = definitions.filter((definition) => {
         const doc = courseDocOf(definition.key);
         return doc && (doc.file || filledOf(doc, definition) > 0);
@@ -7919,14 +8133,21 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const examFiles = Array.isArray(course.exams) ? course.exams : [];
       const templateFiles = Array.isArray(templates) ? templates : [];
       const allFileCount = libFiles.length + homeworkFiles.length + examFiles.length + templateFiles.length;
-      // 课时口径：已完结（已审/已导出）、进行中（草稿）、全部（所有叶子课时）。
+      // 课时口径：与课程总学时一致，把有学时的教学单元拆分到叶子课时后加权统计。
+      const leafHours = leafHoursByNode(nodes, classMetrics, pack);
       const lessonNodes = classMetrics.leaves;
-      const lessonDone = lessonNodes.filter((node) => {
+      let lessonDoneHours = 0;
+      let lessonDoingHours = 0;
+      for (const node of lessonNodes) {
+        const share = leafHours.byId.get(node.id) ?? 0;
         const status = statusOfNode(course, node.id);
-        return status === 'done' || status === 'exported';
-      }).length;
-      const lessonDoing = lessonNodes.filter((node) => statusOfNode(course, node.id) === 'draft').length;
-      const lessonTotal = lessonNodes.length;
+        if (status === 'done' || status === 'exported') lessonDoneHours += share;
+        else if (status === 'draft') lessonDoingHours += share;
+      }
+      const lessonTotal = totalHours > 0 ? totalHours : leafHours.total;
+      const lessonDone = formatHours(lessonDoneHours);
+      const lessonDoing = formatHours(lessonDoingHours);
+      const lessonTotalText = formatHours(lessonTotal);
       const focusState =
         classStates.find((item) => item.cls.id === activeClassId)
         ?? classStates.find((item) => item.progress.started)
@@ -8008,9 +8229,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             { num: String(classCount), label: '授课班级', hint: classCount ? '个班在带' : '点下方添加班级' },
             { num: `${avgPercent}%`, label: '平均进度', hint: classCount ? '各班已讲学时均值' : '暂无进度' },
             {
-              num: `${lessonDone}/${lessonTotal}`,
-              label: '已完结课时',
-              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotal} 课时`,
+              num: `${lessonDone}/${lessonTotalText}`,
+              label: '已完结学时',
+              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotalText} 学时`,
             },
             {
               num: String(allFileCount),
@@ -8047,7 +8268,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   'div',
                   { className: 'lw-teach-hero-sub' },
                   focusState.progress.started
-                    ? `已讲 ${focusState.progress.coveredCount}/${focusState.progress.total} 学时 · 完成 ${focusState.progress.percent}%`
+                    ? `已讲 ${formatHours(focusState.progress.coveredCount)}/${formatHours(focusState.progress.total)} 学时 · 完成 ${focusState.progress.percent}%`
                     : '这个班还没开始，从第一节课讲起',
                 ),
               ),
@@ -8122,8 +8343,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                           'span',
                           { className: 'lw-class-row-status' },
                           progress.started
-                            ? `已讲 ${progress.coveredCount}/${progress.total} · ${progress.percent}%`
-                            : `未开始 · 共 ${progress.total} 节`,
+                            ? `已讲 ${formatHours(progress.coveredCount)}/${formatHours(progress.total)} 学时 · ${progress.percent}%`
+                            : `未开始 · 共 ${formatHours(progress.total)} 学时`,
                         ),
                         h(
                           'span',

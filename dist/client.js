@@ -41856,6 +41856,455 @@ ${prefix}
     }
   };
 
+  // lib/article-format.js
+  var ARTICLE_PRESETS = [
+    {
+      id: "campus",
+      label: "清爽校园",
+      description: "蓝白配色、左侧色条标题、四色编号列表和浅色提示卡，适合课程介绍、教学总结与校园通知。",
+      swatch: "#2563eb",
+      accent: "#2563eb",
+      accent2: "#0ea5e9",
+      soft: "#f3f8ff",
+      highlight: "#dbeafe",
+      text: "#334155",
+      muted: "#64748b",
+      headingColor: "#0f172a",
+      border: "#e2e8f0",
+      pageBg: "#ffffff",
+      fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif",
+      headingFont: "'PingFang SC','Microsoft YaHei',sans-serif",
+      titleAlign: "center",
+      titleRule: "padding-bottom:12px;border-bottom:2px solid #2563eb;",
+      h2Style: "bar",
+      badgeRadius: "50%",
+      badgeColors: ["#f97316", "#eab308", "#10b981", "#2563eb"],
+      orderedStyle: "badge",
+      quoteBg: "#f5f9ff",
+      quoteColor: "#1e3a5f",
+      quoteBorder: "4px solid #2563eb",
+      quoteOutline: "1px solid #dbeafe",
+      strongStyle: "highlight",
+      divider: "✦",
+      codeBg: "#0f172a",
+      codeColor: "#e2e8f0",
+      tableHeadBg: "#f8fafc",
+      linkColor: "#d97706"
+    },
+    {
+      id: "vivid",
+      label: "炫酷风",
+      description: "紫粉强调色、圆形编号标题、彩色步骤徽标和渐变高亮，适合活动宣传与观点类文章。",
+      swatch: "#7c3aed",
+      accent: "#7c3aed",
+      accent2: "#ec4899",
+      soft: "#f5f3ff",
+      highlight: "#fbcfe8",
+      text: "#334155",
+      muted: "#64748b",
+      headingColor: "#1e1b4b",
+      border: "#ede9fe",
+      pageBg: "#ffffff",
+      fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif",
+      headingFont: "'PingFang SC','Microsoft YaHei',sans-serif",
+      titleAlign: "left",
+      titleRule: "padding-bottom:12px;border-bottom:2px solid #c4b5fd;",
+      h2Style: "badge-line",
+      h2Line: "#c4b5fd",
+      h2LineWidth: 2,
+      badgeRadius: "50%",
+      badgeColors: ["#e11d48", "#7c3aed", "#f97316", "#0891b2"],
+      orderedStyle: "badge",
+      quoteBg: "#faf5ff",
+      quoteColor: "#4c1d95",
+      quoteBorder: "4px solid #7c3aed",
+      quoteOutline: "1px solid #ede9fe",
+      strongStyle: "highlight",
+      divider: "◆",
+      codeBg: "#1e1b4b",
+      codeColor: "#f5f3ff",
+      tableHeadBg: "#faf5ff",
+      linkColor: "#7c3aed"
+    },
+    {
+      id: "cute",
+      label: "可爱风",
+      description: "粉白柔和配色、圆形编号标题、彩色列表徽标和虚线卡片，适合轻松活泼的分享与手账式记录。",
+      swatch: "#ec4899",
+      accent: "#ec4899",
+      accent2: "#a855f7",
+      soft: "#fff1f7",
+      highlight: "#fbcfe8",
+      text: "#4a3242",
+      muted: "#9d7b8e",
+      headingColor: "#831843",
+      border: "#fbcfe8",
+      pageBg: "#ffffff",
+      fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif",
+      headingFont: "'PingFang SC','Microsoft YaHei',sans-serif",
+      titleAlign: "center",
+      titleRule: "padding-bottom:10px;border-bottom:2px dashed #f9a8d4;",
+      h2Style: "badge-line",
+      h2Line: "#f9a8d4",
+      h2LineWidth: 1,
+      h2LineDashed: true,
+      badgeRadius: "50%",
+      badgeColors: ["#ec4899", "#a855f7", "#fb7185", "#f472b6"],
+      orderedStyle: "badge",
+      quoteBg: "#fff7fb",
+      quoteColor: "#9d174d",
+      quoteBorder: "3px solid #f472b6",
+      quoteOutline: "1px dashed #fbcfe8",
+      strongStyle: "pill",
+      divider: "✿",
+      codeBg: "#3b2f3a",
+      codeColor: "#fff1f7",
+      tableHeadBg: "#fff7fb",
+      linkColor: "#db2777"
+    },
+    {
+      id: "business",
+      label: "商务风",
+      description: "深蓝灰配色、利落色条标题、浅灰表头和克制卡片，适合教研汇报与正式通知。",
+      swatch: "#1e3a8a",
+      accent: "#1e3a8a",
+      accent2: "#0f766e",
+      soft: "#f1f5f9",
+      highlight: "#cbd5e1",
+      text: "#1f2937",
+      muted: "#64748b",
+      headingColor: "#0f172a",
+      border: "#e2e8f0",
+      pageBg: "#ffffff",
+      fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif",
+      headingFont: "'PingFang SC','Microsoft YaHei',sans-serif",
+      titleAlign: "left",
+      titleRule: "padding-left:12px;border-left:5px solid #1e3a8a;",
+      h2Style: "bar",
+      badgeRadius: "4px",
+      badgeColors: ["#1e3a8a", "#0f766e", "#475569", "#334155"],
+      orderedStyle: "badge",
+      quoteBg: "#f8fafc",
+      quoteColor: "#334155",
+      quoteBorder: "4px solid #1e3a8a",
+      quoteOutline: "1px solid #e2e8f0",
+      strongStyle: "color",
+      divider: "●",
+      codeBg: "#0f172a",
+      codeColor: "#e2e8f0",
+      tableHeadBg: "#f8fafc",
+      linkColor: "#1e3a8a"
+    },
+    {
+      id: "tech",
+      label: "科技风",
+      description: "青蓝冷色、渐变底标题条、深色代码块和浅青提示卡，适合技术教程与产品说明。",
+      swatch: "#0891b2",
+      accent: "#0891b2",
+      accent2: "#2563eb",
+      soft: "#ecfeff",
+      highlight: "#a5f3fc",
+      text: "#0f172a",
+      muted: "#64748b",
+      headingColor: "#0c4a6e",
+      border: "#cffafe",
+      pageBg: "#ffffff",
+      fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif",
+      headingFont: "'PingFang SC','Microsoft YaHei',sans-serif",
+      titleAlign: "left",
+      titleRule: "padding-bottom:10px;border-bottom:2px solid #0891b2;",
+      h2Style: "bar-tint",
+      badgeRadius: "6px",
+      badgeColors: ["#0891b2", "#2563eb", "#7c3aed", "#0d9488"],
+      orderedStyle: "badge",
+      quoteBg: "#ecfeff",
+      quoteColor: "#155e75",
+      quoteBorder: "4px solid #06b6d4",
+      quoteOutline: "1px solid #cffafe",
+      strongStyle: "highlight",
+      divider: "▰",
+      codeBg: "#1e293b",
+      codeColor: "#e2e8f0",
+      tableHeadBg: "#f8fafc",
+      linkColor: "#0e7490"
+    },
+    {
+      id: "paper",
+      label: "书卷风",
+      description: "暖纸底色、宋体标题、细线分隔和彩色序号，适合读书笔记、教案随笔与人文内容。",
+      swatch: "#b45309",
+      accent: "#b45309",
+      accent2: "#d97706",
+      soft: "#fffbeb",
+      highlight: "#fde68a",
+      text: "#44403c",
+      muted: "#78716c",
+      headingColor: "#292524",
+      border: "#eadfcc",
+      pageBg: "#fffdf8",
+      fontFamily: "'Songti SC','SimSun',Georgia,serif",
+      headingFont: "Georgia,'Songti SC','SimSun',serif",
+      titleAlign: "center",
+      titleRule: "padding-bottom:10px;border-bottom:1px solid #d6b98c;",
+      h2Style: "underline",
+      h2Line: "#e7d3ae",
+      badgeRadius: "50%",
+      badgeColors: ["#b45309", "#9a3412", "#a16207", "#78350f"],
+      orderedStyle: "plain",
+      quoteBg: "#fffbeb",
+      quoteColor: "#78350f",
+      quoteBorder: "3px solid #d97706",
+      quoteOutline: "1px solid #f3e3c3",
+      strongStyle: "underline",
+      divider: "❖",
+      codeBg: "#292524",
+      codeColor: "#fafaf9",
+      tableHeadBg: "#faf6ee",
+      linkColor: "#b45309"
+    }
+  ];
+  function normalizeArticlePreset(value) {
+    const id = String(value ?? "").trim();
+    return ARTICLE_PRESETS.some((item) => item.id === id) ? id : "";
+  }
+  function badgePalette(preset) {
+    return Array.isArray(preset.badgeColors) && preset.badgeColors.length ? preset.badgeColors : [preset.accent];
+  }
+  function h2Config(preset) {
+    const style2 = preset.h2Style || "bar";
+    const line = preset.h2Line || preset.border;
+    const lineWidth = preset.h2LineWidth || 2;
+    const lineStyle = preset.h2LineDashed ? "dashed" : "solid";
+    if (style2 === "badge-line") {
+      return {
+        badge: true,
+        left: "0 solid transparent",
+        py: "0",
+        pr: "0",
+        pb: "8px",
+        pl: "0",
+        bg: "transparent",
+        radius: "0",
+        bottom: `${lineWidth}px ${lineStyle} ${line}`
+      };
+    }
+    if (style2 === "badge") {
+      return {
+        badge: true,
+        left: "0 solid transparent",
+        py: "0",
+        pr: "0",
+        pb: "0",
+        pl: "0",
+        bg: "transparent",
+        radius: "0",
+        bottom: "0 solid transparent"
+      };
+    }
+    if (style2 === "bar-tint") {
+      return {
+        badge: false,
+        left: `4px solid ${preset.accent}`,
+        py: "5px",
+        pr: "14px",
+        pb: "5px",
+        pl: "12px",
+        bg: `linear-gradient(90deg,${preset.soft},rgba(255,255,255,0))`,
+        radius: "0 8px 8px 0",
+        bottom: "0 solid transparent"
+      };
+    }
+    if (style2 === "underline") {
+      return {
+        badge: false,
+        left: "0 solid transparent",
+        py: "0",
+        pr: "0",
+        pb: "7px",
+        pl: "0",
+        bg: "transparent",
+        radius: "0",
+        bottom: `1px solid ${line}`
+      };
+    }
+    return {
+      badge: false,
+      left: `4px solid ${preset.accent}`,
+      py: "0",
+      pr: "0",
+      pb: "0",
+      pl: "10px",
+      bg: "transparent",
+      radius: "0",
+      bottom: "0 solid transparent"
+    };
+  }
+  function strongVariables(preset) {
+    if (preset.strongStyle === "pill") {
+      return {
+        bg: preset.highlight,
+        color: preset.headingColor,
+        radius: "999px",
+        pad: "1px 6px",
+        bottom: "0"
+      };
+    }
+    if (preset.strongStyle === "underline") {
+      return {
+        bg: "transparent",
+        color: preset.text,
+        radius: "0",
+        pad: "0",
+        bottom: `2px solid ${preset.accent2}`
+      };
+    }
+    if (preset.strongStyle === "color") {
+      return {
+        bg: "transparent",
+        color: preset.accent,
+        radius: "0",
+        pad: "0",
+        bottom: "0"
+      };
+    }
+    return {
+      bg: `linear-gradient(transparent 60%, ${preset.highlight} 60%)`,
+      color: preset.headingColor,
+      radius: "0",
+      pad: "0 2px",
+      bottom: "0"
+    };
+  }
+  function presetCssVariables(preset) {
+    const title = {};
+    for (const part of preset.titleRule.split(";")) {
+      const colon = part.indexOf(":");
+      if (colon > 0) title[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
+    }
+    const h22 = h2Config(preset);
+    const strong = strongVariables(preset);
+    const palette = badgePalette(preset);
+    return [
+      `--ap-font:${preset.fontFamily};`,
+      `--ap-heading-font:${preset.headingFont};`,
+      `--ap-accent:${preset.accent};`,
+      `--ap-accent2:${preset.accent2};`,
+      `--ap-soft:${preset.soft};`,
+      `--ap-highlight:${preset.highlight};`,
+      `--ap-text:${preset.text};`,
+      `--ap-muted:${preset.muted};`,
+      `--ap-heading:${preset.headingColor};`,
+      `--ap-border:${preset.border};`,
+      `--ap-page:${preset.pageBg};`,
+      `--ap-title-align:${preset.titleAlign};`,
+      `--ap-title-pb:${title["padding-bottom"] || "0"};`,
+      `--ap-title-pl:${title["padding-left"] || "0"};`,
+      `--ap-title-bottom:${title["border-bottom"] || "0 solid transparent"};`,
+      `--ap-title-left:${title["border-left"] || "0 solid transparent"};`,
+      `--ap-h2-badge:${h22.badge ? "inline-block" : "none"};`,
+      `--ap-h2-left:${h22.left};`,
+      `--ap-h2-py:${h22.py};`,
+      `--ap-h2-pr:${h22.pr};`,
+      `--ap-h2-pb:${h22.pb};`,
+      `--ap-h2-pl:${h22.pl};`,
+      `--ap-h2-bottom:${h22.bottom};`,
+      `--ap-h2-bg:${h22.bg};`,
+      `--ap-h2-radius:${h22.radius};`,
+      `--ap-badge-radius:${preset.badgeRadius};`,
+      `--ap-badge-1:${palette[0]};`,
+      `--ap-badge-2:${palette[1 % palette.length]};`,
+      `--ap-badge-3:${palette[2 % palette.length]};`,
+      `--ap-badge-4:${palette[3 % palette.length]};`,
+      `--ap-quote-bg:${preset.quoteBg};`,
+      `--ap-quote-color:${preset.quoteColor};`,
+      `--ap-quote-left:${preset.quoteBorder};`,
+      `--ap-quote-outline:${preset.quoteOutline || "0 solid transparent"};`,
+      `--ap-strong-bg:${strong.bg};`,
+      `--ap-strong-color:${strong.color};`,
+      `--ap-strong-radius:${strong.radius};`,
+      `--ap-strong-pad:${strong.pad};`,
+      `--ap-strong-bottom:${strong.bottom};`,
+      `--ap-divider:${JSON.stringify(preset.divider)};`,
+      `--ap-code-bg:${preset.codeBg};`,
+      `--ap-code-color:${preset.codeColor};`,
+      `--ap-code-inline-bg:${preset.soft};`,
+      `--ap-code-inline-color:${preset.accent};`,
+      `--ap-th-bg:${preset.tableHeadBg || preset.soft};`,
+      `--ap-th-color:${preset.headingColor};`,
+      `--ap-link-color:${preset.linkColor || preset.accent};`
+    ].join("");
+  }
+  function articleTemplateCss() {
+    const presetRules = ARTICLE_PRESETS.map((preset) => {
+      const base2 = `.lw-rich-body[data-article-preset="${preset.id}"] { ${presetCssVariables(preset)} }`;
+      if (preset.orderedStyle !== "plain") return base2;
+      const palette = badgePalette(preset);
+      const colors = palette.map(
+        (color, index) => `.lw-rich-body[data-article-preset="${preset.id}"] ol > li:nth-child(4n+${index + 1})::before { background:transparent; color:${color}; }`
+      ).join("\n");
+      return `${base2}
+${colors}
+.lw-rich-body[data-article-preset="${preset.id}"] ol > li::before { content:counter(lw-ol) "."; padding:0; min-width:22px; height:auto; line-height:inherit; font-family:var(--ap-heading-font); font-size:14px; font-weight:700; text-align:left; }`;
+    }).join("\n");
+    const scope = ".lw-rich-body[data-article-preset]";
+    const shared = `
+${scope} { counter-reset:lw-article-h2; font-family:var(--ap-font); font-size:14px; line-height:1.9; color:var(--ap-text); background:var(--ap-page); }
+${scope} h1 { font-family:var(--ap-heading-font); font-size:22px; line-height:1.4; font-weight:800; color:var(--ap-heading); text-align:var(--ap-title-align); margin:8px 0 22px; padding:0 0 var(--ap-title-pb) var(--ap-title-pl); border-bottom:var(--ap-title-bottom); border-left:var(--ap-title-left); }
+${scope} h2 { counter-increment:lw-article-h2; margin:28px 0 14px; font-size:18px; line-height:1.5; font-weight:700; letter-spacing:.2px; color:var(--ap-heading); font-family:var(--ap-heading-font); border-left:var(--ap-h2-left); border-bottom:var(--ap-h2-bottom); background:var(--ap-h2-bg); border-radius:var(--ap-h2-radius); padding:var(--ap-h2-py) var(--ap-h2-pr) var(--ap-h2-pb) var(--ap-h2-pl); }
+${scope} h2::before { content:counter(lw-article-h2, decimal-leading-zero); display:var(--ap-h2-badge); min-width:24px; height:24px; line-height:24px; padding:0 5px; margin-right:8px; box-sizing:border-box; border-radius:var(--ap-badge-radius); background:var(--ap-badge-1); color:#fff; font-size:12px; font-weight:700; text-align:center; vertical-align:2px; }
+${scope} h2:nth-of-type(4n+1)::before { background:var(--ap-badge-1); }
+${scope} h2:nth-of-type(4n+2)::before { background:var(--ap-badge-2); }
+${scope} h2:nth-of-type(4n+3)::before { background:var(--ap-badge-3); }
+${scope} h2:nth-of-type(4n+4)::before { background:var(--ap-badge-4); }
+${scope} h3 { margin:20px 0 10px; font-size:15.5px; line-height:1.5; font-weight:700; color:var(--ap-accent); font-family:var(--ap-heading-font); border-left:3px solid var(--ap-accent); padding-left:8px; }
+${scope} h4 { margin:16px 0 8px; font-size:14px; line-height:1.5; font-weight:700; color:var(--ap-heading); }
+${scope} p { margin:0 0 15px; line-height:1.9; color:var(--ap-text); letter-spacing:.2px; text-align:justify; }
+${scope} > p:first-child:not(.is-editor-empty) { margin:0 0 22px; padding:13px 15px; border-radius:10px; border:var(--ap-quote-outline); border-left:var(--ap-quote-left); background:var(--ap-quote-bg); color:var(--ap-quote-color); font-size:14px; line-height:1.85; text-align:left; }
+${scope} blockquote { margin:0 0 18px; padding:13px 15px; border-radius:10px; border:var(--ap-quote-outline); border-left:var(--ap-quote-left); background:var(--ap-quote-bg); color:var(--ap-quote-color); }
+${scope} blockquote p { margin:0; color:inherit; font-size:inherit; line-height:inherit; text-align:left; }
+${scope} ul, ${scope} ol { margin:0 0 15px; padding-left:0; }
+${scope} li { margin:0 0 8px; line-height:1.85; }
+${scope} li p { margin:0; font-size:inherit; line-height:inherit; color:inherit; }
+${scope} li > ul, ${scope} li > ol { margin:6px 0 0; }
+${scope} ul { list-style:none; }
+${scope} ul > li { position:relative; padding-left:18px; }
+${scope} ul > li::before { content:'•'; position:absolute; left:2px; top:0; color:var(--ap-accent); font-weight:700; font-size:15px; line-height:inherit; }
+${scope} ol { counter-reset:lw-ol; list-style:none; }
+${scope} ol > li { position:relative; padding-left:30px; counter-increment:lw-ol; }
+${scope} ol > li::before { content:counter(lw-ol); position:absolute; left:0; top:.28em; min-width:22px; height:22px; line-height:22px; padding:0 5px; box-sizing:border-box; border-radius:var(--ap-badge-radius); background:var(--ap-badge-1); color:#fff; font-size:11.5px; font-weight:700; text-align:center; }
+${scope} ol > li:nth-child(4n+1)::before { background:var(--ap-badge-1); }
+${scope} ol > li:nth-child(4n+2)::before { background:var(--ap-badge-2); }
+${scope} ol > li:nth-child(4n+3)::before { background:var(--ap-badge-3); }
+${scope} ol > li:nth-child(4n+4)::before { background:var(--ap-badge-4); }
+${scope} ul[data-type="taskList"] { list-style:none; padding-left:0; }
+${scope} ul[data-type="taskList"] > li { padding-left:0; }
+${scope} ul[data-type="taskList"] > li::before { content:none; display:none; }
+${scope} ul[data-type="taskList"] li > label { margin-top:4px; }
+${scope} strong, ${scope} b { font-weight:700; color:var(--ap-strong-color); background:var(--ap-strong-bg); border-bottom:var(--ap-strong-bottom); border-radius:var(--ap-strong-radius); padding:var(--ap-strong-pad); }
+${scope} em, ${scope} i { color:var(--ap-accent); }
+${scope} mark { background:var(--ap-highlight); color:var(--ap-text); border-radius:4px; padding:0 3px; }
+${scope} a { color:var(--ap-link-color); text-decoration:none; border-bottom:1px solid var(--ap-link-color); }
+${scope} code { background:var(--ap-code-inline-bg); color:var(--ap-code-inline-color); padding:2px 6px; border-radius:5px; font-size:.88em; font-family:'SFMono-Regular',Consolas,Monaco,monospace; }
+${scope} pre { background:var(--ap-code-bg); color:var(--ap-code-color); border-radius:10px; padding:14px 16px; font-size:12.5px; line-height:1.7; }
+${scope} pre[data-language]::before { content:attr(data-language); display:block; margin-bottom:8px; font-size:10px; line-height:1; letter-spacing:.08em; text-transform:uppercase; color:var(--ap-code-color); opacity:.55; font-family:'SFMono-Regular',Consolas,Monaco,monospace; }
+${scope} pre code { background:transparent; color:inherit; padding:0; border-radius:0; font-size:inherit; }
+${scope} .lw-code-wrap { background:var(--ap-code-bg); border-radius:10px; margin:0 0 18px; overflow:hidden; }
+${scope} .lw-code-langbar { display:flex; align-items:center; justify-content:space-between; padding:8px 10px 0; }
+${scope} .lw-code-tag { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ap-code-color); opacity:.55; }
+${scope} .lw-code-lang { background:rgba(255,255,255,.08); color:var(--ap-code-color); border-color:rgba(255,255,255,.18); }
+${scope} .lw-code-wrap pre { margin:0; border-radius:0; background:transparent; padding:8px 14px 14px; }
+${scope} table { width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:13px; line-height:1.65; }
+${scope} th { background:var(--ap-th-bg); color:var(--ap-th-color); border:1px solid var(--ap-border); padding:9px 11px; font-weight:600; text-align:left; }
+${scope} td { border:1px solid var(--ap-border); padding:9px 11px; color:var(--ap-text); vertical-align:top; }
+${scope} img.lw-inline-img { display:block; max-width:100%; margin:16px auto; border-radius:10px; }
+${scope} hr { position:relative; border:0; height:18px; line-height:18px; margin:24px 0; padding:0; text-align:center; font-size:0; overflow:visible; }
+${scope} hr::before { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background:linear-gradient(90deg,rgba(0,0,0,0) 0%,var(--ap-border) 18%,var(--ap-border) 82%,rgba(0,0,0,0) 100%); }
+${scope} hr::after { content:var(--ap-divider); position:relative; display:inline-block; padding:0 12px; background:var(--ap-page); color:var(--ap-accent); font-size:12px; letter-spacing:2px; line-height:18px; }
+`;
+    return `${presetRules}
+${shared}`;
+  }
+
   // src/RichText.js
   var lowlight = createLowlight(grammars);
   var CODE_LANGUAGES = [
@@ -41893,6 +42342,31 @@ ${prefix}
     { key: "Consolas, Monaco, monospace", label: "等宽字体" }
   ];
   var FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 36];
+  var TEXT_COLORS = [
+    { label: "默认", value: "" },
+    { label: "黑色", value: "#111827" },
+    { label: "灰色", value: "#64748b" },
+    { label: "红色", value: "#dc2626" },
+    { label: "橙色", value: "#ea580c" },
+    { label: "黄色", value: "#ca8a04" },
+    { label: "绿色", value: "#16a34a" },
+    { label: "青色", value: "#0891b2" },
+    { label: "蓝色", value: "#2563eb" },
+    { label: "紫色", value: "#7c3aed" },
+    { label: "粉色", value: "#db2777" },
+    { label: "棕色", value: "#92400e" }
+  ];
+  function normalizeColorValue(value) {
+    const raw = String(value ?? "").trim();
+    const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i.exec(raw);
+    if (rgb) {
+      return `#${[rgb[1], rgb[2], rgb[3]].map((part) => Number(part).toString(16).padStart(2, "0")).join("")}`;
+    }
+    return raw.toLowerCase();
+  }
+  function sameColor(left, right) {
+    return normalizeColorValue(left) === normalizeColorValue(right);
+  }
   var FontSize2 = Extension.create({
     name: "fontSize",
     addOptions() {
@@ -41916,6 +42390,32 @@ ${prefix}
       return {
         setFontSize: (size) => ({ chain }) => chain().setMark("textStyle", { fontSize: `${size}px` }).run(),
         unsetFontSize: () => ({ chain }) => chain().setMark("textStyle", { fontSize: null }).removeEmptyTextStyle().run()
+      };
+    }
+  });
+  var TextColor = Extension.create({
+    name: "textColor",
+    addOptions() {
+      return { types: ["textStyle"] };
+    },
+    addGlobalAttributes() {
+      return [
+        {
+          types: this.options.types,
+          attributes: {
+            color: {
+              default: null,
+              parseHTML: (element) => element.style.color?.replace(/['"]+/g, "") ?? null,
+              renderHTML: (attributes) => attributes.color ? { style: `color: ${attributes.color}` } : {}
+            }
+          }
+        }
+      ];
+    },
+    addCommands() {
+      return {
+        setTextColor: (color) => ({ chain }) => chain().setMark("textStyle", { color }).run(),
+        unsetTextColor: () => ({ chain }) => chain().setMark("textStyle", { color: null }).removeEmptyTextStyle().run()
       };
     }
   });
@@ -41951,6 +42451,8 @@ ${prefix}
         const bar = document.createElement("div");
         bar.className = "lw-code-langbar";
         bar.setAttribute("contenteditable", "false");
+        const tag = document.createElement("span");
+        tag.className = "lw-code-tag";
         const select = document.createElement("select");
         select.className = "lw-code-lang";
         select.title = "切换代码块语言";
@@ -41967,6 +42469,7 @@ ${prefix}
           const tr2 = editor.state.tr.setNodeMarkup(pos, void 0, { ...current.attrs, language: select.value || null });
           editor.view.dispatch(tr2);
         });
+        bar.appendChild(tag);
         bar.appendChild(select);
         const pre = document.createElement("pre");
         const code2 = document.createElement("code");
@@ -41980,6 +42483,8 @@ ${prefix}
           select.value = language;
           pre.setAttribute("data-language", language || "text");
           code2.setAttribute("data-language", language || "text");
+          const matched = CODE_LANGUAGES.find((item) => item.key === language);
+          tag.textContent = language ? (matched?.label || language).toUpperCase() : "TEXT";
         };
         sync(node);
         return {
@@ -42055,6 +42560,10 @@ ${prefix}
   });
   var GROUPS = [
     [
+      { key: "undo", label: "↺", title: "撤销 (Ctrl+Z，可连续撤销)" },
+      { key: "redo", label: "↻", title: "重做 (Ctrl+Y / Ctrl+Shift+Z)" }
+    ],
+    [
       { key: "bold", label: "B", title: "加粗 (Ctrl+B)", mark: "bold", bold: true },
       { key: "italic", label: "I", title: "斜体 (Ctrl+I)", mark: "italic", italic: true },
       { key: "underline", label: "U", title: "下划线 (Ctrl+U)", mark: "underline", underline: true },
@@ -42073,6 +42582,13 @@ ${prefix}
         label: "字号",
         title: "字号",
         entries: FONT_SIZES.map((size) => ({ key: `size:${size}`, label: `${size} px`, size }))
+      },
+      {
+        menu: "textColor",
+        label: "A",
+        title: "字体颜色",
+        colorTool: true,
+        entries: []
       }
     ],
     [
@@ -42129,16 +42645,12 @@ ${prefix}
       { key: "alignCenter", label: "↔", title: "居中", mark: { textAlign: "center" } },
       { key: "alignRight", label: "➡", title: "右对齐", mark: { textAlign: "right" } }
     ],
-    [
-      { key: "undo", label: "↺", title: "撤销" },
-      { key: "redo", label: "↻", title: "重做" },
-      { key: "clear", label: "⌫", title: "清除格式" }
-    ]
+    [{ key: "clear", label: "⌫", title: "清除格式" }]
   ];
   function createRichText(React) {
     const { useCallback, useEffect, useRef, useState } = React;
     const h3 = React.createElement;
-    function RichText({ nodeId, html, plain, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
+    function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
@@ -42153,6 +42665,8 @@ ${prefix}
       const [expanded, setExpanded] = useState(false);
       const [menuPos, setMenuPos] = useState(null);
       const [linkDraft, setLinkDraft] = useState(null);
+      const [presetId, setPresetId] = useState(() => normalizeArticlePreset(articlePreset));
+      const presetRef = useRef(normalizeArticlePreset(articlePreset));
       const [, setTick] = useState(0);
       saveRef.current = onSave;
       uploadRef.current = onUploadFile;
@@ -42160,11 +42674,16 @@ ${prefix}
       mediaRef.current = onUploadMedia;
       mediaPathRef.current = onAddMediaPath;
       exportRef.current = onExport;
+      presetRef.current = presetId;
       const flush = useCallback(() => {
         const editor = editorRef.current;
         if (!editor) return;
+        if (timer.current) {
+          clearTimeout(timer.current);
+          timer.current = null;
+        }
         setState("saving");
-        saveRef.current(editor.getHTML());
+        saveRef.current(editor.getHTML(), presetRef.current);
         setState("saved");
       }, []);
       useEffect(() => {
@@ -42174,7 +42693,7 @@ ${prefix}
         const editor = new Editor({
           element: host,
           extensions: [
-            src_default4.configure({ codeBlock: false }),
+            src_default4.configure({ codeBlock: false, undoRedo: { depth: 200, newGroupDelay: 500 } }),
             src_default3,
             src_default2.configure({ openOnClick: false, autolink: true }),
             localImage(resolveUrl ?? (() => null)),
@@ -42191,6 +42710,7 @@ ${prefix}
             TextStyle,
             FontFamily,
             FontSize2,
+            TextColor,
             codeBlockWithLanguage()
           ],
           content: initial && initial.trim().length > 0 ? initial : "<p></p>",
@@ -42203,8 +42723,26 @@ ${prefix}
           onSelectionUpdate: () => setTick((value) => value + 1)
         });
         editorRef.current = editor;
+        if (presetRef.current) editor.view.dom.setAttribute("data-article-preset", presetRef.current);
+        const onHistoryKey = (event) => {
+          if (event.isComposing || event.altKey) return;
+          if (!event.ctrlKey && !event.metaKey) return;
+          const key = String(event.key || "").toLowerCase();
+          if (key === "z") {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.shiftKey) editor.commands.redo();
+            else editor.commands.undo();
+          } else if (key === "y") {
+            event.preventDefault();
+            event.stopPropagation();
+            editor.commands.redo();
+          }
+        };
+        host.addEventListener("keydown", onHistoryKey, true);
         setState("idle");
         return () => {
+          host.removeEventListener("keydown", onHistoryKey, true);
           if (timer.current) clearTimeout(timer.current);
           editor.destroy();
           editorRef.current = null;
@@ -42216,6 +42754,17 @@ ${prefix}
         },
         []
       );
+      useEffect(() => {
+        const normalized = normalizeArticlePreset(articlePreset);
+        presetRef.current = normalized;
+        setPresetId((current) => current === normalized ? current : normalized);
+      }, [articlePreset]);
+      useEffect(() => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        if (presetId) editor.view.dom.setAttribute("data-article-preset", presetId);
+        else editor.view.dom.removeAttribute("data-article-preset");
+      }, [presetId]);
       useEffect(() => {
         if (!expanded) return void 0;
         const onKey = (event) => {
@@ -42296,6 +42845,23 @@ ${prefix}
           touch();
           return;
         }
+        if (key.startsWith("color:")) {
+          const color = key.slice(6);
+          if (color) editor.chain().focus().setTextColor(color).run();
+          else editor.chain().focus().unsetTextColor().run();
+          touch();
+          return;
+        }
+        if (key === "undo") {
+          if (editor.can().undo()) editor.commands.undo();
+          touch();
+          return;
+        }
+        if (key === "redo") {
+          if (editor.can().redo()) editor.commands.redo();
+          touch();
+          return;
+        }
         const chain = editor.chain().focus();
         if (key === "bold") chain.toggleBold().run();
         else if (key === "italic") chain.toggleItalic().run();
@@ -42316,8 +42882,6 @@ ${prefix}
         else if (key === "alignLeft") chain.setTextAlign("left").run();
         else if (key === "alignCenter") chain.setTextAlign("center").run();
         else if (key === "alignRight") chain.setTextAlign("right").run();
-        else if (key === "undo") chain.undo().run();
-        else if (key === "redo") chain.redo().run();
         else if (key === "clear") chain.unsetAllMarks().clearNodes().run();
         else if (key === "link") return addLink();
         else if (key === "image") return insertImage();
@@ -42346,6 +42910,29 @@ ${prefix}
         }
         return false;
       };
+      const applyTextColor = (color) => {
+        const editor = editorRef.current;
+        if (!editor) return;
+        if (color) editor.chain().focus().setTextColor(color).run();
+        else editor.chain().focus().unsetTextColor().run();
+        touch();
+        setOpenMenu(null);
+      };
+      const chooseArticlePreset = (nextId) => {
+        const value = normalizeArticlePreset(nextId);
+        setPresetId(value);
+        presetRef.current = value;
+        setOpenMenu(null);
+        const editor = editorRef.current;
+        if (editor) {
+          if (value) editor.view.dom.setAttribute("data-article-preset", value);
+          else editor.view.dom.removeAttribute("data-article-preset");
+        }
+        flush();
+      };
+      const activeTextColor = editorRef.current ? editorRef.current.getAttributes("textStyle").color || "" : "";
+      const canUndo = editorRef.current ? editorRef.current.can().undo() : false;
+      const canRedo = editorRef.current ? editorRef.current.can().redo() : false;
       const label = state === "saving" ? "保存中…" : state === "saved" ? "已保存" : state === "unsaved" ? "未保存" : "";
       const buttonStyle = (tool) => ({
         fontWeight: tool.bold ? 700 : void 0,
@@ -42372,7 +42959,7 @@ ${prefix}
                     h3(
                       "button",
                       {
-                        className: `lw-tool ${openMenu === tool.menu ? "lw-tool-on" : ""}`,
+                        className: `lw-tool ${openMenu === tool.menu || tool.colorTool && activeTextColor ? "lw-tool-on" : ""}`,
                         title: tool.title,
                         onMouseDown: (event) => event.preventDefault(),
                         onClick: (event) => {
@@ -42381,13 +42968,20 @@ ${prefix}
                             return;
                           }
                           const rect = event.currentTarget.getBoundingClientRect();
-                          const width = 176;
+                          const width = tool.menu === "textColor" ? 228 : 176;
                           const left = Math.max(8, Math.min(rect.left, (window.innerWidth || 900) - width - 8));
                           setMenuPos({ left, top: rect.bottom + 4 });
                           setOpenMenu(tool.menu);
                         }
                       },
-                      tool.label,
+                      tool.colorTool ? h3(
+                        "span",
+                        {
+                          className: "lw-color-glyph",
+                          style: { color: activeTextColor || "currentColor" }
+                        },
+                        tool.label
+                      ) : tool.label,
                       h3("span", { className: "lw-caret" }, "▾")
                     )
                   ) : h3(
@@ -42397,6 +42991,7 @@ ${prefix}
                       className: `lw-tool ${activeOf(tool) ? "lw-tool-on" : ""}`,
                       title: tool.title,
                       style: buttonStyle(tool),
+                      disabled: tool.key === "undo" && !canUndo || tool.key === "redo" && !canRedo,
                       onMouseDown: (event) => event.preventDefault(),
                       onClick: () => run3(tool.key)
                     },
@@ -42418,7 +43013,28 @@ ${prefix}
               expanded ? "⤡" : "⤢"
             )
           ),
-          h3("div", { className: "lw-rich-tail" }, h3("span", { className: "lw-count" }, label))
+          h3(
+            "div",
+            { className: "lw-rich-tail" },
+            h3(
+              "label",
+              { className: "lw-article-picker", title: "选择文章排版模板，统一套用模板的字体、字号、颜色和序号样式" },
+              h3("span", { className: "lw-article-picker-label" }, "排版模板"),
+              h3(
+                "select",
+                {
+                  className: "lw-article-select",
+                  "aria-label": "文章排版模板",
+                  value: presetId,
+                  onChange: (event) => chooseArticlePreset(event.target.value),
+                  onMouseDown: (event) => event.stopPropagation()
+                },
+                h3("option", { value: "" }, "默认外观"),
+                ARTICLE_PRESETS.map((preset) => h3("option", { key: preset.id, value: preset.id }, preset.label))
+              )
+            ),
+            h3("span", { className: "lw-count" }, label)
+          )
         ),
         openMenu && menuPos ? h3(
           "div",
@@ -42427,7 +43043,43 @@ ${prefix}
             style: { left: `${menuPos.left}px`, top: `${menuPos.top}px` },
             onMouseDown: (event) => event.stopPropagation()
           },
-          (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map(
+          openMenu === "textColor" ? h3(
+            "div",
+            { className: "lw-color-menu" },
+            h3("div", { className: "lw-color-title" }, "字体颜色"),
+            h3(
+              "div",
+              { className: "lw-color-grid" },
+              TEXT_COLORS.map(
+                (item) => h3(
+                  "button",
+                  {
+                    key: item.value || "default",
+                    className: `lw-color-swatch ${sameColor(activeTextColor, item.value) ? "lw-color-swatch-on" : ""} ${item.value === "" ? "lw-color-swatch-default" : ""}`,
+                    title: item.label,
+                    "aria-label": item.label,
+                    style: item.value ? { background: item.value } : void 0,
+                    onMouseDown: (event) => event.preventDefault(),
+                    onClick: () => applyTextColor(item.value)
+                  },
+                  item.value === "" ? "∅" : ""
+                )
+              )
+            ),
+            h3(
+              "div",
+              { className: "lw-color-custom" },
+              h3("span", { className: "lw-color-title" }, "自定义颜色"),
+              h3("input", {
+                type: "color",
+                className: "lw-color-input",
+                title: "选择自定义字体颜色",
+                value: /^#[0-9a-f]{6}$/i.test(normalizeColorValue(activeTextColor)) ? normalizeColorValue(activeTextColor) : "#2563eb",
+                onMouseDown: (event) => event.stopPropagation(),
+                onChange: (event) => applyTextColor(event.target.value)
+              })
+            )
+          ) : (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map(
             (entry) => h3(
               "button",
               {
@@ -44162,6 +44814,53 @@ Please report this to https://github.com/markedjs/marked.`;
   }
 
   // lib/teaching-progress.js
+  function leafHoursByNode(nodes, metrics = null, pack = null) {
+    const m = metrics ?? sequenceMetrics(nodes);
+    const byId = /* @__PURE__ */ new Map();
+    const leaves = m.leaves;
+    if (leaves.length === 0) return { byId, total: 0 };
+    if (!pack) {
+      for (const leaf of leaves) byId.set(leaf.id, 1);
+      return { byId, total: leaves.length };
+    }
+    const levels = pack.levels ?? [];
+    const leafCountUnder = (meta) => {
+      let count = 0;
+      for (const leaf of leaves) {
+        const pos = m.meta.get(leaf.id).start;
+        if (pos >= meta.start && pos <= meta.end) count += 1;
+      }
+      return count;
+    };
+    const distribute = (node, share) => {
+      const meta = m.meta.get(node.id);
+      if (!meta) return;
+      if (meta.leaf) {
+        byId.set(node.id, (byId.get(node.id) ?? 0) + share);
+        return;
+      }
+      for (const child of node.children ?? []) distribute(child, share);
+    };
+    const visit = (node) => {
+      const meta = m.meta.get(node.id);
+      if (!meta) return;
+      const level = levels.find((item) => item.key === node.levelKey);
+      const ownsHours = Boolean(level && !level.generated) && (typeof node.hoursOverride === "number" || Boolean(level.hours));
+      if (ownsHours) {
+        const count = leafCountUnder(meta);
+        if (count > 0) distribute(node, nodeHours(pack, node) / count);
+        return;
+      }
+      if (meta.leaf) {
+        byId.set(node.id, (byId.get(node.id) ?? 0) + nodeHours(pack, node));
+        return;
+      }
+      for (const child of node.children ?? []) visit(child);
+    };
+    for (const node of nodes ?? []) visit(node);
+    const total = [...byId.values()].reduce((sum, value) => sum + value, 0);
+    return { byId, total };
+  }
   var CLASS_COLORS = ["#2563eb", "#059669", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#c026d3", "#65a30d"];
   function sequenceMetrics(nodes) {
     const order = [];
@@ -44216,14 +44915,13 @@ Please report this to https://github.com/markedjs/marked.`;
   }
   function classProgressHours(nodes, currentNodeId, metrics = null, pack = null) {
     const m = metrics ?? sequenceMetrics(nodes);
-    const hoursOf = (node) => pack ? nodeHours(pack, node) : 1;
-    const total = m.leaves.reduce((sum, leaf) => sum + hoursOf(leaf), 0);
+    const { byId, total } = leafHoursByNode(nodes, m, pack);
     const current = currentNodeId ? m.meta.get(currentNodeId) : null;
     let covered = 0;
     if (current) {
       for (const leaf of m.leaves) {
         const start = m.meta.get(leaf.id).start;
-        if (start < current.start || current.leaf && start === current.start) covered += hoursOf(leaf);
+        if (start < current.start || current.leaf && start === current.start) covered += byId.get(leaf.id) ?? 0;
       }
     }
     return { covered, total, percent: total > 0 ? Math.round(covered / total * 100) : 0 };
@@ -44504,18 +45202,36 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich-max { position:absolute; inset:0; z-index:20; background-color:var(--lw-surface); box-shadow:0 0 0 1px var(--lw-line); }
 .lw-tool-icon { font-size:14px; line-height:1; padding:3px 8px; }
 .lw-rich-max .lw-rich-toolbar { padding:8px 20px; border-bottom:1px solid var(--lw-line); }
-.lw-rich-tools { display:flex; align-items:center; gap:2px; flex-wrap:nowrap; min-width:0; }
-.lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; margin-left:auto; }
+.lw-rich-tools { display:flex; align-items:center; gap:2px; flex:1 1 auto; flex-wrap:nowrap; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; padding-bottom:2px; }
+.lw-rich-tools::-webkit-scrollbar { height:5px; }
+.lw-rich-tools::-webkit-scrollbar-thumb { background:var(--lw-line); border-radius:4px; }
+.lw-tool-group { flex:none; }
+.lw-tool:disabled { opacity:.35; cursor:default; background:transparent; color:var(--lw-muted); }
+.lw-rich-tail { display:flex; align-items:center; gap:6px; flex:none; margin-left:auto; padding-left:6px; }
 .lw-menu-float { position:fixed; z-index:2147483000; min-width:176px; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); }
 .lw-link-pop { position:fixed; z-index:2147483000; left:50%; top:64px; transform:translateX(-50%); width:min(420px, 90vw); background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:10px; box-shadow:0 18px 44px rgba(15,23,42,.22); padding:12px; display:flex; flex-direction:column; gap:8px; }
 .lw-link-title { font-size:12px; font-weight:600; color:var(--lw-muted); }
 .lw-link-actions { display:flex; justify-content:flex-end; gap:6px; }
+.lw-article-picker { display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 4px 0 8px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); }
+.lw-article-picker-label { font-size:10.5px; color:var(--lw-muted); white-space:nowrap; }
+.lw-article-select { border:0; background:transparent; color:var(--lw-text); font:inherit; font-size:11.5px; outline:none; cursor:pointer; padding:2px 2px; max-width:88px; }
+.lw-color-glyph { display:inline-block; font-weight:800; line-height:1; padding-bottom:1px; border-bottom:2px solid currentColor; }
+.lw-color-menu { display:flex; flex-direction:column; gap:8px; min-width:204px; padding:2px; }
+.lw-color-title { font-size:11px; color:var(--lw-muted); }
+.lw-color-grid { display:grid; grid-template-columns:repeat(6, 26px); gap:6px; }
+.lw-color-swatch { width:26px; height:26px; border-radius:7px; border:1px solid var(--lw-line); padding:0; display:grid; place-items:center; color:var(--lw-muted); font-size:11px; cursor:pointer; }
+.lw-color-swatch:hover { transform:scale(1.06); }
+.lw-color-swatch-on { outline:2px solid var(--lw-accent); outline-offset:1px; }
+.lw-color-swatch-default { background:repeating-linear-gradient(45deg, var(--lw-surface), var(--lw-surface) 4px, var(--lw-soft) 4px, var(--lw-soft) 8px); }
+.lw-color-custom { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:7px; border-top:1px solid var(--lw-line); }
+.lw-color-input { width:34px; height:24px; padding:0; border:1px solid var(--lw-line); border-radius:6px; background:transparent; cursor:pointer; }
+@media (max-width: 900px) { .lw-article-picker-label { display:none; } }
 .lw-rich-max .lw-rich-host { flex:1; min-height:0; overflow:auto; }
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }
 .lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--lw-surface); }
-.lw-tool-group { display:flex; align-items:center; gap:2px; }
+.lw-tool-group { display:flex; align-items:center; gap:2px; flex:none; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
 .lw-tool:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-tool-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
@@ -44547,7 +45263,8 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich-body pre code { font-family:Consolas, Monaco, 'Courier New', monospace; background:transparent; padding:0; }
 .lw-rich-body pre[data-language]:not([data-language="text"])::before { content:attr(data-language); display:block; margin-bottom:6px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--lw-muted); opacity:.7; }
 .lw-rich-body .lw-code-wrap { position:relative; }
-.lw-rich-body .lw-code-langbar { display:flex; justify-content:flex-end; padding:5px 8px 0; }
+.lw-rich-body .lw-code-langbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px 0; }
+.lw-rich-body .lw-code-tag { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--lw-muted); }
 .lw-rich-body .lw-code-lang { font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
 .lw-rich-body .lw-code-wrap pre { margin:0; }
 .lw-rich-body .lw-code-wrap pre::before { display:none !important; }
@@ -44561,6 +45278,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich-body .hljs-emphasis { font-style:italic; }
 .lw-rich-body .hljs-strong { font-weight:700; }
 .lw-rich-body a { color:var(--lw-accent); }
+${articleTemplateCss()}
 .lw-node-head { padding:16px 22px 12px; border-bottom:1px solid var(--lw-line); }
 .lw-tabs2 { display:flex; gap:20px; padding:0 22px; border-bottom:1px solid var(--lw-line); }
 .lw-tab2 { border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600; color:var(--lw-muted); padding:10px 0; cursor:pointer; position:relative; }
@@ -44580,10 +45298,18 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-filepick-main { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
 .lw-filepick-title { font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-filepick-sub { font-size:11px; color:var(--lw-muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-import-pwd-box { width:min(440px,100%); margin:12px auto 0; padding:10px 12px; border:1px solid color-mix(in srgb,var(--lw-accent) 38%,var(--lw-line)); border-radius:10px; background:color-mix(in srgb,var(--lw-accent) 6%,var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 10%, transparent); text-align:left; transition:border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.lw-import-pwd-box-alert { border-color:color-mix(in srgb,#dc2626 48%,var(--lw-line)); background:color-mix(in srgb,#dc2626 5%,var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 12%, transparent); }
+.lw-import-pwd-head { display:flex; align-items:center; gap:7px; margin-bottom:6px; font-size:11.5px; font-weight:650; color:var(--lw-text); }
+.lw-import-pwd-tag { padding:1px 7px; border-radius:999px; font-size:10px; font-weight:650; line-height:1.6; background:color-mix(in srgb,var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
+.lw-import-pwd-tag-alert { background:color-mix(in srgb,#dc2626 14%, transparent); color:#b91c1c; }
 .lw-import-pwd { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.lw-import-pwd-input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; }
+.lw-import-pwd-input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:12px; transition:border-color .14s ease, box-shadow .14s ease; }
 .lw-import-pwd-input::placeholder { color:var(--lw-muted); }
-.lw-import-pwd-hint { width:100%; font-size:11.5px; color:var(--lw-accent); }
+.lw-import-pwd-lit { border-color:var(--lw-accent) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 14%, transparent), 0 0 14px color-mix(in srgb,var(--lw-accent) 16%, transparent); outline:none; }
+.lw-import-pwd-input:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 20%, transparent); }
+.lw-import-pwd-hint { width:100%; margin-bottom:6px; font-size:11.5px; font-weight:600; line-height:1.6; color:#b91c1c; }
+.lw-import-pwd-alert { border-color:#dc2626 !important; background:color-mix(in srgb,#dc2626 6%, var(--lw-surface)) !important; box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 14px color-mix(in srgb,#dc2626 20%, transparent) !important; outline:none; }
 .lw-cols-focus { grid-template-columns:minmax(0,1fr); }
 .lw-cols-focus .lw-col:not(.lw-col-editor) { display:none; }
 .lw-cols-focus .lw-col-editor { max-width:920px; width:100%; margin:0 auto; }
@@ -44827,6 +45553,7 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-input, .lw-area { width:100%; font:inherit; font-size:12.5px; line-height:1.7; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:8px; padding:8px 10px; transition:border-color .12s ease, box-shadow .12s ease; }
 .lw-area { resize:vertical; min-height:78px; }
 .lw-input:focus, .lw-area:focus { outline:none; border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 12%, transparent); }
+.lw-input-lit { border-color:var(--lw-accent) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--lw-accent) 14%, transparent), 0 0 14px color-mix(in srgb,var(--lw-accent) 14%, transparent) !important; }
 .lw-input { height:36px; padding:0 10px; line-height:34px; }
 .lw-form .lw-input { font-size:12.5px; padding:5px 9px; }
 .lw-table { width:100%; border-collapse:separate; border-spacing:0; font-size:11.5px; border:1px solid var(--lw-line); border-radius:8px; overflow:hidden; }
@@ -45079,6 +45806,11 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-export-dir { flex:1; min-width:220px; }
 .lw-export-dir input { width:100%; }
 .lw-export-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+.lw-modal-alert { margin:0 0 12px; padding:9px 11px; border:1px solid color-mix(in srgb,#dc2626 28%, transparent); border-radius:8px; font-size:12px; line-height:1.65; color:#b91c1c; background:color-mix(in srgb,#dc2626 8%, var(--lw-surface)); word-break:break-word; }
+.lw-pwd-alert { display:flex; align-items:flex-start; gap:7px; margin-top:8px; padding:8px 10px; border:1px solid color-mix(in srgb,#dc2626 28%, transparent); border-radius:8px; font-size:11.5px; line-height:1.65; color:#b91c1c; background:color-mix(in srgb,#dc2626 8%, var(--lw-surface)); word-break:break-word; }
+.lw-pwd-alert-dot { flex:none; width:16px; height:16px; margin-top:1px; display:grid; place-items:center; border-radius:50%; background:#dc2626; color:#fff; font-size:11px; font-weight:700; line-height:1; }
+.lw-input-pwd-alert { border-color:#dc2626 !important; background:color-mix(in srgb,#dc2626 6%, var(--lw-surface)) !important; box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 16px color-mix(in srgb,#dc2626 24%, transparent) !important; animation:lw-pwd-pulse .9s ease; }
+@keyframes lw-pwd-pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb,#dc2626 40%, transparent); } 65% { box-shadow:0 0 0 9px color-mix(in srgb,#dc2626 0%, transparent); } 100% { box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 16px color-mix(in srgb,#dc2626 24%, transparent); } }
 .lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
 .lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
 .lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
@@ -45195,6 +45927,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       if (list.some((a) => a.status === "reviewed")) return "done";
       if (list.some((a) => a.status === "draft")) return "draft";
       return "idle";
+    };
+    const formatHours = (value) => {
+      const rounded = Math.round((Number(value) || 0) * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
     };
     const relativeTime = (iso) => {
       if (!iso) return "";
@@ -45841,6 +46577,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           setLibraryFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
         }
       }, [call, course]);
+      const refreshCourses = useCallback(async () => {
+        const result = await call("list", {});
+        if (result.ok && Array.isArray(result.data)) setCourses(result.data);
+      }, [call]);
       const promptText = useCallback((title, hint, initial, onSubmit) => {
         setDialog({
           title,
@@ -45861,8 +46601,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           const result = await call(action, payload);
           if (!result.ok) setNotice({ text: `操作失败：${result.message ?? result.code}` });
           await loadAssets();
+          await refreshCourses();
         },
-        [call, loadAssets]
+        [call, loadAssets, refreshCourses]
       );
       const onFolderAdd = useCallback(
         (name) => libraryAction("libraryfolderadd", { courseId: course?.id, name }),
@@ -45902,6 +46643,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               if (!result.ok) setError(result.message ?? `上传失败：${file.name}`);
             }
             await loadAssets();
+            await refreshCourses();
           } catch (failure) {
             setError(`上传失败：${failure?.message ?? failure}`);
           } finally {
@@ -45909,7 +46651,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         };
         input.click();
-      }, [call, course, loadAssets]);
+      }, [call, course, loadAssets, refreshCourses]);
       const loadTemplates = useCallback(async () => {
         const result = await call("templates");
         if (result.ok) {
@@ -46109,10 +46851,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         });
       };
-      const refreshCourses = useCallback(async () => {
-        const result = await call("list", {});
-        if (result.ok && Array.isArray(result.data)) setCourses(result.data);
-      }, [call]);
       const togglePin = useCallback(
         async (entry) => {
           const result = await call("update", {
@@ -46335,7 +47073,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         })();
       };
-      const openBackup = useCallback(() => setImportOpen(true), []);
+      const openBackup = useCallback(() => {
+        setError(null);
+        setNotice(null);
+        setImportOpen(true);
+      }, []);
       const saveAssetAs = useCallback(
         (asset) => saveAssetToDisk(call, asset, setNotice),
         [call]
@@ -46343,12 +47085,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const doBackup = useCallback(
         async ({ includeMedia, courseIds, password }) => {
           if (!password || !String(password).trim()) {
-            setError("备份压缩包必须设置加密密码");
-            return;
+            return { ok: false, code: "password-required", message: "备份压缩包必须设置加密密码" };
           }
           setBusy(true);
           setPackHint("正在收集课程与附件…");
-          const stage1 = setTimeout(() => setPackHint("正在压缩 zip…"), 900);
+          const stage1 = setTimeout(() => setPackHint("正在打包压缩…"), 900);
           const stage2 = setTimeout(() => setPackHint(password ? "正在加密备份…" : "正在准备下载…"), 4e3);
           try {
             const result = await call("backup", {
@@ -46359,8 +47100,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               password: password || void 0
             });
             if (!result.ok) {
-              setError(result.message ?? "打包失败");
-              return;
+              return result;
             }
             const data = result.data;
             if (data.base64 && data.fileName) {
@@ -46386,6 +47126,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               });
             }
             setImportOpen(false);
+            return result;
           } finally {
             clearTimeout(stage1);
             clearTimeout(stage2);
@@ -46407,12 +47148,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               password: password || void 0
             });
             if (!result.ok) {
-              setError(result.message ?? "导入失败");
-              return;
+              return result;
             }
             setImportOpen(false);
             await refreshCourses();
             setNotice({ text: `已导入 ${result.data.courses ?? 0} 门课程` });
+            return result;
           } finally {
             setBusy(false);
           }
@@ -47034,6 +47775,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 setNodeId(null);
                 setArtifactId(null);
                 setProgress(null);
+                void refreshCourses();
               }
             },
             h3("span", { className: "lw-back-mark" }, h3(LibIcon, { name: "left", size: 15, strokeWidth: 2 })),
@@ -47565,6 +48307,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               const result = await call("templateuse", { path: asset.path, courseId: course?.id });
               setNotice(result.ok ? { text: `已把模板复制进「${course?.fields?.name || "本课"}」的资料库，可据此新建文档` } : { text: `使用失败：${result.message ?? result.code}` });
               void loadAssets();
+              void refreshCourses();
             })(),
             onPrompt: promptText,
             onConfirm: confirmText
@@ -47794,7 +48537,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           courses: visibleCourses,
           onClose: () => setImportOpen(false),
           onImport: (payload) => doImport(payload),
-          onBackup: (options) => void doBackup(options)
+          onBackup: (options) => doBackup(options)
         }) : null,
         creating ? h3(CreateDialog, {
           packs: packList,
@@ -47820,7 +48563,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           call,
           onClose: () => setBoardOpen(false),
           onNotice: (value) => setNotice(value),
-          onSaved: () => void loadAssets()
+          onSaved: () => {
+            void loadAssets();
+            void refreshCourses();
+          }
         }) : null
       );
     }
@@ -48650,7 +49396,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   { className: "lw-course-chips" },
                   h3("span", { className: "lw-chip" }, entry.term || "未定学期"),
                   h3("span", { className: "lw-chip" }, `${entry.units ?? 0} 单元`),
-                  h3("span", { className: "lw-chip" }, `${entry.lessons ?? 0} 课时`),
+                  h3("span", { className: "lw-chip", title: "课程总学时" }, `${entry.hours ?? entry.lessons ?? 0} 课时`),
+                  h3("span", { className: "lw-chip", title: "资料库文件数" }, `${entry.materials ?? 0} 份资料`),
                   entry.origin ? h3(
                     "span",
                     {
@@ -48784,6 +49531,28 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [password, setPassword] = useState("");
       const [needPassword, setNeedPassword] = useState("");
       const inputRef = useRef(null);
+      const pwdInputRef = useRef(null);
+      const pulseSharedPassword = ({ error = false, select = false } = {}) => {
+        const focus2 = () => {
+          const input = pwdInputRef.current;
+          if (!input) return;
+          input.focus();
+          if (select && input.value && typeof input.select === "function") input.select();
+          input.scrollIntoView?.({ block: "center", behavior: "smooth" });
+          const rgb = error ? "220,38,38" : "37,99,235";
+          input.animate?.(
+            [
+              { boxShadow: `0 0 0 0 rgba(${rgb},.42)` },
+              { boxShadow: `0 0 0 9px rgba(${rgb},0)` }
+            ],
+            { duration: 650, easing: "ease-out" }
+          );
+        };
+        focus2();
+        window.setTimeout(focus2, 60);
+      };
+      const focusSharedPassword = () => pulseSharedPassword({ error: true, select: true });
+      const lightSharedPassword = () => pulseSharedPassword({ error: false });
       const load = async () => {
         const result = await call("importedlist", {});
         if (result.ok) setItems(result.data.items ?? []);
@@ -48792,7 +49561,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       useEffect(() => {
         void load();
       }, []);
-      const pick = () => inputRef.current?.click();
+      const pick = () => {
+        lightSharedPassword();
+        inputRef.current?.click();
+      };
       const pendingRef = useRef(null);
       const importFile = async (file, pwd) => {
         setBusy(true);
@@ -48807,8 +49579,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           if (!result.ok) {
             if (result.code === "password-required" || result.code === "password-wrong") {
               pendingRef.current = file;
-              setNeedPassword(result.code === "password-wrong" ? "密码不正确，请重新输入解密密码" : "这是加密课程包，请输入解密密码");
-              onNotice({ text: result.message ?? "需要解密密码" });
+              setNeedPassword(
+                result.code === "password-wrong" ? "密码不正确，请重新输入导出时设置的密码" : "备份包已加密，请输入导出时设置的密码"
+              );
+              focusSharedPassword();
               return;
             }
             onNotice({ text: result.message ?? "导入失败" });
@@ -48833,6 +49607,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (!file) return;
         pendingRef.current = null;
         setNeedPassword("");
+        lightSharedPassword();
         void importFile(file, password);
       };
       const retryWithPassword = () => {
@@ -48873,25 +49648,41 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         id: "lw-import-file",
         ref: inputRef,
         type: "file",
-        accept: ".zip,.dshbak",
+        accept: ".dshbak",
         style: { display: "none" },
         onChange: (event) => upload(event.target.files?.[0])
       });
       const passwordField = h3(
         "div",
-        { className: "lw-import-pwd", style: { marginTop: 10 } },
+        { className: `lw-import-pwd-box ${needPassword ? "lw-import-pwd-box-alert" : ""}` },
+        h3(
+          "div",
+          { className: "lw-import-pwd-head" },
+          h3("span", null, "解密密码"),
+          h3(
+            "span",
+            { className: `lw-import-pwd-tag ${needPassword ? "lw-import-pwd-tag-alert" : ""}` },
+            needPassword ? "必填" : "备份包必填"
+          )
+        ),
         needPassword ? h3("div", { className: "lw-import-pwd-hint" }, needPassword) : null,
-        h3("input", {
-          type: "password",
-          className: "lw-import-pwd-input",
-          value: password,
-          placeholder: "解密密码（加密课程包才需要，明文包留空即可）",
-          onChange: (event) => setPassword(event.target.value),
-          onKeyDown: (event) => {
-            if (event.key === "Enter" && needPassword) retryWithPassword();
-          }
-        }),
-        needPassword && pendingRef.current ? h3("button", { className: "lw-btn lw-btn-primary lw-btn-compact", disabled: busy || !password, onClick: retryWithPassword }, "用密码重试") : null
+        h3(
+          "div",
+          { className: "lw-import-pwd" },
+          h3("input", {
+            ref: pwdInputRef,
+            type: "password",
+            className: `lw-import-pwd-input ${needPassword ? "lw-import-pwd-alert" : "lw-import-pwd-lit"}`,
+            value: password,
+            placeholder: "请输入导出时设置的解密密码",
+            "aria-invalid": needPassword ? "true" : void 0,
+            onChange: (event) => setPassword(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === "Enter" && needPassword) retryWithPassword();
+            }
+          }),
+          needPassword && pendingRef.current ? h3("button", { className: "lw-btn lw-btn-primary lw-btn-compact", disabled: busy || !password, onClick: retryWithPassword }, "用密码重试") : null
+        )
       );
       const [tab, setTab] = useState("overview");
       const [pack, setPack] = useState(null);
@@ -49017,6 +49808,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 h3("div", { className: "lw-mid-title", style: { marginBottom: 10 } }, active.title || "（未命名）"),
                 h3("div", {
                   className: "lw-rich-body lw-pack-content",
+                  "data-article-preset": active.articlePreset || void 0,
                   dangerouslySetInnerHTML: { __html: active.contentHtml || '<p class="lw-count">这一节没有正文</p>' }
                 }),
                 (active.resources ?? []).length > 0 ? h3("div", { className: "lw-ov-hint" }, "资料：" + active.resources.map((item) => item.name).join("、")) : null
@@ -49077,12 +49869,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h3(
             "div",
             { className: "lw-welcome-sub" },
-            "同事把教过的课导出成课程包（.zip 或加密的 .dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。"
+            "同事把教过的课打包成加密备份包（.dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。备份包必须输入导出时设置的密码。"
           ),
           h3(
             "button",
-            { className: "lw-btn lw-btn-primary", style: { marginTop: 14 }, disabled: busy, onClick: pick },
-            busy ? "导入中…" : "导入课程包（.zip / .dshbak）"
+            {
+              className: "lw-btn lw-btn-primary",
+              style: { marginTop: 14 },
+              disabled: busy,
+              onClick: pick,
+              title: "导入加密备份包（.dshbak）"
+            },
+            busy ? "导入中…" : "导入加密备份包（.dshbak）"
           ),
           passwordField
         ) : h3(
@@ -49290,7 +50088,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             nodeId: node.id,
             html: node.contentHtml,
             plain: node.content,
-            onSave: (value) => void mutate("node", { op: "update", nodeId: node.id, patch: { contentHtml: value } }),
+            articlePreset: node.articlePreset ?? "",
+            onSave: (value, preset) => void mutate("node", {
+              op: "update",
+              nodeId: node.id,
+              patch: { contentHtml: value, articlePreset: preset ?? "" }
+            }),
             onUploadFile,
             resolveUrl: loadMedia,
             onImport: onImportFile,
@@ -50389,12 +51192,32 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [picked, setPicked] = useState([]);
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
+      const [pwdAlert, setPwdAlert] = useState(null);
+      const restorePwdRef = useRef(null);
       const list = Array.isArray(courses) ? courses : [];
+      const focusRestorePassword = () => {
+        const focus2 = () => {
+          const input = restorePwdRef.current;
+          if (!input) return;
+          input.focus();
+          if (input.value && typeof input.select === "function") input.select();
+          input.scrollIntoView?.({ block: "center", behavior: "smooth" });
+          input.animate?.(
+            [
+              { boxShadow: "0 0 0 0 rgba(220,38,38,.42)" },
+              { boxShadow: "0 0 0 9px rgba(220,38,38,0)" }
+            ],
+            { duration: 650, easing: "ease-out" }
+          );
+        };
+        focus2();
+        window.setTimeout(focus2, 60);
+      };
       const toggle = (id) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
       const pickFile2 = () => {
         const input = document.createElement("input");
         input.type = "file";
-        input.accept = ".zip,.dshbak,application/zip";
+        input.accept = ".dshbak";
         input.onchange = () => {
           const chosen = input.files && input.files[0];
           if (!chosen) return;
@@ -50403,7 +51226,23 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             return;
           }
           setLocalError(null);
+          setPwdAlert(null);
           setFile(chosen);
+          const focus2 = () => {
+            const el = restorePwdRef.current;
+            if (!el) return;
+            el.focus();
+            el.scrollIntoView?.({ block: "center", behavior: "smooth" });
+            el.animate?.(
+              [
+                { boxShadow: "0 0 0 0 rgba(37,99,235,.42)" },
+                { boxShadow: "0 0 0 9px rgba(37,99,235,0)" }
+              ],
+              { duration: 650, easing: "ease-out" }
+            );
+          };
+          focus2();
+          window.setTimeout(focus2, 60);
         };
         input.click();
       };
@@ -50411,21 +51250,48 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (!file) return;
         setReading(true);
         setLocalError(null);
+        setPwdAlert(null);
         try {
-          const base64 = await fileToBase64(file);
-          await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
+          let base64;
+          try {
+            base64 = await fileToBase64(file);
+          } catch (failure) {
+            setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+            return;
+          }
+          const outcome = await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
+          if (outcome && outcome.ok === false) {
+            if (outcome.code === "password-required" || outcome.code === "password-wrong") {
+              setPwdAlert({
+                code: outcome.code,
+                message: outcome.message || (outcome.code === "password-wrong" ? "密码不正确，请重新输入导出时设置的密码" : "备份包已加密，请输入导出时设置的密码")
+              });
+              focusRestorePassword();
+            } else {
+              setLocalError(outcome.message ?? "导入失败");
+            }
+          }
         } catch (failure) {
-          setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+          setLocalError(`导入失败：${failure?.message ?? failure}`);
         } finally {
           setReading(false);
         }
       };
       const canBackup = (scope === "all" || picked.length > 0) && Boolean(backupPassword.trim());
-      const startBackup = () => onBackup({
-        includeMedia: media,
-        courseIds: scope === "part" ? picked : void 0,
-        password: backupPassword
-      });
+      const startBackup = async () => {
+        setLocalError(null);
+        setPwdAlert(null);
+        try {
+          const outcome = await onBackup({
+            includeMedia: media,
+            courseIds: scope === "part" ? picked : void 0,
+            password: backupPassword
+          });
+          if (outcome && outcome.ok === false) setLocalError(outcome.message ?? "打包失败");
+        } catch (failure) {
+          setLocalError(`打包失败：${failure?.message ?? failure}`);
+        }
+      };
       const choice = (active, label, onClick, sub) => h3(
         "button",
         {
@@ -50457,7 +51323,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               h3(
                 "div",
                 { className: "lw-modal-sub" },
-                tab === "backup" ? "把工作台打包成 zip；打完后由你选择存到哪里。" : "选一个备份 zip，把里面的课程导入进来。"
+                tab === "backup" ? "把工作台加密打包成 .dshbak；打完后由你选择存到哪里。" : "选择加密备份包（.dshbak），输入导出时设置的密码后导入课程。"
               )
             ),
             h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
@@ -50465,6 +51331,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h3(
             "div",
             { className: "lw-modal-body" },
+            localError ? h3("div", { className: "lw-modal-alert" }, localError) : null,
             h3(
               "div",
               { className: "lw-bk-switch", style: { marginBottom: 16 } },
@@ -50472,21 +51339,29 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 "button",
                 {
                   className: `lw-bk-switch-item ${tab === "backup" ? "lw-bk-switch-on" : ""}`,
-                  onClick: () => setTab("backup")
+                  onClick: () => {
+                    setTab("backup");
+                    setLocalError(null);
+                    setPwdAlert(null);
+                  }
                 },
                 h3(LibIcon, { name: "backup", size: 20 }),
                 h3("span", { className: "lw-bk-switch-title" }, "打包备份"),
-                h3("span", { className: "lw-bk-switch-sub" }, "把课程打包导出")
+                h3("span", { className: "lw-bk-switch-sub" }, "加密打包并导出")
               ),
               h3(
                 "button",
                 {
                   className: `lw-bk-switch-item ${tab === "restore" ? "lw-bk-switch-on" : ""}`,
-                  onClick: () => setTab("restore")
+                  onClick: () => {
+                    setTab("restore");
+                    setLocalError(null);
+                    setPwdAlert(null);
+                  }
                 },
                 h3(LibIcon, { name: "folder", size: 20 }),
                 h3("span", { className: "lw-bk-switch-title" }, "恢复课程"),
-                h3("span", { className: "lw-bk-switch-sub" }, "从备份导入课程")
+                h3("span", { className: "lw-bk-switch-sub" }, "从备份包导入课程")
               )
             ),
             tab === "backup" ? h3(
@@ -50543,8 +51418,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               ),
               h3("input", {
                 type: "password",
-                className: "lw-input",
-                placeholder: "必须设置密码：备份会被加密，恢复时需输入同一密码",
+                className: "lw-input lw-input-lit",
+                placeholder: "必须设置密码（备份包会加密，恢复时需输入同一密码）",
                 value: backupPassword,
                 autoFocus: true,
                 onChange: (event) => setBackupPassword(event.target.value)
@@ -50552,16 +51427,20 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             ) : h3(
               "div",
               null,
-              h3("div", { className: "lw-label" }, "备份文件"),
+              h3("div", { className: "lw-label" }, "备份包文件"),
               h3(
                 "button",
-                { className: `lw-filepick ${file ? "lw-filepick-has" : ""}`, onClick: pickFile2, style: { marginBottom: 12 }, title: file ? file.name : "点击选择备份文件" },
+                { className: `lw-filepick ${file ? "lw-filepick-has" : ""}`, onClick: pickFile2, style: { marginBottom: 12 }, title: file ? file.name : "点击选择加密备份包或课程包" },
                 h3("span", { className: "lw-filepick-icon" }, h3(LibIcon, { name: file ? "file" : "folder", size: 22 })),
                 h3(
                   "span",
                   { className: "lw-filepick-main" },
-                  h3("span", { className: "lw-filepick-title" }, file ? file.name : "选择备份文件"),
-                  h3("span", { className: "lw-filepick-sub" }, file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : "点击选择 .zip 或 .dshbak 备份文件")
+                  h3("span", { className: "lw-filepick-title" }, file ? file.name : "选择加密备份包（.dshbak）"),
+                  h3(
+                    "span",
+                    { className: "lw-filepick-sub" },
+                    file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : "点击选择 .dshbak 加密备份包"
+                  )
                 )
               ),
               h3("div", { className: "lw-label" }, "导入方式"),
@@ -50572,16 +51451,32 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 choice(mode === "replace", "覆盖同名课程", () => setMode("replace"), "按课程名匹配并覆盖，导入前自动存快照可回滚"),
                 choice(mode === "assets", "只合并资料库附件", () => setMode("assets"), "不动课程结构，只把附件并进来")
               ),
-              h3("div", { className: "lw-label", style: { marginTop: 14 } }, "解密密码（加密备份必填）"),
+              h3(
+                "div",
+                { className: "lw-label", style: { marginTop: 14 } },
+                "解密密码",
+                h3("span", { className: "lw-req" }, "*"),
+                pwdAlert ? "（请输入正确的导出密码）" : "（备份包必填）"
+              ),
               h3("input", {
+                ref: restorePwdRef,
                 type: "password",
-                className: "lw-input",
-                placeholder: "备份时若设置了密码，在这里输入",
+                className: `lw-input ${pwdAlert ? "lw-input-pwd-alert" : "lw-input-lit"}`,
+                placeholder: "请输入导出时设置的密码",
                 value: restorePassword,
                 autoFocus: true,
-                onChange: (event) => setRestorePassword(event.target.value)
+                "aria-invalid": pwdAlert ? "true" : void 0,
+                onChange: (event) => setRestorePassword(event.target.value),
+                onKeyDown: (event) => {
+                  if (event.key === "Enter" && file && !reading) void submit();
+                }
               }),
-              localError ? h3("div", { className: "lw-err", style: { margin: "10px 0 0" } }, localError) : null
+              pwdAlert ? h3(
+                "div",
+                { className: "lw-pwd-alert", role: "alert" },
+                h3("span", { className: "lw-pwd-alert-dot" }, "!"),
+                h3("span", null, pwdAlert.message)
+              ) : null
             )
           ),
           h3(
@@ -50590,7 +51485,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h3(
               "span",
               { className: "lw-count", style: { flex: 1 } },
-              tab === "backup" ? scope === "part" ? picked.length > 0 ? `将打包 ${picked.length} 门课程` : "请至少勾选一门课程" : `将打包全部 ${list.length} 门课程` : file ? "准备导入所选备份" : "请先选择备份文件"
+              tab === "backup" ? scope === "part" ? picked.length > 0 ? `将打包 ${picked.length} 门课程` : "请至少勾选一门课程" : `将打包全部 ${list.length} 门课程` : file ? "准备导入所选备份包" : "请先选择备份包文件"
             ),
             busy ? h3(
               "div",
@@ -51376,7 +52271,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         const classStates2 = classList.map((cls, index) => {
           const state = classProgress(nodes, cls.currentNodeId, classMetrics2);
           const hours = classProgressHours(nodes, cls.currentNodeId, classMetrics2, pack);
-          const total = hours.total || headerTotalHours || 0;
+          const total = headerTotalHours > 0 ? headerTotalHours : hours.total;
           const covered = hours.covered;
           return {
             cls,
@@ -51443,8 +52338,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const nodeCountOf = (kind) => artifacts.filter((item) => item.kind === kind && item.anchorNodeId).length;
       const classCount = classStates.length;
       const avgPercent = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.percent, 0) / classCount) : 0;
-      const totalHours = progress?.totalHours ?? classStates[0]?.progress.total ?? 0;
-      const coveredHours = classCount ? Math.round(classStates.reduce((sum, item) => sum + item.progress.coveredCount, 0) / classCount) : 0;
+      const totalHours = progress?.totalHours > 0 ? progress.totalHours : classStates[0]?.progress.total ?? 0;
       const docReadyCount = definitions.filter((definition) => {
         const doc3 = courseDocOf(definition.key);
         return doc3 && (doc3.file || filledOf(doc3, definition) > 0);
@@ -51453,13 +52347,20 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const examFiles = Array.isArray(course.exams) ? course.exams : [];
       const templateFiles = Array.isArray(templates) ? templates : [];
       const allFileCount = libFiles.length + homeworkFiles.length + examFiles.length + templateFiles.length;
+      const leafHours = leafHoursByNode(nodes, classMetrics, pack);
       const lessonNodes = classMetrics.leaves;
-      const lessonDone = lessonNodes.filter((node) => {
+      let lessonDoneHours = 0;
+      let lessonDoingHours = 0;
+      for (const node of lessonNodes) {
+        const share = leafHours.byId.get(node.id) ?? 0;
         const status = statusOfNode(course, node.id);
-        return status === "done" || status === "exported";
-      }).length;
-      const lessonDoing = lessonNodes.filter((node) => statusOfNode(course, node.id) === "draft").length;
-      const lessonTotal = lessonNodes.length;
+        if (status === "done" || status === "exported") lessonDoneHours += share;
+        else if (status === "draft") lessonDoingHours += share;
+      }
+      const lessonTotal = totalHours > 0 ? totalHours : leafHours.total;
+      const lessonDone = formatHours(lessonDoneHours);
+      const lessonDoing = formatHours(lessonDoingHours);
+      const lessonTotalText = formatHours(lessonTotal);
       const focusState = classStates.find((item) => item.cls.id === activeClassId) ?? classStates.find((item) => item.progress.started) ?? classStates[0] ?? null;
       const focusNodeId = focusState ? focusState.progress.nextNodeId ?? focusState.progress.currentNodeId ?? classMetrics.leaves[0]?.id ?? null : null;
       const startDate = course.fields?.startDate ?? "";
@@ -51529,9 +52430,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             { num: String(classCount), label: "授课班级", hint: classCount ? "个班在带" : "点下方添加班级" },
             { num: `${avgPercent}%`, label: "平均进度", hint: classCount ? "各班已讲学时均值" : "暂无进度" },
             {
-              num: `${lessonDone}/${lessonTotal}`,
-              label: "已完结课时",
-              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotal} 课时`
+              num: `${lessonDone}/${lessonTotalText}`,
+              label: "已完结学时",
+              hint: `已完结 ${lessonDone} · 进行中 ${lessonDoing} · 全部 ${lessonTotalText} 学时`
             },
             {
               num: String(allFileCount),
@@ -51566,7 +52467,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h3(
               "div",
               { className: "lw-teach-hero-sub" },
-              focusState.progress.started ? `已讲 ${focusState.progress.coveredCount}/${focusState.progress.total} 学时 · 完成 ${focusState.progress.percent}%` : "这个班还没开始，从第一节课讲起"
+              focusState.progress.started ? `已讲 ${formatHours(focusState.progress.coveredCount)}/${formatHours(focusState.progress.total)} 学时 · 完成 ${focusState.progress.percent}%` : "这个班还没开始，从第一节课讲起"
             )
           ),
           h3(
@@ -51628,7 +52529,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     h3(
                       "span",
                       { className: "lw-class-row-status" },
-                      progress2.started ? `已讲 ${progress2.coveredCount}/${progress2.total} · ${progress2.percent}%` : `未开始 · 共 ${progress2.total} 节`
+                      progress2.started ? `已讲 ${formatHours(progress2.coveredCount)}/${formatHours(progress2.total)} 学时 · ${progress2.percent}%` : `未开始 · 共 ${formatHours(progress2.total)} 学时`
                     ),
                     h3(
                       "span",

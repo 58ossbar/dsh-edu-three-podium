@@ -83,3 +83,23 @@ test('listCourses is ordered by updatedAt descending', async () => {
   await store.writeCourse(newCourse({ id: 'b', pack, fields: { name: 'B', term: 'T' } }), { expectedRevision: 0 });
   assert.deepEqual((await store.listCourses()).map((course) => course.id), ['b', 'a']);
 });
+
+test('index summary tracks material files and refreshes after media changes', async () => {
+  const store = await freshStore();
+  const written = await store.writeCourse(newCourse({ id: 'c-media', pack, fields: { name: '资料课', term: 'T' } }), {
+    expectedRevision: 0,
+  });
+  const mediaDir = path.join(store.dataRoot, 'media', 'c-media');
+  await fs.mkdir(mediaDir, { recursive: true });
+  await fs.writeFile(path.join(mediaDir, 'a.pdf'), 'pdf');
+  await fs.writeFile(path.join(mediaDir, 'b.pptx'), 'pptx');
+  await fs.writeFile(path.join(mediaDir, '.library.json'), '{}');
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await store.refreshSummary('c-media', { touch: true });
+  const entry = (await store.listCourses())[0];
+  assert.equal(entry.materials, 2);
+  assert.ok(entry.updatedAt > written.updatedAt);
+  await fs.rm(path.join(mediaDir, 'b.pptx'));
+  await store.refreshSummary('c-media', { touch: true });
+  assert.equal((await store.listCourses())[0].materials, 1);
+});

@@ -640,6 +640,66 @@ test('lessons are not nodes: a section is the unit, progress counts leaves', asy
   assert.equal(progress.data.totalHours, 4);
 });
 
+test('course list summary stays in sync after hours edits and material changes', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const imported = await service.importOutline({
+    courseId: course.id,
+    text: '第1章 概述\n1.1 引入',
+    baseRevision: course.revision,
+  });
+  assert.equal(imported.ok, true, imported.message);
+  const chapter = imported.data.nodes[0];
+  const section = chapter.children[0];
+
+  let listed = (await service.listCourses()).data.find((entry) => entry.id === course.id);
+  assert.equal(listed.units, 1);
+  assert.equal(listed.lessons, 1);
+  assert.equal(listed.hours, 2);
+  assert.equal(listed.materials, 0);
+
+  const saved = await service.updateNode({
+    courseId: course.id,
+    nodeId: section.id,
+    patch: { hours: 5 },
+    baseRevision: imported.data.revision,
+  });
+  assert.equal(saved.ok, true, saved.message);
+  listed = (await service.listCourses()).data.find((entry) => entry.id === course.id);
+  assert.equal(listed.hours, 5, 'editing section hours updates the gallery total hours');
+  assert.equal(listed.lessons, 1, 'leaf count stays the same');
+
+  const renamed = await service.updateCourse({
+    courseId: course.id,
+    patch: { fields: { term: '2026-2027-2' } },
+    baseRevision: saved.data.revision,
+  });
+  assert.equal(renamed.ok, true, renamed.message);
+  listed = (await service.listCourses()).data.find((entry) => entry.id === course.id);
+  assert.equal(listed.term, '2026-2027-2');
+
+  const uploaded = await service.mediaImport({
+    courseId: course.id,
+    fileName: '第一章课件.pdf',
+    base64: Buffer.from('pdf').toString('base64'),
+  });
+  assert.equal(uploaded.ok, true, uploaded.message);
+  listed = (await service.listCourses()).data.find((entry) => entry.id === course.id);
+  assert.equal(listed.materials, 1);
+  const index = JSON.parse(await fs.readFile(path.join(dataRoot, 'index.json'), 'utf8'));
+  assert.equal(index.courses.find((entry) => entry.id === course.id).materials, 1);
+
+  const copied = await service.libraryCopy({ paths: [uploaded.data.path] });
+  assert.equal(copied.ok, true, copied.message);
+  listed = (await service.listCourses()).data.find((entry) => entry.id === course.id);
+  assert.equal(listed.materials, 2);
+
+  const removed = await service.assetDelete({ path: uploaded.data.path });
+  assert.equal(removed.ok, true, removed.message);
+  listed = (await service.listCourses()).data.find((entry) => entry.id === course.id);
+  assert.equal(listed.materials, 1);
+});
+
 test('uploading the same file name twice is refused', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
@@ -858,6 +918,45 @@ test('addNode persists and returns the updated course', async () => {
   assert.equal(r.data.nodes.length, 1);
   assert.equal(r.data.revision, course.revision + 1);
   assert.equal(r.data.nodes[0].title, '第1章 概述');
+});
+
+test('updateNode persists articlePreset and HTML export uses the chosen template', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const added = await service.addNode({ courseId: course.id, parentId: null, title: '第1章 排版', baseRevision: course.revision });
+  const nodeId = added.data.nodes[0].id;
+  const updated = await service.updateNode({
+    courseId: course.id,
+    nodeId,
+    patch: { contentHtml: '<h1>标题</h1><p>首段导语</p><h2>小节</h2>', articlePreset: 'campus' },
+    baseRevision: added.data.revision,
+  });
+  assert.equal(updated.ok, true);
+  assert.equal(updated.data.nodes[0].articlePreset, 'campus');
+
+  const invalid = await service.updateNode({
+    courseId: course.id,
+    nodeId,
+    patch: { articlePreset: 'not-a-template' },
+    baseRevision: updated.data.revision,
+  });
+  assert.equal(invalid.ok, true);
+  assert.equal(invalid.data.nodes[0].articlePreset, '');
+
+  const paper = await service.updateNode({
+    courseId: course.id,
+    nodeId,
+    patch: { articlePreset: 'campus' },
+    baseRevision: invalid.data.revision,
+  });
+  assert.equal(paper.ok, true);
+  const outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-article-export-'));
+  const exported = await service.exportDocument({ courseId: course.id, scope: 'node', nodeId, format: 'html', targetDir: outDir });
+  assert.equal(exported.ok, true);
+  const html = await fs.readFile(exported.data.path, 'utf8');
+  assert.match(html, /border-left:4px solid #2563eb/);
+  assert.match(html, /border-bottom:2px solid #2563eb/);
+  await fs.rm(outDir, { recursive: true, force: true });
 });
 
 test('builtin packs allow children at 1.1 -> 1.1.1, 1.1.2 but refuse a fourth level', async () => {

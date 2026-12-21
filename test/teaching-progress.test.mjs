@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
+import { CLASS_COLORS, classProgress, classProgressHours, leafHoursByNode, sequenceMetrics } from '../lib/teaching-progress.js';
+import { courseHours } from '../lib/hours.js';
 
 const leaf = (id, title) => ({ id, title, children: [] });
 const tree = () => [
@@ -77,6 +78,53 @@ test('hours view counts lesson hours, not lesson nodes', () => {
   assert.deepEqual(classProgressHours(nodes, 'b', metrics, pack), { covered: 3, total: 4, percent: 75 });
   assert.deepEqual(classProgressHours(nodes, 'a2', metrics, pack), { covered: 3, total: 4, percent: 75 });
   assert.deepEqual(classProgressHours(nodes, null, metrics, pack), { covered: 0, total: 4, percent: 0 });
+});
+
+test('section hours split across knowledge-point leaves and stay equal to course total', () => {
+  const nodes = [
+    {
+      id: 'c1',
+      levelKey: 'chapter',
+      children: [
+        {
+          id: 's1',
+          levelKey: 'section',
+          hours: 3,
+          children: [
+            { id: 'k1', levelKey: 'knowledge-point', children: [] },
+            { id: 'k2', levelKey: 'knowledge-point', children: [] },
+          ],
+        },
+        { id: 's2', levelKey: 'section', hours: 2, children: [] },
+      ],
+    },
+    {
+      id: 'c2',
+      levelKey: 'chapter',
+      children: [{ id: 's3', levelKey: 'section', hours: 1, children: [] }],
+    },
+  ];
+  const pack = {
+    levels: [
+      { key: 'chapter' },
+      { key: 'section', hours: true },
+      { key: 'knowledge-point' },
+    ],
+  };
+  const metrics = sequenceMetrics(nodes);
+  const split = leafHoursByNode(nodes, metrics, pack);
+  assert.equal(split.total, 6);
+  assert.equal(split.total, courseHours(pack, { nodes }), 'leaf split must match the course header total');
+  assert.equal(split.byId.get('k1'), 1.5);
+  assert.equal(split.byId.get('k2'), 1.5);
+  assert.equal(split.byId.get('s2'), 2);
+  // Stopping at the first knowledge point covers half of section s1 (1.5h).
+  const partial = classProgressHours(nodes, 'k1', metrics, pack);
+  assert.deepEqual(partial, { covered: 1.5, total: 6, percent: 25 });
+  // Reaching c2 means every earlier section (s1 + s2 = 5h) is already taught.
+  const chapter = classProgressHours(nodes, 'c2', metrics, pack);
+  assert.deepEqual(chapter, { covered: 5, total: 6, percent: 83 });
+  assert.equal(classProgressHours(nodes, 's3', metrics, pack).percent, 100);
 });
 
 test('unstarted, missing, and empty-tree states are safe', () => {
