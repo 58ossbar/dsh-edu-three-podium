@@ -1,7 +1,6 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Store, defaultDataRoot } from './lib/store.js';
+import { Store, defaultDataRoot, atomicWrite } from './lib/store.js';
 import { LessonService } from './lib/service.js';
 import { createLessonCommand } from './lib/command.js';
 import { createLessonTool } from './lib/tool.js';
@@ -35,11 +34,12 @@ export function apply(ctx, config = {}) {
     tool: 'pending',
   };
 
+  let statusWrite = Promise.resolve();
   const writeStatus = () => {
-    const file = path.join(dataRoot, 'plugin-status.json');
-    void fs
-      .mkdir(dataRoot, { recursive: true })
-      .then(() => fs.writeFile(file, `${JSON.stringify(status, null, 2)}\n`, 'utf8'))
+    const file = path.join(path.resolve(dataRoot), 'plugin-status.json');
+    const snapshot = `${JSON.stringify(status, null, 2)}\n`;
+    statusWrite = statusWrite
+      .then(() => atomicWrite(file, snapshot))
       .catch(() => {});
   };
 
