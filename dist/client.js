@@ -45055,7 +45055,7 @@ Please report this to https://github.com/markedjs/marked.`;
       },
       {
         title: "用备课模式交给 Agent",
-        subtitle: "顶层模式下拉框里选择「备课模式」。",
+        subtitle: "想让 Agent 基于本机资料备课，请在 DSH 左上角模式下拉中选择「备课模式」。",
         bullets: [
           "在对话里说：“拿《数据结构》最新数据，给我第 2 章《线性表》的教学实施方案草稿”。",
           "Agent 会通过 lesson_workbench 读取本机课程数据，默认先给草稿。",
@@ -45247,6 +45247,37 @@ Please report this to https://github.com/markedjs/marked.`;
 .lw-rich-max .lw-rich-host { display:block; }
 .lw-rich-max .lw-rich-body { width:auto; max-width:none; padding:22px 40px 120px; }
 .lw-tool-wide { letter-spacing:.02em; }
+/* Teaching preview: full-panel overlay for projecting a lesson node. */
+.lw-pv { position:absolute; inset:0; z-index:60; display:flex; flex-direction:column; background:var(--lw-surface); }
+.lw-pv-bar { flex:none; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--lw-line); background:var(--lw-surface); }
+.lw-pv-crumb { font-size:11.5px; color:var(--lw-muted); }
+.lw-pv-title { font-size:15px; font-weight:650; }
+.lw-pv-tools { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.lw-pv-label { font-size:11px; color:var(--lw-muted); }
+.lw-pv-size { font:inherit; font-size:12px; color:var(--lw-text); background:var(--lw-soft); border:1px solid var(--lw-line); border-radius:7px; padding:4px 6px; cursor:pointer; }
+.lw-pv-size:focus { outline:1px solid var(--lw-accent); }
+.lw-pv-swatch { width:22px; height:22px; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer; }
+.lw-pv-swatch-on { border-color:var(--lw-text); box-shadow:0 0 0 2px var(--lw-surface) inset; }
+.lw-pv-main { flex:1; min-height:0; display:flex; }
+.lw-pv-stage { flex:1; min-width:0; overflow:auto; position:relative; }
+.lw-pv-page { width:100%; margin:0; padding:24px 40px 120px; position:relative; }
+.lw-pv-doc { position:relative; }
+.lw-pv-head { display:flex; align-items:center; gap:10px; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid var(--lw-line); }
+.lw-pv-head .lw-pv-title { font-size:22px; }
+.lw-pv-grow { flex:1; }
+.lw-pv-doc .lw-rich-body { padding:0; min-height:0; line-height:1.9; }
+.lw-pv-ink { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.lw-pv-ink-on { cursor:crosshair; }
+.lw-pv-side { width:224px; flex:none; border-left:1px solid var(--lw-line); background:var(--lw-soft); display:flex; flex-direction:column; }
+.lw-pv-side-head { display:flex; align-items:center; gap:6px; padding:10px 12px; border-bottom:1px solid var(--lw-line); font-size:12px; font-weight:600; }
+.lw-pv-side-list { flex:1; min-height:0; overflow:auto; padding:6px; }
+.lw-pv-item { display:flex; align-items:baseline; gap:6px; width:100%; text-align:left; border:0; background:transparent; color:var(--lw-text); font:inherit; font-size:12px; line-height:1.5; padding:6px 8px; border-radius:7px; cursor:pointer; }
+.lw-pv-item:hover { background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
+.lw-pv-item-on { background:color-mix(in srgb, var(--lw-accent) 15%, transparent); color:var(--lw-accent); font-weight:600; }
+.lw-pv-item-no { font-size:10.5px; color:var(--lw-muted); flex:none; font-variant-numeric:tabular-nums; }
+.lw-pv-item-on .lw-pv-item-no { color:var(--lw-accent); }
+.lw-pv-item-txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-pv-side-toggle { position:absolute; top:64px; right:12px; z-index:2; }
 .lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--lw-surface); }
 .lw-tool-group { display:flex; align-items:center; gap:2px; flex:none; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
@@ -45424,8 +45455,6 @@ ${articleTemplateCss()}
 .lw-brand-mark { width:38px; height:38px; flex:none; border-radius:11px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 11%, transparent); color:var(--lw-accent); }
 .lw-brand-name { font-size:17px; font-weight:680; letter-spacing:.02em; white-space:nowrap; }
 .lw-brand-sub { margin-top:3px; font-size:11.5px; color:var(--lw-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:440px; }
-.lw-mode-hint { display:flex; align-items:center; gap:8px; margin:6px 26px 0; padding:8px 12px; border:1px solid color-mix(in srgb, var(--lw-accent) 28%, var(--lw-line)); border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 6%, transparent); color:var(--lw-muted); font-size:12px; line-height:1.5; }
-.lw-mode-hint strong { color:var(--lw-accent); font-weight:700; white-space:nowrap; }
 .lw-tabs { display:flex; gap:26px; padding:10px 26px 0; border-bottom:1px solid var(--lw-line); }
 .lw-tab { position:relative; border:0; background:transparent; font:inherit; font-size:13.5px; font-weight:600; color:var(--lw-muted); padding:8px 0 12px; cursor:pointer; }
 .lw-tab:hover { color:var(--lw-text); }
@@ -45709,6 +45738,7 @@ ${articleTemplateCss()}
 .lw-page-now { min-width:46px; text-align:center; font-variant-numeric:tabular-nums; }
 .lw-pager .lw-page { min-width:24px; }
 .lw-pager-bottom { margin-top:10px; }
+.lw-home-pager { justify-content:center; }
 .lw-page { border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; min-width:26px; height:26px; border-radius:6px; cursor:pointer; }
 .lw-page:hover { color:var(--lw-text); }
 .lw-page-nav { display:inline-flex; align-items:center; justify-content:center; width:30px; min-width:30px; height:28px; color:var(--lw-text); }
@@ -46265,6 +46295,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [versionsMode, setVersionsMode] = useState(false);
       const [importOpen, setImportOpen] = useState(false);
       const [boardOpen, setBoardOpen] = useState(false);
+      const [previewOpen, setPreviewOpen] = useState(false);
       const [packHint, setPackHint] = useState("");
       const [importedInfo, setImportedInfo] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
@@ -47968,6 +47999,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               "模板库"
             )
           ) : null,
+          showTextbook && node ? h3(
+            "button",
+            {
+              className: "lw-btn lw-btn-back",
+              title: "教学预览：最大化当前节正文，右侧切换章节，支持放大字号与荧光笔标注",
+              onClick: () => setPreviewOpen(true)
+            },
+            "教学预览"
+          ) : null,
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => void openCreate() }, TEXT.newCourse)
         ),
@@ -48312,6 +48352,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               onRename: () => openRenameNode(),
               onRemove: () => openRemoveNode(),
               onMarkProgress: (target) => openMarkProgress(target),
+              onPreview: () => setPreviewOpen(true),
               loadMedia,
               onAddMedia: addMedia,
               onRemoveMedia: removeMedia,
@@ -48654,6 +48695,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             void loadAssets();
             void refreshCourses();
           }
+        }) : null,
+        previewOpen && showTextbook && node ? h3(TextbookPreview, {
+          course,
+          pack,
+          node,
+          onSelectNode: selectNode,
+          onClose: () => setPreviewOpen(false),
+          loadMedia
         }) : null
       );
     }
@@ -49387,6 +49436,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     };
     function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
       const [menu, setMenu] = useState(null);
+      const [page, setPage] = useState(0);
+      const pageSize = 10;
+      const totalPages = Math.max(1, Math.ceil(courses.length / pageSize));
+      const current = Math.min(page, totalPages - 1);
+      const visible = courses.slice(current * pageSize, (current + 1) * pageSize);
       if (courses.length === 0) {
         return h3("div", { className: "lw-gallery" }, h3("div", { className: "lw-empty-block" }, "没有匹配的课程"));
       }
@@ -49426,7 +49480,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h3(
           "div",
           { className: "lw-gallery-grid" },
-          courses.map((entry) => {
+          visible.map((entry) => {
             const hue = hueOf(entry.name);
             const initial = (entry.name || "课").trim().slice(0, 1);
             return h3(
@@ -49497,7 +49551,20 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               )
             );
           })
-        )
+        ),
+        courses.length > pageSize ? h3(
+          "div",
+          { className: "lw-pager lw-pager-bottom lw-home-pager" },
+          h3("button", { className: "lw-page", disabled: current === 0, onClick: () => {
+            setMenu(null);
+            setPage(current - 1);
+          } }, "上一页"),
+          h3("span", { className: "lw-count lw-page-now" }, `第 ${current + 1} / ${totalPages} 页`),
+          h3("button", { className: "lw-page", disabled: current >= totalPages - 1, onClick: () => {
+            setMenu(null);
+            setPage(current + 1);
+          } }, "下一页")
+        ) : null
       );
     }
     function Home({ call, onNotice, onOpenPackage, onAdoptPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, diag, onDiag, onRetry, busy, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
@@ -49549,12 +49616,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             },
             "开发小助手"
           )
-        ),
-        h3(
-          "div",
-          { className: "lw-mode-hint", title: "在 DSH 左上角模式下拉中选择备课模式" },
-          h3("strong", null, "备课模式"),
-          h3("span", null, "：想让 Agent 基于本机资料备课，请在 DSH 左上角模式下拉中选择「备课模式」。")
         ),
         h3(
           "div",
@@ -49612,6 +49673,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     const textToHtml2 = (text) => String(text ?? "").split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
     function ImportedPackages({ call, onNotice, onOpenPackage, onAdopt }) {
       const [items, setItems] = useState(null);
+      const [page, setPage] = useState(0);
       const [busy, setBusy] = useState(false);
       const [detail, setDetail] = useState(null);
       const [nodeId, setNodeId] = useState(null);
@@ -49945,6 +50007,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         );
       }
       const list = items ?? [];
+      const pageSize = 10;
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      const current = Math.min(page, totalPages - 1);
+      const visible = list.slice(current * pageSize, (current + 1) * pageSize);
       return h3(
         "div",
         { className: "lw-gallery" },
@@ -49977,7 +50043,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h3(
             "div",
             { className: "lw-gallery-grid" },
-            list.map((item) => {
+            visible.map((item) => {
               const hue = hueOf(item.name || "课");
               const initial = (item.name || "课").trim().slice(0, 1);
               return h3(
@@ -50038,11 +50104,349 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               );
             })
           ),
+          list.length > pageSize ? h3(
+            "div",
+            { className: "lw-pager lw-pager-bottom lw-home-pager" },
+            h3("button", { className: "lw-page", disabled: current === 0, onClick: () => setPage(current - 1) }, "上一页"),
+            h3("span", { className: "lw-count lw-page-now" }, `第 ${current + 1} / ${totalPages} 页`),
+            h3("button", { className: "lw-page", disabled: current >= totalPages - 1, onClick: () => setPage(current + 1) }, "下一页")
+          ) : null,
           passwordField
         )
       );
     }
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
+    const PV_FONT_SIZES = [16, 20, 28, 32, 36, 48, 72];
+    const PV_INK_COLORS = [
+      { key: "yellow", label: "黄色荧光笔", color: "#facc15", width: 20, alpha: 0.45 },
+      { key: "green", label: "绿色荧光笔", color: "#4ade80", width: 20, alpha: 0.45 },
+      { key: "pink", label: "粉色荧光笔", color: "#f472b6", width: 20, alpha: 0.45 },
+      { key: "red", label: "红色标注", color: "#ef4444", width: 4, alpha: 0.9 },
+      { key: "blue", label: "蓝色标注", color: "#2563eb", width: 4, alpha: 0.9 }
+    ];
+    function TextbookPreview({ course, pack, node, onSelectNode, onClose, loadMedia }) {
+      const [fontSize, setFontSize] = useState(16);
+      const [inkOn, setInkOn] = useState(false);
+      const [inkKey, setInkKey] = useState("yellow");
+      const [sideOpen, setSideOpen] = useState(true);
+      const [inkRev, setInkRev] = useState(0);
+      const [fullScreen, setFullScreen] = useState(false);
+      const docRef = useRef(null);
+      const pageRef = useRef(null);
+      const stageRef = useRef(null);
+      const contentRef = useRef(null);
+      const canvasRef = useRef(null);
+      const strokesRef = useRef({});
+      const drawingRef = useRef(null);
+      const onCloseRef = useRef(onClose);
+      onCloseRef.current = onClose;
+      const fontSizeRef = useRef(fontSize);
+      fontSizeRef.current = fontSize;
+      const scale = fontSize / 16;
+      const stepFontSize = (dir) => {
+        const index = PV_FONT_SIZES.indexOf(fontSizeRef.current);
+        const next = PV_FONT_SIZES[Math.max(0, Math.min(PV_FONT_SIZES.length - 1, (index < 0 ? 0 : index) + dir))];
+        if (next !== fontSizeRef.current) setFontSize(next);
+      };
+      const closePreview = () => {
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            Promise.resolve(document.exitFullscreen()).catch(() => {
+            });
+          }
+        } catch {
+        }
+        onCloseRef.current?.();
+      };
+      const ordinals = useMemo(() => nodeNumbers(course?.nodes ?? []), [course?.nodes]);
+      const flat = useMemo(() => {
+        const rows = [];
+        const walk = (list) => {
+          for (const item of list ?? []) {
+            rows.push(item);
+            walk(item.children ?? []);
+          }
+        };
+        walk(course?.nodes ?? []);
+        return rows;
+      }, [course?.nodes]);
+      const nodeNumber = ordinals.get(node?.id) ?? "";
+      const crumb = pathTitles(course?.nodes ?? [], node?.id, [], ordinals, true);
+      const ink = PV_INK_COLORS.find((item) => item.key === inkKey) ?? PV_INK_COLORS[0];
+      const strokes = strokesRef.current[node?.id] ?? [];
+      const repaint = () => {
+        const canvas = canvasRef.current;
+        const page = pageRef.current;
+        if (!canvas || !page) return;
+        const w = page.clientWidth;
+        const h4 = page.clientHeight;
+        if (canvas.width !== w || canvas.height !== h4) {
+          canvas.width = w;
+          canvas.height = h4;
+        }
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.clearRect(0, 0, w, h4);
+        for (const stroke of strokesRef.current[node?.id] ?? []) {
+          drawStroke(ctx, stroke);
+        }
+        if (drawingRef.current) drawStroke(ctx, drawingRef.current);
+      };
+      useEffect(() => {
+        repaint();
+      }, [node?.id, inkRev, fontSize]);
+      useEffect(() => {
+        const page = pageRef.current;
+        if (!page || typeof ResizeObserver === "undefined") return void 0;
+        const observer = new ResizeObserver(() => repaint());
+        observer.observe(page);
+        return () => observer.disconnect();
+      }, [node?.id]);
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === "Escape") closePreview();
+          else if ((event.ctrlKey || event.metaKey) && (event.key === "=" || event.key === "+")) {
+            event.preventDefault();
+            stepFontSize(1);
+          } else if ((event.ctrlKey || event.metaKey) && event.key === "-") {
+            event.preventDefault();
+            stepFontSize(-1);
+          }
+        };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+      }, []);
+      useEffect(() => {
+        try {
+          if (document.documentElement?.requestFullscreen) {
+            Promise.resolve(document.documentElement.requestFullscreen()).catch(() => {
+            });
+          }
+        } catch {
+        }
+        let entered = false;
+        const onFullscreenChange = () => {
+          const active = Boolean(document.fullscreenElement);
+          setFullScreen(active);
+          if (active) entered = true;
+          else if (entered) onCloseRef.current?.();
+        };
+        document.addEventListener("fullscreenchange", onFullscreenChange);
+        return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+      }, []);
+      useEffect(() => {
+        const stage = stageRef.current;
+        if (!stage) return void 0;
+        const onWheel = (event) => {
+          if (!event.ctrlKey && !event.altKey) return;
+          event.preventDefault();
+          stepFontSize(event.deltaY < 0 ? 1 : -1);
+        };
+        stage.addEventListener("wheel", onWheel, { passive: false });
+        return () => stage.removeEventListener("wheel", onWheel);
+      }, []);
+      useEffect(() => {
+        const root = contentRef.current;
+        if (!root || !loadMedia) return;
+        for (const img of root.querySelectorAll("img[src]")) {
+          const src = img.getAttribute("src");
+          if (!src || /^(blob:|data:|https?:)/i.test(src)) continue;
+          void Promise.resolve(loadMedia(src)).then((url) => {
+            if (url && img.getAttribute("src") === src) img.setAttribute("src", url);
+          });
+        }
+      }, [node?.id, node?.contentHtml]);
+      const pointOf = (event) => {
+        const rect = canvasRef.current?.getBoundingClientRect();
+        return rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : null;
+      };
+      const onDown = (event) => {
+        if (!inkOn) return;
+        const point = pointOf(event);
+        if (!point) return;
+        event.preventDefault();
+        canvasRef.current?.setPointerCapture?.(event.pointerId);
+        drawingRef.current = { color: ink.color, width: ink.width, alpha: ink.alpha, points: [point] };
+        repaint();
+      };
+      const onMove = (event) => {
+        if (!drawingRef.current) return;
+        const point = pointOf(event);
+        if (!point) return;
+        drawingRef.current.points.push(point);
+        repaint();
+      };
+      const onUp = () => {
+        if (!drawingRef.current) return;
+        const key = node?.id;
+        if (key) {
+          const list = strokesRef.current[key] ?? [];
+          strokesRef.current[key] = [...list, drawingRef.current];
+        }
+        drawingRef.current = null;
+        setInkRev((value) => value + 1);
+      };
+      const undoInk = () => {
+        const key = node?.id;
+        if (!key) return;
+        const list = strokesRef.current[key] ?? [];
+        if (!list.length) return;
+        strokesRef.current[key] = list.slice(0, -1);
+        setInkRev((value) => value + 1);
+      };
+      const clearInk = () => {
+        const key = node?.id;
+        if (!key) return;
+        strokesRef.current[key] = [];
+        setInkRev((value) => value + 1);
+      };
+      const step = (dir) => {
+        const index = flat.findIndex((item) => item.id === node?.id);
+        const next = flat[index + dir];
+        if (next) onSelectNode(next.id);
+      };
+      return h3(
+        "div",
+        { className: "lw-pv" },
+        h3(
+          "div",
+          { className: "lw-pv-bar" },
+          h3("div", { className: "lw-pv-crumb" }, crumb ? `${course?.fields?.name || "活教材"} / ${crumb}` : course?.fields?.name || "活教材"),
+          h3("div", { className: "lw-pv-grow" }),
+          h3(
+            "div",
+            { className: "lw-pv-tools" },
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", disabled: !flat.findIndex((item) => item.id === node?.id), title: "上一节", onClick: () => step(-1) }, "上一节"),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", disabled: flat.findIndex((item) => item.id === node?.id) < 0 || flat.findIndex((item) => item.id === node?.id) >= flat.length - 1, title: "下一节", onClick: () => step(1) }, "下一节"),
+            h3("span", { className: "lw-tool-sep" }),
+            h3("span", { className: "lw-pv-label" }, "字号"),
+            h3(
+              "select",
+              {
+                className: "lw-pv-size",
+                value: fontSize,
+                title: "正文字号（按住 Ctrl 或 Alt 滚动鼠标滚轮也可调节）",
+                onChange: (event) => setFontSize(Number(event.target.value))
+              },
+              PV_FONT_SIZES.map((size) => h3("option", { key: size, value: size }, `${size}px`))
+            ),
+            h3("span", { className: "lw-tool-sep" }),
+            h3("span", { className: "lw-pv-label" }, "标注"),
+            h3("button", { className: `lw-btn lw-btn-compact ${inkOn ? "lw-btn-primary" : ""}`, title: inkOn ? "关闭标注，恢复滚动阅读" : "在正文上画荧光笔/标注线", onClick: () => setInkOn((value) => !value) }, inkOn ? "标注中" : "开启标注"),
+            ...PV_INK_COLORS.map(
+              (item) => h3("button", {
+                key: item.key,
+                className: `lw-pv-swatch ${inkKey === item.key ? "lw-pv-swatch-on" : ""}`,
+                style: { background: item.color },
+                title: item.label,
+                "aria-label": item.label,
+                onClick: () => {
+                  setInkKey(item.key);
+                  setInkOn(true);
+                }
+              })
+            ),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", disabled: !strokes.length, title: "撤销最后一笔", onClick: undoInk }, "撤销"),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", disabled: !strokes.length, title: "清空本节标注", onClick: clearInk }, "清空"),
+            h3("span", { className: "lw-tool-sep" }),
+            h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", title: sideOpen ? "收起章节栏" : "展开章节栏", onClick: () => setSideOpen((value) => !value) }, sideOpen ? "隐藏章节" : "章节"),
+            fullScreen ? null : h3("button", {
+              className: "lw-btn lw-btn-ghost lw-btn-compact",
+              title: "全屏显示（Esc 退出）",
+              onClick: () => {
+                try {
+                  Promise.resolve(document.documentElement?.requestFullscreen?.()).catch(() => {
+                  });
+                } catch {
+                }
+              }
+            }, "全屏"),
+            h3("button", { className: "lw-btn lw-btn-primary lw-btn-compact", title: "退出预览（Esc）", onClick: closePreview }, "退出预览")
+          )
+        ),
+        h3(
+          "div",
+          { className: "lw-pv-main" },
+          h3(
+            "div",
+            { className: "lw-pv-stage", ref: stageRef },
+            h3(
+              "div",
+              { className: "lw-pv-page", ref: pageRef },
+              h3(
+                "div",
+                { className: "lw-pv-doc", ref: docRef, style: { zoom: scale } },
+                h3(
+                  "div",
+                  { className: "lw-pv-head" },
+                  nodeNumber ? h3("span", { className: "lw-node-no" }, nodeNumber) : null,
+                  h3("span", { className: "lw-pv-title" }, node?.title || "（未命名）")
+                ),
+                h3("div", {
+                  ref: contentRef,
+                  className: "lw-rich-body",
+                  "data-article-preset": node?.articlePreset || void 0,
+                  dangerouslySetInnerHTML: { __html: node?.contentHtml || '<p class="lw-count">这一节还没有正文</p>' }
+                })
+              ),
+              h3("canvas", {
+                ref: canvasRef,
+                className: `lw-pv-ink ${inkOn ? "lw-pv-ink-on" : ""}`,
+                style: { pointerEvents: inkOn ? "auto" : "none" },
+                onPointerDown: onDown,
+                onPointerMove: onMove,
+                onPointerUp: onUp,
+                onPointerCancel: onUp
+              })
+            )
+          ),
+          sideOpen ? h3(
+            "aside",
+            { className: "lw-pv-side" },
+            h3("div", { className: "lw-pv-side-head" }, `章节目录 · ${flat.length} 节`, h3("span", { className: "lw-grow" }), h3("button", { className: "lw-btn lw-btn-ghost lw-btn-compact", title: "收起", onClick: () => setSideOpen(false) }, "×")),
+            h3(
+              "div",
+              { className: "lw-pv-side-list" },
+              flat.map(
+                (item) => h3(
+                  "button",
+                  {
+                    key: item.id,
+                    className: `lw-pv-item ${item.id === node?.id ? "lw-pv-item-on" : ""}`,
+                    title: item.title || "（未命名）",
+                    onClick: () => onSelectNode(item.id)
+                  },
+                  h3("span", { className: "lw-pv-item-no" }, ordinals.get(item.id) ?? ""),
+                  h3("span", { className: "lw-pv-item-txt" }, item.title || "（未命名）")
+                )
+              )
+            )
+          ) : h3("button", { className: "lw-btn lw-pv-side-toggle", title: "展开章节目录", onClick: () => setSideOpen(true) }, "章节目录")
+        )
+      );
+    }
+    function drawStroke(ctx, stroke) {
+      const points = stroke?.points ?? [];
+      if (!points.length) return;
+      ctx.save();
+      ctx.strokeStyle = stroke.color;
+      ctx.fillStyle = stroke.color;
+      ctx.globalAlpha = stroke.alpha ?? 0.5;
+      ctx.lineWidth = stroke.width ?? 4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (points.length === 1) {
+        ctx.beginPath();
+        ctx.arc(points[0].x, points[0].y, (stroke.width ?? 4) / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i2 = 1; i2 < points.length; i2 += 1) ctx.lineTo(points[i2].x, points[i2].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, onPreview, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState("");
       const [picked, setPicked] = useState([]);
@@ -50130,6 +50534,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 onClick: () => onMarkProgress(node)
               },
               "标记本班讲到这里"
+            ) : null,
+            onPreview ? h3(
+              "button",
+              {
+                className: "lw-btn lw-btn-backup",
+                title: "教学预览：最大化当前节正文，右侧切换章节，支持放大字号与荧光笔标注",
+                onClick: () => onPreview(node)
+              },
+              "教学预览"
             ) : null,
             h3("button", { className: "lw-btn", onClick: () => onRename?.() }, "重命名"),
             h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onRemove?.() }, "删除")
@@ -51993,6 +52406,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const current = Math.min(page, totalPages - 1);
       const slice2 = sorted.slice(current * perPage, current * perPage + perPage);
       const chosen = selected.filter((id) => sorted.some((asset) => asset.path === id));
+      const slicePaths = slice2.map((asset) => asset.path);
+      const selectedOnPage = slicePaths.filter((id) => chosen.includes(id)).length;
+      const allOnPage = slice2.length > 0 && selectedOnPage === slice2.length;
+      const someOnPage = selectedOnPage > 0 && !allOnPage;
+      const selectAllRef = React.useRef(null);
+      React.useEffect(() => {
+        if (selectAllRef.current) selectAllRef.current.indeterminate = someOnPage;
+      }, [someOnPage]);
+      const toggleAllOnPage = () => {
+        setSelected((before) => {
+          const next = new Set(before);
+          if (allOnPage) slicePaths.forEach((id) => next.delete(id));
+          else slicePaths.forEach((id) => next.add(id));
+          return [...next];
+        });
+      };
       const toggle = (asset) => {
         setSelected(
           (before) => before.includes(asset.path) ? before.filter((item) => item !== asset.path) : [...before, asset.path]
@@ -52280,6 +52709,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               { className: "lw-library-bar" },
               h3("span", { className: "lw-library-bar-title" }, folderId ? dirs.find((folder) => folder.id === folderId)?.name || "全部" : "全部"),
               h3("span", { className: "lw-count" }, `共 ${sorted.length} 个`),
+              chosen.length ? h3("span", { className: "lw-count" }, `· 已选 ${chosen.length} 个`) : null,
               h3("span", { className: "lw-grow" }),
               h3("span", { className: "lw-count" }, "每页"),
               h3("input", {
@@ -52317,7 +52747,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   h3(
                     "tr",
                     null,
-                    h3("th", { style: { width: 36 } }, ""),
+                    h3(
+                      "th",
+                      { style: { width: 36, textAlign: "center", padding: "9px 6px" } },
+                      h3("input", {
+                        ref: selectAllRef,
+                        type: "checkbox",
+                        checked: allOnPage,
+                        disabled: slice2.length === 0,
+                        title: allOnPage ? "取消全选本页" : "全选本页",
+                        "aria-label": allOnPage ? "取消全选本页" : "全选本页",
+                        onChange: toggleAllOnPage
+                      })
+                    ),
                     head("name", "名称", void 0, "lw-col-name"),
                     head("updatedAt", "上次修改时间", 160, "lw-col-time"),
                     head("size", "大小", 90, "lw-col-size"),
@@ -52331,7 +52773,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     (asset) => h3(
                       "tr",
                       { key: asset.path },
-                      h3("td", null, h3("input", { type: "checkbox", checked: chosen.includes(asset.path), onChange: () => toggle(asset) })),
+                      h3("td", { style: { textAlign: "center", padding: "9px 6px" } }, h3("input", { type: "checkbox", checked: chosen.includes(asset.path), onChange: () => toggle(asset) })),
                       h3(
                         "td",
                         { title: fileLabel(asset) },
