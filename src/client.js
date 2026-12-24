@@ -11,6 +11,9 @@ import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
 import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
 import { nodeHours } from '../lib/hours.js';
+import { renderMathHtml, renderMathInHtml, hasMath, MATH_PALETTE, MATH_TEMPLATES } from '../lib/math.js';
+import { parseQuestionText } from '../lib/question-import.js';
+import { KATEX_CSS } from '../lib/katex-style.js';
 
 export function factory(require) {
     const React = require('react');
@@ -678,7 +681,7 @@ ${articleAnimCss()}
 .lw-overview { grid-column:2 / -1; overflow:auto; padding:20px 26px 44px; }
 .lw-cols-wide .lw-overview, .lw-cols-focus .lw-overview,
 .lw-cols-wide .lw-assets, .lw-cols-focus .lw-assets,
-.lw-cols-wide .lw-homework, .lw-cols-focus .lw-homework,
+.lw-cols-wide .lw-homework, .lw-cols-focus .lw-homework { grid-column:1 / -1; }
 .lw-ov-cap { font-size:11px; letter-spacing:.06em; color:var(--lw-muted); margin:18px 0 10px; }
 .lw-docgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
 .lw-libcard { border:1px solid var(--lw-line); border-radius:11px; padding:13px 15px; display:flex; align-items:center; gap:11px; background:var(--lw-surface); transition:border-color .12s ease, transform .12s ease, box-shadow .12s ease; }
@@ -780,7 +783,7 @@ ${articleAnimCss()}
 .lw-row-on { background:color-mix(in srgb, var(--lw-accent) 4%, transparent); }
 .lw-subtable { background:var(--lw-surface); }
 .lw-pager { display:flex; align-items:center; gap:10px; }
-.lw-modal.lw-modal-preview { width:min(1120px,98vw); max-width:98vw; max-height:94vh; }
+.lw-modal.lw-modal-preview { width:min(1120px,98vw); max-width:98vw; max-height:calc(94vh - max(env(titlebar-area-height, 0px), 36px)); }
 .lw-modal-preview .lw-modal-body { padding:18px 24px 22px; }
 .lw-pv-paper { width:min(900px,100%); margin:0 auto; padding:36px 46px 30px; background:#fff; color:#1f2937; border:1px solid #d8dde5; border-radius:4px; box-shadow:0 8px 24px rgba(15,23,42,.08); font-family:"Songti SC","SimSun",serif; font-size:15px; line-height:2; }
 .lw-pv-paper-head { text-align:center; margin-bottom:14px; padding-bottom:14px; border-bottom:2px solid #1f2937; }
@@ -788,14 +791,15 @@ ${articleAnimCss()}
 .lw-pv-paper-sub { margin-top:6px; font-size:12.5px; line-height:1.7; color:#4b5563; }
 .lw-pv-paper-info { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 18px; margin:10px 0 20px; font-size:13px; color:#374151; }
 .lw-pv-section { margin:22px 0 6px; font-size:15px; font-weight:700; color:#111827; }
-.lw-pv-item { padding:12px 0 14px; border-bottom:1px dashed #d1d5db; }
-.lw-pv-item:last-child { border-bottom:0; }
+.lw-paper-q { padding:12px 0 14px; border-bottom:1px dashed #d1d5db; }
+.lw-paper-q:last-child { border-bottom:0; }
 .lw-pv-q { display:flex; align-items:flex-start; gap:10px; font-weight:600; font-size:15px; }
 .lw-pv-num { min-width:30px; color:#1d4ed8; }
 .lw-pv-score { margin-left:auto; font-weight:400; color:#6b7280; font-size:12.5px; white-space:nowrap; }
 .lw-pv-opts { margin:8px 0 0 40px; display:grid; gap:6px; color:#1f2937; font-size:14.5px; }
 .lw-pv-blank { height:60px; margin-left:40px; border-bottom:1px solid #9ca3af; }
-.lw-pv-answer { margin:10px 0 0 40px; padding:8px 10px; border-left:3px solid #d97706; border-radius:4px; background:#fffbeb; color:#92400e; font-size:13px; line-height:1.75; }
+.lw-pv-answer { margin:10px 0 0 40px; padding:8px 10px; border-left:3px solid #22c55e; border-radius:4px; background:#e7f6ec; color:#166534; font-size:13px; line-height:1.75; }
+.lw-pv-explain { margin:8px 0 0 40px; padding:8px 10px; border-left:3px solid #3b82f6; border-radius:4px; background:#eaf2ff; color:#1e40af; font-size:13px; line-height:1.75; }
 .lw-pv-foot { margin-top:20px; text-align:right; color:#6b7280; font-size:12.5px; padding-top:10px; border-top:1px solid #e5e7eb; }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-ctx-mask { position:fixed; inset:0; z-index:60; }
@@ -933,6 +937,62 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 .lw-root[data-lw-theme='aqua'] { --lw-bg:#ebf9fc; --lw-accent:#0284b9; --lw-line:#c8e7ef; --lw-soft:#ddf2f7; --lw-muted:#517c88; --lw-text:#16424d; --lw-surface:#fbfeff; --lw-field:#ffffff; color-scheme:light; }
 .lw-root[data-lw-theme='gazette'] { --lw-bg:#f1efe8; --lw-accent:#8a5a00; --lw-line:#d2cdbf; --lw-soft:#e7e3d8; --lw-muted:#6f6a5e; --lw-text:#26241f; --lw-surface:#fbfaf5; --lw-field:#fffefa; color-scheme:light; }
 .lw-root[data-lw-theme='bit8'] *, .lw-root[data-lw-theme='blueprint'] * { text-shadow:none; }
+/* Formula editor & batch question import */
+.lw-math-btn { padding:2px 8px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-soft); color:var(--lw-accent); font-size:12px; font-weight:650; cursor:pointer; }
+.lw-math-btn:hover { border-color:var(--lw-accent); }
+.lw-math-row { display:flex; align-items:center; gap:6px; margin-top:6px; }
+.lw-math-preview { margin-top:8px; padding:10px 12px; min-height:48px; border:1px dashed var(--lw-line); border-radius:8px; background:var(--lw-field); overflow-x:auto; font-size:15px; }
+.lw-math-err { color:#dc2626; }
+.lw-math-groups { display:flex; flex-direction:column; gap:8px; max-height:260px; overflow:auto; margin-top:10px; }
+.lw-math-group-title { font-size:11px; color:var(--lw-muted); letter-spacing:.04em; }
+.lw-math-chips { display:flex; flex-wrap:wrap; gap:5px; }
+.lw-math-chip { padding:3px 8px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-text); font-size:12px; cursor:pointer; }
+.lw-math-chip:hover { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-math-tpls { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+/* Batch import dialog — dedicated classes, never touch shared .lw-modal-wide */
+.lw-batch-mask { top:max(env(titlebar-area-height, 0px), 36px); }
+/* Paper preview dialog — dedicated mask class, leave the native titlebar clickable */
+.lw-preview-mask { top:max(env(titlebar-area-height, 0px), 36px); }
+.lw-modal.lw-batch-modal { width:min(1180px,96vw); max-width:96vw; max-height:calc(92vh - max(env(titlebar-area-height, 0px), 36px)); }
+.lw-batch-modal .lw-modal-head { padding:16px 22px 14px; align-items:center; }
+.lw-batch-modal .lw-modal-body { padding:0; overflow:hidden; display:flex; flex-direction:column; }
+.lw-batch-modal .lw-modal-foot { padding:11px 22px; }
+.lw-batch-head { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
+.lw-batch-badge { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; flex-shrink:0; background:color-mix(in srgb,var(--lw-accent) 12%,var(--lw-surface)); border:1px solid color-mix(in srgb,var(--lw-accent) 24%,var(--lw-line)); color:var(--lw-accent); }
+.lw-batch-head h3 { margin:0 0 3px; font-size:16px; font-weight:680; }
+.lw-batch-head .lw-modal-sub { margin:0; font-size:11.5px; line-height:1.55; }
+.lw-batch-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); flex:1; min-height:0; }
+.lw-batch-pane { display:flex; flex-direction:column; min-height:0; min-width:0; }
+.lw-batch-pane + .lw-batch-pane { border-left:1px solid var(--lw-line); }
+.lw-batch-pane-head { display:flex; align-items:center; gap:8px; padding:10px 18px; border-bottom:1px solid var(--lw-line); background:color-mix(in srgb,var(--lw-soft) 55%,var(--lw-surface)); }
+.lw-batch-pane-title { font-size:12.5px; font-weight:650; color:var(--lw-text); }
+.lw-batch-hints { display:flex; flex-wrap:wrap; gap:6px; padding:9px 18px; border-bottom:1px solid var(--lw-line); }
+.lw-batch-hint { padding:2px 9px; border:1px solid var(--lw-line); border-radius:999px; background:var(--lw-field); color:var(--lw-muted); font-size:10.5px; cursor:pointer; font-family:ui-monospace,Consolas,monospace; transition:border-color .12s,color .12s; }
+.lw-batch-hint:hover { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-batch-area { flex:1; width:100%; min-height:340px; padding:14px 18px; border:0; outline:none; resize:none; background:var(--lw-field); color:var(--lw-text); font-family:ui-monospace,Consolas,monospace; font-size:12.5px; line-height:1.75; }
+.lw-batch-area::placeholder { color:var(--lw-muted); }
+.lw-batch-pane-foot { display:flex; align-items:center; gap:8px; padding:7px 18px; border-top:1px solid var(--lw-line); font-size:11px; color:var(--lw-muted); }
+.lw-batch-summary { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.lw-batch-stat { padding:2px 9px; border-radius:999px; font-size:11px; font-weight:600; background:color-mix(in srgb,var(--lw-accent) 12%,transparent); color:var(--lw-accent); }
+.lw-batch-stat-warn { background:color-mix(in srgb,#d97706 12%,transparent); color:#b45309; }
+.lw-batch-list { flex:1; overflow:auto; padding:14px 18px; display:flex; flex-direction:column; gap:10px; background:var(--lw-surface); }
+.lw-batch-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:40px 24px; text-align:center; color:var(--lw-muted); font-size:12.5px; }
+.lw-batch-empty-icon { font-size:34px; opacity:.45; }
+.lw-batch-item { display:flex; gap:10px; padding:11px 13px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-field); transition:border-color .12s; }
+.lw-batch-item:hover { border-color:color-mix(in srgb,var(--lw-accent) 45%,var(--lw-line)); }
+.lw-batch-item-no { flex:0 0 auto; width:24px; height:24px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; background:color-mix(in srgb,var(--lw-accent) 12%,var(--lw-surface)); color:var(--lw-accent); }
+.lw-batch-item-main { flex:1; min-width:0; font-size:12.5px; line-height:1.65; color:var(--lw-text); }
+.lw-batch-item-top { display:flex; align-items:center; gap:7px; margin-bottom:3px; }
+.lw-batch-kind { padding:1px 7px; border-radius:999px; font-size:10px; font-weight:650; background:var(--lw-soft); color:var(--lw-muted); }
+.lw-batch-opts { margin-top:6px; padding-left:10px; display:flex; flex-direction:column; gap:2px; font-size:12.5px; line-height:1.65; color:var(--lw-text); }
+.lw-batch-answer { margin-top:8px; padding:6px 10px; border-left:3px solid #22c55e; border-radius:5px; background:#e7f6ec; color:#166534; font-size:13.5px; line-height:1.75; }
+.lw-batch-explain { margin-top:6px; padding:6px 10px; border-left:3px solid #3b82f6; border-radius:5px; background:#eaf2ff; color:#1e40af; font-size:13.5px; line-height:1.75; }
+@media (max-width:900px) { .lw-batch-grid { grid-template-columns:1fr; } .lw-batch-pane + .lw-batch-pane { border-left:0; border-top:1px solid var(--lw-line); } .lw-batch-area { min-height:200px; } }
+.lw-root .katex-display { margin:.4em 0; }
+.lw-math-src { display:none; }
+.lw-math-widget { cursor:pointer; border-radius:3px; padding:0 1px; }
+.lw-math-widget:hover { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); }
+.lw-math-widget-block { display:block; }
 `;
 
     function useStyles() {
@@ -941,7 +1001,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         el.setAttribute('data-lw', '1');
         el.textContent = css;
         document.head.appendChild(el);
-        return () => el.remove();
+        const katexEl = document.createElement('style');
+        katexEl.setAttribute('data-lw-katex', '1');
+        katexEl.textContent = KATEX_CSS;
+        document.head.appendChild(katexEl);
+        return () => { el.remove(); katexEl.remove(); };
       }, []);
     }
 
@@ -5365,7 +5429,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     h('div', {
                       className: 'lw-rich-body lw-pack-content',
                       'data-article-preset': active.articlePreset || undefined,
-                      dangerouslySetInnerHTML: { __html: active.contentHtml ? sanitizeRichHtml(active.contentHtml) : '<p class="lw-count">这一节没有正文</p>' },
+                      dangerouslySetInnerHTML: { __html: active.contentHtml ? renderMathInHtml(sanitizeRichHtml(active.contentHtml), 'html') : '<p class="lw-count">这一节没有正文</p>' },
                     }),
                     (active.resources ?? []).length > 0
                       ? h('div', { className: 'lw-ov-hint' }, '资料：' + active.resources.map((item) => item.name).join('、'))
@@ -5820,7 +5884,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   ref: contentRef,
                   className: 'lw-rich-body',
                   'data-article-preset': node?.articlePreset || undefined,
-                  dangerouslySetInnerHTML: { __html: node?.contentHtml ? sanitizeRichHtml(node.contentHtml) : '<p class="lw-count">这一节还没有正文</p>' },
+                  dangerouslySetInnerHTML: { __html: node?.contentHtml ? renderMathInHtml(sanitizeRichHtml(node.contentHtml), 'html') : '<p class="lw-count">这一节还没有正文</p>' },
                 }),
               ),
               h('canvas', {
@@ -5893,6 +5957,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [picked, setPicked] = useState([]);
       const [library, setLibrary] = useState([]);
       const [picking, setPicking] = useState(false);
+      const [formulaInsert, setFormulaInsert] = useState(null);
       const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
       const resources = node.resources ?? [];
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? '节点';
@@ -6068,8 +6133,17 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             onUploadMedia: () => onUploadFile,
             onAddMediaPath: null,
             onExport,
+            onFormula: (insert, opts) => setFormulaInsert({ insert, initial: opts?.initial ?? '', display: opts?.display ?? false }),
           }),
         ),
+        formulaInsert
+          ? h(MathDialog, {
+              initial: formulaInsert.initial,
+              initialDisplay: formulaInsert.display,
+              onApply: (latex) => { formulaInsert.insert(latex); setFormulaInsert(null); },
+              onClose: () => setFormulaInsert(null),
+            })
+          : null,
         pickerOpen
           ? h(
               'div',
@@ -6233,6 +6307,372 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
     };
 
     /** One question editor; `group` recurses into its children. */
+    /** Visual LaTeX editor: live KaTeX preview + physics/math symbol palette. */
+    function MathDialog({ initial = '', initialDisplay = false, onApply, onClose }) {
+      const [latex, setLatex] = useState(initial.replace(/^\$+|\$+$/g, ''));
+      const [display, setDisplay] = useState(initialDisplay);
+      const preview = useMemo(() => renderMathHtml(`${display ? '$$' : '$'}${latex || 'x^2'}${display ? '$$' : '$'}`), [latex, display]);
+      const append = (snippet) => setLatex((prev) => prev + snippet);
+      return h(
+        'div',
+        { className: 'lw-mask', onMouseDown: onClose },
+        h(
+          'div',
+          {
+            className: 'lw-modal lw-modal-wide',
+            onMouseDown: (event) => event.stopPropagation(),
+            onClick: (event) => event.stopPropagation(),
+          },
+          h(
+            'div',
+            { className: 'lw-modal-head' },
+            h(
+              'div',
+              null,
+              h('h3', null, '插入公式（LaTeX）'),
+              h('div', { className: 'lw-modal-sub' }, '可直接输入或粘贴 LaTeX，点符号快速插入；导出 Word 会转成可编辑的原生公式。'),
+            ),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            h('input', {
+              className: 'lw-input',
+              placeholder: '例如 F=\\frac{Gm_1m_2}{r^2}，或直接粘贴 LaTeX',
+              value: latex,
+              onChange: (event) => setLatex(event.target.value),
+              style: { fontFamily: 'ui-monospace, Consolas, monospace' },
+            }),
+            h(
+              'div',
+              { className: 'lw-math-row' },
+              h('span', { className: 'lw-count' }, '显示方式'),
+              h(
+                'button',
+                { className: `lw-btn lw-btn-ghost ${display ? '' : 'lw-btn-primary'}`, onClick: () => setDisplay(false) },
+                '行内 $...$',
+              ),
+              h(
+                'button',
+                { className: `lw-btn lw-btn-ghost ${display ? 'lw-btn-primary' : ''}`, onClick: () => setDisplay(true) },
+                '独占一行 $$...$$',
+              ),
+            ),
+            h('div', { className: 'lw-math-preview', dangerouslySetInnerHTML: { __html: preview } }),
+            h('div', { className: 'lw-math-groups' },
+              MATH_PALETTE.map((group) =>
+                h(
+                  'div',
+                  { key: group.group },
+                  h('div', { className: 'lw-math-group-title' }, group.group),
+                  h(
+                    'div',
+                    { className: 'lw-math-chips' },
+                    group.items.map((item, at) =>
+                      h(
+                        'button',
+                        { key: at, className: 'lw-math-chip', title: item.hint || item.insert, onClick: () => append(item.insert) },
+                        item.label,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            h('div', { className: 'lw-math-group-title', style: { marginTop: 12 } }, '常用公式模板'),
+            h(
+              'div',
+              { className: 'lw-math-tpls' },
+              MATH_TEMPLATES.map((tpl) =>
+                h('button', { key: tpl.label, className: 'lw-math-chip', onClick: () => setLatex(tpl.latex) }, tpl.label),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-foot' },
+            h('span', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, TEXT.cancel),
+            h(
+              'button',
+              {
+                className: 'lw-btn lw-btn-primary',
+                onClick: () => {
+                  const clean = latex.trim();
+                  if (clean) onApply(`${display ? '$$' : '$'}${clean}${display ? '$$' : '$'}`);
+                  onClose();
+                },
+              },
+              '插入公式',
+            ),
+          ),
+        ),
+      );
+    }
+
+    /** Text input with an fx button that opens MathDialog and inserts at the cursor. */
+    function MathField({ value, onChange, placeholder, rows, multiline, style }) {
+      const [open, setOpen] = useState(false);
+      const ref = useRef(null);
+      const sel = useRef(null);
+      const remember = () => {
+        const el = ref.current;
+        if (el) sel.current = { start: el.selectionStart, end: el.selectionEnd };
+      };
+      const insert = (snippet) => {
+        const text = String(value ?? '');
+        const pos = sel.current;
+        const start = pos ? Math.min(pos.start, text.length) : text.length;
+        const end = pos ? Math.min(Math.max(pos.end, start), text.length) : text.length;
+        onChange(text.slice(0, start) + snippet + text.slice(end));
+        sel.current = null;
+      };
+      const props = {
+        className: multiline ? 'lw-area' : 'lw-input',
+        placeholder,
+        value: value ?? '',
+        ref,
+        style: style ?? (multiline ? undefined : { flex: 1, minWidth: 0 }),
+        onSelect: remember,
+        onBlur: remember,
+        onChange: (event) => onChange(event.target.value),
+      };
+      if (multiline) props.rows = rows ?? 2;
+      return h(
+        'div',
+        { className: 'lw-math-field', style: { flex: 1, minWidth: 0 } },
+        h(
+          'div',
+          { style: { display: 'flex', alignItems: 'flex-start', gap: 6, flex: 1, minWidth: 0 } },
+          multiline ? h('textarea', props) : h('input', props),
+          h('button', { type: 'button', className: 'lw-math-btn', title: '插入物理/数学公式', onClick: () => setOpen(true) }, 'fx'),
+        ),
+        hasMath(value)
+          ? h('div', { className: 'lw-math-preview', style: { margin: '4px 0 0', padding: '4px 8px', minHeight: 0 }, dangerouslySetInnerHTML: { __html: renderMathHtml(value) } })
+          : null,
+        open ? h(MathDialog, { initial: '', onApply: insert, onClose: () => setOpen(false) }) : null,
+      );
+    }
+
+    const BATCH_SAMPLE = [
+      '一、选择题',
+      '1. 质量为 $m=2\\,\\mathrm{kg}$ 的物体在合力作用下产生 $a=3\\,\\mathrm{m/s^2}$ 的加速度，则所受合力大小为（　）（3 分）',
+      'A. $3\\,\\mathrm{N}$',
+      'B. $6\\,\\mathrm{N}$',
+      'C. $9\\,\\mathrm{N}$',
+      'D. $12\\,\\mathrm{N}$',
+      '答案：B',
+      '解析：由牛顿第二定律 $F=ma=2\\times 3=6\\,\\mathrm{N}$，故选 B。',
+      '知识点：牛顿第二定律',
+      '2. 质量 $m=2\\,\\mathrm{kg}$、速度 $v=4\\,\\mathrm{m/s}$ 的物体，其动能为（　）（3 分）',
+      'A. $8\\,\\mathrm{J}$',
+      'B. $16\\,\\mathrm{J}$',
+      'C. $32\\,\\mathrm{J}$',
+      'D. $64\\,\\mathrm{J}$',
+      '答案：B',
+      '解析：$E_k=\\frac{1}{2}mv^2=\\frac{1}{2}\\times 2\\times 4^2=16\\,\\mathrm{J}$。',
+      '二、填空题',
+      '3. 一元二次方程 $ax^2+bx+c=0\\ (a\\neq 0)$ 的求根公式为 ____ 。（4 分）',
+      '答案：$x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$',
+      '4. 计算定积分 $\\int_0^1 x^2\\,dx=$ ____ 。（4 分）',
+      '答案：$\\frac{1}{3}$',
+      '三、判断题',
+      '5. 物体加速度为零时，速度一定为零。（　）（2 分）',
+      '答案：错误',
+      '解析：匀速直线运动中加速度为零，但速度不为零。',
+      '四、简答题',
+      '6. 由牛顿第二定律推导匀加速直线运动的速度—位移关系。（8 分）',
+      '参考答案：由 $v=v_0+at$ 与 $s=v_0t+\\frac{1}{2}at^2$ 消去 $t$，得',
+      '$$v^2-v_0^2=2as$$',
+      '评分点：写出速度公式；写出位移公式；消去时间 $t$；得出 $v^2-v_0^2=2as$',
+      '解析：也可由动能定理 $W=\\Delta E_k$ 直接导出。',
+    ].join('\n');
+    const BATCH_HINTS = [
+      { label: '1.', insert: '1. ', title: '新题题号' },
+      { label: 'A.', insert: 'A. ', title: '选项' },
+      { label: '答案：', insert: '答案：', title: '答案' },
+      { label: '解析：', insert: '解析：', title: '解析' },
+      { label: '$...$', insert: '$ $', title: '行内公式' },
+      { label: '$$...$$', insert: '$$\n\n$$', title: '独立公式' },
+    ];
+
+    /** Paste a whole question bank (physics/math with LaTeX) and preview before importing. */
+    function BatchImportDialog({ onImport, onClose }) {
+      const [raw, setRaw] = useState('');
+      const areaRef = useRef(null);
+      const parsed = useMemo(() => parseQuestionText(raw), [raw]);
+      const stats = useMemo(() => {
+        const counts = {};
+        for (const q of parsed.questions) {
+          const name = QUESTION_TYPES.find((t) => t.key === q.kind)?.name ?? q.kind;
+          counts[name] = (counts[name] ?? 0) + 1;
+        }
+        return Object.entries(counts);
+      }, [parsed]);
+      const insert = (snippet) => {
+        const el = areaRef.current;
+        const text = String(raw ?? '');
+        const start = el ? Math.min(el.selectionStart, text.length) : text.length;
+        const end = el ? Math.min(Math.max(el.selectionEnd, start), text.length) : text.length;
+        setRaw(text.slice(0, start) + snippet + text.slice(end));
+        const pos = start + snippet.length;
+        setTimeout(() => {
+          if (el) { el.focus(); el.setSelectionRange(Math.min(pos, el.value.length), Math.min(pos, el.value.length)); }
+        }, 0);
+      };
+      return h(
+        'div',
+        { className: 'lw-mask lw-batch-mask', onMouseDown: onClose },
+        h(
+          'div',
+          {
+            className: 'lw-modal lw-batch-modal',
+            onMouseDown: (event) => event.stopPropagation(),
+            onClick: (event) => event.stopPropagation(),
+          },
+          h(
+            'div',
+            { className: 'lw-modal-head' },
+            h(
+              'div',
+              { className: 'lw-batch-head' },
+              h('div', { className: 'lw-batch-badge' }, '∑'),
+              h(
+                'div',
+                null,
+                h('h3', null, '批量录入题目'),
+                h('div', { className: 'lw-modal-sub' }, '粘贴整段题目，边贴边核对识别结果；公式支持 $...$ 与 $$...$$。题目前加 1. / 2. 拆成多题，只贴一段也会作为 1 题导入。'),
+              ),
+            ),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            h(
+              'div',
+              { className: 'lw-batch-grid' },
+              h(
+                'div',
+                { className: 'lw-batch-pane' },
+                h(
+                  'div',
+                  { className: 'lw-batch-pane-head' },
+                  h('span', { className: 'lw-batch-pane-title' }, '粘贴题目'),
+                  h('span', { className: 'lw-grow' }),
+                  h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setRaw(BATCH_SAMPLE) }, '填入示例'),
+                  raw ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setRaw('') }, '清空') : null,
+                ),
+                h(
+                  'div',
+                  { className: 'lw-batch-hints' },
+                  BATCH_HINTS.map((hint) =>
+                    h('button', { key: hint.label, className: 'lw-batch-hint', title: hint.title, onClick: () => insert(hint.insert) }, hint.label),
+                  ),
+                ),
+                h('textarea', {
+                  ref: areaRef,
+                  className: 'lw-batch-area',
+                  placeholder: '一、选择题\n1. 物体受力 $F=ma$，合力为（　）\nA. $2\\,\\mathrm{N}$\nB. $6\\,\\mathrm{N}$\n答案：B\n解析：由牛顿第二定律……',
+                  value: raw,
+                  onChange: (event) => setRaw(event.target.value),
+                }),
+                h('div', { className: 'lw-batch-pane-foot' }, h('span', null, `${raw.length} 字符 · ${raw ? raw.split('\n').length : 0} 行`)),
+              ),
+              h(
+                'div',
+                { className: 'lw-batch-pane' },
+                h(
+                  'div',
+                  { className: 'lw-batch-pane-head' },
+                  h('span', { className: 'lw-batch-pane-title' }, '识别预览'),
+                  h('span', { className: 'lw-grow' }),
+                  h(
+                    'div',
+                    { className: 'lw-batch-summary' },
+                    h('span', { className: 'lw-batch-stat' }, `共 ${parsed.questions.length} 题`),
+                    stats.map(([name, count]) => h('span', { key: name, className: 'lw-batch-stat' }, `${name} ${count}`)),
+                    parsed.skipped ? h('span', { className: 'lw-batch-stat lw-batch-stat-warn' }, `跳过 ${parsed.skipped} 行`) : null,
+                  ),
+                ),
+                parsed.questions.length
+                  ? h(
+                      'div',
+                      { className: 'lw-batch-list' },
+                      parsed.questions.map((q, at) => {
+                        const answers = [];
+                        if (q.kind === 'choice') answers.push(`答案：${q.answer || '—'}`);
+                        if (q.kind === 'judge') answers.push(`答案：${q.answer === 'true' ? '正确' : '错误'}`);
+                        if (q.kind === 'blank') answers.push(`答案：${(q.answers ?? []).join('；') || '—'}`);
+                        if (q.kind === 'short' && q.answer) answers.push(`参考答案：${q.answer}`);
+                        if ((q.points ?? []).length > 0) answers.push(`评分点：${q.points.join('；')}`);
+                        return h(
+                          'div',
+                          { key: at, className: 'lw-batch-item' },
+                          h('div', { className: 'lw-batch-item-no' }, String(at + 1)),
+                          h(
+                            'div',
+                            { className: 'lw-batch-item-main' },
+                            h(
+                              'div',
+                              { className: 'lw-batch-item-top' },
+                              h('span', { className: 'lw-batch-kind' }, QUESTION_TYPES.find((t) => t.key === q.kind)?.name ?? q.kind),
+                              q.score ? h('span', { className: 'lw-count' }, `${q.score} 分`) : null,
+                            ),
+                            h('div', { dangerouslySetInnerHTML: { __html: renderMathHtml(q.stem.slice(0, 180)) } }),
+                            q.kind === 'choice' && (q.options ?? []).length > 0
+                              ? h(
+                                  'div',
+                                  { className: 'lw-batch-opts' },
+                                  q.options.map((option, oi) =>
+                                    h('div', { key: oi, dangerouslySetInnerHTML: { __html: renderMathHtml(`${'ABCDEFGH'[oi] ?? oi + 1}. ${option || '—'}`) } }),
+                                  ),
+                                )
+                              : null,
+                            answers.length > 0
+                              ? h('div', { className: 'lw-batch-answer', dangerouslySetInnerHTML: { __html: renderMathHtml(answers.join('　')) } })
+                              : null,
+                            q.explain
+                              ? h('div', { className: 'lw-batch-explain', dangerouslySetInnerHTML: { __html: renderMathHtml(`解析：${q.explain}`) } })
+                              : null,
+                          ),
+                        );
+                      }),
+                    )
+                  : h(
+                      'div',
+                      { className: 'lw-batch-empty' },
+                      h('div', { className: 'lw-batch-empty-icon' }, '∑'),
+                      h('div', null, raw.trim() ? '未识别到题目，试试在题目前加「1.」' : '在左侧粘贴题目，这里会实时显示识别结果'),
+                      h('div', { style: { fontSize: 11 } }, '点「填入示例」可一键试用'),
+                    ),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-foot' },
+            h('span', { className: 'lw-count' }, parsed.questions.length ? `将导入 ${parsed.questions.length} 道题，导入后可继续编辑` : '等待粘贴题目'),
+            h('span', { className: 'lw-grow' }),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, TEXT.cancel),
+            h(
+              'button',
+              {
+                className: 'lw-btn lw-btn-primary',
+                disabled: parsed.questions.length === 0,
+                onClick: () => {
+                  if (parsed.questions.length) onImport(parsed.questions);
+                  onClose();
+                },
+              },
+              `导入 ${parsed.questions.length} 题`,
+            ),
+          ),
+        ),
+      );
+    }
+
     function QuestionEditor({ question, index, onChange, onRemove, depth = 0 }) {
       const patch = (next) => onChange({ ...question, ...next });
       const label = depth === 0 ? `${index + 1}.` : '';
@@ -6255,12 +6695,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h('span', { className: 'lw-count' }, '分'),
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: onRemove }, '删除'),
         ),
-        h('textarea', {
-          className: 'lw-area',
+        h(MathField, {
+          multiline: true,
           rows: 2,
-          placeholder: '题干',
+          placeholder: '题干（可点 fx 插入物理/数学公式）',
           value: question.stem ?? '',
-          onChange: (event) => patch({ stem: event.target.value }),
+          onChange: (value) => patch({ stem: value }),
         }),
         question.kind === 'choice'
           ? h(
@@ -6271,13 +6711,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   'div',
                   { key: optionIndex, className: 'lw-qopt' },
                   h('span', { className: 'lw-qopt-label' }, OPTION_LABELS[optionIndex] ?? optionIndex + 1),
-                  h('input', {
-                    className: 'lw-input',
+                  h(MathField, {
                     placeholder: `选项 ${OPTION_LABELS[optionIndex] ?? optionIndex + 1}`,
                     value: option,
-                    onChange: (event) => {
+                    onChange: (value) => {
                       const options = [...(question.options ?? [])];
-                      options[optionIndex] = event.target.value;
+                      options[optionIndex] = value;
                       patch({ options });
                     },
                   }),
@@ -6328,23 +6767,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             )
           : null,
         question.kind === 'blank'
-          ? h('input', {
-              className: 'lw-input',
+          ? h(MathField, {
               placeholder: '各空答案，用中文分号分隔',
               value: (question.answers ?? []).join('；'),
-              onChange: (event) => patch({ answers: event.target.value.split('；') }),
+              onChange: (value) => patch({ answers: value.split('；') }),
             })
           : null,
         question.kind === 'short'
           ? h(
               'div',
               null,
-              h('textarea', {
-                className: 'lw-area',
+              h(MathField, {
+                multiline: true,
                 rows: 3,
                 placeholder: '参考答案',
                 value: question.answer ?? '',
-                onChange: (event) => patch({ answer: event.target.value }),
+                onChange: (value) => patch({ answer: value }),
               }),
               h('textarea', {
                 className: 'lw-area',
@@ -6409,11 +6847,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             },
             ['易', '中', '难'].map((level) => h('option', { key: level, value: level }, level)),
           ),
-          h('input', {
-            className: 'lw-input',
+          h(MathField, {
             placeholder: '解析（教师版可见）',
             value: question.explain ?? '',
-            onChange: (event) => patch({ explain: event.target.value }),
+            onChange: (value) => patch({ explain: value }),
           }),
         ),
       );
@@ -6623,6 +7060,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
+      const [batchOpen, setBatchOpen] = useState(false);
       const current = library.find((item) => item.id === openId) ?? null;
       const [filter, setFilter] = useState('all');
       const [page, setPage] = useState(0);
@@ -6878,6 +7316,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             },
             'AI 组卷',
           ),
+          h('button', {
+            className: 'lw-btn lw-btn-ghost',
+            title: '粘贴整段题目批量导入，支持物理/数学公式',
+            onClick: () => setBatchOpen(true),
+          }, '批量录入'),
           current ? null : h('button', {
             className: 'lw-btn lw-btn-primary',
             onClick: () => {
@@ -7295,6 +7738,19 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             )
           : null,
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
+        batchOpen
+          ? h(BatchImportDialog, {
+              onImport: (imported) => {
+                const base = draft && (openId === 'new' || current)
+                  ? draft
+                  : { id: '', title: isExam ? '未命名试卷' : '未命名作业', note: '', knowledge: '', difficulty: '易', questions: [], kind: scope };
+                setDraft({ ...base, questions: [...(base.questions ?? []), ...imported] });
+                setOpenId('new');
+                onNotice?.({ text: `已导入 ${imported.length} 道题，可继续编辑或保存` });
+              },
+              onClose: () => setBatchOpen(false),
+            })
+          : null,
         preview
           ? h(HomeworkPreview, {
               course,
@@ -7698,12 +8154,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       }
       const sectionNumber = (index) => ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'][index] ?? String(index + 1);
 
+      const mathHtml = (text) => ({ dangerouslySetInnerHTML: { __html: renderMathHtml(text) } });
       const question = (item, number) => {
         const head = h(
           'div',
           { className: 'lw-pv-q' },
           h('span', { className: 'lw-pv-num' }, number),
-          h('span', null, item.stem || '（未填写题干）'),
+          h('span', mathHtml(item.stem || '（未填写题干）')),
           h('span', { className: 'lw-pv-score' }, scoreOf(item) ? `${scoreOf(item)} 分` : ''),
         );
         const blocks = [head];
@@ -7713,7 +8170,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               'div',
               { className: 'lw-pv-opts' },
               (item.options ?? []).map((option, index) =>
-                h('div', { key: index }, `${'ABCDEFGH'[index] ?? index + 1}. ${option || '—'}`),
+                h('div', { key: index, ...mathHtml(`${'ABCDEFGH'[index] ?? index + 1}. ${option || '—'}`) }),
               ),
             ),
           );
@@ -7728,20 +8185,20 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           if (item.kind === 'blank') answers.push(`答案：${(item.answers ?? []).join('；') || '—'}`);
           if (item.kind === 'short' && item.answer) answers.push(`参考答案：${item.answer}`);
           if ((item.points ?? []).length > 0) answers.push(`评分点：${item.points.join('；')}`);
-          if (item.explain) answers.push(`解析：${item.explain}`);
-          if (answers.length > 0) blocks.push(h('div', { className: 'lw-pv-answer' }, answers.join('　')));
+          if (answers.length > 0) blocks.push(h('div', { className: 'lw-pv-answer', ...mathHtml(answers.join('　')) }));
+          if (item.explain) blocks.push(h('div', { className: 'lw-pv-explain', ...mathHtml(`解析：${item.explain}`) }));
         }
         if (item.kind === 'group') {
           (item.children ?? []).forEach((child, index) => {
             blocks.push(question(child, `${number}.${index + 1}`));
           });
         }
-        return h('div', { key: item.id ?? number, className: 'lw-pv-item' }, blocks);
+        return h('div', { key: item.id ?? number, className: 'lw-paper-q' }, blocks);
       };
 
       return h(
         'div',
-        { className: 'lw-mask', onClick: onClose },
+        { className: 'lw-mask lw-preview-mask', onClick: onClose },
         h(
           'div',
           { className: 'lw-modal lw-modal-preview', onClick: (event) => event.stopPropagation() },

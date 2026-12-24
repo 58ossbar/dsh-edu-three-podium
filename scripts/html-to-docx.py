@@ -3,15 +3,58 @@
 Usage: python scripts/html-to-docx.py <input.html> <output.docx> <title>
 """
 import os
+import re
 import sys
 from html.parser import HTMLParser
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import docx
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Pt, RGBColor
+from mathml_to_omml import append_omml
 
 BODY_FONT = "宋体"
 HEAD_FONT = "黑体"
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def parse_style(attrs):
+    """Read safe inline CSS properties that map to Word paragraph styling."""
+    style = dict(attrs).get("style") or ""
+    props = {}
+    for chunk in style.split(";"):
+        key, sep, value = chunk.partition(":")
+        if sep:
+            props[key.strip().lower()] = value.strip()
+    return props
+
+
+def hex_rgb(value):
+    return value[1:] if value and HEX_COLOR.match(value) else None
+
+
+def shade_paragraph(para, fill):
+    pPr = para._p.get_or_add_pPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    pPr.append(shd)
+
+
+def border_paragraph_left(para, color):
+    pPr = para._p.get_or_add_pPr()
+    pBdr = pPr.find(qn("w:pBdr"))
+    if pBdr is None:
+        pBdr = OxmlElement("w:pBdr")
+        pPr.append(pBdr)
+    left = OxmlElement("w:left")
+    left.set(qn("w:val"), "single")
+    left.set(qn("w:sz"), "18")
+    left.set(qn("w:space"), "4")
+    left.set(qn("w:color"), color)
+    pBdr.append(left)
 
 
 class Converter(HTMLParser):
@@ -28,10 +71,23 @@ class Converter(HTMLParser):
         self.rows = None
         self.row = None
         self.cell = None
+        self.para_color = None
+        self.skip_math = 0
 
     # -- helpers ---------------------------------------------------------
     def _flush(self):
         self.para = None
+        self.para_color = None
+
+    def _style_para(self, attrs):
+        props = parse_style(attrs)
+        fill = hex_rgb(props.get("background-color"))
+        if fill:
+            shade_paragraph(self.para, fill)
+        border = hex_rgb(props.get("border-left-color"))
+        if border:
+            border_paragraph_left(self.para, border)
+        self.para_color = hex_rgb(props.get("color"))
 
     def _add_run(self, text):
         if not text:
@@ -42,6 +98,8 @@ class Converter(HTMLParser):
         run.bold = self.bold > 0
         run.italic = self.italic > 0
         run.underline = self.underline > 0
+        if self.para_color:
+            run.font.color.rgb = RGBColor.from_string(self.para_color)
         if self.pre:
             run.font.name = "Consolas"
             run.font.size = Pt(9.5)
@@ -59,6 +117,7 @@ class Converter(HTMLParser):
                 return
             self._flush()
             self.para = self.doc.add_paragraph()
+            self._style_para(attrs)
         elif tag == "ul":
             self.list_style = "List Bullet"
         elif tag == "ol":
@@ -98,6 +157,14 @@ class Converter(HTMLParser):
             self.row = []
         elif tag in ("td", "th"):
             self.cell = []
+        elif tag == "span":
+            mathml = dict(attrs).get("data-math")
+            if mathml:
+                if not self.para:
+                    self.para = self.doc.add_paragraph()
+                if not append_omml(self.para, mathml):
+                    self._add_run(dict(attrs).get("data-latex", ""))
+                self.skip_math += 1
 
     def handle_endtag(self, tag):
         if tag in ("strong", "b"):
@@ -127,8 +194,13 @@ class Converter(HTMLParser):
             self.rows = None
         elif tag in ("ul", "ol"):
             self.list_style = None
+        elif tag == "span":
+            if self.skip_math > 0:
+                self.skip_math -= 1
 
     def handle_data(self, data):
+        if self.skip_math > 0:
+            return
         if self.cell is not None:
             self.cell.append(data)
             return

@@ -11,6 +11,9 @@ import TaskItem from '@tiptap/extension-task-item';
 import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Extension, mergeAttributes } from '@tiptap/core';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { renderMathHtml } from '../lib/math.js';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { FontFamily } from '@tiptap/extension-font-family';
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
@@ -366,6 +369,118 @@ const pickDocument = () =>
     input.click();
   });
 
+const MATH_TOKEN = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+const MATH_VIEW_KEY = new PluginKey('lwMathView');
+
+/**
+ * Render `$...$` / `$$...$$` as KaTeX widgets inside the editor while keeping
+ * the raw LaTeX as the underlying document text. getHTML() therefore stays
+ * unchanged, so storage, preview and Word export need no new path. Code blocks
+ * are skipped so shell/code `$` is never mistaken for a formula.
+ */
+function mathViewExtension(getEditHandler) {
+  return Extension.create({
+    name: 'mathView',
+    addProseMirrorPlugins() {
+      return [new Plugin({
+        key: MATH_VIEW_KEY,
+        props: {
+          // The hidden `$...$` source span is display:none but still can receive
+          // the browser caret, so Chrome may insert text into it and ProseMirror's
+          // DOMObserver then maps that to the wrong document position (before the
+          // formula). When the DOM caret is inside a math span/widget, apply the
+          // edit at the (correct) ProseMirror selection instead.
+          handleDOMEvents: {
+            beforeinput(view, event) {
+              const domSel = window.getSelection();
+              const anchor = domSel && domSel.anchorNode;
+              const el = anchor && (anchor.nodeType === 1 ? anchor : anchor.parentElement);
+              if (!el || !el.closest('.lw-math-src, .lw-math-widget')) return false;
+              const { inputType, data } = event;
+              const { from, to } = view.state.selection;
+              if (inputType === 'insertText' || inputType === 'insertCompositionText' || inputType === 'insertFromComposition') {
+                if (!data) return false;
+                event.preventDefault();
+                view.dispatch(view.state.tr.insertText(data, from, to));
+                return true;
+              }
+              if (inputType === 'deleteContentBackward' || inputType === 'deleteContentForward') {
+                event.preventDefault();
+                const pos = inputType === 'deleteContentBackward' ? Math.max(0, from - 1) : to;
+                if (pos < view.state.doc.content.size) {
+                  view.dispatch(view.state.tr.delete(pos, pos + 1));
+                }
+                return true;
+              }
+              return false;
+            },
+          },
+          decorations(state) {
+            const decos = [];
+            state.doc.descendants((node, pos) => {
+              if (!node.isText || !node.text || !node.text.includes('$')) return;
+              const $pos = state.doc.resolve(pos + 1);
+              for (let d = $pos.depth; d >= 0; d -= 1) {
+                if ($pos.node(d).type.name === 'codeBlock') return;
+              }
+              const re = new RegExp(MATH_TOKEN.source, 'g');
+              let match;
+              while ((match = re.exec(node.text)) !== null) {
+                const raw = match[0];
+                const latex = (match[1] ?? match[2] ?? '').trim();
+                if (!latex) continue;
+                const from = pos + match.index;
+                const to = from + raw.length;
+                const display = Boolean(match[1]);
+                const dom = document.createElement('span');
+                dom.className = `lw-math-widget${display ? ' lw-math-widget-block' : ''}`;
+                dom.setAttribute('data-math', raw);
+                dom.contentEditable = 'false';
+                dom.title = '单击公式前/后定位光标，双击编辑公式';
+                try { dom.innerHTML = renderMathHtml(raw); } catch { dom.textContent = raw; }
+                let currentPos = from;
+                let currentView = null;
+                dom.onmousedown = (event) => {
+                  if (event.button !== 0) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (event.detail >= 2) {
+                    getEditHandler()?.(currentPos, raw, display);
+                    return;
+                  }
+                  // Place the caret precisely before or after the formula based on
+                  // which half was clicked, so typing/Enter never lands inside the
+                  // hidden `$...$` source text.
+                  const rect = dom.getBoundingClientRect();
+                  const before = event.clientX < rect.left + rect.width / 2;
+                  const target = before ? currentPos : currentPos + raw.length;
+                  if (currentView) {
+                    currentView.dispatch(currentView.state.tr.setSelection(
+                      TextSelection.create(currentView.state.doc, target)));
+                    currentView.focus();
+                  }
+                };
+                const key = `math:${from}:${to}:${raw}`;
+                // Hide the raw `$...$` source (zero width) and show the rendered
+                // KaTeX widget at the same spot. The document text is untouched, so
+                // getHTML() still stores `$...$` and all existing export paths work.
+                decos.push(Decoration.inline(from, to, { class: 'lw-math-src' }, { key: `${key}:src` }));
+                // Anchor the widget at `to` (side 1) so DOM order is [hidden src][widget].
+                decos.push(Decoration.widget(to, (view, getPos) => {
+                  currentView = view;
+                  currentPos = getPos() - raw.length;
+                  return dom;
+                }, { side: 1, key: `${key}:view` }));
+              }
+            });
+            return DecorationSet.create(state.doc, decos);
+          },
+        },
+      })];
+    },
+  });
+}
+
 /** Compact toolbar: history first, then icon buttons and drop-down groups. */
 const GROUPS = [
   [
@@ -433,6 +548,7 @@ const GROUPS = [
       title: '插入',
       entries: [
         { key: 'link', label: '链接' },
+        { key: 'formula', label: '公式（物理 / 数学 LaTeX）' },
         { key: 'image', label: '图片（上传）' },
         { key: 'table', label: '表格' },
         { key: 'import', label: '导入 md / docx / pptx' },
@@ -481,7 +597,7 @@ export function createRichText(React) {
   const { useCallback, useEffect, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport }) {
+  function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport, onFormula }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
@@ -491,6 +607,8 @@ export function createRichText(React) {
     const mediaRef = useRef(onUploadMedia);
     const mediaPathRef = useRef(onAddMediaPath);
     const exportRef = useRef(onExport);
+    const formulaRef = useRef(onFormula);
+    const editMathRef = useRef(null);
     const [state, setState] = useState('idle');
     const [openMenu, setOpenMenu] = useState(null);
     const [expanded, setExpanded] = useState(false);
@@ -508,6 +626,7 @@ export function createRichText(React) {
     mediaRef.current = onUploadMedia;
     mediaPathRef.current = onAddMediaPath;
     exportRef.current = onExport;
+    formulaRef.current = onFormula;
 
     presetRef.current = presetId;
 
@@ -560,6 +679,7 @@ export function createRichText(React) {
           TextColor,
           BlockAnim,
           codeBlockWithLanguage(),
+          mathViewExtension(() => editMathRef.current),
         ],
         content: initial && initial.trim().length > 0 ? initial : '<p></p>',
         editorProps: { attributes: { class: 'lw-rich-body' } },
@@ -661,6 +781,24 @@ export function createRichText(React) {
     const touch = () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(flush, 800);
+    };
+
+    // Clicking a rendered formula reopens MathDialog seeded with its raw LaTeX,
+    // then replaces just that token in the document (keeping everything else).
+    editMathRef.current = (pos, raw, display) => {
+      const editor = editorRef.current;
+      if (!editor || !formulaRef.current) return;
+      const initial = raw.replace(/^\$+|\$+$/g, '');
+      formulaRef.current((latex) => {
+        const ed = editorRef.current;
+        if (!ed || !latex) return;
+        const size = ed.state.doc.content.size;
+        const from = Math.max(0, Math.min(pos, size));
+        const to = Math.min(from + raw.length, size);
+        if (ed.state.doc.textBetween(from, to) !== raw) return;
+        ed.chain().focus().insertContentAt({ from, to }, { type: 'text', text: latex }).run();
+        touch();
+      }, { initial, display });
     };
 
     const insertImage = async () => {
@@ -779,6 +917,13 @@ export function createRichText(React) {
       else if (key === 'alignRight') chain.setTextAlign('right').run();
       else if (key === 'clear') chain.unsetAllMarks().clearNodes().run();
       else if (key === 'link') return addLink();
+      else if (key === 'formula') return formulaRef.current?.((latex) => {
+        if (!latex) return;
+        const ed = editorRef.current;
+        if (!ed) return;
+        ed.chain().focus().insertContent({ type: 'text', text: latex }).run();
+        touch();
+      });
       else if (key === 'image') return insertImage();
       else if (key === 'import') return importDocument();
       else if (key === 'media') return mediaRef.current?.();

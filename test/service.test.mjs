@@ -119,7 +119,7 @@ test('homework: a five-type assignment is stored, assigned relatively and export
   const { service } = await freshService();
   const course = await seedCourse(service);
   const questions = [
-    { id: 'q1', kind: 'choice', stem: 'for 循环的三大要素不含？', options: ['初始化', '条件', '迭代', '递归'], answer: 'D', score: 2, knowledge: '循环', difficulty: '易' },
+    { id: 'q1', kind: 'choice', stem: 'for 循环的三大要素不含？', options: ['初始化', '条件', '迭代', '递归'], answer: 'D', explain: '递归不是循环要素', score: 2, knowledge: '循环', difficulty: '易' },
     { id: 'q2', kind: 'judge', stem: 'do-while 至少执行一次。', answer: 'true', score: 1 },
     { id: 'q3', kind: 'blank', stem: 'printf 定义在 ____ 头文件中。', answers: ['stdio.h'], score: 2 },
     { id: 'q4', kind: 'short', stem: '简述 break 与 continue 的区别。', answer: 'break 结束循环，continue 跳过本次。', points: ['点出 break 作用', '点出 continue 作用'], score: 5 },
@@ -163,6 +163,42 @@ test('homework: a five-type assignment is stored, assigned relatively and export
   const teacherText = await fs.readFile(teacher.data.path, 'utf8');
   assert.ok(teacherText.includes('答案：D'));
   assert.ok(teacherText.includes('评分点'));
+  assert.ok(teacherText.includes('background-color:#e7f6ec'), 'answer block has its own background');
+  assert.ok(teacherText.includes('background-color:#eaf2ff'), 'explanation block has a distinct background');
+  assert.ok(teacherText.includes('递归不是循环要素'), 'teacher copy carries explanation');
+  assert.ok(!studentText.includes('background-color:#e7f6ec'), 'student copy has no answer styling');
+  assert.ok(!studentText.includes('递归不是循环要素'), 'student copy strips explanation');
+});
+
+test('homework export renders LaTeX formulas in html and keeps them in md', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: {
+      title: '力学与积分',
+      questions: [
+        { id: 'm1', kind: 'choice', stem: '由 $F=ma$ 得加速度（　）', options: ['$a=F/m$', '$a=Fm$'], answer: 'A', explain: '$$a=\\frac{F}{m}$$', score: 2 },
+        { id: 'm2', kind: 'blank', stem: '$\\int_0^1 x^2\\,dx=$ ____', answers: ['$\\frac{1}{3}$'], score: 2 },
+      ],
+    },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true);
+  const libraryId = created.data.assignmentLibrary[0].id;
+
+  const html = await service.exportHomework({ courseId: course.id, libraryId, mode: 'teacher', format: 'html' });
+  assert.equal(html.ok, true);
+  const htmlText = await fs.readFile(html.data.path, 'utf8');
+  assert.ok(htmlText.includes('class="katex"'), 'html export renders KaTeX');
+  assert.ok(htmlText.includes('data:font/woff2;base64,'), 'html export embeds KaTeX fonts offline');
+  assert.ok(htmlText.includes('<annotation encoding="application/x-tex">'));
+
+  const md = await service.exportHomework({ courseId: course.id, libraryId, mode: 'teacher', format: 'md' });
+  assert.equal(md.ok, true);
+  const mdText = await fs.readFile(md.data.path, 'utf8');
+  assert.ok(mdText.includes('$F=ma$'), 'md export keeps LaTeX verbatim');
+  assert.ok(mdText.includes('$\\frac{1}{3}$'), 'md export keeps answer LaTeX');
 });
 
 test('moveNode swaps siblings, renumbers order and refuses the edges', async () => {
