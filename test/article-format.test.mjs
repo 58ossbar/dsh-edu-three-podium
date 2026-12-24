@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ARTICLE_ANIMS,
   ARTICLE_PRESETS,
+  articleAnimCss,
   articlePlainText,
   articleTemplateCss,
   formatArticleHtml,
   getArticlePreset,
+  isArticleAnimLoop,
+  normalizeArticleAnim,
   normalizeArticlePreset,
 } from '../lib/article-format.js';
 
@@ -157,6 +161,43 @@ test('articleTemplateCss exposes live editor styles for every preset', () => {
   assert.match(css, /--ap-th-bg:/);
   assert.match(css, /\.lw-code-tag/);
   assert.match(css, /ul\[data-type="taskList"\] > li::before/);
+});
+
+test('article animations expose script-free CSS keyframes and validate anim ids', () => {
+  assert.ok(ARTICLE_ANIMS.length >= 10);
+  const groups = new Set(['enter', 'emphasis']);
+  const ids = new Set(ARTICLE_ANIMS.map((item) => item.id));
+  for (const item of ARTICLE_ANIMS) {
+    assert.ok(item.id && item.label && item.description);
+    assert.ok(groups.has(item.group), `bad group for ${item.id}`);
+    assert.equal(normalizeArticleAnim(item.id), item.id);
+  }
+  for (const id of ['fly', 'wipe', 'bounce', 'spin', 'throb', 'swing']) {
+    assert.ok(ids.has(id), `missing PowerPoint-style effect ${id}`);
+  }
+  assert.equal(normalizeArticleAnim('unknown'), '');
+  assert.equal(normalizeArticleAnim(null), '');
+  assert.equal(isArticleAnimLoop('pulse'), true);
+  assert.equal(isArticleAnimLoop('throb'), true);
+  assert.equal(isArticleAnimLoop('fly'), false);
+  assert.equal(isArticleAnimLoop('unknown'), false);
+
+  const css = articleAnimCss();
+  for (const item of ARTICLE_ANIMS) {
+    assert.ok(css.includes(`@keyframes lw-anim-${item.id}`), `missing keyframes for ${item.id}`);
+    assert.ok(css.includes(`[data-anim="${item.id}"]`), `missing selector for ${item.id}`);
+  }
+  assert.match(css, /\[data-anim-preview=/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.doesNotMatch(css, /<script|javascript:/);
+  assert.match(css, /\.lw-pv-doc \.lw-rich-body/);
+  assert.match(css, /\.lw-pack-content/);
+});
+
+test('formatArticleHtml preserves data-anim on blocks so effects travel with exported HTML', () => {
+  const html = formatArticleHtml('<p data-anim="fade">淡入段落</p><h2 data-anim="shine">标题</h2>', 'campus');
+  assert.match(html, /<p[^>]*data-anim="fade"/);
+  assert.match(html, /<h2[^>]*data-anim="shine"/);
 });
 
 test('articlePlainText strips markup and keeps readable paragraphs', () => {

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   PACKAGE_FORMAT, PACKAGE_SPEC_VERSION, sha256Hex, buildSnapshot, diffSnapshots,
-  buildCourseContent, collectAttachments, renderChangelog,
+  buildCourseContent, buildStudentCourseContent, collectAttachments, renderChangelog,
 } from '../lib/package.js';
 
 const mkNode = (id, patch = {}) => ({ id, levelKey: 'section', title: id, order: 1, children: [], ...patch });
@@ -132,6 +132,43 @@ test('buildCourseContent keeps node fields wholesale and drops deployment-only d
   assert.equal(content.nodes[0].custom, 'keep');
   assert.equal('teachingClasses' in content, false);
   assert.equal('homework' in content, false);
+});
+
+test('buildStudentCourseContent strips answer keys recursively and keeps question stems', () => {
+  const course = mkCourse([mkNode('a', { contentHtml: '<p>教材正文</p>' })], {
+    assignmentLibrary: [{
+      id: 'as1', title: '第1章作业', difficulty: '中',
+      questions: [
+        { id: 'q1', kind: 'choice', stem: '下列哪个正确', options: ['A', 'B'], score: 5, answer: 'A', explain: '因为A', knowledge: '知识点1', points: ['得分点'] },
+        { id: 'q2', kind: 'blank', stem: '填空', answers: ['x', 'y'], explain: '解析2' },
+        { id: 'q3', kind: 'group', stem: '综合题', children: [
+          { id: 'q3-1', kind: 'short', stem: '简答', answer: '参考答案', points: ['要点1'], explain: '解析3', knowledge: '知识点2' },
+        ] },
+      ],
+    }],
+  });
+  const student = buildStudentCourseContent(course);
+  assert.equal(student.studentEdition, true);
+  assert.equal(student.nodes[0].contentHtml, '<p>教材正文</p>');
+  assert.equal(student.assignmentLibrary[0].title, '第1章作业');
+  const [q1, q2, q3] = student.assignmentLibrary[0].questions;
+  assert.equal(q1.stem, '下列哪个正确');
+  assert.deepEqual(q1.options, ['A', 'B']);
+  assert.equal(q1.score, 5);
+  assert.equal('answer' in q1, false);
+  assert.equal('explain' in q1, false);
+  assert.equal('knowledge' in q1, false);
+  assert.equal('points' in q1, false);
+  assert.equal('answers' in q2, false);
+  assert.equal('explain' in q2, false);
+  assert.equal(q2.stem, '填空');
+  assert.equal('answer' in q3.children[0], false);
+  assert.equal('points' in q3.children[0], false);
+  assert.equal('explain' in q3.children[0], false);
+  assert.equal('knowledge' in q3.children[0], false);
+  assert.equal(q3.children[0].stem, '简答');
+  // The teacher's original course is untouched.
+  assert.equal(course.assignmentLibrary[0].questions[0].answer, 'A');
 });
 
 test('collectAttachments hashes every media file sorted, and tolerates a missing directory', async () => {

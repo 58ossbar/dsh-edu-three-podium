@@ -9,8 +9,9 @@ import { promisify } from 'node:util';
 import { Store } from '../lib/store.js';
 import { LessonService } from '../lib/service.js';
 import { sha256Hex } from '../lib/package.js';
-import { sealBytes } from '../lib/archive.js';
+import { sealBytes, unsealBytes } from '../lib/archive.js';
 
+const PKG_PWD = '包密码';
 const bundleDir = fileURLToPath(new URL('..', import.meta.url));
 const execFileAsync = promisify(execFile);
 let pythonPath;
@@ -35,6 +36,15 @@ async function unzipTo(archive, dest) {
 async function zipFrom(dir, out) {
   await execFileAsync(await python(), [path.join(bundleDir, 'scripts', 'archive.py'), 'pack', dir, out]);
   return out;
+}
+async function unzipSealedTo(archive, dest, password = PKG_PWD) {
+  const zipPath = path.join(os.tmpdir(), `lw-sealed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.zip`);
+  await fs.writeFile(zipPath, unsealBytes(await fs.readFile(archive), password));
+  try {
+    return await unzipTo(zipPath, dest);
+  } finally {
+    await fs.rm(zipPath, { force: true });
+  }
 }
 async function freshService() {
   const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-svc-'));
@@ -61,14 +71,14 @@ test('backupCourse writes course-package/v1 with manifest, content, attachments 
     patch: { content: '正文', resources: [{ id: 'r-1', name: '讲义.txt', path: media.data.path, kind: 'file' }] }, baseRevision: c2.data.revision });
   await service.addTeachingClass({ courseId: course.id, name: '软件2601', baseRevision: c3.data.revision });
 
-  const exported = await service.backupCourse({ courseId: course.id });
+  const exported = await service.backupCourse({ courseId: course.id, password: PKG_PWD });
   assert.equal(exported.ok, true, exported.message);
   assert.equal(exported.data.format, 'course-package/v1');
   assert.equal(exported.data.version, 1);
   assert.deepEqual(exported.data.changes, { from: null, to: 1, added: 0, updated: 0, removed: 0 });
 
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-unzip-'));
-  await unzipTo(exported.data.path, tmp);
+  await unzipSealedTo(exported.data.path, tmp);
   const manifest = JSON.parse(await fs.readFile(path.join(tmp, 'manifest.json'), 'utf8'));
   assert.equal(manifest.format, 'course-package/v1');
   assert.equal(manifest.specVersion, 1);
@@ -98,18 +108,18 @@ test('re-export bumps version, diffs against the last snapshot and accumulates t
   const { service } = await freshService();
   const course = await seedCourse(service);
   const c1 = await service.addNode({ courseId: course.id, parentId: null, title: '第1章 旧名', baseRevision: course.revision });
-  const first = await service.backupCourse({ courseId: course.id });
+  const first = await service.backupCourse({ courseId: course.id, password: PKG_PWD });
   assert.equal(first.data.version, 1);
 
   const c2 = await service.updateNode({ courseId: course.id, nodeId: c1.data.nodes[0].id,
     patch: { title: '第1章 新名', content: '新的正文' }, baseRevision: c1.data.revision });
   const c3 = await service.appendNode({ courseId: course.id, nodeId: c1.data.nodes[0].id, title: '第2章 新增', baseRevision: c2.data.revision });
-  const second = await service.backupCourse({ courseId: course.id });
+  const second = await service.backupCourse({ courseId: course.id, password: PKG_PWD });
   assert.equal(second.data.version, 2);
   assert.deepEqual(second.data.changes, { from: 1, to: 2, added: 1, updated: 1, removed: 0 });
 
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-unzip2-'));
-  await unzipTo(second.data.path, tmp);
+  await unzipSealedTo(second.data.path, tmp);
   const log = await fs.readFile(path.join(tmp, 'changelog.md'), 'utf8');
   assert.ok(log.includes('第 2 版'));
   assert.ok(log.includes('第 1 版'));
@@ -120,17 +130,17 @@ test('re-export bumps version, diffs against the last snapshot and accumulates t
   assert.equal(changes.to, 2);
   assert.equal(changes.entries.some((e) => e.changes?.includes('排序调整')), false);
 
-  const third = await service.backupCourse({ courseId: course.id });
+  const third = await service.backupCourse({ courseId: course.id, password: PKG_PWD });
   assert.deepEqual(third.data.changes, { from: 2, to: 3, added: 0, updated: 0, removed: 0 });
   const tmp3 = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-unzip3-'));
-  await unzipTo(third.data.path, tmp3);
+  await unzipSealedTo(third.data.path, tmp3);
   assert.ok((await fs.readFile(path.join(tmp3, 'changelog.md'), 'utf8')).includes('比上一版：无变化'));
 });
 
 test('package-state persists the snapshot and history per course', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);
-  await service.backupCourse({ courseId: course.id });
+  await service.backupCourse({ courseId: course.id, password: PKG_PWD });
   const state = JSON.parse(await fs.readFile(path.join(dataRoot, 'package-state', `${course.id}.json`), 'utf8'));
   assert.equal(state.version, 1);
   assert.ok(state.packageId.startsWith('pkg-'));
@@ -148,10 +158,10 @@ test('importedImport validates a v1 package, keeps packageMeta, repoints attachm
   const c3 = await sender.updateNode({ courseId: course.id, nodeId: section.id,
     patch: { resources: [{ id: 'r1', name: '讲义', path: media.data.path, kind: 'file' }] }, baseRevision: c2.data.revision });
   await sender.addTeachingClass({ courseId: course.id, name: '软件2601', baseRevision: c3.data.revision });
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
 
   const { service: learner } = await freshService();
-  const imported = await learner.importedImport({ archivePath: exported.data.path });
+  const imported = await learner.importedImport({ archivePath: exported.data.path, password: PKG_PWD });
   assert.equal(imported.ok, true, imported.message);
   assert.equal(imported.data.imported, 1);
   assert.equal(imported.data.packages[0].version, 1);
@@ -179,10 +189,10 @@ test('importedImport validates a v1 package, keeps packageMeta, repoints attachm
 test('adopting the same package for the same term twice is idempotent', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
 
   const { service: learner } = await freshService();
-  await learner.importedImport({ archivePath: exported.data.path });
+  await learner.importedImport({ archivePath: exported.data.path, password: PKG_PWD });
   const item = (await learner.importedList()).data.items[0];
 
   const first = await learner.importedAdopt({ importedId: item.id });
@@ -200,9 +210,9 @@ test('adopting the same package for the same term twice is idempotent', async ()
 test('tampered or escaping manifests are refused without changing imported/', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-tamper-'));
-  await unzipTo(exported.data.path, tmp);
+  await unzipSealedTo(exported.data.path, tmp);
   await fs.appendFile(path.join(tmp, 'course.json'), ' ');
   const tampered = await zipFrom(tmp, path.join(os.tmpdir(), `lw-tampered-${Date.now()}.zip`));
   const { service: learner } = await freshService();
@@ -214,7 +224,7 @@ test('tampered or escaping manifests are refused without changing imported/', as
   assert.equal((await learner.importedList()).data.items.length, before.data.items.length);
 
   const tmp2 = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-escape-'));
-  await unzipTo(exported.data.path, tmp2);
+  await unzipSealedTo(exported.data.path, tmp2);
   await fs.writeFile(path.join(os.tmpdir(), 'escape-ok.txt'), 'x');
   const manifest = JSON.parse(await fs.readFile(path.join(tmp2, 'manifest.json'), 'utf8'));
   manifest.files.push({ path: '../escape-ok.txt', bytes: 1, sha256: sha256Hex('x') });
@@ -244,17 +254,17 @@ test('the legacy backup layout still imports and adopt clears the sender teachin
 test('restoreBackup accepts a v1 package in copy mode; assets mode is refused', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
   const { service: target, dataRoot: targetRoot } = await freshService();
-  const restored = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy' });
+  const restored = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy', password: PKG_PWD });
   assert.equal(restored.ok, true, restored.message);
   assert.equal(restored.data.courses, 1);
   const listed = await target.listCourses();
   assert.equal(listed.data.length, 1);
   assert.equal(listed.data[0].name, 'C语言程序设计');
-  const assets = await target.restoreBackup({ archivePath: exported.data.path, mode: 'assets' });
+  const assets = await target.restoreBackup({ archivePath: exported.data.path, mode: 'assets', password: PKG_PWD });
   assert.equal(assets.ok, false);
-  const again = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy' });
+  const again = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy', password: PKG_PWD });
   assert.equal(again.ok, true);
   assert.equal((await target.listCourses()).data.length, 2);
 });
@@ -262,9 +272,9 @@ test('restoreBackup accepts a v1 package in copy mode; assets mode is refused', 
 test('v1 manifest must name a version, a course id and list course.json', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-manifest-'));
-  await unzipTo(exported.data.path, tmp);
+  await unzipSealedTo(exported.data.path, tmp);
   const manifestPath = path.join(tmp, 'manifest.json');
   const good = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
   const cases = [
@@ -285,9 +295,9 @@ test('v1 manifest must name a version, a course id and list course.json', async 
 test('only attachments listed in manifest are copied on import', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-extra-'));
-  await unzipTo(exported.data.path, tmp);
+  await unzipSealedTo(exported.data.path, tmp);
   await fs.mkdir(path.join(tmp, 'attachments'), { recursive: true });
   await fs.writeFile(path.join(tmp, 'attachments', 'extra.txt'), 'sneaky');
   const zip = await zipFrom(tmp, path.join(os.tmpdir(), `lw-extra-${Date.now()}.zip`));
@@ -302,14 +312,14 @@ test('only attachments listed in manifest are copied on import', async () => {
 test('restoreBackup replace keeps a pre-import snapshot and takes the new content', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
   const { service: target } = await freshService();
-  const first = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy' });
+  const first = await target.restoreBackup({ archivePath: exported.data.path, mode: 'copy', password: PKG_PWD });
   assert.equal(first.ok, true, first.message);
   const loaded = await sender.getCourse({ courseId: course.id });
   await sender.updateCourse({ courseId: course.id, patch: { fields: { name: '第2版课程' } }, baseRevision: loaded.data.course.revision });
-  const second = await sender.backupCourse({ courseId: course.id });
-  const replaced = await target.restoreBackup({ archivePath: second.data.path, mode: 'replace' });
+  const second = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
+  const replaced = await target.restoreBackup({ archivePath: second.data.path, mode: 'replace', password: PKG_PWD });
   assert.equal(replaced.ok, true, replaced.message);
   assert.equal(replaced.data.imported[0].replaced, true);
   const list = await target.listCourses();
@@ -324,10 +334,10 @@ test('imported and adopted packages repoint course-document files to their own m
   const course = await seedCourse(sender);
   const media = await sender.mediaImport({ courseId: course.id, fileName: '教学实施方案.docx', base64: Buffer.from('doc').toString('base64') });
   await sender.setArtifactFile({ courseId: course.id, kind: 'plan', path: media.data.path, baseRevision: course.revision });
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
 
   const { service: learner } = await freshService();
-  const imported = await learner.importedImport({ archivePath: exported.data.path });
+  const imported = await learner.importedImport({ archivePath: exported.data.path, password: PKG_PWD });
   assert.equal(imported.ok, true, imported.message);
   const item = (await learner.importedList()).data.items[0];
   const importedCourse = (await learner.importedGet({ importedId: item.id })).data.course;
@@ -404,26 +414,24 @@ test('numeric password restores across full-width and whitespace variants', asyn
   }
 });
 
-test('encrypted course package imports with password, and plain packages need none', async () => {
+test('backupCourse requires a password and seals the package; encrypted packages need the right password', async () => {
   const { service: sender } = await freshService();
   const course = await seedCourse(sender);
-  const exported = await sender.backupCourse({ courseId: course.id });
+  const missing = await sender.backupCourse({ courseId: course.id });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, 'password-required');
+
+  const blank = await sender.backupCourse({ courseId: course.id, password: '   ' });
+  assert.equal(blank.ok, false);
+  assert.equal(blank.code, 'password-required');
+
+  const exported = await sender.backupCourse({ courseId: course.id, password: PKG_PWD, withBytes: true });
   assert.equal(exported.ok, true, exported.message);
-  const plainZip = await fs.readFile(exported.data.path);
-
-  // A plain course package imports directly, with no password.
-  {
-    const { service: target } = await freshService();
-    const imported = await target.importedImport({
-      fileName: 'package.zip', archiveBase64: plainZip.toString('base64'),
-    });
-    assert.equal(imported.ok, true, imported.message);
-    assert.equal(imported.data.imported, 1);
-    assert.equal((await target.importedList()).data.items.length, 1);
-  }
-
-  // Seal the same package like an encrypted .dshbak.
-  const sealed = sealBytes(plainZip, '包密码');
+  assert.equal(exported.data.encrypted, true);
+  assert.ok(path.basename(exported.data.path).endsWith('.dshbak'));
+  assert.ok(exported.data.fileName?.endsWith('.dshbak'));
+  assert.ok(exported.data.base64);
+  const sealed = await fs.readFile(exported.data.path);
   assert.equal(sealed.subarray(0, 7).toString('ascii'), 'DSENC01');
   const sealB64 = sealed.toString('base64');
 
@@ -435,9 +443,92 @@ test('encrypted course package imports with password, and plain packages need no
   assert.equal(wrong.ok, false);
   assert.equal(wrong.code, 'password-wrong');
 
-  const right = await (await freshService()).service.importedImport({ fileName: 'package.dshbak', archiveBase64: sealB64, password: '包密码' });
+  const right = await (await freshService()).service.importedImport({ fileName: 'package.dshbak', archiveBase64: sealB64, password: PKG_PWD });
   assert.equal(right.ok, true, right.message);
   assert.equal(right.data.imported, 1);
+
+  // Older plain course packages still import without a password.
+  const plainZip = unsealBytes(sealed, PKG_PWD);
+
+  // A plain course package imports directly, with no password.
+  {
+    const { service: target } = await freshService();
+    const imported = await target.importedImport({
+      fileName: 'package.zip', archiveBase64: plainZip.toString('base64'),
+    });
+    assert.equal(imported.ok, true, imported.message);
+    assert.equal(imported.data.imported, 1);
+    assert.equal((await target.importedList()).data.items.length, 1);
+  }
+});
+
+test('studentEdition export strips answer keys, keeps its own version chain, and imports cleanly', async () => {
+  const { service: sender } = await freshService();
+  const course = await seedCourse(sender);
+  const created = await sender.upsertAssignment({ courseId: course.id, patch: {
+    title: '第1章作业',
+    questions: [
+      { id: 'q1', kind: 'choice', stem: '选择', options: ['A', 'B'], score: 5, answer: 'A', explain: '选A的理由', knowledge: '知识点', points: ['给分'] },
+      { id: 'q2', kind: 'group', stem: '综合', children: [
+        { id: 'q2-1', kind: 'short', stem: '简答', answer: '参考答案', points: ['要点'], explain: '解析' },
+      ] },
+    ],
+  }, baseRevision: course.revision });
+  assert.equal(created.ok, true, created.message);
+
+  // Teacher package still contains every answer key.
+  const teacherPkg = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
+  assert.equal(teacherPkg.ok, true, teacherPkg.message);
+  assert.equal(teacherPkg.data.studentEdition, false);
+  assert.equal(teacherPkg.data.version, 1);
+
+  // Student package strips them and uses an independent version chain.
+  const studentPkg = await sender.backupCourse({ courseId: course.id, password: PKG_PWD, studentEdition: true });
+  assert.equal(studentPkg.ok, true, studentPkg.message);
+  assert.equal(studentPkg.data.studentEdition, true);
+  assert.equal(studentPkg.data.version, 1);
+  assert.match(path.basename(studentPkg.data.path), /学生版/);
+
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-stu-'));
+  await unzipSealedTo(studentPkg.data.path, tmp);
+  const manifest = JSON.parse(await fs.readFile(path.join(tmp, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.audience, 'student');
+  const content = JSON.parse(await fs.readFile(path.join(tmp, 'course.json'), 'utf8'));
+  assert.equal(content.studentEdition, true);
+  const [q1, q2] = content.assignmentLibrary[0].questions;
+  assert.equal(q1.stem, '选择');
+  assert.equal('answer' in q1, false);
+  assert.equal('explain' in q1, false);
+  assert.equal('points' in q1, false);
+  assert.equal('knowledge' in q1, false);
+  assert.equal('answer' in q2.children[0], false);
+  assert.equal('explain' in q2.children[0], false);
+  const raw = await fs.readFile(path.join(tmp, 'course.json'), 'utf8');
+  assert.equal(raw.includes('参考答案'), false);
+  assert.equal(raw.includes('选A的理由'), false);
+
+  // The teacher package still has the answers, and both version chains stay independent.
+  const tmpTeacher = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-pkg-tea-'));
+  await unzipSealedTo(teacherPkg.data.path, tmpTeacher);
+  const teacherContent = JSON.parse(await fs.readFile(path.join(tmpTeacher, 'course.json'), 'utf8'));
+  assert.equal(teacherContent.assignmentLibrary[0].questions[0].answer, 'A');
+  assert.equal('studentEdition' in teacherContent, false);
+  const teacherAgain = await sender.backupCourse({ courseId: course.id, password: PKG_PWD });
+  assert.equal(teacherAgain.data.version, 2);
+  const studentAgain = await sender.backupCourse({ courseId: course.id, password: PKG_PWD, studentEdition: true });
+  assert.equal(studentAgain.data.version, 2);
+
+  // Importing and adopting the student package yields a course with no answer keys.
+  const { service: learner } = await freshService();
+  const sealB64 = (await fs.readFile(studentPkg.data.path)).toString('base64');
+  const imported = await learner.importedImport({ fileName: 'student.dshbak', archiveBase64: sealB64, password: PKG_PWD });
+  assert.equal(imported.ok, true, imported.message);
+  const item = (await learner.importedList()).data.items[0];
+  const adopted = await learner.importedAdopt({ importedId: item.id });
+  assert.equal(adopted.ok, true, adopted.message);
+  const adoptedCourse = (await learner.getCourse({ courseId: adopted.data.courseId })).data.course;
+  assert.equal(adoptedCourse.studentEdition, true);
+  assert.equal('answer' in adoptedCourse.assignmentLibrary[0].questions[0], false);
 });
 
 test('restoreBackup replace overwrites a same-name course even with a different id', async () => {

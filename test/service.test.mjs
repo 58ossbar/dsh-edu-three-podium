@@ -1269,3 +1269,38 @@ test('setArtifactFile refuses a path outside this course media folder or a missi
   assert.equal(unknown.ok, false);
   assert.equal(unknown.code, 'unknown-kind');
 });
+
+test('safe guards reject path traversal in courseId, packId and overflow hours', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const outside = path.join(path.dirname(dataRoot), 'should-not-exist');
+
+  // courseId traversal cannot read/write outside dataRoot/courses.
+  const badGet = await service.getCourse({ courseId: '../../../outside' });
+  assert.equal(badGet.ok, false);
+  const badMedia = await service.mediaImport({ courseId: '../../../outside', fileName: 'a.png', base64: 'AAAA' });
+  assert.equal(badMedia.ok, false);
+  assert.equal(badMedia.code, 'invalid-input');
+  assert.equal(await fs.stat(outside).then(() => true).catch(() => false), false);
+
+  // pack.id with slashes is rejected by validatePack / resolvePack.
+  const badPack = await service.savePack({ pack: { id: '../../evil', name: 'bad', levels: [{ key: 'c', name: '章' }], artifacts: [] } });
+  assert.equal(badPack.ok, false);
+  assert.equal((await service.getPack({ packId: '../../evil' })).ok, false);
+
+  // Node prose is sanitised and excessive hours are capped.
+  const node = course.nodes?.[0];
+  if (node) {
+    const patched = await service.updateNode({
+      courseId: course.id,
+      nodeId: node.id,
+      patch: { contentHtml: '<p>ok</p><script>alert(1)</script><img src=x onerror=alert(1)>', hoursOverride: 1e9 },
+      baseRevision: course.revision,
+    });
+    assert.equal(patched.ok, true, patched.message);
+    const html = patched.data.nodes?.[0]?.contentHtml;
+    assert.equal(html, '<p>ok</p><img src="x">');
+  }
+  const huge = await service.setNodeHours({ courseId: course.id, nodeId: 'chapter-1', hours: 1e9, baseRevision: course.revision });
+  assert.equal(huge.ok, false);
+});

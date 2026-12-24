@@ -15,7 +15,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { FontFamily } from '@tiptap/extension-font-family';
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import { createLowlight, common } from 'lowlight';
-import { ARTICLE_PRESETS, normalizeArticlePreset } from '../lib/article-format.js';
+import { ARTICLE_ANIMS, ARTICLE_PRESETS, isArticleAnimLoop, normalizeArticleAnim, normalizeArticlePreset } from '../lib/article-format.js';
 
 const lowlight = createLowlight(common);
 
@@ -121,6 +121,48 @@ const FontSize = Extension.create({
         () =>
         ({ chain }) =>
           chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run(),
+    };
+  },
+});
+
+/**
+ * Block-level CSS animation attribute. Stores a plain `data-anim` on the block
+ * so the effect is script-free and travels with the course package.
+ */
+const BlockAnim = Extension.create({
+  name: 'blockAnim',
+  addOptions() {
+    return { types: ['paragraph', 'heading', 'blockquote', 'image', 'codeBlock', 'table'] };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          anim: {
+            default: null,
+            parseHTML: (element) => normalizeArticleAnim(element.getAttribute('data-anim')) || null,
+            renderHTML: (attributes) => (attributes.anim ? { 'data-anim': attributes.anim } : {}),
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      setBlockAnim:
+        (anim) =>
+        ({ state, tr }) => {
+          const value = normalizeArticleAnim(anim) || null;
+          const sel = state.selection;
+          let target = null;
+          if (sel.node) target = { pos: sel.from, node: sel.node };
+          else if (sel.$from?.parent && sel.$from.depth > 0) target = { pos: sel.$from.before(), node: sel.$from.parent };
+          if (!target || !target.node || !this.options.types.includes(target.node.type.name)) return false;
+          if (target.node.attrs.anim === value) return false;
+          tr.setNodeMarkup(target.pos, undefined, { ...target.node.attrs, anim: value });
+          return true;
+        },
     };
   },
 });
@@ -247,7 +289,7 @@ const codeBlockWithLanguage = () =>
   }).configure({ lowlight });
 
 /** Turn plain text (newline separated) into the HTML a ProseMirror doc accepts. */
-export function textToHtml(text) {
+function textToHtml(text) {
   return String(text ?? '')
     .split(/\n{2,}/)
     .map((block) =>
@@ -405,6 +447,22 @@ const GROUPS = [
         { key: 'mediapath', label: '用路径引用' },
       ],
     },
+    {
+      menu: 'anim',
+      label: '✦',
+      title: '给当前段落 / 标题 / 图片加动画',
+      entries: [
+        { key: 'anim:', label: '无动画' },
+        { heading: '进入（播放一次）' },
+        ...ARTICLE_ANIMS.filter((item) => item.group === 'enter').map((item) => ({
+          key: `anim:${item.id}`, label: item.label, title: item.description,
+        })),
+        { heading: '强调（循环）' },
+        ...ARTICLE_ANIMS.filter((item) => item.group === 'emphasis').map((item) => ({
+          key: `anim:${item.id}`, label: item.label, title: item.description,
+        })),
+      ],
+    },
     { key: 'export', label: '导出', title: '导出本章 / 整本教材' },
   ],
   [
@@ -500,6 +558,7 @@ export function createRichText(React) {
           FontFamily,
           FontSize,
           TextColor,
+          BlockAnim,
           codeBlockWithLanguage(),
         ],
         content: initial && initial.trim().length > 0 ? initial : '<p></p>',
@@ -668,6 +727,26 @@ export function createRichText(React) {
         touch();
         return;
       }
+      if (key.startsWith('anim:')) {
+        const anim = normalizeArticleAnim(key.slice(5));
+        editor.chain().focus().setBlockAnim(anim).run();
+        // Replay on the current block so the teacher sees it immediately —
+        // including when re-picking the same effect to preview it again.
+        const dom = editor.view.domAtPos(editor.state.selection.from)?.node;
+        const el = (dom?.nodeType === 1 ? dom : dom?.parentElement)?.closest?.('[data-anim]');
+        if (el) {
+          el.removeAttribute('data-anim-preview');
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+          if (anim && isArticleAnimLoop(anim)) {
+            el.setAttribute('data-anim-preview', anim);
+            setTimeout(() => el.removeAttribute('data-anim-preview'), 5500);
+          }
+        }
+        touch();
+        return;
+      }
       if (key === 'undo') {
         if (editor.can().undo()) editor.commands.undo();
         touch();
@@ -724,6 +803,13 @@ export function createRichText(React) {
       if (typeof tool.key === 'string' && tool.key.startsWith('size:')) {
         const size = Number(tool.key.slice(5));
         return Boolean(size) && editor.isActive('textStyle', { fontSize: `${size}px` });
+      }
+      if (typeof tool.key === 'string' && tool.key.startsWith('anim:')) {
+        const anim = tool.key.slice(5);
+        const current = editor.getAttributes(
+          ['paragraph', 'heading', 'blockquote', 'image', 'codeBlock', 'table'].find((type) => editor.isActive(type)) || 'paragraph',
+        ).anim || null;
+        return current === (anim || null);
       }
       return false;
     };
@@ -912,20 +998,23 @@ export function createRichText(React) {
                     }),
                   ),
                 )
-              : (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry) =>
-                  h(
-                    'button',
-                    {
-                      key: entry.key,
-                      className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
-                      onMouseDown: (event) => event.preventDefault(),
-                      onClick: () => {
-                        setOpenMenu(null);
-                        run(entry.key);
-                      },
-                    },
-                    entry.label,
-                  ),
+              : (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry, index) =>
+                  entry.heading
+                    ? h('div', { key: `h${index}`, className: 'lw-menu-heading' }, entry.heading)
+                    : h(
+                        'button',
+                        {
+                          key: entry.key,
+                          className: `lw-menu-item ${activeOf(entry) ? 'lw-tool-on' : ''}`,
+                          title: entry.title,
+                          onMouseDown: (event) => event.preventDefault(),
+                          onClick: () => {
+                            setOpenMenu(null);
+                            run(entry.key);
+                          },
+                        },
+                        entry.label,
+                      ),
                 ),
           )
         : null,
