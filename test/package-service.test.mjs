@@ -4,37 +4,19 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { Store } from '../lib/store.js';
 import { LessonService } from '../lib/service.js';
 import { sha256Hex } from '../lib/package.js';
-import { sealBytes, unsealBytes } from '../lib/archive.js';
+import { sealBytes, unsealBytes, packArchive, unpackArchive } from '../lib/archive.js';
 
 const PKG_PWD = '包密码';
 const bundleDir = fileURLToPath(new URL('..', import.meta.url));
-const execFileAsync = promisify(execFile);
-let pythonPath;
-async function python() {
-  if (pythonPath) return pythonPath;
-  const candidates = [process.env.DSH_PYTHON, 'python', 'python3'].filter(Boolean);
-  try {
-    const base = path.join(os.homedir(), '.dsh', 'dsh-runtimes');
-    for (const dir of await fs.readdir(base)) {
-      candidates.push(path.join(base, dir, 'dependencies', 'python', 'python.exe'));
-    }
-  } catch {}
-  for (const candidate of candidates) {
-    try { await execFileAsync(candidate, ['-c', 'print(1)']); return (pythonPath = candidate); } catch {}
-  }
-  throw new Error('python unavailable');
-}
 async function unzipTo(archive, dest) {
-  await execFileAsync(await python(), [path.join(bundleDir, 'scripts', 'archive.py'), 'unpack', archive, dest]);
+  await unpackArchive(archive, dest);
   return dest;
 }
 async function zipFrom(dir, out) {
-  await execFileAsync(await python(), [path.join(bundleDir, 'scripts', 'archive.py'), 'pack', dir, out]);
+  await packArchive(dir, out);
   return out;
 }
 async function unzipSealedTo(archive, dest, password = PKG_PWD) {

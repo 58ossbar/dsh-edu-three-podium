@@ -977,6 +977,7 @@ export function createRichText(React) {
       if (editor) {
         if (value) editor.view.dom.setAttribute('data-article-preset', value);
         else editor.view.dom.removeAttribute('data-article-preset');
+        editor.commands.focus();
       }
       flush();
     };

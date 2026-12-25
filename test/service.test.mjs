@@ -201,6 +201,66 @@ test('homework export renders LaTeX formulas in html and keeps them in md', asyn
   assert.ok(mdText.includes('$\\frac{1}{3}$'), 'md export keeps answer LaTeX');
 });
 
+test('homework export renders fenced code blocks as multi-line monospace in html and docx', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const stem = ['函数 fun 求矩阵每行最小值：', '```c', 'void fun(int a[N][N], int b[]) {', '    int i, j;', '    for (i = 0; i < N; i++) b[i] = a[i][0];', '}', '```'].join('\n');
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: { title: '程序设计', questions: [{ id: 'c1', kind: 'short', stem, score: 10 }] },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true);
+  const libraryId = created.data.assignmentLibrary[0].id;
+
+  const html = await service.exportHomework({ courseId: course.id, libraryId, mode: 'student', format: 'html' });
+  assert.equal(html.ok, true);
+  const htmlText = await fs.readFile(html.data.path, 'utf8');
+  assert.ok(htmlText.includes('<pre><code>'), 'fenced code becomes pre/code');
+  assert.ok(!htmlText.includes('```c'), 'no literal fence marker');
+  assert.ok(htmlText.includes('    int i, j;'), 'code indentation preserved');
+
+  const docx = await service.exportHomework({ courseId: course.id, libraryId, mode: 'student', format: 'docx', withBytes: true });
+  assert.equal(docx.ok, true);
+  const buffer = Buffer.from(docx.data.base64, 'base64');
+  const { unzipEntries } = await import('../lib/archive.js');
+  const documentXml = unzipEntries(buffer).get('word/document.xml').toString('utf8');
+  assert.ok(!documentXml.includes('```c'), 'no literal fence in Word');
+  assert.ok(documentXml.includes('Consolas'), 'monospace font for code');
+  assert.ok((documentXml.match(/<w:br\/>/g) || []).length >= 3, 'code lines separated by line breaks');
+  assert.ok(documentXml.includes('    int i, j;'), 'indentation preserved in Word');
+});
+
+test('exam paper export carries a binding/seal line in html and docx', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: {
+      title: '期末试卷',
+      kind: 'exam',
+      questions: [{ id: 'e1', kind: 'choice', stem: '1+1=', options: ['1', '2'], answer: 'B', score: 2 }],
+    },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true);
+  const libraryId = created.data.assignmentLibrary[0].id;
+
+  const html = await service.exportHomework({ courseId: course.id, libraryId, mode: 'student', format: 'html' });
+  assert.equal(html.ok, true);
+  const htmlText = await fs.readFile(html.data.path, 'utf8');
+  assert.ok(htmlText.includes('lw-exam-seal'), 'html has seal line');
+  assert.ok(!htmlText.includes('学校：'), 'html seal has no duplicate student fields');
+
+  const docx = await service.exportHomework({ courseId: course.id, libraryId, mode: 'student', format: 'docx', withBytes: true });
+  assert.equal(docx.ok, true);
+  const { unzipEntries } = await import('../lib/archive.js');
+  const files = unzipEntries(Buffer.from(docx.data.base64, 'base64'));
+  const headerXml = files.get('word/header1.xml').toString('utf8');
+  assert.ok(headerXml.includes('dashstyle="dash"'), 'docx has dashed binding rule');
+  assert.ok(!headerXml.includes('学校：'), 'docx seal has no duplicate student fields');
+});
+
 test('moveNode swaps siblings, renumbers order and refuses the edges', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);

@@ -3,13 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { fileURLToPath } from 'node:url';
-import { packArchive, unpackArchive } from '../lib/archive.js';
-
-const execFileAsync = promisify(execFile);
-const bundleDir = fileURLToPath(new URL('..', import.meta.url));
+import { packArchive, unpackArchive, zipEntries } from '../lib/archive.js';
 
 async function stage() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-archive-'));
@@ -51,18 +45,13 @@ test('packArchive honours --skip-media without dropping the manifest', async () 
   assert.ok(await fs.stat(path.join(dest, 'courses', 'c-1.json')));
 });
 
-let hasPython = false;
-try {
-  await execFileAsync('python', ['-c', 'print(1)']);
-  hasPython = true;
-} catch {
-  /* older machines without Python still use the pure-Node path */
-}
-
-test('unpackArchive reads zips produced by the legacy Python archiver', { skip: !hasPython }, async () => {
-  const source = await stage();
+test('unpackArchive reads zips with the legacy layout and Chinese paths', async () => {
   const zip = path.join(os.tmpdir(), `lw-archive-legacy-${Date.now()}.zip`);
-  await execFileAsync('python', [path.join(bundleDir, 'scripts', 'archive.py'), 'pack', source, zip]);
+  const buffer = zipEntries([
+    { name: 'index.json', data: '{}' },
+    { name: 'media/c-1/讲义 2026.txt', data: 'hello 资料库' },
+  ]);
+  await fs.writeFile(zip, buffer);
   const dest = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-archive-legacy-out-'));
   const result = await unpackArchive(zip, dest);
   assert.equal(result.ok, true);

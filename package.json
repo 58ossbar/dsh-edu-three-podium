@@ -16,7 +16,6 @@
     "index.js",
     "dist",
     "lib",
-    "scripts/*.py",
     "packs",
     "preset",
     "locale/*.json",
@@ -44,6 +43,9 @@
       ]
     }
   },
+  "dependencies": {
+    "katex": "^0.16.22"
+  },
   "devDependencies": {
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-code-block-lowlight": "^3.35.2",
@@ -62,7 +64,6 @@
     "@tiptap/pm": "3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "esbuild": "^0.28.2",
-    "katex": "^0.16.22",
     "lowlight": "^3.3.0",
     "marked": "^18.4.1"
   },

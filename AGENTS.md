@@ -38,7 +38,7 @@ npm test          # node:test 套件（当前 91 个）
 ## 四、版本与发布
 
 - 版本号遵循语义化：用户可见功能 +1 minor，纯修复 +1 patch。
-- `npm publish` 前确认：`package.json` 的 `files` 含 `scripts/*.py`（导出 Word 依赖），`repository` 指向 GitHub（市场靠它关联）。
+- `npm publish` 前确认：`package.json` 的 `dependencies` 含 `katex`（`lib/math.js` 运行时依赖），`files` 含 `lib`，`repository` 指向 GitHub（市场靠它关联）。
 - 这个 npm 账号开了 2FA：publish 可能进入「分阶段发布」，卡住时换一个版本号重发即可（`npm stage` 需要 npm 11）。
 - 上架渠道：`awesome-dsh-plugin`（PR 一个 YAML）+ `dsh.so`（网页提交，格式校验 + 安全扫描）。两处都要求 README 有安装说明、MIT 许可证、仓库带 `dsh-plugin` topic。
 

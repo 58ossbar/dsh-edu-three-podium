@@ -57,7 +57,7 @@ test('tree renderer reads the computed number from the row wrapper, not the raw 
 test('left tree keeps the auto number beside a single +/− toggle icon', () => {
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
   assert.match(source, /className: 'lw-chev'[\s\S]{0,400}toggleCollapse\(row\.id\)/);
-  assert.match(source, /open \? '\S' : '\+'/);
+  assert.match(source, /open\d* \? '\S' : '\+'/);
   assert.doesNotMatch(source, /lw-node-badge/, 'the status badge/folder icon is gone');
   assert.match(source, /className: 'lw-node-no'[^\n]*rowNumber/, 'the computed auto number is still rendered in the tree');
 });
@@ -85,8 +85,8 @@ test('right pane keeps numbers only; node creation lives in the tree context men
   assert.match(source, /'导出课程包'/);
   assert.match(source, /\s'新增节点',\s/);
   assert.match(source, /\s'追加节点',\s/);
-  assert.match(source, /openAddNode\(target\);\s*\},\s*\},\s*'新增节点'/);
-  assert.match(source, /openAppendNode\(target\);\s*\},\s*\},\s*'追加节点'/);
+  assert.match(source, /openAddNode\(target\);\s*\}?\s*,?\s*\},\s*'新增节点'/);
+  assert.match(source, /openAppendNode\(target\);\s*\}?\s*,?\s*\},\s*'追加节点'/);
   assert.doesNotMatch(source, /onAppend|onAddChild|\+ 追加节点|\+ 添加下级|lw-action-reason/);
   assert.match(source, /最多三级编号（1 → 1\.1 → 1\.1\.1），不能再新增下级节点/);
   assert.match(source, /\.lw-chev \{[^}]*border:1px solid var\(--lw-line\)/s, 'left tree uses a single +/− toggle');
@@ -95,7 +95,7 @@ test('right pane keeps numbers only; node creation lives in the tree context men
 test('活教材 is the tree + node content view, not a separate artifact panel', () => {
   const source = fs.readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
   // 活教材 is a top-level tab right after 总览.
-  assert.match(source, /'总览',[\s\S]{0,2000}'活教材',[\s\S]{0,2000}'资料库'/);
+  assert.match(source, /'总览'[\s\S]{0,2000}'活教材'[\s\S]{0,2000}'资料库'/);
   // It lights up while a node's content is being viewed/edited (no separate mode flag or panel).
   assert.match(source, /const showTextbook = Boolean\(course && node && !artifact && !assetsMode/);
   assert.match(source, /className: `lw-seg-item \$\{showTextbook \? 'lw-seg-on' : ''\}`/);

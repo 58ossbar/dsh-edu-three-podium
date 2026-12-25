@@ -156,7 +156,7 @@ git clone https://github.com/58ossbar/dsh-edu-three-podium.git
 
 并把 `dsh-edu-three-podium` 加入 `dsh.profile.bundles`，重启 DSH。
 
-**环境要求**：DSH 0.2.x 及以上；Word / PPT 转换需要本机有 Python（插件自带转换脚本），没有时界面会提示安装 Python、或新建会话让 AI 帮你安装，也可改用 Markdown / HTML。
+**环境要求**：DSH 0.2.x 及以上；Word / PPT 导入导出、备份、恢复与课程包均为纯 Node.js 实现，无需本机安装 Python。
 
 ## 数据在哪
 
