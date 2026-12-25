@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      katex:
+        specifier: ^0.16.22
+        version: 0.16.47
     devDependencies:
       '@tiptap/core':
         specifier: ^3.35.2
@@ -59,9 +63,6 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
-      katex:
-        specifier: ^0.16.22
-        version: 0.16.47
       lowlight:
         specifier: ^3.3.0
         version: 3.3.0
