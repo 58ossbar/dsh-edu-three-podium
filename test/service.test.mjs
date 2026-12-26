@@ -995,6 +995,74 @@ test('assetSaveAs copies a library file into a chosen folder without touching th
   assert.equal(missing.code, 'not-found');
 });
 
+test('readAssetText reads library Markdown for print preview and refuses paths outside media', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const md = '# 第1章\n\n```c\nint main() { return 0; }\n```\n\n$g=9.8$';
+  const uploaded = await service.mediaImport({
+    courseId: course.id, fileName: '讲义.md', base64: Buffer.from(md, 'utf8').toString('base64'),
+  });
+  assert.equal(uploaded.ok, true);
+  const read = await service.readAssetText({ path: uploaded.data.path });
+  assert.equal(read.ok, true);
+  assert.equal(read.data.text, md);
+  assert.match(read.data.name, /讲义\.md$/);
+
+  const outside = await service.readAssetText({ path: path.join(os.tmpdir(), 'secret.md') });
+  assert.equal(outside.ok, false);
+  assert.equal(outside.code, 'outside-data-root');
+});
+
+test('readAssetText decodes GB18030/GBK Markdown without mojibake', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const gbk = Buffer.from(
+    '2320b5da3130d5c220cec4bcfeb2d9d7f720a1aaa1aa20bfcebaf3d7f7d2b5b4f0b0b80a0a7c20cce2bac5207c20b4f0b0b8207c0a7c2d2d2d7c2d2d2d7c0a7c20283129207c202a2a412a2a207c0a',
+    'hex',
+  );
+  const expected = '# 第10章 文件操作 —— 课后作业答案\n\n| 题号 | 答案 |\n|---|---|\n| (1) | **A** |\n';
+  assert.equal(new TextDecoder('utf8').decode(gbk).includes('\uFFFD'), true);
+  const uploaded = await service.mediaImport({
+    courseId: course.id, fileName: '第10章_文件操作答案.md', base64: gbk.toString('base64'),
+  });
+  assert.equal(uploaded.ok, true);
+  const read = await service.readAssetText({ path: uploaded.data.path });
+  assert.equal(read.ok, true);
+  assert.equal(read.data.text, expected);
+  assert.equal(read.data.encoding, 'gb18030');
+  assert.equal(read.data.text.includes('\uFFFD'), false);
+
+  const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(expected, 'utf8')]);
+  const bomFile = path.join(dataRoot, 'media', 'shared', 'bom.md');
+  await fs.mkdir(path.dirname(bomFile), { recursive: true });
+  await fs.writeFile(bomFile, bom);
+  const bomRead = await service.readAssetText({ path: bomFile });
+  assert.equal(bomRead.ok, true);
+  assert.equal(bomRead.data.text, expected);
+  assert.equal(bomRead.data.encoding, 'utf-8');
+});
+
+test('exportPdfFromHtml generates a named PDF and validates input', async () => {
+  const { service } = await freshService();
+  const empty = await service.exportPdfFromHtml({ html: '   ' });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.code, 'invalid-input');
+  const huge = await service.exportPdfFromHtml({ html: 'x'.repeat(13 * 1024 * 1024) });
+  assert.equal(huge.ok, false);
+  assert.equal(huge.code, 'too-large');
+  const made = await service.exportPdfFromHtml({
+    html: '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>第10章_文件操作答案</title><style>@page { size: A4; margin: 18mm; }</style></head><body><h1>第10章 文件操作</h1><p>中文测试</p></body></html>',
+    fileName: '第10章_文件操作答案.md',
+  });
+  if (made.ok) {
+    assert.equal(made.data.fileName, '第10章_文件操作答案.pdf');
+    assert.equal(Buffer.from(made.data.base64, 'base64').subarray(0, 4).toString('ascii'), '%PDF');
+    await fs.access(made.data.path);
+  } else {
+    assert.equal(made.code, 'unsupported-platform');
+  }
+});
+
 test('listPacks exposes the three builtin packs', async () => {
   const { service } = await freshService();
   const { data: packs } = await service.listPacks();

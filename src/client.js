@@ -13,7 +13,7 @@ import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from
 import { nodeHours } from '../lib/hours.js';
 import { renderMathHtml, renderMathInHtml, hasMath, MATH_PALETTE, MATH_TEMPLATES } from '../lib/math.js';
 import { parseQuestionText } from '../lib/question-import.js';
-import { KATEX_CSS } from '../lib/katex-style.js';
+import { KATEX_CSS, katexCssFor } from '../lib/katex-style.js';
 
 export function factory(require) {
     const React = require('react');
@@ -924,6 +924,10 @@ ${articleAnimCss()}
 .lw-ctx-danger { color:#dc2626; }
 .lw-ctx-sep { height:1px; background:var(--lw-line); margin:4px 2px; }
 .lw-ctx-note { font-size:11px; color:var(--lw-muted); padding:6px 10px; max-width:190px; line-height:1.5; }
+.lw-print-mask { position:fixed; top:max(env(titlebar-area-height, 0px), 42px); right:0; bottom:0; left:0; z-index:70; background:rgba(15,23,42,.48); display:flex; align-items:center; justify-content:center; }
+.lw-print-modal { width:min(920px,94vw); height:min(92vh,1100px); display:flex; flex-direction:column; background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:12px; box-shadow:0 24px 60px rgba(15,23,42,.3); overflow:hidden; }
+.lw-print-head { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--lw-line); font-size:13px; font-weight:600; }
+.lw-print-frame { flex:1; border:0; background:#fff; }
 .lw-resbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 22px; border-bottom:1px solid var(--lw-line); }
 .lw-reslist { padding:4px 22px 8px; display:flex; flex-direction:column; gap:2px; }
 .lw-resrow { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--lw-line); font-size:12.5px; }
@@ -1451,6 +1455,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       });
       const colsRef = useRef(null);
       const [notice, setNotice] = useState(null);
+      const [printDoc, setPrintDoc] = useState(null);
       const [assetsMode, setAssetsMode] = useState(false);
       const [templatesMode, setTemplatesMode] = useState(false);
       const [templates, setTemplates] = useState([]);
@@ -1536,7 +1541,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
       const openCourse = useCallback(
         async (courseId) => {
-          const result = await call('get', { courseId });
+          // Kick off all three independent reads together so the command bridge
+          // only pays one round trip instead of two sequential ones.
+          const getP = call('get', { courseId });
+          const progressP = call('progress', { courseId });
+          const listP = call('list', {});
+          const result = await getP;
           if (!result.ok) {
             setError(result.message ?? '读取课程失败');
             return;
@@ -1553,9 +1563,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           setArtifactId(
             (current) => current && (next.artifacts ?? []).some((item) => item.id === current) ? current : null
           );
-          const [done, listed] = await Promise.all([call('progress', { courseId }), call('list', {})]);
-          setProgress(done.ok ? done.data : null);
           setMissingFileIds(result.data.missingFileIds ?? []);
+          const [done, listed] = await Promise.all([progressP, listP]);
+          setProgress(done.ok ? done.data : null);
           if (listed.ok && Array.isArray(listed.data)) setCourses(listed.data);
         },
         [call]
@@ -2445,6 +2455,75 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         })();
       };
+      const doPrintPdf = (assignment, mode = 'student', record = null, examId = '') => {
+        setNotice({ text: '正在准备打印预览…' });
+        void (async () => {
+          try {
+            const result = await call('homeworkexport', {
+              courseId: course.id,
+              libraryId: assignment.id,
+              homeworkId: record?.id ?? void 0,
+              examId: String(examId || '').trim() || void 0,
+              mode,
+              format: 'html',
+              withBytes: true
+            });
+            if (!result.ok) {
+              const reason = result.message?.trim() || (result.code ? `生成失败（${result.code}）` : '生成失败');
+              setNotice({ text: `打印预览失败：${reason}` });
+              return;
+            }
+            const d = result.data ?? {};
+            if (!d.base64) return;
+            const binary = atob(d.base64);
+            const buffer = new Uint8Array(binary.length);
+            for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+            const html = new TextDecoder('utf-8').decode(buffer);
+            setNotice(null);
+            const fileName = String(assignment.title ?? '').replace(/[\\/:*?"<>|]/g, '_').trim() || '打印文档';
+            setPrintDoc({ html, title: assignment.title, fileName });
+          } catch (error2) {
+            setNotice({ text: `打印预览失败：${error2?.message ?? error2}` });
+          }
+        })();
+      };
+      const doMarkdownPdf = (asset) => {
+        setNotice({ text: '正在生成 Markdown 打印预览…' });
+        void (async () => {
+          try {
+            const result = await call('assetread', { path: asset.path });
+            if (!result.ok) {
+              setNotice({ text: `生成 PDF 预览失败：${result.message ?? result.code}` });
+              return;
+            }
+            const body = sanitizeRichHtml(renderMathInHtml(marked.parse(result.data.text ?? '')));
+            const rawName = String(asset.label ?? result.data.name ?? asset.name ?? 'Markdown 文档');
+            const title = rawName.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+            const fileName = rawName.replace(/\.(md|markdown|txt)$/i, '').replace(/[\\/:*?"<>|]/g, '_').trim() || 'Markdown 文档';
+            const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${title}</title><style>
+${katexCssFor(body)}
+@page { size: A4; margin: 18mm; }
+body { font-family: "Songti SC", SimSun, "Microsoft YaHei", serif; font-size: 11pt; line-height: 1.8; color: #1f2937; max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+h1,h2,h3,h4,h5,h6 { font-family: "Heiti SC", SimHei, sans-serif; margin: 1.2em 0 .5em; }
+h1 { font-size: 20pt; } h2 { font-size: 16pt; border-bottom: 1px solid #e5e7eb; padding-bottom: .3em; } h3 { font-size: 13pt; }
+p { margin: .5em 0; }
+pre { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 14px; overflow: auto; font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; line-height: 1.5; white-space: pre-wrap; }
+code { font-family: Consolas, "Courier New", monospace; background: #f3f4f6; padding: 1px 4px; border-radius: 3px; font-size: .92em; }
+pre code { background: transparent; padding: 0; }
+blockquote { margin: .8em 0; padding: 4px 14px; border-left: 3px solid #93c5fd; color: #4b5563; background: #f8fafc; }
+table { border-collapse: collapse; width: 100%; margin: .8em 0; }
+th, td { border: 1px solid #d1d5db; padding: 6px 10px; text-align: left; }
+th { background: #f3f4f6; }
+img { max-width: 100%; }
+a { color: #2563eb; }
+</style></head><body>${body}</body></html>`;
+            setNotice(null);
+            setPrintDoc({ html, title, fileName });
+          } catch (error2) {
+            setNotice({ text: `生成 PDF 预览失败：${error2?.message ?? error2}` });
+          }
+        })();
+      };
       const openBackup = useCallback(() => {
         setError(null);
         setNotice(null);
@@ -3224,6 +3303,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           ) : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setNotice(null) }, '关闭')
         ) : null,
+        printDoc ? h(PrintPreviewDialog, { doc: printDoc, onClose: () => setPrintDoc(null), call, onNotice: setNotice }) : null,
         !course ? versionsMode && versionsFor ? h(VersionsPanel, {
           course: versionsFor,
           versions: versionList,
@@ -3576,7 +3656,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             scope: 'homework',
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport,
-            onChaoxing: doChaoxingExport
+            onChaoxing: doChaoxingExport,
+            onPrintPdf: doPrintPdf
           }) : null,
           examMode && course ? h(ExamPanel, {
             course,
@@ -3584,7 +3665,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             mutate,
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport,
-            onChaoxing: doChaoxingExport
+            onChaoxing: doChaoxingExport,
+            onPrintPdf: doPrintPdf
           }) : null,
           templatesMode ? h(LibraryPanel, {
             templateMode: true,
@@ -3624,6 +3706,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             onDelete: (asset) => void deleteAsset(asset),
             onOpen: (asset) => void call('reveal', { path: asset.path, mode: 'file' }),
             onSaveAs: (asset) => void saveAssetAs(asset),
+            onMarkdownPdf: (asset) => doMarkdownPdf(asset),
             onRename: (asset, name) => void onRenameAsset(asset, name),
             onFolderAdd: (name) => void onFolderAdd(name),
             onFolderRename: (id, name) => void onFolderRename(id, name),
@@ -4460,6 +4543,80 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
+    function PrintPreviewDialog({ doc, onClose, call, onNotice }) {
+      const frameRef = useRef(null);
+      const wanted = String(doc.fileName ?? doc.title ?? '打印文档').replace(/[\\/:*?"<>|]/g, '_').trim() || '打印文档';
+      // The system print dialog only reads the top-level document title; keep
+      // it pinned while the "系统打印" fallback is available.
+      useEffect(() => {
+        const original = document.title;
+        const keep = () => {
+          if (document.title !== wanted) document.title = wanted;
+        };
+        keep();
+        const timer = setInterval(keep, 100);
+        window.addEventListener('beforeprint', keep);
+        return () => {
+          clearInterval(timer);
+          window.removeEventListener('beforeprint', keep);
+          if (document.title === wanted) document.title = original;
+        };
+      }, [wanted]);
+      const print = () => {
+        const win = frameRef.current?.contentWindow;
+        if (!win) return;
+        document.title = wanted;
+        win.focus();
+        win.print();
+      };
+      const savePdf = () => {
+        onNotice?.({ text: '正在生成 PDF…' });
+        void (async () => {
+          try {
+            const result = await call('pdfsave', { html: doc.html, fileName: wanted });
+            if (!result.ok) {
+              onNotice?.({ text: `直接生成 PDF 失败：${result.message ?? result.code}，已打开系统打印窗口` });
+              print();
+              return;
+            }
+            const d = result.data ?? {};
+            if (d.base64 && d.fileName) {
+              const binary = atob(d.base64);
+              const buffer = new Uint8Array(binary.length);
+              for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+              const url = URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' }));
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = d.fileName;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4e3);
+            }
+            onNotice?.({ text: `已生成 PDF：${d.fileName ?? wanted}`, path: d.path });
+          } catch (error2) {
+            onNotice?.({ text: `生成 PDF 失败：${error2?.message ?? error2}` });
+          }
+        })();
+      };
+      return h(
+        'div',
+        { className: 'lw-print-mask', onMouseDown: onClose },
+        h(
+          'div',
+          { className: 'lw-print-modal', onMouseDown: (event) => event.stopPropagation() },
+          h(
+            'div',
+            { className: 'lw-print-head' },
+            h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `打印 / 另存 PDF：${doc.title}`),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, '关闭'),
+            h('button', { className: 'lw-btn lw-btn-ghost', onClick: print }, '系统打印'),
+            h('button', { className: 'lw-btn lw-btn-solid', onClick: savePdf }, '另存为 PDF')
+          ),
+          h('iframe', { ref: frameRef, className: 'lw-print-frame', title: '打印预览', srcDoc: doc.html })
+        )
+      );
+    }
     const MEDIA_EXT = {
       image: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'],
       video: ['mp4', 'webm', 'mov', 'mkv', 'avi'],
@@ -5234,6 +5391,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               mutate: readonlyMutate,
               onExport: readOnly,
               onChaoxing: null,
+              onPrintPdf: null,
               onNotice
             });
           }
@@ -5245,6 +5403,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               mutate: readonlyMutate,
               onExport: readOnly,
               onChaoxing: null,
+              onPrintPdf: null,
               onNotice
             });
           }
@@ -6860,7 +7019,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         questions
       };
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onNotice, scope = 'homework' }) {
+    function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice, scope = 'homework' }) {
       const isExam = scope === 'exam';
       const library = useMemo(
         () => (course.assignmentLibrary ?? []).filter((item) => (item.kind ?? 'homework') === scope),
@@ -7469,7 +7628,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 ),
                 top: Math.max(
                   rowMenu.bounds ? rowMenu.bounds.top + 8 : 8,
-                  Math.min(rowMenu.y, (rowMenu.bounds ? rowMenu.bounds.bottom : window.innerHeight || 700) - 300)
+                  Math.min(rowMenu.y, (rowMenu.bounds ? rowMenu.bounds.bottom : window.innerHeight || 700) - 332)
                 )
               },
               onMouseDown: (event) => event.stopPropagation()
@@ -7515,6 +7674,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               },
               '导出到超星学习通'
             ) : null,
+            onPrintPdf ? h(
+              'button',
+              {
+                className: 'lw-ctx-item',
+                onClick: () => {
+                  const item = rowMenu.assignment;
+                  setRowMenu(null);
+                  onPrintPdf(item, 'student');
+                }
+              },
+              '打印 / 另存 PDF'
+            ) : null,
             h('div', { className: 'lw-ctx-sep' }),
             h(
               'button',
@@ -7548,7 +7719,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           onToggleTeacher: () => setPreview((current2) => ({ ...current2, teacher: !current2.teacher })),
           onClose: () => setPreview(null),
           onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record),
-          onChaoxing: onChaoxing ? () => openChaoxingDialog(preview.assignment) : null
+          onChaoxing: onChaoxing ? () => openChaoxingDialog(preview.assignment) : null,
+          onPrintPdf: onPrintPdf ? () => onPrintPdf(preview.assignment, preview.teacher ? 'teacher' : 'student', preview.record) : null
         }) : null
       );
     }
@@ -7878,7 +8050,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
-    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing }) {
+    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing, onPrintPdf }) {
       const teacher = Boolean(allowTeacher) && !course?.studentEdition;
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : '';
@@ -8030,6 +8202,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               { className: 'lw-btn lw-btn-ghost lw-btn-lg', title: '按超星「智能导入」格式导出，可直接上传', onClick: onChaoxing },
               '超星导入'
             ) : null,
+            onPrintPdf ? h(
+              'button',
+              { className: 'lw-btn lw-btn-ghost lw-btn-lg', title: '打开打印预览，在系统打印窗口选「另存为 PDF」', onClick: onPrintPdf },
+              '导出 PDF'
+            ) : null,
             h(
               'button',
               { className: 'lw-btn lw-btn-lg', onClick: () => onExport('student', 'docx') },
@@ -8044,7 +8221,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
-    function ExamPanel({ course, rows, mutate, onExport, onChaoxing, onNotice }) {
+    function ExamPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice }) {
       return h(HomeworkPanel, {
         course,
         rows,
@@ -8052,6 +8229,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         scope: 'exam',
         onExport,
         onChaoxing,
+        onPrintPdf,
         onNotice
       });
     }
@@ -8209,7 +8387,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
-    function LibraryPanel({ assets, folders, startFolderId = '', onUpload, onDelete, onOpen, onSaveAs, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
+    function LibraryPanel({ assets, folders, startFolderId = '', onUpload, onDelete, onOpen, onSaveAs, onMarkdownPdf, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
       const [folderId, setFolderId] = React.useState(startFolderId);
       const [folderMenu, setFolderMenu] = React.useState(null);
       const [iconPicker, setIconPicker] = React.useState(null);
@@ -8432,6 +8610,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           defs.push({ key: 'use', label: '用于本课', run: () => onUse?.(asset) });
         } else {
           defs.push({ key: 'saveas', label: '另存为', run: () => onSaveAs(asset) });
+          if (onMarkdownPdf && /\.(md|markdown|txt)$/i.test(asset.name ?? asset.path ?? '')) {
+            defs.push({ key: 'savepdf', label: '另存为 PDF', run: () => onMarkdownPdf(asset) });
+          }
         }
         return defs;
       };
@@ -8453,7 +8634,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               className: 'lw-ctx',
               style: {
                 left: Math.max(8, Math.min(rowMenu.x, (window.innerWidth || 900) - 190)),
-                top: Math.max(8, Math.min(rowMenu.y, (window.innerHeight || 700) - 160))
+                top: Math.max(8, Math.min(rowMenu.y, (window.innerHeight || 700) - 196))
               },
               onMouseDown: (event) => event.stopPropagation()
             },
