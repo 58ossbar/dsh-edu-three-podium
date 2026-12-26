@@ -18,7 +18,7 @@
   imported/                   课程包（别人导出的课，只读，不进 index.json）
   imported-media/<课程包 id>/  课程包随带的附件
   specs/<规范包 id>/pack.json   自定义规范包（同名覆盖内置）
-  exports/<课程名>/            导出的 docx / md / html
+  exports/<课程名>/            导出的 docx / md / html，以及超星智能导入用 docx / txt
   versions/<课程 id>/          版本快照
   trash/                      回收站（保留 30 天）
   backups/                    备份 zip，或加密备份 .dshbak（AES-256-GCM 密封容器，需密码恢复）

@@ -552,8 +552,15 @@ ${articleAnimCss()}
 .lw-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; max-width:1220px; margin:0; }
 .lw-course { display:flex; flex-direction:column; position:relative; border:1px solid var(--lw-line); border-radius:12px; cursor:pointer; background:transparent; text-align:left; padding:0; font:inherit; color:inherit; transition:border-color .14s ease, box-shadow .14s ease, transform .14s ease; }
 .lw-course:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); box-shadow:0 8px 24px rgba(15,23,42,.09); transform:translateY(-2px); }
-.lw-cover { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; color:#fff; font-size:30px; font-weight:650; letter-spacing:.04em; border-radius:11px 11px 0 0; overflow:hidden; }
-.lw-cover-badge { position:absolute; top:0; right:0; width:44px; height:44px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:1; }
+.lw-cover { position:relative; aspect-ratio:16 / 9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; color:#fff; border-radius:11px 11px 0 0; overflow:hidden; isolation:isolate; }
+.lw-cover::before { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(circle at 16% 12%, rgba(255,255,255,.28), rgba(255,255,255,0) 44%), radial-gradient(circle at 88% 92%, rgba(15,23,42,.26), rgba(15,23,42,0) 56%), repeating-linear-gradient(118deg, rgba(255,255,255,.12) 0 1px, rgba(255,255,255,0) 1px 18px); }
+.lw-cover::after { content:''; position:absolute; left:-38px; bottom:-64px; width:150px; height:150px; z-index:0; pointer-events:none; border-radius:50%; border:1px solid rgba(255,255,255,.18); box-shadow:0 0 0 24px rgba(255,255,255,.055), 0 0 0 50px rgba(255,255,255,.03); }
+.lw-cover-mark { position:relative; z-index:2; width:54px; height:54px; border-radius:16px; display:grid; place-items:center; background:linear-gradient(145deg, rgba(255,255,255,.28), rgba(255,255,255,.10)); border:1px solid rgba(255,255,255,.34); box-shadow:0 8px 22px rgba(15,23,42,.18), inset 0 1px 0 rgba(255,255,255,.28); transition:transform .16s ease, box-shadow .16s ease; }
+.lw-cover-mark svg { display:block; width:28px; height:28px; filter:drop-shadow(0 1px 2px rgba(15,23,42,.18)); }
+.lw-cover-tag { position:relative; z-index:2; font-size:10.5px; font-weight:650; letter-spacing:.22em; text-indent:.22em; line-height:1; color:rgba(255,255,255,.9); text-shadow:0 1px 2px rgba(15,23,42,.16); white-space:nowrap; }
+.lw-course:hover .lw-cover-mark { transform:translateY(-1px) scale(1.03); box-shadow:0 11px 24px rgba(15,23,42,.22), inset 0 1px 0 rgba(255,255,255,.3); }
+@media (prefers-reduced-motion: reduce) { .lw-cover-mark { transition:none; } .lw-course:hover .lw-cover-mark { transform:none; } }
+.lw-cover-badge { position:absolute; top:0; right:0; width:44px; height:44px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:3; }
 .lw-cover-badge > i { position:absolute; left:28px; top:15px; transform:translate(-50%,-50%) rotate(45deg); font-style:normal; white-space:nowrap; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:#1f2328; line-height:1; }
 .lw-cover-badge-adopted { background:linear-gradient(225deg, color-mix(in srgb, var(--lw-accent) 92%, white), color-mix(in srgb, var(--lw-accent) 78%, white)); }
 .lw-cover-badge-adopted > i { color:#fff; }
@@ -614,7 +621,10 @@ ${articleAnimCss()}
 .lw-level-row { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; gap:8px; }
 .lw-req { color:#dc2626; margin-left:3px; }
 .lw-cover-preview { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--lw-line); }
-.lw-cover-sm { width:104px; aspect-ratio:16 / 9; border-radius:7px; font-size:15px; flex:none; }
+.lw-cover-sm { width:104px; aspect-ratio:16 / 9; border-radius:7px; gap:3px; flex:none; }
+.lw-cover-sm .lw-cover-mark { width:32px; height:32px; border-radius:10px; }
+.lw-cover-sm .lw-cover-mark svg { width:18px; height:18px; }
+.lw-cover-sm .lw-cover-tag { font-size:7px; letter-spacing:.16em; text-indent:.16em; }
 .lw-cover-sm .lw-cover-badge { width:32px; height:32px; }
 .lw-cover-sm .lw-cover-badge > i { left:20px; top:11px; font-size:8.5px; letter-spacing:.03em; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
@@ -624,6 +634,33 @@ ${articleAnimCss()}
 .lw-col { min-height:0; overflow:auto; padding:16px 0; }
 .lw-cols > .lw-col:first-child { padding-top:6px; }
 .lw-col + .lw-col { border-left:1px solid var(--lw-line); }
+.lw-book-nav { gap:4px; }
+.lw-book-pos { font-size:10.5px; color:var(--lw-muted); font-variant-numeric:tabular-nums; padding:0 2px; }
+/* 教学预览翻书效果：前一页纸页绕书脊翻走，露出下一节；进入预览时整页像翻书一样打开 */
+.lw-pv-stage { overflow-x:hidden; }
+.lw-pv-page.lw-pv-open { transform-origin:left center; animation:lw-pvopen 1.1s cubic-bezier(.25,.6,.25,1) both; }
+@keyframes lw-pvopen {
+  0% { opacity:.25; transform:perspective(3600px) rotateY(-44deg); }
+  70% { opacity:1; }
+  100% { opacity:1; transform:perspective(3600px) rotateY(0deg); }
+}
+.lw-pv-sheet { position:absolute; inset:0; z-index:5; overflow:hidden; pointer-events:none; padding:24px 40px 120px; background:var(--lw-surface); backface-visibility:hidden; will-change:transform; }
+.lw-pv-sheet::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, rgba(15,23,42,.16), rgba(15,23,42,0) 16%, rgba(15,23,42,0) 82%, rgba(15,23,42,.1)); }
+.lw-pv-sheet-next { transform-origin:left center; box-shadow:28px 0 54px rgba(15,23,42,.18); animation:lw-pvsheet-next 1.25s cubic-bezier(.38,.06,.3,1) both; }
+.lw-pv-sheet-prev { transform-origin:right center; box-shadow:-28px 0 54px rgba(15,23,42,.18); animation:lw-pvsheet-prev 1.25s cubic-bezier(.38,.06,.3,1) both; }
+@keyframes lw-pvsheet-next {
+  0% { transform:perspective(3200px) rotateY(0deg); }
+  100% { transform:perspective(3200px) rotateY(-104deg); }
+}
+@keyframes lw-pvsheet-prev {
+  0% { transform:perspective(3200px) rotateY(0deg); }
+  100% { transform:perspective(3200px) rotateY(104deg); }
+}
+.lw-pv-cast { position:absolute; inset:0; z-index:4; pointer-events:none; }
+.lw-pv-cast-next { background:linear-gradient(90deg, rgba(15,23,42,.22), rgba(15,23,42,0) 60%); animation:lw-pvcast 1.25s ease-out both; }
+.lw-pv-cast-prev { background:linear-gradient(270deg, rgba(15,23,42,.22), rgba(15,23,42,0) 60%); animation:lw-pvcast 1.25s ease-out both; }
+@keyframes lw-pvcast { 0% { opacity:0; } 30% { opacity:1; } 70% { opacity:.55; } 100% { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .lw-pv-page.lw-pv-open, .lw-pv-sheet-next, .lw-pv-sheet-prev, .lw-pv-cast-next, .lw-pv-cast-prev { animation:none; } .lw-pv-sheet, .lw-pv-cast { display:none; } }
 .lw-cap { display:flex; align-items:center; gap:8px; padding:2px 18px 6px; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--lw-muted); }
 .lw-item { display:flex; align-items:center; gap:8px; margin:1px 10px; padding:6px 8px; border-radius:7px; cursor:pointer; font-size:12.5px; line-height:1.45; transition:background .1s ease; }
 .lw-item:hover { background:var(--lw-soft); }
@@ -1516,10 +1553,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           setArtifactId(
             (current) => current && (next.artifacts ?? []).some((item) => item.id === current) ? current : null
           );
-          const done = await call('progress', { courseId });
+          const [done, listed] = await Promise.all([call('progress', { courseId }), call('list', {})]);
           setProgress(done.ok ? done.data : null);
           setMissingFileIds(result.data.missingFileIds ?? []);
-          const listed = await call('list', {});
           if (listed.ok && Array.isArray(listed.data)) setCourses(listed.data);
         },
         [call]
@@ -2306,6 +2342,109 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         })();
       };
+      const summarizeChaoxingWarnings = (warnings) => {
+        if (!Array.isArray(warnings) || warnings.length === 0) return { tail: '', detail: '' };
+        const counts = new Map();
+        const parts = [];
+        for (const warning of warnings) {
+          const msg = String(warning).replace(/^「[^」]+」/, '').replace(/^第\s*\d+\s*题/, '').trim();
+          const label =
+            msg.includes('没有下划线作答处') ? '题已补填空下划线' :
+            msg.includes('缺少正确答案') ? '题缺答案' :
+            msg.includes('缺少参考答案') ? '题缺参考答案' :
+            msg.includes('缺少填空答案') ? '题缺填空答案' :
+            msg.includes('空白选项') ? '处空选项已跳过' :
+            msg.includes('重复选项') ? '题有重复选项' :
+            msg.includes('复合题但没有子题') ? '题复合题无子题' :
+            null;
+          if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
+          else if (msg.includes('超过超星单次导入上限')) parts.push('超过 1000 题上限，请分批导入');
+          else parts.push(msg);
+        }
+        for (const [label, amount] of counts) parts.push(`${amount} ${label}`);
+        const shown = parts.slice(0, 2);
+        if (parts.length > 2) shown.push(`另有 ${parts.length - 2} 项`);
+        return {
+          tail: shown.length ? ` · 提醒：${shown.join('、')}` : '',
+          detail: warnings.join('\n')
+        };
+      };
+      const doChaoxingExport = (assignment, options = {}) => {
+        const { scope = 'assignment', format = 'docx' } = options;
+        const isCurrent = scope === 'current' || scope === 'assignment';
+        if (isCurrent && !assignment?.id) {
+          setError('请先选择一份作业或试卷');
+          return;
+        }
+        setNotice({ text: '正在生成超星学习通导入文件…' });
+        void (async () => {
+          try {
+            const result = await call('chaoxingexport', {
+              courseId: course.id,
+              libraryId: isCurrent ? assignment.id : void 0,
+              scope: isCurrent ? 'assignment' : scope,
+              format,
+              withBytes: format !== 'text'
+            });
+            if (!result.ok) {
+              const reason = result.message?.trim() || (result.code ? `导出失败（${result.code}）` : '导出失败');
+              setError(reason);
+              setNotice({ text: `超星导入导出失败：${reason}` });
+              return;
+            }
+            const d = result.data ?? {};
+            const count = d.count ?? 0;
+            const { tail, detail } = summarizeChaoxingWarnings(d.warnings);
+            const withNotice = (text) => (detail ? { text, detail } : { text });
+            if (format === 'text') {
+              let copied = false;
+              try {
+                if (navigator.clipboard?.writeText) {
+                  await navigator.clipboard.writeText(d.text ?? '');
+                  copied = true;
+                }
+              } catch {
+                copied = false;
+              }
+              if (!copied) {
+                const area = document.createElement('textarea');
+                area.value = d.text ?? '';
+                area.style.position = 'fixed';
+                area.style.opacity = '0';
+                document.body.appendChild(area);
+                area.select();
+                copied = Boolean(document.execCommand?.('copy'));
+                area.remove();
+              }
+              setNotice(withNotice(
+                copied
+                  ? `已复制 ${count} 题的超星导入文本，去超星「智能导入」粘贴即可${tail}`
+                  : `无法自动复制，请改用「导出 TXT」后粘贴${tail}`
+              ));
+              return;
+            }
+            if (d.base64 && d.fileName) {
+              const binary = atob(d.base64);
+              const buffer = new Uint8Array(binary.length);
+              for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index);
+              const url = URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = d.fileName;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4e3);
+              setNotice(withNotice(`已生成超星导入文件（${format === 'txt' ? 'TXT' : 'Word'}）${d.fileName} · ${count} 题${tail}`));
+              return;
+            }
+            setNotice({ ...withNotice(`已导出超星导入文件：${d.path} · ${count} 题${tail}`), path: d.path });
+            void call('reveal', { path: d.path, mode: 'folder' });
+          } catch (error2) {
+            setNotice({ text: `超星导入导出失败：${error2?.message ?? error2}` });
+          }
+        })();
+      };
       const openBackup = useCallback(() => {
         setError(null);
         setNotice(null);
@@ -2467,25 +2606,26 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         },
         [call, openCourse]
       );
-      const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course]);
+      const rows = useMemo(() => buildTreeRows(course?.nodes ?? []), [course?.nodes]);
       const teachingClasses = useMemo(
         () => Array.isArray(course?.teachingClasses) ? course.teachingClasses : [],
-        [course]
+        [course?.teachingClasses]
       );
-      const progressMetrics = useMemo(() => sequenceMetrics(course?.nodes ?? []), [course]);
+      const progressMetrics = useMemo(() => sequenceMetrics(course?.nodes ?? []), [course?.nodes]);
       const classStates = useMemo(
         () => teachingClasses.map((cls, index) => ({
           cls,
           color: CLASS_COLORS[index % CLASS_COLORS.length],
           progress: classProgress(course?.nodes ?? [], cls.currentNodeId, progressMetrics)
         })),
-        [teachingClasses, progressMetrics, course]
+        [teachingClasses, progressMetrics, course?.nodes]
       );
       const nodeLabels = useMemo(
         () => new Map(rows.map(({ node: item, number }) => [item.id, numberedLabel(item.title, number)])),
         [rows]
       );
       const activeClass = activeClassId ? classStates.find((item) => item.cls.id === activeClassId) ?? null : null;
+      const tickClasses = activeClass ? [activeClass] : classStates.filter((item) => item.progress.started);
       const courseRows = Array.isArray(courses) ? courses : [];
       const packList = Array.isArray(packs) ? packs : [];
       const visibleCourses = useMemo(() => {
@@ -2540,7 +2680,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         };
         walk(course.nodes, 0);
         return out;
-      }, [course, rows, query, collapsed]);
+      }, [course?.nodes, rows, query, collapsed]);
       const toggleCollapse = useCallback((id) => {
         setCollapsed((current) => {
           const next = { ...current };
@@ -2581,6 +2721,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         [course]
       );
       const node = course ? findNode(course.nodes, nodeId) : null;
+      const nodeCrumb = course && node ? pathTitles(course.nodes, node.id, [], null, true) : '';
       const openExport = useCallback(() => {
         if (!course) return;
         setDialog({
@@ -2939,7 +3080,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 pack?.name,
                 course.fields?.term,
                 `${progress?.totalHours ?? 0} 学时`
-              ].filter(Boolean).join(' · ') : courseRows.length > 0 ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课` : '从课程标准到每一课时'
+              ].filter(Boolean).join(' · ') : courseRows.length > 0 ? `共 ${courseRows.length} 门课 · 点一张卡片开始备课` : '教师的本地备课工作台'
             )
           ),
           h('div', { className: 'lw-grow' }),
@@ -3061,7 +3202,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         notice ? h(
           'div',
           { className: 'lw-notice' },
-          h('span', { style: { flex: 1 } }, typeof notice === 'string' ? notice : notice.text),
+          h('span', {
+            style: { flex: 1 },
+            title: typeof notice === 'object' && notice?.detail ? notice.detail : void 0
+          }, typeof notice === 'string' ? notice : notice.text),
           typeof notice === 'object' && notice?.path ? h(
             'button',
             {
@@ -3233,8 +3377,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 const currentClasses = classStates.filter(({ cls }) => cls.currentNodeId === row.id);
                 const shownClasses = activeClass ? currentClasses.filter(({ cls }) => cls.id === activeClass.cls.id) : currentClasses;
                 const rowIsCurrent = shownClasses.length > 0;
-                const tickClasses = activeClass ? [activeClass] : classStates.filter((item) => item.progress.started);
                 const rowIsDone = tickClasses.some((item) => item.progress.completedIds.has(row.id));
+                const rowHours = nodeHours(pack, row);
                 return h(
                   'div',
                   {
@@ -3289,7 +3433,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                       )
                     )
                   ) : null,
-                  nodeHours(pack, row) > 0 ? h(
+                  rowHours > 0 ? h(
                     'span',
                     {
                       className: 'lw-item-meta',
@@ -3298,7 +3442,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                         return level && !level.hours && (row.children ?? []).length > 0 ? '由下级节点课时汇总' : '本节点学时';
                       })()
                     },
-                    `${nodeHours(pack, row)} 学时`
+                    `${rowHours} 学时`
                   ) : null,
                   row.orphaned ? h('span', { className: 'lw-item-meta' }, TEXT.orphaned) : null
                 );
@@ -3345,7 +3489,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               h(
                 'div',
                 { className: 'lw-mid-head' },
-                pathTitles(course.nodes, node.id, [], null, true) ? h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id, [], null, true)) : null,
+                nodeCrumb ? h('div', { className: 'lw-crumb' }, nodeCrumb) : null,
                 h('div', { className: 'lw-mid-title' }, node.title || '（未命名）'),
                 h(
                   'div',
@@ -3385,11 +3529,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h(
             'div',
             { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || templatesMode || homeworkMode || examMode || !(node || artifact) ? { display: 'none' } : void 0 },
-            node && pack ? h(NodePanel, {
+            node && pack ? h(NodePanelMemo, {
               course,
               node,
               pack,
               mutate,
+              onSelectNode: selectNode,
               onRename: () => openRenameNode(),
               onRemove: () => openRemoveNode(),
               onMarkProgress: (target) => openMarkProgress(target),
@@ -3430,14 +3575,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             mutate,
             scope: 'homework',
             onNotice: (value) => setNotice(value),
-            onExport: doHomeworkExport
+            onExport: doHomeworkExport,
+            onChaoxing: doChaoxingExport
           }) : null,
           examMode && course ? h(ExamPanel, {
             course,
             rows,
             mutate,
             onNotice: (value) => setNotice(value),
-            onExport: doHomeworkExport
+            onExport: doHomeworkExport,
+            onChaoxing: doChaoxingExport
           }) : null,
           templatesMode ? h(LibraryPanel, {
             templateMode: true,
@@ -4192,30 +4339,17 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h(
             'div',
             { className: 'lw-modal-body' },
-            dialog.coverPreview ? (() => {
-              const hue = hueOf(values.name || '课');
-              return h(
+            dialog.coverPreview ? h(
+              'div',
+              { className: 'lw-cover-preview', style: { marginTop: 0, paddingTop: 0, borderTop: 0, marginBottom: 16 } },
+              h(CourseCover, { name: values.name, className: 'lw-cover lw-cover-sm', badge: '原创' }),
+              h(
                 'div',
-                { className: 'lw-cover-preview', style: { marginTop: 0, paddingTop: 0, borderTop: 0, marginBottom: 16 } },
-                h(
-                  'div',
-                  {
-                    className: 'lw-cover lw-cover-sm',
-                    style: {
-                      background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
-                    }
-                  },
-                  h('span', null, (values.name || '课').trim().slice(0, 1)),
-                  h('span', { className: 'lw-cover-badge' }, h('i', null, '原创'))
-                ),
-                h(
-                  'div',
-                  null,
-                  h('div', { className: 'lw-pick-title' }, '课程封面'),
-                  h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，改名后颜色会跟着变。')
-                )
-              );
-            })() : null,
+                null,
+                h('div', { className: 'lw-pick-title' }, '课程封面'),
+                h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，改名后颜色和主题图标会跟着变。')
+              )
+            ) : null,
             (dialog.fields ?? []).length === 0 ? null : h(
               'div',
               {
@@ -4422,6 +4556,160 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       for (const char of String(text2 ?? '')) hash = (hash * 31 + char.codePointAt(0)) % 360;
       return hash;
     };
+    const COVER_SUBJECTS = [
+      { key: 'code', label: '计算机', keywords: ['计算机', '程序', 'c语言', 'python', 'java', '前端', '后端', '网页', 'web', '数据库', '数据结构', '算法', '软件', '网络', '人工智能', '机器学习', '大数据', '物联网', '操作系统', '编译'] },
+      { key: 'physics', label: '物理', keywords: ['物理', '力学', '电磁', '光学', '热学', '量子', '相对论', '声学', '天文'] },
+      { key: 'chemistry', label: '化学', keywords: ['化学', '有机', '无机', '化工', '材料'] },
+      { key: 'biology', label: '生物', keywords: ['生物', '植物', '动物', '细胞', '遗传', '生态', '微生物'] },
+      { key: 'medicine', label: '医学', keywords: ['医学', '护理', '临床', '药理', '解剖', '生理', '病理', '中医', '药学'] },
+      { key: 'math', label: '数学', keywords: ['数学', '高数', '微积分', '线性代数', '概率', '统计', '几何', '代数', '运筹'] },
+      { key: 'language', label: '语言文学', keywords: ['英语', '语文', '语言', '写作', '文学', '翻译', '日语', '韩语', '法语', '德语', '俄语', '口语', '听说', '阅读', '应用文'] },
+      { key: 'art', label: '艺术体育', keywords: ['艺术', '音乐', '美术', '绘画', '视觉', '平面设计', '产品设计', '环境设计', '服装设计', '动画', '舞蹈', '书法', '摄影', '体育', '运动', '健身', '声乐', '器乐', '雕塑', '影视', '戏剧', '戏曲'] },
+      { key: 'business', label: '经济管理', keywords: ['经济', '管理', '会计', '财务', '金融', '营销', '市场', '商务', '贸易', '电商', '物流', '创业', '创新', '工商', '行政', '人力', '旅游', '酒店'] },
+      { key: 'engineering', label: '工程技术', keywords: ['工程', '机械', '电子', '电路', '电工', '自动化', '控制', '建筑', '制图', '制造', '数控', '机电', '汽车', '能源', '土木', '测绘', '电气'] },
+      { key: 'humanities', label: '人文社科', keywords: ['历史', '哲学', '法律', '法学', '思政', '道德', '马克思', '毛泽东', '思想', '政治', '军事', '职业', '劳动', '教育', '心理', '社会', '文化', '礼仪', '安全', '就业', '指导'] },
+      { key: 'general', label: '', keywords: [] }
+    ];
+    const coverSubjectOf = (name) => {
+      const text = String(name ?? '').toLowerCase();
+      return COVER_SUBJECTS.find((item) => item.keywords.some((word) => text.includes(word))) ?? COVER_SUBJECTS[COVER_SUBJECTS.length - 1];
+    };
+    function CoverGlyph({ kind }) {
+      const base = {
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.55,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false'
+      };
+      if (kind === 'physics') {
+        return h(
+          'svg',
+          base,
+          h('circle', { cx: 12, cy: 12, r: 1.6, fill: 'currentColor', stroke: 'none' }),
+          h('ellipse', { cx: 12, cy: 12, rx: 9.2, ry: 3.9 }),
+          h('ellipse', { cx: 12, cy: 12, rx: 9.2, ry: 3.9, transform: 'rotate(60 12 12)' }),
+          h('ellipse', { cx: 12, cy: 12, rx: 9.2, ry: 3.9, transform: 'rotate(120 12 12)' })
+        );
+      }
+      if (kind === 'code') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.6 5.5l-3.2 13' })
+        );
+      }
+      if (kind === 'math') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M4 20h16M5 20V4' }),
+          h('path', { d: 'M7 16c2.2-6.5 4.2-9.5 6-9.5 1.6 0 2.6 1.6 4 4.4 1 2 2 3 3.2 3' })
+        );
+      }
+      if (kind === 'chemistry') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M9 3h6M10 3v6l-4.8 8.6A2 2 0 0 0 6.9 21h10.2a2 2 0 0 0 1.7-3.4L14 9V3' }),
+          h('path', { d: 'M8.2 15h7.6' })
+        );
+      }
+      if (kind === 'biology') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M5 19c.4-7.4 4.3-12.7 14-13 .3 8.7-4.2 13-11.6 13H5z' }),
+          h('path', { d: 'M5 19c2.5-5.2 5.7-8 10.5-10' })
+        );
+      }
+      if (kind === 'medicine') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M12 20.5S4.5 15.5 4.5 9.8A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.8c0 5.7-7.5 10.7-7.5 10.7z' }),
+          h('path', { d: 'M7 12h2.5l1.5-2.4 2 4 1.4-2.1H17' })
+        );
+      }
+      if (kind === 'language') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M4 5.5h16V16H9.5L4 20V5.5z' }),
+          h('path', { d: 'M8 9h8M8 12.5h5' })
+        );
+      }
+      if (kind === 'art') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.7-.8 1.7-1.6 0-1.2-.8-1.6-.8-2.4 0-.9.7-1.5 1.7-1.5h1.9a3.5 3.5 0 0 0 3.5-3.5c0-4.4-3.5-8-8-8z' }),
+          h('circle', { cx: 8.5, cy: 10, r: .9, fill: 'currentColor', stroke: 'none' }),
+          h('circle', { cx: 11.5, cy: 7.8, r: .9, fill: 'currentColor', stroke: 'none' }),
+          h('circle', { cx: 15, cy: 9.2, r: .9, fill: 'currentColor', stroke: 'none' }),
+          h('circle', { cx: 8.8, cy: 13.5, r: .9, fill: 'currentColor', stroke: 'none' })
+        );
+      }
+      if (kind === 'business') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M4 20h16M7 17v-5M12 17V7M17 17v-8' }),
+          h('path', { d: 'M6.5 8.5 12 5l4.5 2' })
+        );
+      }
+      if (kind === 'engineering') {
+        return h(
+          'svg',
+          base,
+          h('rect', { x: 6.5, y: 6.5, width: 11, height: 11, rx: 2 }),
+          h('rect', { x: 10, y: 10, width: 4, height: 4, rx: .8 }),
+          h('path', { d: 'M9 3v3.5M15 3v3.5M9 21v-3.5M15 21v-3.5M3 9h3.5M3 15h3.5M21 9h-3.5M21 15h-3.5' })
+        );
+      }
+      if (kind === 'humanities') {
+        return h(
+          'svg',
+          base,
+          h('path', { d: 'M4 9.5 12 4l8 5.5M5.5 9.5h13M6.5 10v7M10 10v7M14 10v7M17.5 10v7M4 20h16' })
+        );
+      }
+      return h(
+        'svg',
+        base,
+        h('path', { d: 'M12 6.5C10 5 7.8 4.4 4.5 4.5v13c3.3-.1 5.5.5 7.5 2 2-1.5 4.2-2.1 7.5-2v-13c-3.3-.1-5.5.5-7.5 2z' }),
+        h('path', { d: 'M12 6.5v13' })
+      );
+    }
+    function CourseCover({ name, className = 'lw-cover', badge, badgeClassName, badgeTitle, onClick }) {
+      const raw = name == null ? '' : String(name);
+      const title = raw.trim() || '课';
+      const hue = hueOf(title);
+      const subject = coverSubjectOf(title);
+      return h(
+        'div',
+        {
+          className,
+          onClick,
+          style: {
+            background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
+          }
+        },
+        h('span', { className: 'lw-cover-mark', 'aria-hidden': 'true' }, h(CoverGlyph, { kind: subject.key })),
+        subject.label ? h('span', { className: 'lw-cover-tag' }, subject.label) : null,
+        badge ? h(
+          'span',
+          {
+            className: badgeClassName ? `lw-cover-badge ${badgeClassName}` : 'lw-cover-badge',
+            title: badgeTitle
+          },
+          h('i', null, badge)
+        ) : null
+      );
+    }
     const semesterOptions = () => {
       const now = /* @__PURE__ */ new Date();
       const current = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
@@ -4530,30 +4818,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           'div',
           { className: 'lw-gallery-grid' },
           visible.map((entry) => {
-            const hue = hueOf(entry.name);
-            const initial = (entry.name || '课').trim().slice(0, 1);
             return h(
               'div',
               { key: entry.id, className: `lw-course ${menu?.id === entry.id ? 'lw-course-menu-open' : ''}` },
-              h(
-                'div',
-                {
-                  className: 'lw-cover',
-                  onClick: () => onOpen(entry.id),
-                  style: {
-                    background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
-                  }
-                },
-                h('span', null, initial),
-                h(
-                  'span',
-                  {
-                    className: `lw-cover-badge ${entry.origin ? 'lw-cover-badge-adopted' : ''}`,
-                    title: entry.origin ? `采用自：${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ''}` : entry.pinned ? '原创 · 置顶' : '自建原创'
-                  },
-                  h('i', null, entry.origin ? '采用' : '原创')
-                )
-              ),
+              h(CourseCover, {
+                name: entry.name,
+                badge: entry.origin ? '采用' : '原创',
+                badgeClassName: entry.origin ? 'lw-cover-badge-adopted' : '',
+                badgeTitle: entry.origin ? `采用自：${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ''}` : entry.pinned ? '原创 · 置顶' : '自建原创',
+                onClick: () => onOpen(entry.id)
+              }),
               h(
                 'div',
                 { className: 'lw-course-body', onClick: () => onOpen(entry.id) },
@@ -4629,7 +4903,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             'div',
             null,
             h('div', { className: 'lw-brand-name' }, '三尺讲台'),
-            h('div', { className: 'lw-brand-sub' }, '从课程标准到每一课时 · 教学设计与教材同源')
+            h('div', { className: 'lw-brand-sub' }, '教师的本地备课工作台')
           ),
           h('div', { className: 'lw-grow' }),
           h('input', {
@@ -4959,6 +5233,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               scope: 'homework',
               mutate: readonlyMutate,
               onExport: readOnly,
+              onChaoxing: null,
               onNotice
             });
           }
@@ -4969,6 +5244,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               scope: 'exam',
               mutate: readonlyMutate,
               onExport: readOnly,
+              onChaoxing: null,
               onNotice
             });
           }
@@ -5091,23 +5367,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             'div',
             { className: 'lw-gallery-grid' },
             visible.map((item) => {
-              const hue = hueOf(item.name || '课');
-              const initial = (item.name || '课').trim().slice(0, 1);
               return h(
                 'div',
                 { key: item.id, className: 'lw-course' },
-                h(
-                  'div',
-                  {
-                    className: 'lw-cover',
-                    onClick: () => void open2(item),
-                    style: {
-                      background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
-                    }
-                  },
-                  h('span', null, initial),
-                  h('span', { className: 'lw-cover-badge' }, h('i', null, '共享'))
-                ),
+                h(CourseCover, {
+                  name: item.name,
+                  badge: '共享',
+                  onClick: () => void open2(item)
+                }),
                 h(
                   'div',
                   { className: 'lw-course-body', onClick: () => void open2(item) },
@@ -5163,6 +5430,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       );
     }
     const PV_FONT_SIZES = [16, 20, 28, 32, 36, 48, 72];
+    const PV_FLIP_MS = 1250;
+    const PV_OPEN_MS = 1100;
     const PV_INK_COLORS = [
       { key: 'yellow', label: '黄色荧光笔', color: '#facc15', width: 20, alpha: 0.45 },
       { key: 'green', label: '绿色荧光笔', color: '#4ade80', width: 20, alpha: 0.45 },
@@ -5178,6 +5447,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [inkRev, setInkRev] = useState(0);
       const [animRev, setAnimRev] = useState(0);
       const [fullScreen, setFullScreen] = useState(false);
+      const [pvTurn, setPvTurn] = useState({ active: false, dir: 'next', snapshot: '', seq: 0 });
+      const [pvOpening, setPvOpening] = useState(true);
       const docRef = useRef(null);
       const pageRef = useRef(null);
       const stageRef = useRef(null);
@@ -5185,6 +5456,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const canvasRef = useRef(null);
       const strokesRef = useRef({});
       const drawingRef = useRef(null);
+      const pvTurnTimer = useRef(null);
       const onCloseRef = useRef(onClose);
       onCloseRef.current = onClose;
       const fontSizeRef = useRef(fontSize);
@@ -5217,8 +5489,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         walk(course?.nodes ?? [], 0);
         return rows;
       }, [course?.nodes]);
+      useEffect(() => {
+        const timer = setTimeout(() => setPvOpening(false), PV_OPEN_MS + 120);
+        return () => clearTimeout(timer);
+      }, []);
+      useEffect(() => () => {
+        if (pvTurnTimer.current) clearTimeout(pvTurnTimer.current);
+      }, []);
       const nodeNumber = ordinals.get(node?.id) ?? '';
-      const crumb = pathTitles(course?.nodes ?? [], node?.id, [], ordinals, true);
+      const crumb = useMemo(
+        () => pathTitles(course?.nodes ?? [], node?.id, [], ordinals, true),
+        [course?.nodes, node?.id, ordinals]
+      );
+      const displayHtml = useMemo(
+        () => node?.contentHtml ? renderMathInHtml(sanitizeRichHtml(node.contentHtml), 'html') : '<p class="lw-count">这一节还没有正文</p>',
+        [node?.contentHtml]
+      );
       const ink = PV_INK_COLORS.find((item) => item.key === inkKey) ?? PV_INK_COLORS[0];
       const strokes = strokesRef.current[node?.id] ?? [];
       const repaint = () => {
@@ -5360,10 +5646,25 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         strokesRef.current[key] = [];
         setInkRev((value) => value + 1);
       };
+      const goNode = (id) => {
+        if (!id || id === node?.id) return;
+        const from = flat.findIndex((item) => item.id === node?.id);
+        const to = flat.findIndex((item) => item.id === id);
+        const dir = from >= 0 && to >= 0 && to < from ? 'prev' : 'next';
+        const snapshot = docRef.current ? docRef.current.innerHTML : '';
+        if (pvTurnTimer.current) clearTimeout(pvTurnTimer.current);
+        setPvOpening(false);
+        setPvTurn((current) => ({ active: true, dir, snapshot, seq: current.seq + 1 }));
+        pvTurnTimer.current = setTimeout(() => {
+          setPvTurn((current) => ({ ...current, active: false }));
+        }, PV_FLIP_MS + 120);
+        if (stageRef.current) stageRef.current.scrollTop = 0;
+        onSelectNode(id);
+      };
       const step = (dir) => {
         const index = flat.findIndex((item) => item.id === node?.id);
         const next = flat[index + dir];
-        if (next) onSelectNode(next.id);
+        if (next) goNode(next.id);
       };
       return h(
         'div',
@@ -5433,7 +5734,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             { className: 'lw-pv-stage', ref: stageRef },
             h(
               'div',
-              { className: 'lw-pv-page', ref: pageRef },
+              { className: `lw-pv-page${pvOpening ? ' lw-pv-open' : ''}`, ref: pageRef },
+              pvTurn.active ? h('div', { className: `lw-pv-cast lw-pv-cast-${pvTurn.dir}`, 'aria-hidden': 'true' }) : null,
               h(
                 'div',
                 { className: 'lw-pv-doc', ref: docRef, style: { zoom: scale } },
@@ -5447,7 +5749,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                   ref: contentRef,
                   className: 'lw-rich-body',
                   'data-article-preset': node?.articlePreset || void 0,
-                  dangerouslySetInnerHTML: { __html: node?.contentHtml ? renderMathInHtml(sanitizeRichHtml(node.contentHtml), 'html') : '<p class="lw-count">这一节还没有正文</p>' }
+                  dangerouslySetInnerHTML: { __html: displayHtml }
                 })
               ),
               h('canvas', {
@@ -5458,7 +5760,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 onPointerMove: onMove,
                 onPointerUp: onUp,
                 onPointerCancel: onUp
-              })
+              }),
+              pvTurn.active && pvTurn.snapshot ? h(
+                'div',
+                { key: pvTurn.seq, className: `lw-pv-sheet lw-pv-sheet-${pvTurn.dir}`, 'aria-hidden': 'true' },
+                h('div', {
+                  className: 'lw-pv-doc',
+                  style: { zoom: scale },
+                  dangerouslySetInnerHTML: { __html: pvTurn.snapshot }
+                })
+              ) : null
             )
           ),
           sideOpen ? h(
@@ -5476,7 +5787,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                     className: `lw-pv-item ${item.id === node?.id ? 'lw-pv-item-on' : ''}`,
                     'data-depth': Math.min(item.depth ?? 0, 3),
                     title: item.title || '（未命名）',
-                    onClick: () => onSelectNode(item.id)
+                    onClick: () => goNode(item.id)
                   },
                   h('span', { className: 'lw-pv-item-no' }, ordinals.get(item.id) ?? ''),
                   h('span', { className: 'lw-pv-item-txt' }, item.title || '（未命名）')
@@ -5509,19 +5820,36 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       }
       ctx.restore();
     }
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, onPreview, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, onPreview, onSelectNode, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState('');
       const [picked, setPicked] = useState([]);
       const [library, setLibrary] = useState([]);
       const [picking, setPicking] = useState(false);
       const [formulaInsert, setFormulaInsert] = useState(null);
-      const nodeHomework = (course.homework ?? []).filter((item) => item.nodeId === node.id);
+      const nodeHomework = useMemo(
+        () => (course.homework ?? []).filter((item) => item.nodeId === node.id),
+        [course.homework, node.id]
+      );
       const resources = node.resources ?? [];
       const levelName = (pack?.levels ?? []).find((level) => level.key === node.levelKey)?.name ?? '节点';
       const hoursValue = nodeHours(pack, node);
-      const nodeOrdinals = nodeNumbers(course.nodes ?? []);
+      const nodeOrdinals = useMemo(() => nodeNumbers(course.nodes ?? []), [course.nodes]);
       const nodeNumber = nodeOrdinals.get(node.id) ?? '';
+      const crumb = useMemo(
+        () => pathTitles(course.nodes, node.id, [], nodeOrdinals, true),
+        [course.nodes, node.id, nodeOrdinals]
+      );
+      const flatRows = useMemo(
+        () => buildTreeRows(course?.nodes ?? [], [], 0, nodeOrdinals),
+        [course?.nodes, nodeOrdinals]
+      );
+      const flatAt = flatRows.findIndex((entry) => entry.node.id === node.id);
+      const prevRow = flatAt > 0 ? flatRows[flatAt - 1] : null;
+      const nextRow = flatAt >= 0 && flatAt < flatRows.length - 1 ? flatRows[flatAt + 1] : null;
+      const gotoFlat = (entry) => {
+        if (entry) onSelectNode?.(entry.node.id);
+      };
       const saveResources = (next) => void mutate('node', { op: 'update', nodeId: node.id, patch: { resources: next } });
       const attachPath = (name, filePath) => {
         if (resources.some((item) => item.path === filePath)) return;
@@ -5559,7 +5887,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         h(
           'div',
           { className: 'lw-node-head' },
-          pathTitles(course.nodes, node.id, [], null, true) ? h('div', { className: 'lw-crumb' }, pathTitles(course.nodes, node.id, [], null, true)) : null,
+          crumb ? h('div', { className: 'lw-crumb' }, crumb) : null,
           h(
             'div',
             { className: 'lw-node-heading' },
@@ -5590,6 +5918,31 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           h(
             'div',
             { style: { display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' } },
+            onSelectNode && flatRows.length > 1 ? h(
+              'div',
+              { style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
+              h(
+                'button',
+                {
+                  className: 'lw-btn lw-book-nav',
+                  disabled: !prevRow,
+                  title: prevRow ? `上一节：${numberedLabel(prevRow.node.title || '（未命名）', prevRow.number)}` : '已经是第一节',
+                  onClick: () => gotoFlat(prevRow)
+                },
+                '↑ 上一节'
+              ),
+              h('span', { className: 'lw-book-pos', title: '当前节在整个教材中的位置' }, `${flatAt + 1} / ${flatRows.length}`),
+              h(
+                'button',
+                {
+                  className: 'lw-btn lw-book-nav',
+                  disabled: !nextRow,
+                  title: nextRow ? `下一节：${numberedLabel(nextRow.node.title || '（未命名）', nextRow.number)}` : '已经是最后一节',
+                  onClick: () => gotoFlat(nextRow)
+                },
+                '下一节 ↓'
+              )
+            ) : null,
             onMarkProgress ? h(
               'button',
               {
@@ -5771,6 +6124,17 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         ) : null
       );
     }
+    const NodePanelMemo = React.memo(NodePanel, (prev, next) =>
+      prev.course === next.course &&
+      prev.node === next.node &&
+      prev.pack === next.pack &&
+      prev.mutate === next.mutate &&
+      prev.onSelectNode === next.onSelectNode &&
+      prev.loadMedia === next.loadMedia &&
+      prev.onExport === next.onExport &&
+      prev.onUploadFile === next.onUploadFile &&
+      prev.onImportFile === next.onImportFile
+    );
     const formatSize = (bytes) => {
       if (!Number.isFinite(bytes)) return '';
       if (bytes < 1024) return `${bytes} B`;
@@ -6291,7 +6655,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           'div',
           null,
           (question.children ?? []).map(
-            (child, childIndex) => h(QuestionEditor, {
+            (child, childIndex) => h(QuestionEditorMemo, {
               key: child.id,
               question: child,
               index: childIndex,
@@ -6347,6 +6711,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
+    const QuestionEditorMemo = React.memo(QuestionEditor, (prev, next) =>
+      prev.question === next.question && prev.index === next.index && prev.depth === next.depth
+    );
     function shuffleList(list) {
       const copy2 = [...list];
       for (let index = copy2.length - 1; index > 0; index -= 1) {
@@ -6493,10 +6860,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         questions
       };
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onNotice, scope = 'homework' }) {
+    function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onNotice, scope = 'homework' }) {
       const isExam = scope === 'exam';
-      const library = (course.assignmentLibrary ?? []).filter(
-        (item) => (item.kind ?? 'homework') === scope
+      const library = useMemo(
+        () => (course.assignmentLibrary ?? []).filter((item) => (item.kind ?? 'homework') === scope),
+        [course.assignmentLibrary, scope]
       );
       const homework = course.homework ?? [];
       const exams = course.exams ?? [];
@@ -6559,8 +6927,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           setSaving(false);
         }
       };
-      const ordinals = nodeNumbers(course.nodes ?? []);
-      const nodeChoices = rows.filter(({ node }) => course.packId ? true : true).slice(0, 400).map(({ node, depth, number }) => ({ value: node.id, label: `${'　'.repeat(depth)}${numberedLabel(node.title, number)}` }));
+      const ordinals = useMemo(() => nodeNumbers(course.nodes ?? []), [course.nodes]);
+      const nodeChoices = useMemo(
+        () => rows.slice(0, 400).map(({ node, depth, number }) => ({ value: node.id, label: `${'　'.repeat(depth)}${numberedLabel(node.title, number)}` })),
+        [rows]
+      );
       const openSchedule = (assignment) => {
         setDialog({
           title: `安排考试：${assignment.title}`,
@@ -6622,6 +6993,35 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             });
             onNotice?.(classes.length > 1 ? { text: `已布置「${assignment.title}」给 ${classes.length} 个班：${classes.join('、')}` } : { text: `已布置「${assignment.title}」` });
           })()
+        });
+      };
+      const openChaoxingDialog = (assignment = null) => {
+        if (!onChaoxing) return;
+        const scopeChoices = [
+          ...(assignment ? [{ value: 'current', label: `当前这份：${assignment.title}` }] : []),
+          { value: 'homework', label: '作业库全部' },
+          { value: 'exam', label: '试卷库全部' },
+          { value: 'bank', label: '全部题库（作业库 + 试卷库）' }
+        ];
+        setDialog({
+          title: '导出到超星学习通',
+          hint: '按超星「智能导入」推荐格式生成（题号、【题型】、选项、答案、难度、解析、知识点、分值）。生成后在超星题库或试卷里点「智能导入」上传即可；也可直接复制文本粘贴。',
+          columns: 2,
+          fields: [
+            { key: 'scope', label: '导出范围', value: assignment ? 'current' : scope, choices: scopeChoices },
+            { key: 'format', label: '文件格式', value: 'docx', choices: [
+              { value: 'docx', label: 'Word (.docx，推荐)' },
+              { value: 'txt', label: '纯文本 (.txt)' }
+            ] }
+          ],
+          confirm: '生成导入文件',
+          extras: [
+            { label: '复制导入文本', onClick: (values) => onChaoxing(values.scope === 'current' ? assignment : null, { scope: values.scope, format: 'text' }) }
+          ],
+          onSubmit: (values) => onChaoxing(values.scope === 'current' ? assignment : null, {
+            scope: values.scope,
+            format: values.format
+          })
         });
       };
       return h(
@@ -6726,6 +7126,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             title: '粘贴整段题目批量导入，支持物理/数学公式',
             onClick: () => setBatchOpen(true)
           }, '批量录入'),
+          onChaoxing ? h('button', {
+            className: 'lw-btn lw-btn-ghost',
+            title: '按超星学习通「智能导入」格式导出题库／作业，可直接上传',
+            onClick: () => openChaoxingDialog()
+          }, '超星导入') : null,
           current ? null : h('button', {
             className: 'lw-btn lw-btn-primary',
             onClick: () => {
@@ -6775,16 +7180,22 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               onChange: (event) => setDraft({ ...draft, note: event.target.value })
             }),
             (draft.questions ?? []).map(
-              (question, index) => h(QuestionEditor, {
+              (question, index) => h(QuestionEditorMemo, {
                 key: question.id,
                 question,
                 index,
                 onChange: (next) => {
-                  const questions = [...draft.questions ?? []];
-                  questions[index] = next;
-                  setDraft({ ...draft, questions });
+                  setDraft((current) => {
+                    if (!current) return current;
+                    const questions = [...current.questions ?? []];
+                    questions[index] = next;
+                    return { ...current, questions };
+                  });
                 },
-                onRemove: () => setDraft({ ...draft, questions: (draft.questions ?? []).filter((_, at2) => at2 !== index) })
+                onRemove: () => setDraft((current) => current
+                  ? { ...current, questions: (current.questions ?? []).filter((_, at2) => at2 !== index) }
+                  : current
+                )
               })
             ),
             h(
@@ -7058,7 +7469,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
                 ),
                 top: Math.max(
                   rowMenu.bounds ? rowMenu.bounds.top + 8 : 8,
-                  Math.min(rowMenu.y, (rowMenu.bounds ? rowMenu.bounds.bottom : window.innerHeight || 700) - 264)
+                  Math.min(rowMenu.y, (rowMenu.bounds ? rowMenu.bounds.bottom : window.innerHeight || 700) - 300)
                 )
               },
               onMouseDown: (event) => event.stopPropagation()
@@ -7092,6 +7503,18 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               },
               '导出教师版'
             ),
+            onChaoxing ? h(
+              'button',
+              {
+                className: 'lw-ctx-item',
+                onClick: () => {
+                  const item = rowMenu.assignment;
+                  setRowMenu(null);
+                  openChaoxingDialog(item);
+                }
+              },
+              '导出到超星学习通'
+            ) : null,
             h('div', { className: 'lw-ctx-sep' }),
             h(
               'button',
@@ -7124,7 +7547,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           teacher: preview.teacher,
           onToggleTeacher: () => setPreview((current2) => ({ ...current2, teacher: !current2.teacher })),
           onClose: () => setPreview(null),
-          onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record)
+          onExport: (mode, format) => onExport(preview.assignment, mode, format, preview.record),
+          onChaoxing: onChaoxing ? () => openChaoxingDialog(preview.assignment) : null
         }) : null
       );
     }
@@ -7454,7 +7878,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
-    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport }) {
+    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing }) {
       const teacher = Boolean(allowTeacher) && !course?.studentEdition;
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : '';
@@ -7601,6 +8025,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             { className: 'lw-modal-foot' },
             h('div', { className: 'lw-grow' }),
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '关闭'),
+            onChaoxing ? h(
+              'button',
+              { className: 'lw-btn lw-btn-ghost lw-btn-lg', title: '按超星「智能导入」格式导出，可直接上传', onClick: onChaoxing },
+              '超星导入'
+            ) : null,
             h(
               'button',
               { className: 'lw-btn lw-btn-lg', onClick: () => onExport('student', 'docx') },
@@ -7615,13 +8044,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         )
       );
     }
-    function ExamPanel({ course, rows, mutate, onExport, onNotice }) {
+    function ExamPanel({ course, rows, mutate, onExport, onChaoxing, onNotice }) {
       return h(HomeworkPanel, {
         course,
         rows,
         mutate,
         scope: 'exam',
         onExport,
+        onChaoxing,
         onNotice
       });
     }
@@ -8911,8 +9341,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         return list;
       })();
       const name = fields.name ?? '';
-      const hue = hueOf(name || '课');
-      const initial = (name || '课').trim().slice(0, 1);
       const termValue = fields.term ?? terms[0];
       const valueOf = (field) => field.key === 'term' ? termValue : fields[field.key] ?? '';
       const missing = fieldDefs.filter(
@@ -9065,22 +9493,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             h(
               'div',
               { className: 'lw-cover-preview' },
-              h(
-                'div',
-                {
-                  className: 'lw-cover lw-cover-sm',
-                  style: {
-                    background: `linear-gradient(135deg, hsl(${hue} 58% 54%), hsl(${(hue + 36) % 360} 64% 38%))`
-                  }
-                },
-                h('span', null, initial),
-                h('span', { className: 'lw-cover-badge' }, h('i', null, '原创'))
-              ),
+              h(CourseCover, { name, className: 'lw-cover lw-cover-sm', badge: '原创' }),
               h(
                 'div',
                 null,
                 h('div', { className: 'lw-pick-title' }, '课程封面'),
-                h('div', { className: 'lw-pick-hint' }, '按课程名自动生成，建好后可换图。')
+                h('div', { className: 'lw-pick-hint' }, '按课程名自动生成主题图标与配色，建好后可换图。')
               )
             )
           ),

@@ -594,13 +594,14 @@ const GROUPS = [
  * TipTap is bundled; React is not.
  */
 export function createRichText(React) {
-  const { useCallback, useEffect, useRef, useState } = React;
+  const { useCallback, useEffect, useMemo, useRef, useState } = React;
   const h = React.createElement;
 
   function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport, onFormula }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
+    const selectionFrame = useRef(0);
     const saveRef = useRef(onSave);
     const uploadRef = useRef(onUploadFile);
     const importRef = useRef(onImport);
@@ -688,7 +689,13 @@ export function createRichText(React) {
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(flush, 800);
         },
-        onSelectionUpdate: () => setTick((value) => value + 1),
+        onSelectionUpdate: () => {
+          if (selectionFrame.current) return;
+          selectionFrame.current = requestAnimationFrame(() => {
+            selectionFrame.current = 0;
+            setTick((value) => value + 1);
+          });
+        },
       });
       editorRef.current = editor;
       if (presetRef.current) editor.view.dom.setAttribute('data-article-preset', presetRef.current);
@@ -714,6 +721,10 @@ export function createRichText(React) {
       setState('idle');
       return () => {
         host.removeEventListener('keydown', onHistoryKey, true);
+        if (selectionFrame.current) {
+          cancelAnimationFrame(selectionFrame.current);
+          selectionFrame.current = 0;
+        }
         if (timer.current) {
           clearTimeout(timer.current);
           timer.current = null;
@@ -993,10 +1004,20 @@ export function createRichText(React) {
       textDecoration: tool.underline ? 'underline' : undefined,
     });
 
-    return h(
-      'div',
-      { className: `lw-rich ${expanded ? 'lw-rich-max' : ''}` },
-      h(
+    let activeFlags = '';
+    for (const group of GROUPS) {
+      for (const tool of group) {
+        if (tool.menu) {
+          if (tool.colorTool) activeFlags += activeTextColor;
+        } else {
+          activeFlags += activeOf(tool) ? '1' : '0';
+        }
+      }
+      activeFlags += '/';
+    }
+    const toolbarKey = [activeFlags, canUndo ? 'u' : '', canRedo ? 'r' : '', openMenu ?? '', expanded ? 'e' : '', presetId, label].join('\u0001');
+    const toolbarNode = useMemo(
+      () => h(
         'div',
         { className: 'lw-rich-toolbar' },
         h(
@@ -1096,6 +1117,12 @@ export function createRichText(React) {
           h('span', { className: 'lw-count' }, label),
         ),
       ),
+      [toolbarKey],
+    );
+    return h(
+      'div',
+      { className: `lw-rich ${expanded ? 'lw-rich-max' : ''}` },
+      toolbarNode,
       openMenu && menuPos
         ? h(
             'div',
