@@ -575,7 +575,7 @@ ${articleAnimCss()}
 .lw-menu-item:hover { background:var(--lw-soft); }
 .lw-menu-heading { font-size:10.5px; font-weight:600; color:var(--lw-muted); padding:7px 9px 3px; white-space:nowrap; }
 .lw-menu-danger { color:#dc2626; }
-.lw-menu-mask { position:fixed; inset:0; z-index:20; }
+.lw-menu-mask { position:fixed; top:max(env(titlebar-area-height, 0px), 42px); right:0; bottom:0; left:0; z-index:20; }
 /* A card with an open menu must paint above the dismiss mask, otherwise the
    mask swallows every click meant for the menu itself. */
 .lw-course-menu-open { z-index:40; }
@@ -916,7 +916,7 @@ ${articleAnimCss()}
 .lw-pv-explain { margin:8px 0 0 40px; padding:8px 10px; border-left:3px solid #3b82f6; border-radius:4px; background:#eaf2ff; color:#1e40af; font-size:13px; line-height:1.75; }
 .lw-pv-foot { margin-top:20px; text-align:right; color:#6b7280; font-size:12.5px; padding-top:10px; border-top:1px solid #e5e7eb; }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
-.lw-ctx-mask { position:fixed; inset:0; z-index:60; }
+.lw-ctx-mask { position:fixed; top:max(env(titlebar-area-height, 0px), 42px); right:0; bottom:0; left:0; z-index:60; }
 .lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
 .lw-ctx-item { text-align:left; border:0; background:transparent; font:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px; cursor:pointer; color:inherit; }
 .lw-ctx-item:hover:not(:disabled) { background:var(--lw-soft); }
@@ -972,7 +972,7 @@ ${articleAnimCss()}
 .lw-pwd-alert-dot { flex:none; width:16px; height:16px; margin-top:1px; display:grid; place-items:center; border-radius:50%; background:#dc2626; color:#fff; font-size:11px; font-weight:700; line-height:1; }
 .lw-input-pwd-alert { border-color:#dc2626 !important; background:color-mix(in srgb,#dc2626 6%, var(--lw-surface)) !important; box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 16px color-mix(in srgb,#dc2626 24%, transparent) !important; animation:lw-pwd-pulse .9s ease; }
 @keyframes lw-pwd-pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb,#dc2626 40%, transparent); } 65% { box-shadow:0 0 0 9px color-mix(in srgb,#dc2626 0%, transparent); } 100% { box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 18%, transparent), 0 0 16px color-mix(in srgb,#dc2626 24%, transparent); } }
-.lw-mask { position:fixed; inset:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
+.lw-mask { position:fixed; top:max(env(titlebar-area-height, 0px), 42px); right:0; bottom:0; left:0; background:rgba(15,23,42,.3); display:flex; align-items:center; justify-content:center; z-index:2147483000; }
 .lw-modal { width:460px; max-width:92vw; max-height:88vh; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 24px 60px rgba(15,23,42,.26); }
 .lw-modal-head { display:flex; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--lw-line); }
 .lw-modal-head h3 { margin:0; font-size:15px; font-weight:650; }
@@ -1084,9 +1084,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 .lw-math-chip:hover { border-color:var(--lw-accent); color:var(--lw-accent); }
 .lw-math-tpls { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 /* Batch import dialog — dedicated classes, never touch shared .lw-modal-wide */
-.lw-batch-mask { top:max(env(titlebar-area-height, 0px), 36px); }
+.lw-batch-mask { top:max(env(titlebar-area-height, 0px), 42px); }
 /* Paper preview dialog — dedicated mask class, leave the native titlebar clickable */
-.lw-preview-mask { top:max(env(titlebar-area-height, 0px), 36px); }
+.lw-preview-mask { top:max(env(titlebar-area-height, 0px), 42px); }
 .lw-modal.lw-batch-modal { width:min(1180px,96vw); max-width:96vw; max-height:calc(92vh - max(env(titlebar-area-height, 0px), 36px)); }
 .lw-batch-modal .lw-modal-head { padding:16px 22px 14px; align-items:center; }
 .lw-batch-modal .lw-modal-body { padding:0; overflow:hidden; display:flex; flex-direction:column; }
@@ -4713,6 +4713,21 @@ a { color: #2563eb; }
       for (const char of String(text2 ?? '')) hash = (hash * 31 + char.codePointAt(0)) % 360;
       return hash;
     };
+    // Well-separated hues (≥120° apart) so neighbouring course cards never
+    // blend into the same green/blue gradient.
+    const COVER_HUES = [216, 14, 150, 276, 38, 190, 334, 96];
+    const coverSlotOf = (name) => hueOf(name) % COVER_HUES.length;
+    const coverHuesFor = (names) => {
+      const used = new Set();
+      const map = new Map();
+      for (const name of names) {
+        let slot = coverSlotOf(name);
+        while (used.has(slot)) slot = (slot + 1) % COVER_HUES.length;
+        used.add(slot);
+        map.set(name, COVER_HUES[slot]);
+      }
+      return map;
+    };
     const COVER_SUBJECTS = [
       { key: 'code', label: '计算机', keywords: ['计算机', '程序', 'c语言', 'python', 'java', '前端', '后端', '网页', 'web', '数据库', '数据结构', '算法', '软件', '网络', '人工智能', '机器学习', '大数据', '物联网', '操作系统', '编译'] },
       { key: 'physics', label: '物理', keywords: ['物理', '力学', '电磁', '光学', '热学', '量子', '相对论', '声学', '天文'] },
@@ -4841,10 +4856,10 @@ a { color: #2563eb; }
         h('path', { d: 'M12 6.5v13' })
       );
     }
-    function CourseCover({ name, className = 'lw-cover', badge, badgeClassName, badgeTitle, onClick }) {
+    function CourseCover({ name, hue: hueProp, className = 'lw-cover', badge, badgeClassName, badgeTitle, onClick }) {
       const raw = name == null ? '' : String(name);
       const title = raw.trim() || '课';
-      const hue = hueOf(title);
+      const hue = hueProp ?? COVER_HUES[coverSlotOf(title)];
       const subject = coverSubjectOf(title);
       return h(
         'div',
@@ -4974,12 +4989,15 @@ a { color: #2563eb; }
         h(
           'div',
           { className: 'lw-gallery-grid' },
-          visible.map((entry) => {
+          (() => {
+            const coverHues = coverHuesFor(visible.map((entry) => entry.name));
+            return visible.map((entry) => {
             return h(
               'div',
               { key: entry.id, className: `lw-course ${menu?.id === entry.id ? 'lw-course-menu-open' : ''}` },
               h(CourseCover, {
                 name: entry.name,
+                hue: coverHues.get(entry.name),
                 badge: entry.origin ? '采用' : '原创',
                 badgeClassName: entry.origin ? 'lw-cover-badge-adopted' : '',
                 badgeTitle: entry.origin ? `采用自：${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ''}` : entry.pinned ? '原创 · 置顶' : '自建原创',
@@ -5030,7 +5048,8 @@ a { color: #2563eb; }
                 )
               )
             );
-          })
+            });
+          })()
         ),
         courses.length > pageSize ? h(
           'div',
@@ -5525,12 +5544,15 @@ a { color: #2563eb; }
           h(
             'div',
             { className: 'lw-gallery-grid' },
-            visible.map((item) => {
+            (() => {
+              const coverHues = coverHuesFor(visible.map((item) => item.name));
+              return visible.map((item) => {
               return h(
                 'div',
                 { key: item.id, className: 'lw-course' },
                 h(CourseCover, {
                   name: item.name,
+                  hue: coverHues.get(item.name),
                   badge: '共享',
                   onClick: () => void open2(item)
                 }),
@@ -5575,7 +5597,8 @@ a { color: #2563eb; }
                   )
                 )
               );
-            })
+              });
+            })()
           ),
           list.length > pageSize ? h(
             'div',
