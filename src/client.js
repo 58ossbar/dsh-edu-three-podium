@@ -7,6 +7,7 @@ equire('react') is the module
 import { createRichText } from './RichText.js';
 import { articleAnimCss, articleTemplateCss } from '../lib/article-format.js';
 import { sanitizeRichHtml } from '../lib/sanitize.js';
+import { passwordStrength } from '../lib/password-strength.js';
 import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
 import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
@@ -56,6 +57,23 @@ export function factory(require) {
       create: '创建'
     };
     const PREF_KEY = 'lw.preferences.v1';
+    const SEC_ACTION_LABEL = {
+      backup: '打包备份',
+      'backup:quick': '保存到备份目录',
+      'backupdir:set': '更改备份位置',
+      'backupdir:open': '打开备份目录',
+      backupcourse: '导出课程包',
+      restorebackup: '恢复备份',
+      importedimport: '导入课程包',
+      importedadopt: '采用共享课程',
+      delete: '删除课程',
+      purge: '彻底删除课程',
+      reveal: '打开文件夹',
+      gradebookdelete: '删除成绩表',
+      'ai-conclusion': 'AI 成绩分析',
+      'security-settings': '更改安全设置',
+    };
+    const SEC_RESULT_LABEL = { ok: '成功', failed: '失败', blocked: '已拦截', sent: '已发送' };
     const THEMES = [
       { key: 'native', label: '原生清透 (Native)', swatch: '#2f6feb' },
       { key: 'cream', label: '末日纸感 (Cream)', swatch: '#b45309' },
@@ -147,8 +165,117 @@ export function factory(require) {
       { key: 'security', label: '安全设置', icon: 'shield' },
       { key: 'backup', label: '备份设置', icon: 'backup' }
     ];
-    function SettingsDialog({ tab, onTab, prefs, onPrefs, onClose }) {
+    function SettingsDialog({ tab, onTab, prefs, onPrefs, onClose, call, onBackup, onNotice }) {
       const current = SETTINGS_TABS.find((item) => item.key === tab) ?? SETTINGS_TABS[0];
+      const [backupInfo, setBackupInfo] = useState(null);
+      const [backupDirDraft, setBackupDirDraft] = useState('');
+      const [backupKeepDraft, setBackupKeepDraft] = useState('10');
+      const [backupBusy, setBackupBusy] = useState(false);
+      const [backupError, setBackupError] = useState('');
+      const [backupSaved, setBackupSaved] = useState(false);
+      const loadBackupInfo = useCallback(async () => {
+        try {
+          const result = await call('backupdir', { op: 'get' });
+          if (!result?.ok) {
+            setBackupError(result?.message ?? '读取备份设置失败');
+            return;
+          }
+          setBackupInfo(result.data);
+          setBackupDirDraft(result.data.dir ?? '');
+          setBackupKeepDraft(String(result.data.keep ?? 10));
+          setBackupError('');
+        } catch (failure) {
+          setBackupError(failure?.message ?? '读取备份设置失败');
+        }
+      }, [call]);
+      useEffect(() => {
+        if (current.key === 'backup') void loadBackupInfo();
+      }, [current.key, loadBackupInfo]);
+      const saveBackupDir = async (overrideDir) => {
+        setBackupBusy(true);
+        setBackupError('');
+        setBackupSaved(false);
+        try {
+          const result = await call('backupdir', {
+            op: 'set',
+            dir: overrideDir ?? backupDirDraft,
+            keep: Number(backupKeepDraft) || 10
+          });
+          if (!result?.ok) {
+            setBackupError(result?.message ?? '保存备份设置失败');
+            return;
+          }
+          await loadBackupInfo();
+          setBackupSaved(true);
+          onNotice?.({ text: `备份目录已设为 ${result.data.dir}` });
+        } finally {
+          setBackupBusy(false);
+        }
+      };
+      const openBackupDir = async () => {
+        const result = await call('backupdir', { op: 'open' });
+        if (!result?.ok) setBackupError(result?.message ?? '打开备份目录失败');
+      };
+      const [secInfo, setSecInfo] = useState(null);
+      const [secEvents, setSecEvents] = useState([]);
+      const [secBusy, setSecBusy] = useState(false);
+      const [secError, setSecError] = useState('');
+      const [secLogOpen, setSecLogOpen] = useState(false);
+      const loadSecurityInfo = useCallback(async () => {
+        try {
+          const [info, log] = await Promise.all([
+            call('security', { op: 'get' }),
+            call('securitylog', { op: 'list' }),
+          ]);
+          if (info?.ok) setSecInfo(info.data);
+          if (log?.ok) setSecEvents(log.data.events ?? []);
+        } catch (failure) {
+          setSecError(failure?.message ?? '读取安全设置失败');
+        }
+      }, [call]);
+      useEffect(() => {
+        if (current.key === 'security') void loadSecurityInfo();
+      }, [current.key, loadSecurityInfo]);
+      const setSecOption = async (patch) => {
+        setSecBusy(true);
+        setSecError('');
+        try {
+          const result = await call('security', { op: 'set', patch });
+          if (!result?.ok) {
+            setSecError(result?.message ?? '保存安全设置失败');
+            return;
+          }
+          await loadSecurityInfo();
+          onNotice?.({ text: '安全设置已更新' });
+        } finally {
+          setSecBusy(false);
+        }
+      };
+      const clearSecLog = async () => {
+        setSecBusy(true);
+        try {
+          await call('securitylog', { op: 'clear' });
+          await loadSecurityInfo();
+          onNotice?.({ text: '安全日志已清空' });
+        } finally {
+          setSecBusy(false);
+        }
+      };
+      const secRow = (title, key) => h(
+        'div',
+        { className: 'lw-sec-row' },
+        h('div', { className: 'lw-sec-main' }, h('div', { className: 'lw-sec-title' }, title)),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `lw-sec-switch ${secInfo?.[key] ? 'lw-sec-switch-on' : ''}`,
+            disabled: secBusy || !secInfo,
+            onClick: () => void setSecOption({ [key]: !secInfo?.[key] })
+          },
+          secInfo?.[key] ? '开启' : '关闭'
+        )
+      );
       const option = (key, label, active, onClick, swatch) => h(
         'button',
         {
@@ -226,6 +353,114 @@ export function factory(require) {
                   )
                 ),
                 h('div', { className: 'lw-settings-note' }, '选择保存在本机，改完立即生效，下次打开保持。')
+              ) : current.key === 'backup' ? h(
+                'div',
+                null,
+                h(
+                  'div',
+                  { className: 'lw-settings-card' },
+                  h('div', { className: 'lw-settings-card-title' }, '本地备份目录'),
+                  h('div', { className: 'lw-settings-card-sub' }, '加密备份包直接写到这里。把它设为阿里云盘、腾讯云盘、华为云盘或坚果云等客户端的同步文件夹，即可自动上云、在手机查看；插件不登录网盘账号、不上传明文。'),
+                  h('input', {
+                    className: 'lw-input',
+                    placeholder: '例如 D:\\阿里云盘\\三尺讲台备份',
+                    value: backupDirDraft,
+                    onChange: (event) => { setBackupDirDraft(event.target.value); setBackupSaved(false); }
+                  }),
+                  h(
+                    'div',
+                    { className: 'lw-qrow', style: { marginTop: 10 } },
+                    h('button', { className: 'lw-btn lw-btn-primary', disabled: backupBusy, onClick: () => void saveBackupDir() }, '保存目录'),
+                    h('button', {
+                      className: 'lw-btn lw-btn-ghost',
+                      disabled: backupBusy,
+                      onClick: () => void saveBackupDir(backupInfo?.defaultDir)
+                    }, '恢复默认'),
+                    h('span', { className: 'lw-grow' }),
+                    h('button', { className: 'lw-btn lw-btn-ghost', disabled: backupBusy, onClick: () => void openBackupDir() }, '打开目录')
+                  ),
+                  backupError ? h('div', { className: 'lw-modal-alert', style: { marginTop: 10 } }, backupError) : null,
+                  backupSaved ? h('div', { className: 'lw-grade-status-ok', style: { marginTop: 8 } }, '备份目录已保存') : null
+                ),
+                h(
+                  'div',
+                  { className: 'lw-settings-card' },
+                  h('div', { className: 'lw-settings-card-title' }, '保留份数与状态'),
+                  h('div', { className: 'lw-settings-card-sub' }, '只自动清理本插件生成的「三尺讲台…」备份包，目录中其它文件不动。密码不会保存在插件里，请另行记牢。'),
+                  h(
+                    'div',
+                    { className: 'lw-qrow' },
+                    h('span', { className: 'lw-label', style: { margin: 0 } }, '最多保留'),
+                    h('input', {
+                      type: 'number',
+                      min: 1,
+                      max: 50,
+                      className: 'lw-input',
+                      style: { width: 84 },
+                      value: backupKeepDraft,
+                      onChange: (event) => { setBackupKeepDraft(event.target.value); setBackupSaved(false); }
+                    }),
+                    h('span', { className: 'lw-count' }, '份（1–50）'),
+                    h('button', { className: 'lw-btn lw-btn-ghost', disabled: backupBusy, onClick: () => void saveBackupDir() }, '保存')
+                  ),
+                  h(
+                    'div',
+                    { className: 'lw-count', style: { marginTop: 10 } },
+                    `当前目录已有 ${backupInfo?.count ?? 0} 份备份${backupInfo?.lastBackupAt ? ` · 最近一次 ${new Date(backupInfo.lastBackupAt).toLocaleString('zh-CN')}` : ' · 尚未备份'}`
+                  ),
+                  h(
+                    'div',
+                    { className: 'lw-qrow', style: { marginTop: 12 } },
+                    h('button', { className: 'lw-btn lw-btn-primary', onClick: () => { onClose(); onBackup?.(); } }, '立即加密备份'),
+                    h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void loadBackupInfo() }, '刷新状态')
+                  )
+                ),
+                h('div', { className: 'lw-settings-note' }, '加密备份包（.dshbak）只在备份目录与「另存为」位置落盘；恢复时需输入导出时设置的密码，忘记密码无法找回。')
+              ) : current.key === 'security' ? h(
+                'div',
+                null,
+                secError ? h('div', { className: 'lw-modal-alert' }, secError) : null,
+                h(
+                  'div',
+                  { className: 'lw-settings-card' },
+                  secRow('屏幕上自动打码', 'maskDisplay'),
+                  secRow('导出文件自动脱敏', 'maskExport'),
+                  secRow('发给 AI 前脱敏', 'maskAi'),
+                  secRow('本机加密保存成绩明细', 'encryptGradeRows'),
+                  secRow('新导入只保留统计', 'statsOnly'),
+                ),
+                h(
+                  'div',
+                  { className: 'lw-settings-card', style: { marginTop: 10 } },
+                  secRow('允许 AI 分析成绩', 'aiNetwork'),
+                ),
+                h('button', {
+                  type: 'button',
+                  className: 'lw-btn lw-btn-ghost lw-btn-compact',
+                  disabled: secBusy,
+                  onClick: () => setSecLogOpen((v) => !v),
+                }, secLogOpen ? '收起操作记录' : `操作记录（${secEvents.length}）`),
+                secLogOpen ? h('div', { className: 'lw-settings-card', style: { marginTop: 10 } },
+                  h('div', { className: 'lw-qrow', style: { marginBottom: 8 } },
+                    h('span', { className: 'lw-grow' }),
+                    h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: secBusy || secEvents.length === 0, onClick: () => void clearSecLog() }, '清空')
+                  ),
+                  secEvents.length === 0 ? h('div', { className: 'lw-count' }, '暂无记录') : h(
+                    'div',
+                    { className: 'lw-sec-log' },
+                    h('table', { className: 'lw-filetable' },
+                      h('thead', null, h('tr', null, h('th', { style: { width: 140 } }, '时间'), h('th', { style: { width: 130 } }, '操作'), h('th', null, '对象'), h('th', { style: { width: 80 } }, '结果'))),
+                      h('tbody', null, secEvents.slice(0, 50).map((item, index) => h(
+                        'tr',
+                        { key: `${item.at}-${index}` },
+                        h('td', null, new Date(item.at).toLocaleString('zh-CN')),
+                        h('td', null, SEC_ACTION_LABEL[item.action] ?? item.action),
+                        h('td', { title: [item.target, item.detail].filter(Boolean).join(' · ') }, item.target || '—'),
+                        h('td', null, SEC_RESULT_LABEL[item.result] ?? item.result)
+                      )))
+                    )
+                  )
+                ) : null
               ) : h(
                 'div',
                 { className: 'lw-settings-empty' },
@@ -1002,6 +1237,17 @@ ${articleAnimCss()}
 .lw-settings-check { color:var(--lw-accent); font-size:12px; font-weight:700; flex:none; }
 .lw-settings-empty { padding:36px 12px; text-align:center; color:var(--lw-muted); font-size:12.5px; line-height:1.7; }
 .lw-settings-note { font-size:11.5px; color:var(--lw-muted); line-height:1.6; }
+.lw-sec-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--lw-line); }
+.lw-sec-row:last-child { border-bottom:0; }
+.lw-sec-main { flex:1; min-width:0; }
+.lw-sec-title { font-size:12.5px; font-weight:600; }
+.lw-sec-switch { flex:none; border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); border-radius:999px; padding:3px 10px; font:inherit; font-size:11.5px; cursor:pointer; }
+.lw-sec-switch-on { border-color:var(--lw-accent); background:color-mix(in srgb,var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-weight:600; }
+.lw-sec-log { max-height:220px; overflow:auto; }
+.lw-pwd-meter { display:flex; gap:4px; margin-top:7px; }
+.lw-pwd-meter span { height:4px; flex:1; border-radius:2px; background:var(--lw-line); }
+.lw-pwd-meter-on { background:var(--lw-accent) !important; }
+.lw-pwd-meter-weak { background:#dc2626 !important; }
 .lw-settings-entry { display:inline-flex; align-items:center; gap:5px; }
 .lw-brand-tools { display:inline-flex; align-items:center; gap:2px; padding-left:8px; margin-left:2px; border-left:1px solid var(--lw-line); }
 .lw-settings-toggle { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; padding:5px 8px; border-radius:6px; cursor:pointer; opacity:.8; }
@@ -1127,6 +1373,38 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 .lw-math-widget { cursor:pointer; border-radius:3px; padding:0 1px; }
 .lw-math-widget:hover { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); }
 .lw-math-widget-block { display:block; }
+.lw-grade-wrap { flex:1; min-width:0; overflow:auto; padding:14px 18px 28px; }
+.lw-grade-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.lw-grade-head .lw-mid-title { flex:1; min-width:120px; }
+.lw-grade-steps { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+.lw-grade-step { flex:1; min-width:180px; display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); color:var(--lw-muted); text-align:left; font:inherit; cursor:pointer; }
+.lw-grade-step:hover:not(:disabled) { color:var(--lw-text); border-color:color-mix(in srgb,var(--lw-accent) 45%,var(--lw-line)); }
+.lw-grade-step:disabled { opacity:.55; cursor:not-allowed; }
+.lw-grade-step-on { border-color:var(--lw-accent); color:var(--lw-text); background:color-mix(in srgb,var(--lw-accent) 8%,transparent); }
+.lw-grade-step-done .lw-grade-step-num { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-grade-step-num { width:24px; height:24px; flex:none; border-radius:50%; border:1px solid var(--lw-line); background:var(--lw-field); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+.lw-grade-step-on .lw-grade-step-num { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; }
+.lw-grade-step-title { font-size:12.5px; font-weight:650; }
+.lw-grade-step-desc { font-size:10.5px; color:var(--lw-muted); margin-top:2px; }
+.lw-grade-nav { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--lw-line); }
+.lw-grade-section { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; background:var(--lw-surface); margin-bottom:14px; }
+.lw-grade-section h3 { margin:0 0 10px; font-size:13px; font-weight:650; }
+.lw-grade-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+@media (max-width:760px) { .lw-grade-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.lw-grade-kpi { border:1px solid var(--lw-line); border-radius:9px; padding:10px 12px; background:var(--lw-field); }
+.lw-grade-kpi-num { font-size:19px; font-weight:650; font-variant-numeric:tabular-nums; }
+.lw-grade-kpi-label { margin-top:3px; font-size:10.5px; color:var(--lw-muted); }
+.lw-grade-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+.lw-grade-table th, .lw-grade-table td { border:1px solid var(--lw-line); padding:6px 9px; text-align:center; }
+.lw-grade-table th { background:var(--lw-soft); color:var(--lw-muted); font-weight:600; font-size:10.5px; }
+.lw-grade-list { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.lw-grade-pill { border:1px solid var(--lw-line); border-radius:8px; padding:6px 10px; background:var(--lw-field); font-size:11.5px; cursor:pointer; }
+.lw-grade-pill-on { border-color:var(--lw-accent); color:var(--lw-accent); background:color-mix(in srgb,var(--lw-accent) 10%,transparent); }
+.lw-grade-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.lw-grade-hint { font-size:11px; color:var(--lw-muted); line-height:1.6; margin-top:6px; }
+.lw-grade-status-ok { color:#15803d; font-size:11px; }
+.lw-grade-status-err { color:#b91c1c; font-size:11px; }
+.lw-grade-status-run { color:var(--lw-accent); font-size:11px; }
 `;
     function useStyles() {
       useEffect(() => {
@@ -1462,6 +1740,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [templateFolders, setTemplateFolders] = useState([]);
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [examMode, setExamMode] = useState(false);
+      const [gradesMode, setGradesMode] = useState(false);
+      const [gradeBooks, setGradeBooks] = useState([]);
       const [nodeMenu, setNodeMenu] = useState(null);
       const [trashMode, setTrashMode] = useState(false);
       const [versionsMode, setVersionsMode] = useState(false);
@@ -1907,6 +2187,11 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           setTemplateFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
         }
       }, [call]);
+      const loadGradeBooks = useCallback(async (courseId) => {
+        if (!courseId) return void setGradeBooks([]);
+        const result = await call('gradebooklist', { courseId });
+        setGradeBooks(result.ok && Array.isArray(result.data) ? result.data : []);
+      }, [call]);
       const templateAction = useCallback(
         async (action, payload) => {
           const result = await call(action, payload);
@@ -2253,7 +2538,8 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             title: studentEdition ? '导出学生版课程包' : '导出课程包',
             hint: studentEdition ? `「${entry.name}」会导出成加密的学生版 .dshbak 课程包：保留教材结构、正文、附件与练习题，但会彻底剥离题库的答案、解析、评分点与知识点，也不含班级进度、作业布置与考试安排。学生导入后只能看教材、做练习，无法查看教师版答案；恢复或导入时需输入同一密码。` : `「${entry.name}」会导出成加密的 .dshbak 课程包（含教材结构、正文、附件与变更日志；不含班级进度、作业布置与考试安排），恢复或导入时需输入同一密码。`,
             fields: [
-              { key: 'password', label: '加密密码', type: 'password', placeholder: '必须设置密码（必填）' }
+              { key: 'password', label: '加密密码', type: 'password', placeholder: '必须设置密码（建议至少 8 位，混合字母与数字）' },
+              { key: 'passwordConfirm', label: '确认加密密码', type: 'password', placeholder: '再次输入同一密码' }
             ],
             confirm: '导出并加密',
             onSubmit: (values) => {
@@ -2261,6 +2547,14 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               if (!password.trim()) {
                 setError('课程包必须设置加密密码');
                 return;
+              }
+              if (password !== String(values.passwordConfirm ?? '')) {
+                setError('两次输入的加密密码不一致，请重新输入');
+                return;
+              }
+              const strength = passwordStrength(password);
+              if (strength.score < 2) {
+                setNotice({ text: `课程包密码强度为「${strength.label}」：${strength.hint}` });
               }
               void (async () => {
                 setBusy(true);
@@ -2587,12 +2881,39 @@ a { color: #2563eb; }
         },
         [call]
       );
+      const doQuickBackup = useCallback(
+        async ({ includeMedia, courseIds, password }) => {
+          setBusy(true);
+          setPackHint('正在加密备份到目录…');
+          try {
+            const result = await call('backupdir', {
+              op: 'quick',
+              includeMedia,
+              includeExports: false,
+              courseIds,
+              password
+            });
+            if (!result.ok) return result;
+            setImportOpen(false);
+            setNotice({
+              text: `已加密备份 ${result.data.files} 个文件（${Math.round(result.data.bytes / 1024)} KB）到备份目录：${result.data.path}${result.data.pruned?.length ? `，已清理 ${result.data.pruned.length} 份旧备份` : ''}`,
+              path: result.data.path
+            });
+            return result;
+          } finally {
+            setPackHint('');
+            setBusy(false);
+          }
+        },
+        [call]
+      );
       const doImport = useCallback(
-        async ({ fileName, archiveBase64, mode, password }) => {
+        async ({ archivePath, fileName, archiveBase64, mode, password }) => {
           setBusy(true);
           setPackHint(password ? '正在解密并解包…' : '正在解包并合并课程…');
           try {
             const result = await call('restorebackup', {
+              archivePath,
               fileName,
               archiveBase64,
               mode,
@@ -2777,6 +3098,7 @@ a { color: #2563eb; }
           setTemplatesMode(false);
           setHomeworkMode(false);
           setExamMode(false);
+          setGradesMode(false);
           const ancestors = [];
           const walk = (list, trail) => {
             for (const item of list ?? []) {
@@ -2876,8 +3198,8 @@ a { color: #2563eb; }
         if (next.generated) return { level: null, reason: `${next.name}由学时自动生成，改上级学时即可` };
         return { level: next, reason: '' };
       };
-      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
-      const showTextbook = Boolean(course && node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode);
+      const showPortal = Boolean(course && !node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode && !gradesMode);
+      const showTextbook = Boolean(course && node && !artifact && !assetsMode && !templatesMode && !homeworkMode && !examMode && !gradesMode);
       React.useEffect(() => {
         if (!course) return;
         if (showTextbook) setTreeCollapsed(false);
@@ -3183,6 +3505,7 @@ a { color: #2563eb; }
                   setTemplatesMode(false);
                   setHomeworkMode(false);
                   setExamMode(false);
+                  setGradesMode(false);
                 }
               },
               '总览'
@@ -3198,6 +3521,7 @@ a { color: #2563eb; }
                   setTemplatesMode(false);
                   setHomeworkMode(false);
                   setExamMode(false);
+                  setGradesMode(false);
                   if (!node) {
                     const first2 = (course?.nodes ?? [])[0];
                     if (first2) selectNode(first2.id);
@@ -3214,6 +3538,7 @@ a { color: #2563eb; }
                   setTemplatesMode(false);
                   setHomeworkMode(false);
                   setExamMode(false);
+                  setGradesMode(false);
                   setLibraryStartFolder('');
                   setAssetsMode(true);
                   void loadAssets();
@@ -3229,6 +3554,7 @@ a { color: #2563eb; }
                   setAssetsMode(false);
                   setTemplatesMode(false);
                   setExamMode(false);
+                  setGradesMode(false);
                   setNodeId(null);
                   setArtifactId(null);
                   setHomeworkMode(true);
@@ -3255,12 +3581,31 @@ a { color: #2563eb; }
             h(
               'button',
               {
+                className: `lw-seg-item ${gradesMode ? 'lw-seg-on' : ''}`,
+                title: '成绩分析：导入各班成绩表，统计分数段与逐题难度，由成绩生成课程考核试卷分析报告与课程综合测试试卷分析报告',
+                onClick: () => {
+                  setAssetsMode(false);
+                  setTemplatesMode(false);
+                  setHomeworkMode(false);
+                  setExamMode(false);
+                  setNodeId(null);
+                  setArtifactId(null);
+                  setGradesMode(true);
+                  void loadGradeBooks(course?.id);
+                }
+              },
+              '成绩分析'
+            ),
+            h(
+              'button',
+              {
                 className: `lw-seg-item ${templatesMode ? 'lw-seg-on' : ''}`,
                 title: '本校模板库：上传本校的 Word 模板，按分类整理，供本校教师共用',
                 onClick: () => {
                   setAssetsMode(false);
                   setHomeworkMode(false);
                   setExamMode(false);
+                  setGradesMode(false);
                   setTemplatesMode(true);
                   void loadTemplates();
                 }
@@ -3540,7 +3885,7 @@ a { color: #2563eb; }
               className: 'lw-col',
               style: {
                 ...treeCollapsed ? { width: '100%', maxWidth: 'none' } : null,
-                ...showPortal || node || assetsMode || templatesMode || homeworkMode || examMode || artifact && !node ? { display: 'none' } : null
+                ...showPortal || node || assetsMode || templatesMode || homeworkMode || examMode || gradesMode || artifact && !node ? { display: 'none' } : null
               }
             },
             !course ? h('div', { className: 'lw-empty-block' }, TEXT.pickCourse) : !node ? h(
@@ -3635,6 +3980,7 @@ a { color: #2563eb; }
               onOpenHomework: () => {
                 setNodeId(null);
                 setArtifactId(null);
+                setGradesMode(false);
                 setHomeworkMode(true);
               }
             }) : artifact && pack ? h(CourseDocPanel, {
@@ -3667,6 +4013,15 @@ a { color: #2563eb; }
             onExport: doHomeworkExport,
             onChaoxing: doChaoxingExport,
             onPrintPdf: doPrintPdf
+          }) : null,
+          gradesMode && course ? h(GradesPanel, {
+            course,
+            books: gradeBooks,
+            call,
+            onNotice: (value) => setNotice(value),
+            onReload: () => loadGradeBooks(course.id),
+            onPreview: (doc) => setPrintDoc(doc),
+            onConfirm: confirmText
           }) : null,
           templatesMode ? h(LibraryPanel, {
             templateMode: true,
@@ -3731,8 +4086,19 @@ a { color: #2563eb; }
             onBackup: () => openBackup(),
             onOpenAssets: (folderId) => {
               setLibraryStartFolder(folderId || '');
+              setGradesMode(false);
               setAssetsMode(true);
               void loadAssets();
+            },
+            onOpenGrades: () => {
+              setAssetsMode(false);
+              setTemplatesMode(false);
+              setHomeworkMode(false);
+              setExamMode(false);
+              setNodeId(null);
+              setArtifactId(null);
+              setGradesMode(true);
+              void loadGradeBooks(course?.id);
             },
             onFolderIcon: (id, icon) => void onFolderIcon(id, icon),
             onSetStartDate: (adoptTerm) => {
@@ -3933,10 +4299,12 @@ a { color: #2563eb; }
         })() : null,
         importOpen ? h(ImportDialog, {
           busy,
+          call,
           courses: visibleCourses,
           onClose: () => setImportOpen(false),
           onImport: (payload) => doImport(payload),
-          onBackup: (options) => doBackup(options)
+          onBackup: (options) => doBackup(options),
+          onQuickBackup: (options) => doQuickBackup(options)
         }) : null,
         creating ? h(CreateDialog, {
           packs: packList,
@@ -3953,7 +4321,10 @@ a { color: #2563eb; }
           tab: settingsTab,
           onTab: setSettingsTab,
           prefs,
+          call,
           onPrefs: (patch) => setPrefs((current) => ({ ...current, ...patch })),
+          onBackup: openBackup,
+          onNotice: setNotice,
           onClose: () => setSettingsOpen(false)
         }) : null,
         guideOpen ? h(GuideDialog, {
@@ -7042,6 +7413,683 @@ a { color: #2563eb; }
         questions
       };
     }
+    const GRADE_CONCLUSION_FIELDS = [
+      { key: 'difficulty', label: '1、整体难度评价' },
+      { key: 'coverage', label: '2、题型安排与覆盖面评价' },
+      { key: 'quantity', label: '3、题目数量与作答时间评价' },
+      { key: 'mastery', label: '4、学生掌握情况与薄弱知识点' },
+      { key: 'measures', label: '5、改进措施' },
+    ];
+    function GradesPanel({ course, books, call, onNotice, onReload, onPreview, onConfirm }) {
+      const [step, setStep] = useState('import');
+      const [exam, setExam] = useState('');
+      const [openExam, setOpenExam] = useState('');
+      const [activeId, setActiveId] = useState(null);
+      const [checkedIds, setCheckedIds] = useState([]);
+      const [busy, setBusy] = useState(false);
+      const [title, setTitle] = useState('');
+      const [className, setClassName] = useState('');
+      const [maxScore, setMaxScore] = useState('100');
+      const [mappingJson, setMappingJson] = useState('');
+      const [showAdvanced, setShowAdvanced] = useState(false);
+      const [showRecalc, setShowRecalc] = useState(false);
+      const [pendingFiles, setPendingFiles] = useState([]);
+      const [conclusion, setConclusion] = useState(null);
+      const [conclusionSource, setConclusionSource] = useState('');
+      const [conclusionError, setConclusionError] = useState('');
+      const exams = useMemo(() => [...new Set((books ?? []).map((item) => item.title).filter(Boolean))], [books]);
+      const currentExam = exams.includes(exam) ? exam : (exams[exams.length - 1] ?? '');
+      const examBooks = (books ?? []).filter((item) => item.title === currentExam);
+      const steps = [
+        { key: 'import', num: 1, name: '导入各班成绩', desc: '一次考核可多选多个班' },
+        { key: 'stats', num: 2, name: '核对成绩统计', desc: '查看各班与逐题指标' },
+        { key: 'report', num: 3, name: '生成学校报告', desc: '两份分析报告' },
+      ];
+      const stepIndex = steps.findIndex((item) => item.key === step);
+      const canGo = (key) => key === 'import' || (books ?? []).length > 0;
+      const stepper = h('div', { className: 'lw-grade-steps' },
+        steps.map((item, index) =>
+          h('button', {
+            key: item.key,
+            className: `lw-grade-step ${step === item.key ? 'lw-grade-step-on' : ''} ${index < stepIndex ? 'lw-grade-step-done' : ''}`,
+            disabled: !canGo(item.key),
+            onClick: () => setStep(item.key),
+          },
+            h('span', { className: 'lw-grade-step-num' }, index < stepIndex ? '✓' : item.num),
+            h('span', null,
+              h('div', { className: 'lw-grade-step-title' }, `${item.num}. ${item.name}`),
+              h('div', { className: 'lw-grade-step-desc' }, item.desc)
+            )
+          )
+        )
+      );
+      const wizardNav = h('div', { className: 'lw-grade-nav' },
+        stepIndex > 0
+          ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setStep(steps[stepIndex - 1].key) }, `← 上一步：${steps[stepIndex - 1].name}`)
+          : h('span', null, (books ?? []).length > 0 ? `已导入 ${exams.length} 次考核、${books.length} 条班级成绩` : ''),
+        stepIndex < steps.length - 1
+          ? h('button', {
+            className: 'lw-btn lw-btn-primary',
+            disabled: !canGo(steps[stepIndex + 1].key),
+            onClick: () => setStep(steps[stepIndex + 1].key),
+          }, `下一步：${steps[stepIndex + 1].name} →`)
+          : h('span')
+      );
+      const current = examBooks.find((item) => item.id === activeId) ?? examBooks[examBooks.length - 1] ?? null;
+      const stats = current?.stats ?? null;
+      const reportBooks = examBooks.filter((item) => checkedIds.includes(item.id));
+      const chosenBooks = reportBooks.length > 0 ? reportBooks : examBooks;
+      const totalCount = chosenBooks.reduce((sum, item) => sum + (item.stats?.count ?? 0), 0);
+      const totalAvg = totalCount
+        ? (chosenBooks.reduce((sum, item) => sum + (item.stats?.avg ?? 0) * (item.stats?.count ?? 0), 0) / totalCount).toFixed(2)
+        : 0;
+      React.useEffect(() => {
+        setCheckedIds(examBooks.map((item) => item.id));
+      }, [currentExam, books]);
+      const booksKey = (books ?? []).map((item) => item.id).join(',');
+      React.useEffect(() => {
+        setConclusion(null);
+        setConclusionSource('');
+        setConclusionError('');
+      }, [booksKey]);
+      const guardCall = (action, payload, ms = 60000) => Promise.race([
+        call(action, payload),
+        new Promise((_, reject) => window.setTimeout(() => reject(new Error(`${action} 超时，请点刷新后重试`)), ms)),
+      ]);
+      const guardFile = (file) => Promise.race([
+        fileToBase64(file),
+        new Promise((_, reject) => window.setTimeout(() => reject(new Error(`读取「${file.name}」超时，请重试`)), 30000)),
+      ]);
+      const parseMapping = () => {
+        if (!mappingJson.trim()) return void 0;
+        try { return JSON.parse(mappingJson); }
+        catch { onNotice?.({ text: '列映射 JSON 格式不对，留空即可自动识别' }); return null; }
+      };
+      const addFiles = (files) => {
+        const list = Array.from(files ?? []);
+        if (list.length === 0) return;
+        setPendingFiles((before) => {
+          const seen = new Set(before.map((item) => `${item.name}|${item.size}`));
+          const added = list
+            .filter((file) => !seen.has(`${file.name}|${file.size}`))
+            .map((file) => ({
+              id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+              file,
+              name: file.name,
+              size: file.size,
+              className: className.trim(),
+              status: 'pending',
+              message: '',
+            }));
+          return [...before, ...added];
+        });
+      };
+      const updatePending = (id, patch) => setPendingFiles((before) => before.map((item) => item.id === id ? { ...item, ...patch } : item));
+      const removePending = (id) => setPendingFiles((before) => before.filter((item) => item.id !== id));
+      const importQueue = () => {
+        const queue = pendingFiles;
+        if (queue.length === 0 || busy) return;
+        setBusy(true);
+        void (async () => {
+          try {
+            const mapping = parseMapping();
+            if (mapping === null) return;
+            const examName = title.trim() || queue[0].name.replace(/\.(xls|xlsx|csv|tsv|txt)$/i, '');
+            let okCount = 0;
+            for (const item of queue) {
+              if (item.status === 'done') continue;
+              updatePending(item.id, { status: 'running', message: '' });
+              try {
+                const base64 = await guardFile(item.file);
+                const result = await guardCall('gradebookimport', {
+                  courseId: course.id,
+                  fileName: item.name,
+                  base64,
+                  title: examName,
+                  ...(item.className.trim() ? { className: item.className.trim() } : {}),
+                  maxScore: Number(maxScore) || 100,
+                  ...(mapping ? { mapping } : {}),
+                });
+                if (!result.ok) {
+                  updatePending(item.id, { status: 'error', message: result.message ?? result.code ?? '导入失败' });
+                  continue;
+                }
+                okCount += 1;
+                updatePending(item.id, {
+                  status: 'done',
+                  message: `已导入${result.data.className ? ` · ${result.data.className}` : ''}：${result.data.stats.count} 人，平均 ${result.data.stats.avg} 分`,
+                });
+                setExam(examName);
+                setActiveId(result.data.id);
+              } catch (error) {
+                updatePending(item.id, { status: 'error', message: error?.message ?? String(error) });
+              }
+            }
+            if (okCount > 0) {
+              setTitle('');
+              setClassName('');
+              setMappingJson('');
+              setShowAdvanced(false);
+              await onReload?.();
+              onNotice?.({ text: `已导入 ${okCount} / ${queue.length} 个成绩表到「${examName}」；失败明细见下方清单` });
+            }
+          } catch (error) {
+            onNotice?.({ text: `导入中断：${error?.message ?? error}` });
+          } finally {
+            setBusy(false);
+          }
+        })();
+      };
+      const recalc = () => {
+        const mapping = parseMapping();
+        if (mapping === null) return;
+        setBusy(true);
+        void (async () => {
+          try {
+            const result = await guardCall('gradebookrecalc', {
+              courseId: course.id,
+              gradeBookId: current?.id,
+              maxScore: Number(maxScore) || 100,
+              ...(mapping ? { mapping } : {}),
+            });
+            if (!result.ok) { onNotice?.({ text: `重算失败：${result.message ?? result.code}` }); return; }
+            onNotice?.({ text: '已按新的满分与列映射重新统计' });
+            await onReload?.();
+          } catch (error) {
+            onNotice?.({ text: `重算失败：${error?.message ?? error}` });
+          } finally { setBusy(false); }
+        })();
+      };
+      const removeBooks = (payload, hint, label, done) => {
+        if (busy) return;
+        const run = () => {
+          setBusy(true);
+          void (async () => {
+            try {
+              const result = await guardCall('gradebookdelete', { courseId: course.id, ...payload });
+              if (!result.ok) { onNotice?.({ text: `删除失败：${result.message ?? result.code}` }); return; }
+              if (result.data?.removed === false) {
+                onNotice?.({ text: '未找到这份成绩表，可能已被删除，正在刷新列表' });
+              } else {
+                onNotice?.({ text: `已删除 ${result.data?.count ?? 1} 条成绩表` });
+              }
+              await onReload?.();
+              done?.();
+            } catch (error) {
+              onNotice?.({ text: `删除失败：${error?.message ?? error}` });
+            } finally { setBusy(false); }
+          })();
+        };
+        if (onConfirm) onConfirm('删除成绩记录', hint, label, run);
+        else run();
+      };
+      const remove = (book) => {
+        if (!book) return;
+        removeBooks(
+          { gradeBookId: book.id },
+          `将删除「${book.title}」${book.className ? ` · ${book.className}` : ''}的成绩表，删除后无法恢复。`,
+          '删除成绩表',
+          () => { if (activeId === book.id) setActiveId(null); }
+        );
+      };
+      const removeExam = (name) => {
+        const count = (books ?? []).filter((item) => item.title === name).length;
+        removeBooks(
+          { examTitle: name },
+          `将删除「${name}」下全部 ${count} 条班级成绩，删除后无法恢复。`,
+          '删除本次考核',
+          () => { if (currentExam === name) { setExam(''); setActiveId(null); } }
+        );
+      };
+      const removeAll = () => {
+        const ids = (books ?? []).map((item) => item.id);
+        if (ids.length === 0) return;
+        removeBooks(
+          { gradeBookIds: ids },
+          `将清空本课程全部 ${ids.length} 条成绩表（含 ${exams.length} 次考核），删除后无法恢复。`,
+          '清空全部成绩',
+          () => { setExam(''); setActiveId(null); setConclusion(null); setOpenExam(''); }
+        );
+      };
+      const report = (kind, format) => {
+        if (chosenBooks.length === 0) return;
+        setBusy(true);
+        void (async () => {
+          try {
+            const result = await guardCall('gradebookreport', {
+              courseId: course.id,
+              examTitle: currentExam,
+              gradeBookIds: chosenBooks.map((item) => item.id),
+              kind,
+              format,
+              ...(conclusion ? { remarks: { conclusion } } : {}),
+            });
+            if (!result.ok) { onNotice?.({ text: `生成失败：${result.message ?? result.code}` }); return; }
+            if (format === 'docx') {
+              const binary = atob(result.data.base64);
+              const bytes = new Uint8Array(binary.length);
+              for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+              const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `${result.data.fileName}.docx`;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4e3);
+              onNotice?.({ text: `已生成 Word：${result.data.fileName}.docx` });
+            } else {
+              onPreview?.({ html: result.data.html, title: result.data.title, fileName: result.data.fileName });
+            }
+          } catch (error) {
+            onNotice?.({ text: `生成失败：${error?.message ?? error}` });
+          } finally { setBusy(false); }
+        })();
+      };
+      const generateConclusion = (mode) => {
+        if (chosenBooks.length === 0) return;
+        setBusy(true);
+        void (async () => {
+          try {
+            const result = await guardCall('gradebookconclusion', {
+              courseId: course.id,
+              examTitle: currentExam,
+              gradeBookIds: chosenBooks.map((item) => item.id),
+              mode,
+            });
+            if (!result.ok) { onNotice?.({ text: `结论生成失败：${result.message ?? result.code}` }); return; }
+            setConclusion(result.data.conclusion);
+            setConclusionSource(result.data.source);
+            setConclusionError(result.data.error ?? '');
+            onNotice?.({ text: result.data.source === 'ai' ? '已用 DSH 模型根据导入成绩生成 5 项结论，可编辑后生成报告' : (result.data.error || '已按导入成绩生成本地结论，可编辑后生成报告') });
+          } catch (error) {
+            onNotice?.({ text: `结论生成失败：${error?.message ?? error}` });
+          } finally { setBusy(false); }
+        })();
+      };
+      const bandRows = (stats?.bands ?? []).map((band) =>
+        h('tr', { key: band.label }, h('td', null, band.label), h('td', null, band.count), h('td', null, `${band.ratio}%`))
+      );
+      const questionRows = (stats?.questions ?? []).map((q, index) =>
+        h('tr', { key: `${q.label}-${index}` },
+          h('td', null, q.label), h('td', null, q.knowledge || '—'), h('td', null, q.max),
+          h('td', null, q.avg), h('td', null, `${q.rate}%`), h('td', null, q.difficulty), h('td', null, q.discrimination)
+        )
+      );
+      const knowledgeRows = (stats?.knowledge ?? []).map((item) =>
+        h('tr', { key: item.name }, h('td', null, item.name), h('td', null, item.questions), h('td', null, `${item.rate}%`))
+      );
+      const examPicker = exams.length > 0 ? h('div', { className: 'lw-grade-list' },
+        exams.map((name) =>
+          h('button', {
+            key: name,
+            className: `lw-grade-pill ${currentExam === name ? 'lw-grade-pill-on' : ''}`,
+            onClick: () => { setExam(name); setActiveId(null); },
+          }, name)
+        )
+      ) : null;
+      return h(
+        'div',
+        { className: 'lw-grade-wrap' },
+        h('div', { className: 'lw-grade-head' },
+          h('div', { className: 'lw-mid-title' }, '成绩分析'),
+          h('span', { className: 'lw-count' }, '一个考核可导入多个班的成绩；由学生成绩生成课程考核试卷分析报告与课程综合测试试卷分析报告')
+        ),
+        stepper,
+        step === 'import' ? h('div', null,
+          exams.length > 0 ? h('div', { className: 'lw-grade-section' },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 } },
+              h('h3', { style: { margin: 0 } }, `成绩分析历史（${exams.length} 次考核、${books.length} 条班级成绩）`),
+              h('span', { className: 'lw-grow' }),
+              h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: busy, onClick: removeAll }, '清空全部成绩')
+            ),
+            h('table', { className: 'lw-grade-table' },
+              h('thead', null, h('tr', null,
+                ['考核名称', '班级成绩', '最近导入', '操作'].map((label) => h('th', { key: label }, label))
+              )),
+              h('tbody', null, exams.flatMap((name) => {
+                const items = (books ?? []).filter((item) => item.title === name);
+                const people = items.reduce((sum, item) => sum + (item.stats?.count ?? 0), 0);
+                const latest = items.map((item) => item.importedAt).filter(Boolean).sort().pop() || '';
+                const expanded = openExam === name;
+                const main = h('tr', { key: name },
+                  h('td', { style: { textAlign: 'left' } }, name),
+                  h('td', null, `${items.length} 个班 / ${people} 人`),
+                  h('td', null, latest ? new Date(latest).toLocaleString('zh-CN') : '—'),
+                  h('td', null,
+                    h('button', { className: 'lw-btn lw-btn-compact', onClick: () => { setExam(name); setActiveId(null); setStep('stats'); } }, '核对统计'),
+                    ' ',
+                    h('button', { className: 'lw-btn lw-btn-compact', onClick: () => { setExam(name); setStep('report'); } }, '生成报告'),
+                    ' ',
+                    h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: busy, onClick: () => setOpenExam(expanded ? '' : name) }, expanded ? '收起明细' : '明细'),
+                    ' ',
+                    h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: busy, onClick: () => removeExam(name) }, '删除')
+                  )
+                );
+                if (!expanded) return [main];
+                return [main, h('tr', { key: `${name}-detail` },
+                  h('td', { colSpan: 4, style: { textAlign: 'left', padding: '8px 10px' } },
+                    h('table', { className: 'lw-grade-table' },
+                      h('thead', null, h('tr', null,
+                        ['班级', '成绩表文件', '人数', '导入时间', '操作'].map((label) => h('th', { key: label }, label))
+                      )),
+                      h('tbody', null, items.map((book) =>
+                        h('tr', { key: book.id },
+                          h('td', null, book.className || '未填班级'),
+                          h('td', { style: { textAlign: 'left' } }, book.fileName || '—'),
+                          h('td', null, book.stats?.count ?? 0),
+                          h('td', null, book.importedAt ? new Date(book.importedAt).toLocaleString('zh-CN') : '—'),
+                          h('td', null,
+                            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: busy, onClick: () => remove(book) }, '删除')
+                          )
+                        )
+                      ))
+                    )
+                  )
+                )];
+              }))
+            ),
+            h('div', { className: 'lw-grade-hint', style: { marginTop: 8 } }, '同一次考核的多个班共用一个考核名称；要补充班级，在下方沿用该考核名称继续导入即可。')
+          ) : null,
+          h('div', { className: 'lw-grade-section' },
+            h('h3', null, '第 1 步：导入各班成绩表（.xls / .xlsx / .csv）'),
+            h('div', { className: 'lw-grade-hint', style: { marginTop: 0, marginBottom: 10 } },
+              '一次选中多个文件后会先列在下方清单，核对班级并点「开始导入」；每份文件的成功或失败原因都会显示在清单里，导入完成后点「下一步」核对统计。'
+            ),
+            h('div', { className: 'lw-form' },
+              h('div', { className: 'lw-form-item lw-form-item-wide' },
+                h('div', { className: 'lw-label' }, '考核名称（同一考试的多班请保持一致）'),
+                h('input', { className: 'lw-input', value: title, placeholder: '如：2025-2026-1 期末考试', onChange: (e) => setTitle(e.target.value) }),
+                exams.length > 0 ? h('div', { className: 'lw-grade-actions', style: { marginTop: 5 } },
+                  exams.map((name) => h('button', {
+                    key: name,
+                    className: 'lw-btn lw-btn-compact',
+                    onClick: () => setTitle(name),
+                  }, name))
+                ) : null
+              ),
+              h('div', { className: 'lw-form-item' },
+                h('div', { className: 'lw-label' }, '默认班级（可留空，清单里可逐个修改）'),
+                h('input', { className: 'lw-input', value: className, placeholder: '如：软件2401', onChange: (e) => setClassName(e.target.value) })
+              ),
+              h('div', { className: 'lw-form-item' },
+                h('div', { className: 'lw-label' }, '满分'),
+                h('input', { className: 'lw-input', type: 'number', value: maxScore, onChange: (e) => setMaxScore(e.target.value) })
+              ),
+              h('div', { className: 'lw-form-item lw-form-item-wide' },
+                h('div', { className: 'lw-label' }, '选择成绩表（可多选多个班）'),
+                h('input', {
+                  type: 'file',
+                  multiple: true,
+                  accept: '.xls,.xlsx,.csv,.tsv,.txt',
+                  disabled: busy,
+                  style: { fontSize: 12, padding: '6px 0' },
+                  onChange: (e) => {
+                    addFiles(e.target.files);
+                    e.target.value = '';
+                  }
+                })
+              )
+            ),
+            h('div', { className: 'lw-grade-actions' },
+              h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', onClick: () => setShowAdvanced((v) => !v) },
+                showAdvanced ? '收起高级列映射' : '高级：列映射（自动识别不准时再用）')
+            ),
+            showAdvanced ? h('div', { className: 'lw-form', style: { marginTop: 8 } },
+              h('div', { className: 'lw-form-item lw-form-item-wide' },
+                h('div', { className: 'lw-label' }, '列映射 JSON'),
+                h('textarea', {
+                  className: 'lw-area',
+                  rows: 2,
+                  value: mappingJson,
+                  placeholder: '{"className":0,"studentId":1,"name":2,"total":3,"questionCols":[{"index":4,"label":"第1题","max":20}]}',
+                  onChange: (e) => setMappingJson(e.target.value)
+                })
+              )
+            ) : null
+          ),
+          pendingFiles.length > 0 ? h('div', { className: 'lw-grade-section' },
+            h('h3', null, `待导入文件清单（${pendingFiles.length} 个）`),
+            h('div', { className: 'lw-grade-hint', style: { marginTop: 0, marginBottom: 8 } }, '核对文件与班级后点「开始导入」；不需要的文件可直接删除，失败原因会逐条列在状态列。'),
+            h('table', { className: 'lw-grade-table' },
+              h('thead', null, h('tr', null,
+                ['文件', '大小', '班级（留空自动识别）', '状态', '操作'].map((label) => h('th', { key: label }, label))
+              )),
+              h('tbody', null, pendingFiles.map((item) =>
+                h('tr', { key: item.id },
+                  h('td', { style: { textAlign: 'left' } }, item.name),
+                  h('td', null, `${(item.size / 1024).toFixed(1)} KB`),
+                  h('td', null,
+                    h('input', {
+                      className: 'lw-input',
+                      style: { width: 110, padding: '3px 6px' },
+                      value: item.className,
+                      disabled: busy || item.status === 'done',
+                      placeholder: '自动识别',
+                      onChange: (e) => updatePending(item.id, { className: e.target.value }),
+                    })
+                  ),
+                  h('td', { style: { textAlign: 'left' } },
+                    item.status === 'done' ? h('span', { className: 'lw-grade-status-ok' }, item.message)
+                      : item.status === 'error' ? h('span', { className: 'lw-grade-status-err' }, `失败：${item.message}`)
+                      : item.status === 'running' ? h('span', { className: 'lw-grade-status-run' }, '导入中…')
+                      : h('span', { className: 'lw-grade-hint' }, '待导入')
+                  ),
+                  h('td', null,
+                    h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: busy, onClick: () => removePending(item.id) }, '删除'),
+                    item.status === 'done' ? h('button', {
+                      className: 'lw-btn lw-btn-ghost lw-btn-compact',
+                      disabled: busy,
+                      onClick: () => updatePending(item.id, { status: 'pending', message: '' }),
+                    }, '重新导入') : null
+                  )
+                )
+              ))
+            ),
+            h('div', { className: 'lw-grade-actions' },
+              h('button', {
+                className: 'lw-btn lw-btn-primary',
+                disabled: busy || pendingFiles.every((item) => item.status === 'done'),
+                onClick: importQueue,
+              }, busy ? '导入中…' : `开始导入（${pendingFiles.filter((item) => item.status !== 'done').length} 个）`),
+              h('button', { className: 'lw-btn lw-btn-ghost', disabled: busy, onClick: () => setPendingFiles([]) }, '清空清单')
+            )
+          ) : null,
+          wizardNav
+        ) : null,
+        step === 'stats' ? h('div', null,
+          books.length === 0 ? h('div', { className: 'lw-empty-block' },
+            h('div', null, '还没有成绩表。请在「第 1 步：导入各班成绩表」上传学习通/雨课堂或学校成绩单，一次考试可导入多个班。'),
+            h('button', { className: 'lw-btn lw-btn-primary', style: { marginTop: 12 }, onClick: () => setStep('import') }, '返回第 1 步导入')
+          ) : h('div', null,
+            h('div', { className: 'lw-grade-section' },
+              h('h3', null, '第 2 步：核对各班成绩统计'),
+              h('div', { className: 'lw-grade-hint', style: { marginTop: 0, marginBottom: 8 } }, '先选考核，再核对各班人数、平均分、分数段与逐题指标；无误后进入下一步生成报告。'),
+              h('button', {
+                className: 'lw-btn lw-btn-ghost lw-btn-compact',
+                disabled: busy,
+                style: { marginBottom: 8 },
+                onClick: () => void (async () => {
+                  setBusy(true);
+                  try { await onReload?.(); } finally { setBusy(false); }
+                })(),
+              }, '刷新成绩表'),
+              examPicker
+            ),
+            h('div', { className: 'lw-grade-section' },
+              h('h3', null, `${currentExam} · 各班成绩（共 ${examBooks.reduce((sum, item) => sum + (item.stats?.count ?? 0), 0)} 人）`),
+              h('table', { className: 'lw-grade-table' },
+                h('thead', null, h('tr', null,
+                  ['班级', '人数', '平均分', '最高/最低', '及格率', '优秀率', '操作'].map((label) => h('th', { key: label }, label))
+                )),
+                h('tbody', null, examBooks.map((book) =>
+                  h('tr', {
+                    key: book.id,
+                    style: current?.id === book.id ? { background: 'color-mix(in srgb, var(--lw-accent) 8%, transparent)' } : void 0,
+                  },
+                    h('td', null, book.className || '未填班级'),
+                    h('td', null, book.stats?.count ?? 0),
+                    h('td', null, book.stats?.avg ?? 0),
+                    h('td', null, `${book.stats?.highest ?? 0} / ${book.stats?.lowest ?? 0}`),
+                    h('td', null, `${book.stats?.passRate ?? 0}%`),
+                    h('td', null, `${book.stats?.excellentRate ?? 0}%`),
+                    h('td', null,
+                      h('button', { className: 'lw-btn lw-btn-compact', onClick: () => setActiveId(book.id) }, '详情'),
+                      ' ',
+                      h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: busy, onClick: () => remove(book) }, '删除')
+                    )
+                  )
+                ))
+              )
+            ),
+            stats ? h('div', null,
+              h('div', { className: 'lw-grade-grid' },
+                [
+                  { label: `${current.className || '所选班级'} · 人数`, num: stats.count },
+                  { label: '平均分', num: stats.avg },
+                  { label: '及格率', num: `${stats.passRate}%` },
+                  { label: '优秀率', num: `${stats.excellentRate}%` },
+                ].map((item) => h('div', { key: item.label, className: 'lw-grade-kpi' },
+                  h('div', { className: 'lw-grade-kpi-num' }, item.num),
+                  h('div', { className: 'lw-grade-kpi-label' }, item.label)
+                ))
+              ),
+              h('div', { className: 'lw-grade-section' },
+                h('h3', null, `分数段分布 · 最高 ${stats.highest} / 最低 ${stats.lowest} / 中位数 ${stats.median} / 满分 ${stats.maxScore}`),
+                h('table', { className: 'lw-grade-table' },
+                  h('thead', null, h('tr', null, h('th', null, '分数段'), h('th', null, '人数'), h('th', null, '比例'))),
+                  h('tbody', null, bandRows)
+                )
+              ),
+              questionRows.length > 0 ? h('div', { className: 'lw-grade-section' },
+                h('h3', null, '逐题分析（难度 = 平均得分 / 满分，区分度 = 高分组与低分组得分差 / 满分）'),
+                h('table', { className: 'lw-grade-table' },
+                  h('thead', null, h('tr', null,
+                    ['题目', '知识点', '满分', '平均分', '得分率', '难度', '区分度'].map((label) => h('th', { key: label }, label))
+                  )),
+                  h('tbody', null, questionRows)
+                )
+              ) : null,
+              knowledgeRows.length > 0 ? h('div', { className: 'lw-grade-section' },
+                h('h3', null, '薄弱知识点（按平均得分率升序）'),
+                h('table', { className: 'lw-grade-table' },
+                  h('thead', null, h('tr', null, h('th', null, '知识点'), h('th', null, '题数'), h('th', null, '平均得分率'))),
+                  h('tbody', null, knowledgeRows)
+                )
+              ) : null,
+              h('div', { className: 'lw-grade-actions' },
+                h('button', {
+                  className: 'lw-btn lw-btn-ghost lw-btn-compact',
+                  onClick: () => { setMaxScore(String(current.stats?.maxScore ?? 100)); setShowRecalc((v) => !v); },
+                }, showRecalc ? '收起修正口径' : '修正这个班的统计口径')
+              ),
+              showRecalc ? h('div', { className: 'lw-grade-section', style: { marginTop: 8 } },
+                h('div', { className: 'lw-form' },
+                  h('div', { className: 'lw-form-item' },
+                    h('div', { className: 'lw-label' }, '满分'),
+                    h('input', { className: 'lw-input', type: 'number', value: maxScore, onChange: (e) => setMaxScore(e.target.value) })
+                  ),
+                  h('div', { className: 'lw-form-item lw-form-item-wide' },
+                    h('div', { className: 'lw-label' }, '列映射 JSON（一般不用改）'),
+                    h('textarea', {
+                      className: 'lw-area',
+                      rows: 2,
+                      value: mappingJson,
+                      placeholder: JSON.stringify(current.mapping ?? {}),
+                      onChange: (e) => setMappingJson(e.target.value)
+                    })
+                  )
+                ),
+                h('div', { className: 'lw-grade-actions' },
+                  h('button', { className: 'lw-btn lw-btn-primary', disabled: busy, onClick: recalc }, '重新统计')
+                )
+              ) : null
+            ) : null
+          ),
+          wizardNav
+        ) : null,
+        step === 'report' ? h('div', null,
+          books.length === 0 ? h('div', { className: 'lw-empty-block' },
+            h('div', null, '先导入学生成绩表，才能由成绩生成两份分析报告。'),
+            h('button', { className: 'lw-btn lw-btn-primary', style: { marginTop: 12 }, onClick: () => setStep('import') }, '返回第 1 步导入')
+          ) : h('div', null,
+            h('div', { className: 'lw-grade-section' },
+              h('h3', null, '第 3 步：由学生成绩生成学校表单报告'),
+              h('div', { className: 'lw-grade-hint', style: { marginTop: 0, marginBottom: 8 } }, '按考核选择并勾选班级，同一考核的多个班成绩会自动合并为一份报告。'),
+              examPicker
+            ),
+            h('div', { className: 'lw-grade-section' },
+              h('h3', null, `勾选班级（当前考核共 ${examBooks.length} 条成绩，已选 ${chosenBooks.length} 个班 / ${totalCount} 人，平均 ${totalAvg} 分）`),
+              h('div', { className: 'lw-grade-list' },
+                examBooks.map((book) => {
+                  const on = checkedIds.includes(book.id);
+                  return h('label', { key: book.id, className: `lw-grade-pill ${on ? 'lw-grade-pill-on' : ''}`, style: { display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' } },
+                    h('input', {
+                      type: 'checkbox',
+                      checked: on,
+                      onChange: () => setCheckedIds((before) => on ? before.filter((id) => id !== book.id) : [...before, book.id]),
+                    }),
+                    `${book.className || '未填班级'}（${book.stats?.count ?? 0} 人）`
+                  );
+                })
+              )
+            ),
+            h('div', { className: 'lw-grade-section' },
+              h('h3', null, '综合测试试题评价结论（按模板 5 项，可编辑）'),
+              h('div', { className: 'lw-grade-hint', style: { marginTop: 0, marginBottom: 8 } },
+                '依据已导入成绩生成；「AI 分析生成结论」使用 DSH 已配置模型，未配置或调用失败时自动回退本地成绩结论。生成后可直接修改文字，再导出下方的《课程综合测试试卷分析报告》。'
+              ),
+              h('div', { className: 'lw-grade-actions' },
+                h('button', { className: 'lw-btn lw-btn-primary', disabled: busy || chosenBooks.length === 0, onClick: () => generateConclusion('ai') }, 'AI 分析生成结论'),
+                h('button', { className: 'lw-btn', disabled: busy || chosenBooks.length === 0, onClick: () => generateConclusion('local') }, '用本地成绩生成'),
+                conclusion ? h('button', {
+                  className: 'lw-btn lw-btn-ghost',
+                  onClick: () => { setConclusion(null); setConclusionSource(''); setConclusionError(''); },
+                }, '清空结论') : null
+              ),
+              conclusionSource ? h('div', { className: 'lw-grade-hint' }, `结论来源：${conclusionSource === 'ai' ? 'DSH 模型 AI 分析' : '本地成绩统计'}`) : null,
+              conclusionError ? h('div', { className: 'lw-grade-hint', style: { color: '#b91c1c' } }, conclusionError) : null,
+              conclusion ? h('div', { style: { marginTop: 10 } },
+                GRADE_CONCLUSION_FIELDS.map((field) =>
+                  h('div', { key: field.key, style: { marginBottom: 8 } },
+                    h('div', { className: 'lw-label' }, field.label),
+                    h('textarea', {
+                      className: 'lw-area',
+                      rows: 2,
+                      value: conclusion[field.key] ?? '',
+                      onChange: (e) => setConclusion((before) => ({ ...(before ?? {}), [field.key]: e.target.value })),
+                    })
+                  )
+                )
+              ) : null
+            ),
+            h('div', { className: 'lw-grade-section' },
+              h('h3', null, '生成两份学校表单报告（均由学生成绩得出）'),
+              [
+                {
+                  kind: 'exam-analysis',
+                  name: '课程考核试卷分析报告',
+                  desc: '按《课程考核试卷分析表》结构：各班与合计成绩统计、分数段人数与百分比、命题分析、试卷情况分析、改进措施、签名栏。',
+                },
+                {
+                  kind: 'comprehensive-test',
+                  name: '课程综合测试试卷分析报告',
+                  desc: '按《课程综合测试试卷分析报告》结构：各班 85~100 分段人数、优秀率、及格率、考试人数，以及「综合测试试题评价」下按模板 5 项填写的结论（默认取上方已编辑的结论）。',
+                },
+              ].map((form) => h('div', { key: form.kind, style: { marginBottom: 12 } },
+                h('div', { style: { fontWeight: 650, fontSize: 12.5 } }, form.name),
+                h('div', { className: 'lw-grade-hint', style: { marginTop: 3 } }, form.desc),
+                h('div', { className: 'lw-grade-actions' },
+                  h('button', { className: 'lw-btn lw-btn-primary', disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, 'html') }, 'PDF 预览 / 另存'),
+                  h('button', { className: 'lw-btn', disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, 'docx') }, '下载 Word')
+                )
+              ))
+            ),
+            wizardNav
+          )
+        ) : null
+      );
+    }
     function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice, scope = 'homework' }) {
       const isExam = scope === 'exam';
       const library = useMemo(
@@ -7480,8 +8528,7 @@ a { color: #2563eb; }
                           'span',
                           { className: 'lw-title-cell', title: assignment.title },
                           assignment.title
-                        ),
-                        assignment.knowledge ? h('span', { className: 'lw-tag' }, assignment.knowledge) : null
+                        )
                       )
                     ),
                     h('td', null, String(countQuestions(assignment.questions))),
@@ -7747,13 +8794,16 @@ a { color: #2563eb; }
         }) : null
       );
     }
-    function ImportDialog({ busy, hint, courses, onClose, onImport, onBackup }) {
+    function ImportDialog({ busy, hint, call, courses, onClose, onImport, onBackup, onQuickBackup }) {
       const [tab, setTab] = useState('backup');
+      const [dirInfo, setDirInfo] = useState(null);
+      const [dirFiles, setDirFiles] = useState([]);
       const [file, setFile] = useState(null);
       const [mode, setMode] = useState('copy');
       const [scope, setScope] = useState('all');
       const [media, setMedia] = useState(true);
       const [backupPassword, setBackupPassword] = useState('');
+      const [backupPassword2, setBackupPassword2] = useState('');
       const [restorePassword, setRestorePassword] = useState('');
       const [picked, setPicked] = useState([]);
       const [reading, setReading] = useState(false);
@@ -7761,6 +8811,21 @@ a { color: #2563eb; }
       const [pwdAlert, setPwdAlert] = useState(null);
       const restorePwdRef = useRef(null);
       const list = Array.isArray(courses) ? courses : [];
+      const loadDirBackups = useCallback(async () => {
+        try {
+          const [info, files] = await Promise.all([
+            call('backupdir', { op: 'get' }),
+            call('backupdir', { op: 'list' })
+          ]);
+          if (info?.ok) setDirInfo(info.data);
+          if (files?.ok) setDirFiles(files.data.files ?? []);
+        } catch {
+          // Keep the dialog usable even when the folder is temporarily unavailable.
+        }
+      }, [call]);
+      useEffect(() => {
+        if (!busy) void loadDirBackups();
+      }, [busy, loadDirBackups, tab]);
       const focusRestorePassword = () => {
         const focus2 = () => {
           const input = restorePwdRef.current;
@@ -7818,14 +8883,19 @@ a { color: #2563eb; }
         setLocalError(null);
         setPwdAlert(null);
         try {
-          let base64;
-          try {
-            base64 = await fileToBase64(file);
-          } catch (failure) {
-            setLocalError(`读取文件失败：${failure?.message ?? failure}`);
-            return;
+          let outcome;
+          if (file.path) {
+            outcome = await onImport({ archivePath: file.path, mode, password: restorePassword });
+          } else {
+            let base64;
+            try {
+              base64 = await fileToBase64(file);
+            } catch (failure) {
+              setLocalError(`读取文件失败：${failure?.message ?? failure}`);
+              return;
+            }
+            outcome = await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
           }
-          const outcome = await onImport({ fileName: file.name, archiveBase64: base64, mode, password: restorePassword });
           if (outcome && outcome.ok === false) {
             if (outcome.code === 'password-required' || outcome.code === 'password-wrong') {
               setPwdAlert({
@@ -7843,7 +8913,10 @@ a { color: #2563eb; }
           setReading(false);
         }
       };
-      const canBackup = (scope === 'all' || picked.length > 0) && Boolean(backupPassword.trim());
+      const pwdStrength = passwordStrength(backupPassword);
+      const pwdMismatch = Boolean(backupPassword2) && backupPassword !== backupPassword2;
+      const canBackup = (scope === 'all' || picked.length > 0) && Boolean(backupPassword.trim())
+        && backupPassword === backupPassword2;
       const startBackup = async () => {
         setLocalError(null);
         setPwdAlert(null);
@@ -7989,10 +9062,70 @@ a { color: #2563eb; }
                 value: backupPassword,
                 autoFocus: true,
                 onChange: (event) => setBackupPassword(event.target.value)
-              })
+              }),
+              h('input', {
+                type: 'password',
+                className: `lw-input ${pwdMismatch ? 'lw-input-pwd-alert' : ''}`,
+                style: { marginTop: 8 },
+                placeholder: '再次输入加密密码（二次确认）',
+                value: backupPassword2,
+                onChange: (event) => setBackupPassword2(event.target.value)
+              }),
+              backupPassword ? h(
+                'div',
+                null,
+                h('div', { className: 'lw-pwd-meter' }, [0, 1, 2].map((i) => h('span', { key: i, className: i < pwdStrength.score ? (pwdStrength.score < 2 ? 'lw-pwd-meter-weak' : 'lw-pwd-meter-on') : '' }))),
+                h('div', { className: 'lw-count', style: { marginTop: 5 } }, `密码强度：${pwdStrength.label} · ${pwdStrength.hint}`),
+                pwdMismatch ? h('div', { className: 'lw-count', style: { marginTop: 4, color: '#b91c1c' } }, '两次输入的密码不一致') : null
+              ) : null,
+              h('div', { className: 'lw-label', style: { marginTop: 14 } }, '备份目录'),
+              h('div', { className: 'lw-count', style: { lineHeight: 1.6 } }, dirInfo?.dir ?? '读取中…'),
+              h(
+                'div',
+                { className: 'lw-qrow', style: { marginTop: 8 } },
+                h('button', {
+                  className: 'lw-btn lw-btn-ghost',
+                  disabled: busy || !canBackup,
+                  onClick: () => void (async () => {
+                    const result = await onQuickBackup({
+                      includeMedia: media,
+                      courseIds: scope === 'part' ? picked : void 0,
+                      password: backupPassword
+                    });
+                    if (result && result.ok === false) setLocalError(result.message ?? '备份失败');
+                  })()
+                }, '一键备份到目录'),
+                h('button', {
+                  className: 'lw-btn lw-btn-ghost',
+                  disabled: busy,
+                  onClick: () => void call('backupdir', { op: 'open' })
+                }, '打开目录')
+              ),
+              h('div', { className: 'lw-note', style: { fontSize: 11, marginTop: 6 } }, `直接生成加密备份包，无需另存为；把该目录设为云盘同步文件夹即可自动上云，最多保留 ${dirInfo?.keep ?? 10} 份。目录与份数可在「设置 → 备份设置」修改。`)
             ) : h(
               'div',
               null,
+              h('div', { className: 'lw-label' }, '备份目录里的文件'),
+              dirFiles.length === 0 ? h('div', { className: 'lw-count' }, '目录里还没有备份包。') : h(
+                'div',
+                { className: 'lw-picklist', style: { maxHeight: 140, overflow: 'auto', marginBottom: 12 } },
+                dirFiles.slice(0, 12).map((item) => h(
+                  'button',
+                  {
+                    key: item.path,
+                    className: `lw-pickrow ${file?.path === item.path ? 'lw-pickrow-on' : ''}`,
+                    onClick: () => {
+                      setLocalError(null);
+                      setPwdAlert(null);
+                      setFile({ name: item.name, size: item.size, path: item.path });
+                      focusRestorePassword();
+                    }
+                  },
+                  h('span', { className: 'lw-resname' }, item.name),
+                  h('span', { className: 'lw-grow' }),
+                  h('span', { className: 'lw-count' }, `${(item.size / 1024).toFixed(0)} KB`)
+                ))
+              ),
               h('div', { className: 'lw-label' }, '备份包文件'),
               h(
                 'button',
@@ -8915,12 +10048,14 @@ a { color: #2563eb; }
       const index = levels.findIndex((level) => level.key === hit?.node?.levelKey);
       return index >= 0 ? `${levels[index].name}级` : '节点级';
     };
-    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onFolderIcon, onSetStartDate, assets, folders, templates, tools }) {
+    function Overview({ course, pack, progress, activeClassId, onSelectClass, onOpenClass, onRenameClass, onRemoveClass, onOpenNode, onBackup, onOpenAssets, onOpenGrades, onFolderIcon, onSetStartDate, assets, folders, templates, tools }) {
       const [ovIconPicker, setOvIconPicker] = useState(null);
       const artifacts = course.artifacts ?? [];
       const definitions = pack?.artifacts ?? [];
       const nodes = course.nodes ?? [];
       const classList = Array.isArray(course.teachingClasses) ? course.teachingClasses : [];
+      const gradeBooks = course.gradeBooks ?? [];
+      const lastGrade = gradeBooks[gradeBooks.length - 1] ?? null;
       const headerTotalHours = progress?.totalHours ?? 0;
       const derived = useMemo(() => {
         const ordinals2 = nodeNumbers(nodes);
@@ -9097,6 +10232,15 @@ a { color: #2563eb; }
             )
           )
         ),
+        lastGrade ? h(
+          'div',
+          { className: 'lw-grade-section', style: { marginTop: 12, marginBottom: 0 } },
+          h('div', { className: 'lw-grade-head', style: { marginBottom: 6 } },
+            h('span', { className: 'lw-mid-title', style: { fontSize: 13 } }, `最近成绩 · ${lastGrade.title}`),
+            h('span', { className: 'lw-count' }, `${lastGrade.stats?.count ?? 0} 人 · 平均 ${lastGrade.stats?.avg ?? 0} 分 · 及格率 ${lastGrade.stats?.passRate ?? 0}%`),
+            h('button', { className: 'lw-btn lw-btn-primary', style: { marginLeft: 'auto' }, onClick: () => onOpenGrades?.() }, '打开成绩分析')
+          )
+        ) : null,
         focusState ? h(
           'div',
           { className: 'lw-teach-hero', style: { '--tc-color': focusState.color } },
