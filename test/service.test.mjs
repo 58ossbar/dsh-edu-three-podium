@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from '../lib/store.js';
 import { LessonService } from '../lib/service.js';
+import { runLessonAction } from '../lib/actions.js';
 
 const bundleDir = fileURLToPath(new URL('..', import.meta.url));
 
@@ -1467,4 +1468,22 @@ test('safe guards reject path traversal in courseId, packId and overflow hours',
   }
   const huge = await service.setNodeHours({ courseId: course.id, nodeId: 'chapter-1', hours: 1e9, baseRevision: course.revision });
   assert.equal(huge.ok, false);
+});
+
+test('templateexport downloads a copy with its display name and refuses paths outside the template library', async () => {
+  const { service, dataRoot } = await freshService();
+  const bytes = Buffer.from('template-binary-content');
+  const imported = await service.templateImport({ fileName: '课程教学总结模板.docx', base64: bytes.toString('base64') });
+  assert.equal(imported.ok, true, imported.message);
+  const exported = await runLessonAction(service, 'templateexport', { path: imported.data.path });
+  assert.equal(exported.ok, true, exported.message);
+  assert.equal(exported.data.fileName, '课程教学总结模板.docx');
+  assert.equal(Buffer.from(exported.data.base64, 'base64').equals(bytes), true);
+  assert.equal(exported.data.size, bytes.length);
+
+  const outside = await service.templateExport({ path: path.join(dataRoot, 'outside.docx') });
+  assert.equal(outside.ok, false);
+  assert.equal(outside.code, 'outside-data-root');
+  const hidden = await service.templateExport({ path: path.join(dataRoot, 'templates', '.templates.json') });
+  assert.equal(hidden.ok, false);
 });

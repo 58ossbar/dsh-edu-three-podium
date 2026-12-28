@@ -61756,6 +61756,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 .lw-grade-status-ok { color:#15803d; font-size:11px; }
 .lw-grade-status-err { color:#b91c1c; font-size:11px; }
 .lw-grade-status-run { color:var(--lw-accent); font-size:11px; }
+.lw-grade-form-card { border:1px solid var(--lw-line); border-left:3px solid var(--lw-accent); border-radius:8px; padding:11px 13px; background:var(--lw-field); margin-bottom:10px; }
+.lw-grade-form-title { font-weight:650; font-size:12.5px; display:flex; align-items:center; gap:8px; }
+.lw-grade-form-num { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; background:var(--lw-accent); color:#fff; font-size:11px; flex:none; }
+.lw-grade-form-card .lw-grade-actions { margin-top:8px; }
 `;
     function useStyles() {
       useEffect(() => {
@@ -63614,7 +63618,7 @@ a { color: #2563eb; }
         setDialog({
           title: "添加授课班级",
           hint: markNodeId ? `添加后把「${label}」记为这个班的当前授课进度` : "每个班单独记录讲到哪；名称可以稍后修改，进度互不影响",
-          fields: [{ key: "name", label: "班级名称", placeholder: "例如 软件2601" }],
+          fields: [{ key: "name", label: "班级名称", placeholder: "例如 计科2601" }],
           confirm: "添加",
           onSubmit: (values) => {
             const name = String(values.name ?? "").trim();
@@ -63921,7 +63925,7 @@ a { color: #2563eb; }
               "button",
               {
                 className: `lw-seg-item ${gradesMode ? "lw-seg-on" : ""}`,
-                title: "成绩分析：导入各班成绩表，统计分数段与逐题难度，由成绩生成课程考核试卷分析报告与课程综合测试试卷分析报告",
+                title: "成绩分析：导入各班成绩表，统计分数段与逐题难度，由成绩生成课程考核试卷分析表、课程综合测试试卷分析报告与课程教学总结",
                 onClick: () => {
                   setAssetsMode(false);
                   setTemplatesMode(false);
@@ -64373,6 +64377,29 @@ a { color: #2563eb; }
             onUpload: uploadTemplates,
             onDelete: (asset) => void templateAction("templatedelete", { path: asset.path }),
             onOpen: (asset) => void call("reveal", { path: asset.path, mode: "file" }),
+            onExport: (asset) => void (async () => {
+              try {
+                const result = await call("templateexport", { path: asset.path });
+                if (!result?.ok || !result.data?.base64) {
+                  setNotice({ text: `导出失败：${result?.message ?? result?.code ?? "未知错误"}` });
+                  return;
+                }
+                const binary = atob(result.data.base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i3 = 0; i3 < binary.length; i3 += 1) bytes[i3] = binary.charCodeAt(i3);
+                const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = result.data.fileName || asset.label || asset.name;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4e3);
+                setNotice({ text: `已导出模板：${link.download}` });
+              } catch (error2) {
+                setNotice({ text: `导出失败：${error2?.message ?? error2}` });
+              }
+            })(),
             onRename: (asset, name) => void templateAction("templaterename", { path: asset.path, name }),
             onFolderAdd: (name) => void templateAction("templatefolderadd", { name }),
             onFolderRename: (id, name) => void templateAction("templatefolderrename", { folderId: id, name }),
@@ -67772,7 +67799,7 @@ a { color: #2563eb; }
       const steps = [
         { key: "import", num: 1, name: "导入各班成绩", desc: "一次考核可多选多个班" },
         { key: "stats", num: 2, name: "核对成绩统计", desc: "查看各班与逐题指标" },
-        { key: "report", num: 3, name: "生成学校报告", desc: "两份分析报告" }
+        { key: "report", num: 3, name: "生成学校报告", desc: "三份学校材料" }
       ];
       const stepIndex = steps.findIndex((item) => item.key === step);
       const canGo = (key) => key === "import" || (books ?? []).length > 0;
@@ -68006,36 +68033,41 @@ a { color: #2563eb; }
           }
         );
       };
+      const downloadDocx = (data) => {
+        const binary = atob(data.base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i3 = 0; i3 < binary.length; i3 += 1) bytes[i3] = binary.charCodeAt(i3);
+        const base2 = String(data.fileName ?? "学校报告").trim() || "学校报告";
+        const fileName = /\.docx$/i.test(base2) ? base2 : `${base2}.docx`;
+        const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4e3);
+        return fileName;
+      };
+      const reportPayload = () => ({
+        courseId: course.id,
+        examTitle: currentExam,
+        gradeBookIds: chosenBooks.map((item) => item.id),
+        ...conclusion ? { remarks: { conclusion } } : {}
+      });
       const report = (kind, format) => {
         if (chosenBooks.length === 0) return;
         setBusy(true);
         void (async () => {
           try {
-            const result = await guardCall("gradebookreport", {
-              courseId: course.id,
-              examTitle: currentExam,
-              gradeBookIds: chosenBooks.map((item) => item.id),
-              kind,
-              format,
-              ...conclusion ? { remarks: { conclusion } } : {}
-            });
+            const result = await guardCall("gradebookreport", { ...reportPayload(), kind, format });
             if (!result.ok) {
               onNotice?.({ text: `生成失败：${result.message ?? result.code}` });
               return;
             }
             if (format === "docx") {
-              const binary = atob(result.data.base64);
-              const bytes = new Uint8Array(binary.length);
-              for (let i3 = 0; i3 < binary.length; i3 += 1) bytes[i3] = binary.charCodeAt(i3);
-              const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = `${result.data.fileName}.docx`;
-              document.body.appendChild(link);
-              link.click();
-              link.remove();
-              setTimeout(() => URL.revokeObjectURL(url), 4e3);
-              onNotice?.({ text: `已生成 Word：${result.data.fileName}.docx` });
+              const fileName = downloadDocx(result.data);
+              onNotice?.({ text: `已生成 Word：${fileName}` });
             } else {
               onPreview?.({ html: result.data.html, title: result.data.title, fileName: result.data.fileName });
             }
@@ -68112,7 +68144,7 @@ a { color: #2563eb; }
           "div",
           { className: "lw-grade-head" },
           h3("div", { className: "lw-mid-title" }, "成绩分析"),
-          h3("span", { className: "lw-count" }, "一个考核可导入多个班的成绩；由学生成绩生成课程考核试卷分析报告与课程综合测试试卷分析报告")
+          h3("span", { className: "lw-count" }, "一个考核可导入多个班的成绩；由学生成绩生成课程考核试卷分析表、课程综合测试试卷分析报告与课程教学总结")
         ),
         stepper,
         step === "import" ? h3(
@@ -68234,7 +68266,7 @@ a { color: #2563eb; }
                 "div",
                 { className: "lw-form-item" },
                 h3("div", { className: "lw-label" }, "默认班级（可留空，清单里可逐个修改）"),
-                h3("input", { className: "lw-input", value: className, placeholder: "如：软件2401", onChange: (e) => setClassName(e.target.value) })
+                h3("input", { className: "lw-input", value: className, placeholder: "如：计科2601", onChange: (e) => setClassName(e.target.value) })
               ),
               h3(
                 "div",
@@ -68521,7 +68553,7 @@ a { color: #2563eb; }
           books.length === 0 ? h3(
             "div",
             { className: "lw-empty-block" },
-            h3("div", null, "先导入学生成绩表，才能由成绩生成两份分析报告。"),
+            h3("div", null, "先导入学生成绩表，才能由成绩生成三份学校材料。"),
             h3("button", { className: "lw-btn lw-btn-primary", style: { marginTop: 12 }, onClick: () => setStep("import") }, "返回第 1 步导入")
           ) : h3(
             "div",
@@ -68601,28 +68633,38 @@ a { color: #2563eb; }
             h3(
               "div",
               { className: "lw-grade-section" },
-              h3("h3", null, "生成两份学校表单报告（均由学生成绩得出）"),
+              h3("h3", null, "学校产出文件（均由学生成绩得出）"),
               [
                 {
                   kind: "exam-analysis",
-                  name: "课程考核试卷分析报告",
-                  desc: "按《课程考核试卷分析表》结构：各班与合计成绩统计、分数段人数与百分比、命题分析、试卷情况分析、改进措施、签名栏。"
+                  name: "课程考核试卷分析表",
+                  desc: "按《课程考核试卷分析表模板》结构：各班与合计成绩统计、分数段人数与百分比、命题分析、试卷情况分析、改进措施、签名栏。"
                 },
                 {
                   kind: "comprehensive-test",
                   name: "课程综合测试试卷分析报告",
-                  desc: "按《课程综合测试试卷分析报告》结构：各班 85~100 分段人数、优秀率、及格率、考试人数，以及「综合测试试题评价」下按模板 5 项填写的结论（默认取上方已编辑的结论）。"
+                  desc: "按《课程综合测试试卷分析报告模板》结构：各班 85~100 分段人数、优秀率、及格率、考试人数，以及「综合测试试题评价」下按模板 5 项填写的结论（默认取上方已编辑的结论）。"
+                },
+                {
+                  kind: "teaching-summary",
+                  name: "课程教学总结",
+                  desc: "按《课程教学总结模板》结构：课程标准执行情况说明、课程教学效果（4 个方面）、反思与改进措施（5 项），按成绩自动生成。"
                 }
-              ].map((form) => h3(
+              ].map((form, index) => h3(
                 "div",
-                { key: form.kind, style: { marginBottom: 12 } },
-                h3("div", { style: { fontWeight: 650, fontSize: 12.5 } }, form.name),
-                h3("div", { className: "lw-grade-hint", style: { marginTop: 3 } }, form.desc),
+                { key: form.kind, className: "lw-grade-form-card" },
+                h3(
+                  "div",
+                  { className: "lw-grade-form-title" },
+                  h3("span", { className: "lw-grade-form-num" }, index + 1),
+                  form.name
+                ),
+                h3("div", { className: "lw-grade-hint", style: { marginTop: 4 } }, form.desc),
                 h3(
                   "div",
                   { className: "lw-grade-actions" },
                   h3("button", { className: "lw-btn lw-btn-primary", disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, "html") }, "PDF 预览 / 另存"),
-                  h3("button", { className: "lw-btn", disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, "docx") }, "下载 Word")
+                  h3("button", { className: "lw-btn", title: "生成并下载 Word 文件", disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, "docx") }, "生成")
                 )
               ))
             ),
@@ -70081,7 +70123,7 @@ a { color: #2563eb; }
         )
       );
     }
-    function LibraryPanel({ assets, folders, startFolderId = "", onUpload, onDelete, onOpen, onSaveAs, onMarkdownPdf, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
+    function LibraryPanel({ assets, folders, startFolderId = "", onUpload, onDelete, onOpen, onSaveAs, onExport, onMarkdownPdf, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
       const [folderId, setFolderId] = React.useState(startFolderId);
       const [folderMenu, setFolderMenu] = React.useState(null);
       const [iconPicker, setIconPicker] = React.useState(null);
@@ -70302,6 +70344,7 @@ a { color: #2563eb; }
         }
         if (templateMode) {
           defs.push({ key: "use", label: "用于本课", run: () => onUse?.(asset) });
+          defs.push({ key: "export", label: "导出", run: () => onExport?.(asset) });
         } else {
           defs.push({ key: "saveas", label: "另存为", run: () => onSaveAs(asset) });
           if (onMarkdownPdf && /\.(md|markdown|txt)$/i.test(asset.name ?? asset.path ?? "")) {

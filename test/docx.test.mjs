@@ -100,6 +100,27 @@ test('docx: examLine adds a binding/seal header and page-number footer', async (
   assert.ok(officeToHtml(exam, 'docx').includes('1. 题目'), 'exam docx still round-trips cleanly');
 });
 
+test('docx: omitTitleParagraph and reportStyles avoid duplicate titles and fit school tables', async () => {
+  const html = '<h1>课程教学总结</h1><table><tbody><tr><th>班级</th><th>人数</th></tr><tr><td>计科2601</td><td>40</td></tr></tbody></table>';
+  const plain = await htmlToDocx(html, '课程教学总结');
+  const plainDoc = unzipEntries(plain).get('word/document.xml').toString('utf8');
+  assert.equal((plainDoc.match(/<w:t xml:space="preserve">课程教学总结<\/w:t>/g) ?? []).length, 2, 'default keeps legacy Title + h1 behaviour');
+
+  const report = await htmlToDocx(html, '课程教学总结', { omitTitleParagraph: true, reportStyles: true });
+  const files = unzipEntries(report);
+  const doc = files.get('word/document.xml').toString('utf8');
+  const styles = files.get('word/styles.xml').toString('utf8');
+  assert.equal((doc.match(/<w:t xml:space="preserve">课程教学总结<\/w:t>/g) ?? []).length, 1, 'only the HTML <h1> title remains');
+  assert.ok(files.get('docProps/core.xml').toString('utf8').includes('<dc:title>课程教学总结</dc:title>'), 'document metadata title is kept');
+  assert.ok(
+    styles.includes('w:fill="EAF1F8"') && styles.includes('w:color="9DBBD9"') && styles.includes('w:val="1E3A5F"'),
+    'light-blue school-form styles applied'
+  );
+  assert.ok(doc.includes('<w:tblW w:w="9026" w:type="dxa"/>') && !doc.includes('w:gridCol w:w="4320"'), 'tables fit A4 text width');
+  assert.ok(doc.includes('<w:pStyle w:val="Heading1"/>'), 'the remaining title uses Heading1');
+  assert.ok(officeToHtml(report, 'docx').includes('<h1>课程教学总结</h1>'), 'round-trip keeps one heading');
+});
+
 test('docx: officeToHtml parses a generated .docx back into HTML', async () => {
   const html = '<h2>第一章</h2><p>正文内容</p><table><tbody><tr><td>A</td><td>B</td></tr></tbody></table>';
   const buffer = await htmlToDocx(html, '测试');

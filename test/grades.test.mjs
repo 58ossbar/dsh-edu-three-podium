@@ -11,8 +11,8 @@ import { runLessonAction } from '../lib/actions.js';
 import {
   parseGradeTable, parseGradeCsv, decodeGradeText, mergeDualColumns, detectClassName,
   inferGradeMapping, computeGradeStats, combineGradeStats, buildAnalysisHtml, buildCourseSummaryHtml,
-  buildExamAnalysisHtml, buildComprehensiveTestHtml, buildComprehensiveConclusion, buildComprehensivePrompt,
-  COMPREHENSIVE_CONCLUSION_KEYS,
+  buildTeachingSummaryHtml, buildExamAnalysisHtml, buildComprehensiveTestHtml,
+  buildComprehensiveConclusion, buildComprehensivePrompt, inferReportTerm, COMPREHENSIVE_CONCLUSION_KEYS,
 } from '../lib/grades.js';
 
 const bundleDir = fileURLToPath(new URL('..', import.meta.url));
@@ -184,7 +184,7 @@ test('multi-class exam reports combine grade sheets into the two school form str
     gradeBookIds: [a.data.id, b.data.id],
   });
   assert.equal(examForm.ok, true);
-  assert.match(examForm.data.html, /课程考核试卷分析报告/);
+  assert.match(examForm.data.html, /课程考核试卷分析表/);
   assert.match(examForm.data.html, /软件2401/);
   assert.match(examForm.data.html, /软件2402/);
   assert.match(examForm.data.html, /命题分析/);
@@ -195,6 +195,7 @@ test('multi-class exam reports combine grade sheets into the two school form str
   });
   assert.equal(testForm.ok, true);
   assert.match(testForm.data.fileName, /课程综合测试试卷分析报告\.docx$/);
+  assert.doesNotMatch(testForm.data.fileName, /\.docx\.docx$/);
   assert.equal(Buffer.from(testForm.data.base64, 'base64').subarray(0, 2).toString('ascii'), 'PK');
   assert.match(buildComprehensiveTestHtml({ items: [{ className: '软件2401', stats: a.data.stats }] }), /85~100分/);
   assert.match(buildExamAnalysisHtml({ items: [{ className: '软件2401', stats: a.data.stats }] }), /一式三份/);
@@ -548,4 +549,50 @@ test('gradebook history exposes import metadata and supports deleting one exam o
   assert.equal(cleared.data.count, 1);
   assert.deepEqual((await service.gradebookList({ courseId: course.id })).data, []);
   await fs.rm(dataRoot, { recursive: true, force: true });
+});
+
+test('teaching-summary follows the school template and accepts edited sections', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const csv = Buffer.from('班级,学号,姓名,总分,第1题\n软件2401,1,张三,85,20\n软件2401,2,李四,55,10\n', 'utf8').toString('base64');
+  const imported = await service.gradebookImport({ courseId: course.id, fileName: '软件2401_期末.csv', base64: csv, title: '期末考试' });
+  assert.equal(imported.ok, true);
+
+  const auto = await service.gradebookReport({ courseId: course.id, examTitle: '期末考试', kind: 'teaching-summary' });
+  assert.equal(auto.ok, true);
+  assert.match(auto.data.html, /课程标准执行情况说明/);
+  assert.match(auto.data.html, /课程教学效果/);
+  assert.match(auto.data.html, /反思与改进措施/);
+  assert.match(auto.data.html, /1\. 教学内容安排方面/);
+  assert.match(auto.data.html, /5\. 强化课后练习与答疑机制/);
+  assert.match(auto.data.html, /平均分 70/);
+
+  const edited = await service.gradebookReport({
+    courseId: course.id, examTitle: '期末考试', kind: 'teaching-summary', format: 'docx',
+    remarks: { summarySections: { standard: '自定义执行情况', content: '自定义教学效果', measures: '自定义改进措施' } },
+  });
+  assert.equal(edited.ok, true);
+  assert.match(edited.data.fileName, /课程教学总结\.docx$/);
+  assert.doesNotMatch(edited.data.fileName, /\.docx\.docx$/);
+  assert.equal(Buffer.from(edited.data.base64, 'base64').subarray(0, 2).toString('ascii'), 'PK');
+  const { unzipEntries } = await import('../lib/archive.js');
+  const wordXml = unzipEntries(Buffer.from(edited.data.base64, 'base64')).get('word/document.xml').toString('utf8');
+  assert.equal((wordXml.match(/<w:t xml:space="preserve">课程教学总结<\/w:t>/g) ?? []).length, 1, 'Word export has a single title');
+  await fs.rm(dataRoot, { recursive: true, force: true });
+});
+
+test('school report metadata aligns one label/value per row and derives term from the exam title', () => {
+  assert.equal(inferReportTerm({ term: '2026-2027 第一学期', examTitle: '2025-2026-2 数据结构计科 2501 班' }), '2025-2026 第二学期');
+  assert.equal(inferReportTerm({ term: '2026-2027 第一学期', examTitle: '期末考试', titles: ['2025-2026-1 数据结构'] }), '2025-2026 第一学期');
+  assert.equal(inferReportTerm({ term: '2026-2027 第一学期', examTitle: '期末考试' }), '2026-2027 第一学期');
+  const html = buildTeachingSummaryHtml({
+    title: '课程教学总结', courseName: '数据结构', term: '2025-2026 第二学期', teacher: '朱建武',
+    examTitle: '2025-2026-2 数据结构计科 2501 班',
+    items: [{ title: '期末考试', className: '数据结构计科2501班', stats: { count: 91 } }],
+  });
+  const meta = html.match(/<table class="meta-card">[\s\S]*?<\/table>/)[0];
+  const rows = meta.match(/<tr>[\s\S]*?<\/tr>/g) ?? [];
+  assert.equal(rows.length, 6, 'three label/value pairs on separate rows');
+  for (const row of rows) assert.equal((row.match(/<t[hd]>/g) ?? []).length, 2, 'each row holds exactly one pair');
+  assert.ok(meta.includes('2025-2026 第二学期') && !meta.includes('2026-2027 第一学期'), 'term follows the exam title');
 });
