@@ -1409,6 +1409,90 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 .lw-grade-form-title { font-weight:650; font-size:12.5px; display:flex; align-items:center; gap:8px; }
 .lw-grade-form-num { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; background:var(--lw-accent); color:#fff; font-size:11px; flex:none; }
 .lw-grade-form-card .lw-grade-actions { margin-top:8px; }
+/* School report template designer — dedicated classes, titlebar-safe mask, theme-driven */
+.lw-tpl-mask { top:max(env(titlebar-area-height, 0px), 42px); z-index:2147482998; }
+.lw-modal.lw-tpl-modal {
+  --tpl-accent: var(--lw-accent);
+  --tpl-line: color-mix(in srgb, var(--lw-accent) 22%, var(--lw-line));
+  --tpl-line-soft: color-mix(in srgb, var(--lw-accent) 12%, var(--lw-line));
+  --tpl-tint: color-mix(in srgb, var(--lw-accent) 9%, var(--lw-surface));
+  --tpl-tint-2: color-mix(in srgb, var(--lw-accent) 17%, var(--lw-surface));
+  --tpl-side: color-mix(in srgb, var(--lw-soft) 65%, var(--lw-surface));
+  --tpl-bg: color-mix(in srgb, var(--lw-soft) 40%, var(--lw-surface));
+  --tpl-shadow: color-mix(in srgb, var(--lw-text) 10%, transparent);
+  width:min(1280px,96vw); max-width:96vw; height:min(800px, calc(94vh - max(env(titlebar-area-height, 0px), 42px))); max-height:calc(94vh - max(env(titlebar-area-height, 0px), 42px)); border-radius:14px;
+}
+.lw-tpl-modal .lw-modal-head { align-items:center; padding:11px 20px; background:linear-gradient(90deg, var(--tpl-tint), var(--lw-surface) 62%); border-bottom:1px solid var(--tpl-line); }
+.lw-tpl-badge { width:30px; height:30px; flex:none; display:grid; place-items:center; border-radius:9px; background:var(--tpl-accent); color:var(--lw-surface); font-size:13px; font-weight:700; }
+.lw-tpl-modal .lw-modal-body { display:flex; padding:0; overflow:hidden; }
+.lw-tpl-modal .lw-modal-foot { justify-content:space-between; padding:10px 20px; background:var(--tpl-side); }
+.lw-tpl-tabs { display:flex; gap:6px; margin-left:14px; flex-wrap:wrap; }
+.lw-tpl-tab { border:1px solid var(--tpl-line); border-radius:8px; padding:6px 12px; background:var(--lw-surface); font:inherit; font-size:11.5px; color:var(--lw-muted); cursor:pointer; transition:all .14s; }
+.lw-tpl-tab:hover { border-color:var(--tpl-accent); color:var(--lw-text); }
+.lw-tpl-tab-on { border-color:var(--tpl-accent); color:var(--tpl-accent); background:var(--tpl-tint); font-weight:650; box-shadow:0 1px 4px var(--tpl-shadow); }
+.lw-tpl-save { margin-left:auto; margin-right:10px; font-size:11px; color:var(--lw-muted); white-space:nowrap; }
+.lw-tpl-save-dirty::before { content:'●'; color:#d97706; margin-right:5px; }
+.lw-tpl-save-clean::before { content:'✓'; color:#15803d; margin-right:5px; }
+.lw-tpl-left { width:206px; flex:none; border-right:1px solid var(--tpl-line); background:var(--tpl-side); overflow:auto; padding:12px 12px 20px; }
+.lw-tpl-center { flex:1; min-width:0; overflow:auto; padding:14px 20px 28px; background:var(--tpl-bg); }
+.lw-tpl-right { width:268px; flex:none; border-left:1px solid var(--tpl-line); background:var(--tpl-side); overflow:auto; padding:12px 14px 20px; }
+.lw-tpl-side-title { display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:700; color:var(--lw-text); margin:2px 0 8px; letter-spacing:.02em; }
+.lw-tpl-side-title::before { content:''; width:3px; height:13px; border-radius:2px; background:var(--tpl-accent); }
+.lw-tpl-side-title + .lw-tpl-side-title { margin-top:18px; }
+.lw-tpl-side-hint { font-size:10.5px; color:var(--lw-muted); margin:-4px 0 8px; line-height:1.5; }
+.lw-tpl-chip { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; text-align:left; margin-bottom:5px; padding:7px 10px 7px 12px; border:1px solid var(--tpl-line-soft); border-left:3px solid var(--tpl-line); border-radius:7px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:11.5px; cursor:pointer; transition:all .12s; }
+.lw-tpl-chip:hover { border-color:var(--tpl-accent); border-left-color:var(--tpl-accent); background:var(--tpl-tint); transform:translateX(1px); }
+.lw-tpl-chip[draggable="true"] { cursor:grab; }
+.lw-tpl-chip-dragging, .lw-tpl-block-dragging { opacity:.45; }
+.lw-tpl-chip-field { border-left-color:var(--tpl-line); }
+.lw-tpl-field { font-size:9.5px; color:var(--tpl-accent); font-family:ui-monospace,Consolas,monospace; white-space:nowrap; }
+.lw-tpl-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:780px; margin:0 auto 12px; padding:9px 12px; background:var(--lw-surface); border:1px solid var(--tpl-line); border-radius:9px; box-shadow:0 2px 8px var(--tpl-shadow); }
+.lw-tpl-toolbar .lw-input, .lw-tpl-toolbar .lw-select { width:auto; min-width:0; flex:1; }
+.lw-tpl-toolbar .lw-btn { flex:none; }
+.lw-tpl-tip { max-width:780px; margin:0 auto 10px; padding:6px 10px; border-radius:6px; background:var(--tpl-tint); border:1px solid var(--tpl-line); color:var(--lw-text); font-size:11px; }
+.lw-tpl-canvas { max-width:780px; margin:0 auto; padding:26px 30px 34px; background:var(--lw-surface); border:1px solid var(--tpl-line); border-radius:10px; box-shadow:0 8px 26px var(--tpl-shadow); }
+.lw-tpl-canvas h1 { text-align:center; font-family:"Heiti SC","Microsoft YaHei",sans-serif; font-size:17pt; font-weight:700; letter-spacing:1px; color:var(--lw-text); margin:0 0 10px; padding:0 0 10px; border-bottom:2px solid var(--tpl-line); }
+.lw-tpl-canvas table { width:100%; border-collapse:collapse; font-size:11px; margin:8px 0; }
+.lw-tpl-canvas table th, .lw-tpl-canvas table td { border:1px solid var(--tpl-line); padding:6px 9px; text-align:left; }
+.lw-tpl-canvas table th { background:var(--tpl-tint); color:var(--lw-text); }
+.lw-tpl-canvas h2 { font-family:"Heiti SC","Microsoft YaHei",sans-serif; font-size:11.5pt; color:var(--lw-text); margin:14px 0 6px; padding:6px 10px; background:var(--tpl-tint); border-left:4px solid var(--tpl-accent); border-radius:0 4px 4px 0; }
+.lw-tpl-canvas p { margin:5px 0; font-size:11.5px; line-height:1.75; text-indent:2em; }
+.lw-tpl-canvas ul.checks, .lw-tpl-canvas .conclusion, .lw-tpl-canvas .blank, .lw-tpl-canvas .note { font-size:11px; color:var(--lw-text); margin:6px 0; padding:7px 10px; background:var(--tpl-bg); border:1px solid var(--tpl-line-soft); border-radius:4px; }
+.lw-tpl-canvas ul.checks { list-style:none; padding-left:12px; }
+.lw-tpl-canvas .blank { min-height:36px; border-bottom:1px dashed var(--lw-muted); }
+.lw-tpl-canvas .sign { display:flex; justify-content:space-between; gap:20px; margin-top:18px; padding-top:10px; border-top:1px solid var(--tpl-line-soft); font-size:10.5px; color:var(--lw-text); }
+.lw-tpl-canvas .note { font-size:10px; color:var(--lw-muted); line-height:1.65; }
+.lw-tpl-meta { margin:10px 0 14px; border:1px solid var(--tpl-line); border-radius:7px; overflow:hidden; }
+.lw-tpl-meta-head { display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--tpl-tint); border-bottom:1px solid var(--tpl-line); font-size:11px; font-weight:650; color:var(--lw-text); }
+.lw-tpl-meta-head .lw-tpl-mini { margin-left:auto; }
+.lw-tpl-meta table { margin:0; border:0; }
+.lw-tpl-meta th { width:20%; white-space:nowrap; }
+.lw-tpl-meta-row { cursor:pointer; }
+.lw-tpl-meta-row:hover { background:var(--tpl-tint); }
+.lw-tpl-meta-row-on { background:var(--tpl-tint-2) !important; }
+.lw-tpl-meta-ops { display:flex; gap:3px; justify-content:flex-end; }
+.lw-tpl-block { position:relative; margin:6px 0; padding:7px 9px; border:1px solid transparent; border-radius:8px; cursor:pointer; transition:border-color .12s, background .12s; }
+.lw-tpl-block[draggable="true"] { cursor:grab; }
+.lw-tpl-drop { height:6px; margin:0; display:flex; align-items:center; justify-content:center; border-radius:6px; font-size:10.5px; font-weight:650; color:var(--lw-text); transition:all .12s; }
+.lw-tpl-drop-on { height:28px; background:var(--tpl-tint); border:1px dashed var(--tpl-accent); }
+.lw-tpl-drop-on::before { content:'+'; margin-right:5px; font-size:14px; color:var(--tpl-accent); }
+.lw-tpl-block:hover { border-color:var(--tpl-line); background:var(--tpl-tint); }
+.lw-tpl-block-on { border-color:var(--tpl-accent) !important; background:var(--tpl-tint) !important; box-shadow:0 0 0 2px color-mix(in srgb, var(--tpl-accent) 16%, transparent); }
+.lw-tpl-block-bar { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+.lw-tpl-block-type { font-size:10px; font-weight:650; color:var(--tpl-accent); background:var(--tpl-tint); border:1px solid var(--tpl-line); border-radius:4px; padding:1px 7px; }
+.lw-tpl-block-ops { margin-left:auto; display:flex; gap:3px; }
+.lw-tpl-mini { border:1px solid var(--tpl-line); border-radius:5px; background:var(--lw-surface); color:var(--lw-muted); font:inherit; font-size:10.5px; padding:2px 7px; cursor:pointer; }
+.lw-tpl-mini:hover { border-color:var(--tpl-accent); color:var(--tpl-accent); background:var(--tpl-tint); }
+.lw-tpl-mini-del:hover { border-color:#dc2626; color:#dc2626; background:color-mix(in srgb, #dc2626 9%, var(--lw-surface)); }
+.lw-tpl-prop-card { background:var(--lw-surface); border:1px solid var(--tpl-line-soft); border-radius:9px; padding:10px 11px; margin-bottom:10px; }
+.lw-tpl-prop-card-title { font-size:11px; font-weight:700; color:var(--lw-text); padding-bottom:7px; margin-bottom:9px; border-bottom:1px solid var(--tpl-line-soft); }
+.lw-tpl-prop { margin-bottom:10px; }
+.lw-tpl-prop .lw-label { display:block; margin-bottom:4px; font-size:11px; }
+.lw-tpl-prop textarea, .lw-tpl-prop input, .lw-tpl-prop select { width:100%; }
+.lw-tpl-check { display:flex; align-items:center; gap:6px; margin:4px 0; font-size:11.5px; cursor:pointer; }
+.lw-tpl-row { display:flex; align-items:center; gap:5px; margin-bottom:5px; }
+.lw-tpl-row .lw-input, .lw-tpl-row .lw-select { flex:1; min-width:0; padding:4px 7px; font-size:11.5px; }
+.lw-tpl-empty { padding:14px; text-align:center; font-size:11.5px; color:var(--lw-muted); background:var(--lw-surface); border:1px dashed var(--tpl-line); border-radius:8px; }
 `;
     function useStyles() {
       useEffect(() => {
@@ -1742,6 +1826,10 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [templatesMode, setTemplatesMode] = useState(false);
       const [templates, setTemplates] = useState([]);
       const [templateFolders, setTemplateFolders] = useState([]);
+      const [reportTemplates, setReportTemplates] = useState([]);
+      const [reportCatalog, setReportCatalog] = useState(null);
+      const [reportDesignerOpen, setReportDesignerOpen] = useState(false);
+      const [reportDesignerKind, setReportDesignerKind] = useState('');
       const [homeworkMode, setHomeworkMode] = useState(false);
       const [examMode, setExamMode] = useState(false);
       const [gradesMode, setGradesMode] = useState(false);
@@ -2189,6 +2277,13 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         if (result.ok) {
           setTemplates(Array.isArray(result.data?.files) ? result.data.files : []);
           setTemplateFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
+        }
+      }, [call]);
+      const loadReportTemplates = useCallback(async () => {
+        const result = await call('reporttemplates');
+        if (result?.ok) {
+          setReportTemplates(Array.isArray(result.data?.templates) ? result.data.templates : []);
+          setReportCatalog(result.data?.catalog ?? null);
         }
       }, [call]);
       const loadGradeBooks = useCallback(async (courseId) => {
@@ -3596,6 +3691,7 @@ a { color: #2563eb; }
                   setArtifactId(null);
                   setGradesMode(true);
                   void loadGradeBooks(course?.id);
+                  void loadReportTemplates();
                 }
               },
               '成绩分析'
@@ -3612,6 +3708,7 @@ a { color: #2563eb; }
                   setGradesMode(false);
                   setTemplatesMode(true);
                   void loadTemplates();
+                  void loadReportTemplates();
                 }
               },
               '模板库'
@@ -3653,6 +3750,16 @@ a { color: #2563eb; }
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setNotice(null) }, '关闭')
         ) : null,
         printDoc ? h(PrintPreviewDialog, { doc: printDoc, onClose: () => setPrintDoc(null), call, onNotice: setNotice }) : null,
+        reportDesignerOpen ? h(ReportTemplateDialog, {
+          call,
+          catalog: reportCatalog,
+          templates: reportTemplates,
+          initialKind: reportDesignerKind,
+          onClose: () => setReportDesignerOpen(false),
+          onPreview: (doc) => setPrintDoc(doc),
+          onNotice: setNotice,
+          onReload: loadReportTemplates,
+        }) : null,
         !course ? versionsMode && versionsFor ? h(VersionsPanel, {
           course: versionsFor,
           versions: versionList,
@@ -4025,7 +4132,13 @@ a { color: #2563eb; }
             onNotice: (value) => setNotice(value),
             onReload: () => loadGradeBooks(course.id),
             onPreview: (doc) => setPrintDoc(doc),
-            onConfirm: confirmText
+            onConfirm: confirmText,
+            reportTemplates,
+            onDesignReport: (nextKind) => {
+              setReportDesignerKind(nextKind ?? '');
+              void loadReportTemplates();
+              setReportDesignerOpen(true);
+            },
           }) : null,
           templatesMode ? h(LibraryPanel, {
             templateMode: true,
@@ -4067,6 +4180,7 @@ a { color: #2563eb; }
             onFolderDelete: (id) => void templateAction('templatefolderdelete', { folderId: id }),
             onFolderMove: (id, direction) => void templateAction('templatefoldermove', { folderId: id, direction }),
             onMove: (paths, folderId) => void templateAction('templatemove', { paths, folderId }),
+            onDesignReport: () => { setReportDesignerKind(''); void loadReportTemplates(); setReportDesignerOpen(true); },
             onUse: (asset) => void (async () => {
               const result = await call('templateuse', { path: asset.path, courseId: course?.id });
               setNotice(result.ok ? { text: `已把模板复制进「${course?.fields?.name || '本课'}」的资料库，可据此新建文档` } : { text: `使用失败：${result.message ?? result.code}` });
@@ -7447,7 +7561,7 @@ a { color: #2563eb; }
       { key: 'mastery', label: '4、学生掌握情况与薄弱知识点' },
       { key: 'measures', label: '5、改进措施' },
     ];
-    function GradesPanel({ course, books, call, onNotice, onReload, onPreview, onConfirm }) {
+    function GradesPanel({ course, books, call, onNotice, onReload, onPreview, onConfirm, reportTemplates = [], onDesignReport }) {
       const [step, setStep] = useState('import');
       const [exam, setExam] = useState('');
       const [openExam, setOpenExam] = useState('');
@@ -7464,6 +7578,7 @@ a { color: #2563eb; }
       const [conclusion, setConclusion] = useState(null);
       const [conclusionSource, setConclusionSource] = useState('');
       const [conclusionError, setConclusionError] = useState('');
+      const [reportTemplateIds, setReportTemplateIds] = useState({});
       const exams = useMemo(() => [...new Set((books ?? []).map((item) => item.title).filter(Boolean))], [books]);
       const currentExam = exams.includes(exam) ? exam : (exams[exams.length - 1] ?? '');
       const examBooks = (books ?? []).filter((item) => item.title === currentExam);
@@ -7694,10 +7809,11 @@ a { color: #2563eb; }
         setTimeout(() => URL.revokeObjectURL(url), 4e3);
         return fileName;
       };
-      const reportPayload = () => ({
+      const reportPayload = (kind) => ({
         courseId: course.id,
         examTitle: currentExam,
         gradeBookIds: chosenBooks.map((item) => item.id),
+        ...(reportTemplateIds[kind] ? { templateId: reportTemplateIds[kind] } : {}),
         ...(conclusion ? { remarks: { conclusion } } : {}),
       });
       const report = (kind, format) => {
@@ -7705,7 +7821,7 @@ a { color: #2563eb; }
         setBusy(true);
         void (async () => {
           try {
-            const result = await guardCall('gradebookreport', { ...reportPayload(), kind, format });
+            const result = await guardCall('gradebookreport', { ...reportPayload(kind), kind, format });
             if (!result.ok) { onNotice?.({ text: `生成失败：${result.message ?? result.code}` }); return; }
             if (format === 'docx') {
               const fileName = downloadDocx(result.data);
@@ -8119,6 +8235,23 @@ a { color: #2563eb; }
                   form.name
                 ),
                 h('div', { className: 'lw-grade-hint', style: { marginTop: 4 } }, form.desc),
+                h('div', { className: 'lw-tpl-row', style: { marginTop: 8 } },
+                  h('span', { style: { fontSize: 11, color: 'var(--lw-muted)', flex: 'none' } }, '使用模板'),
+                  h('select', {
+                    className: 'lw-select',
+                    value: reportTemplateIds[form.kind] ?? '',
+                    onChange: (e) => setReportTemplateIds((before) => ({ ...before, [form.kind]: e.target.value })),
+                  },
+                    h('option', { value: '' }, '系统默认'),
+                    reportTemplates.filter((item) => item.kind === form.kind).map((item) =>
+                      h('option', { key: item.id, value: item.id }, item.name))
+                  ),
+                  onDesignReport ? h('button', {
+                    className: 'lw-tpl-mini',
+                    title: '按本校表格定制这份学校材料',
+                    onClick: () => onDesignReport(form.kind),
+                  }, '设计模板') : null
+                ),
                 h('div', { className: 'lw-grade-actions' },
                   h('button', { className: 'lw-btn lw-btn-primary', disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, 'html') }, 'PDF 预览 / 另存'),
                   h('button', { className: 'lw-btn', title: '生成并下载 Word 文件', disabled: busy || chosenBooks.length === 0, onClick: () => report(form.kind, 'docx') }, '生成')
@@ -8128,6 +8261,534 @@ a { color: #2563eb; }
             wizardNav
           )
         ) : null
+      );
+    }
+    const REPORT_KIND_NAMES = {
+      'exam-analysis': '课程考核试卷分析表',
+      'comprehensive-test': '课程综合测试试卷分析报告',
+      'teaching-summary': '课程教学总结',
+    };
+    function ReportTemplateDialog({ call, catalog, templates, onClose, onPreview, onNotice, onReload, initialKind }) {
+      const kinds = catalog?.kinds ?? ['exam-analysis', 'comprehensive-test', 'teaching-summary'];
+      const startKind = kinds.includes(initialKind) ? initialKind : kinds[0];
+      const fields = catalog?.fields ?? [];
+      const tableColumns = catalog?.tableColumns ?? [];
+      const blockTypes = catalog?.blockTypes ?? [];
+      const conclusions = catalog?.conclusions ?? [];
+      const [kind, setKind] = useState(startKind);
+      const [draft, setDraft] = useState(() => {
+        const found = (templates ?? []).find((item) => item.kind === startKind);
+        return JSON.parse(JSON.stringify(found ?? catalog?.defaults?.[startKind] ?? {}));
+      });
+      const [selected, setSelected] = useState({ area: 'title', index: -1 });
+      const [busy, setBusy] = useState(false);
+      const [error, setError] = useState('');
+      const [hint, setHint] = useState('');
+      const [dirty, setDirty] = useState(false);
+      const [dragging, setDragging] = useState(null);
+      const [dragOverIndex, setDragOverIndex] = useState(null);
+      const savedOfKind = (templates ?? []).filter((item) => item.kind === kind);
+      const fieldLabel = (key) => fields.find((item) => item.key === key)?.label ?? key;
+      const edit = (fn) => {
+        setDraft(fn);
+        setDirty(true);
+        setHint('');
+      };
+      const loadKind = (next, preferSaved = true) => {
+        const found = preferSaved ? (templates ?? []).find((item) => item.kind === next) : null;
+        setKind(next);
+        setDraft(JSON.parse(JSON.stringify(found ?? catalog?.defaults?.[next] ?? {})));
+        setSelected({ area: 'title', index: -1 });
+        setError('');
+        setHint('');
+        setDirty(false);
+      };
+      const updateMeta = (index, patch) => edit((before) => ({
+        ...before,
+        meta: before.meta.map((item, i) => i === index ? { ...item, ...patch } : item),
+      }));
+      const moveMeta = (index, delta) => edit((before) => {
+        const meta = [...before.meta];
+        const to = index + delta;
+        if (to < 0 || to >= meta.length) return before;
+        [meta[index], meta[to]] = [meta[to], meta[index]];
+        return { ...before, meta };
+      });
+      const addMeta = () => {
+        setDraft((before) => ({ ...before, meta: [...before.meta, { label: '自定义字段', field: '' }] }));
+        setSelected({ area: 'meta', index: draft.meta.length });
+        setDirty(true);
+        setHint('');
+      };
+      const removeMeta = (index) => {
+        setSelected({ area: 'title', index: -1 });
+        edit((before) => ({ ...before, meta: before.meta.filter((_, i) => i !== index) }));
+      };
+      const updateBlock = (index, patch) => edit((before) => ({
+        ...before,
+        blocks: before.blocks.map((item, i) => i === index ? { ...item, ...patch } : item),
+      }));
+      const moveBlock = (index, delta) => edit((before) => {
+        const blocks = [...before.blocks];
+        const to = index + delta;
+        if (to < 0 || to >= blocks.length) return before;
+        [blocks[index], blocks[to]] = [blocks[to], blocks[index]];
+        return { ...before, blocks };
+      });
+      const duplicateBlock = (index) => {
+        const source = draft.blocks[index];
+        if (!source) return;
+        setDraft((before) => {
+          const blocks = [...before.blocks];
+          blocks.splice(index + 1, 0, JSON.parse(JSON.stringify(source)));
+          return { ...before, blocks };
+        });
+        setSelected({ area: 'block', index: index + 1 });
+        setDirty(true);
+        setHint('');
+      };
+      const removeBlock = (index) => {
+        setSelected({ area: 'title', index: -1 });
+        edit((before) => ({ ...before, blocks: before.blocks.filter((_, i) => i !== index) }));
+      };
+      const makeBlock = (type) => {
+        if (type === 'heading') return { type, text: '新章节标题' };
+        if (type === 'paragraph') return { type, text: '在此填写正文，可插入 {{课程名称}} 等字段' };
+        if (type === 'table') return {
+          type,
+          columns: tableColumns.slice(0, 5).map((col) => ({ key: col.key, label: col.label })),
+          showTotal: true,
+          showPercentRow: false,
+        };
+        if (type === 'checks') return { type, items: ['1. 检查项　( )符合　( )不符合'] };
+        if (type === 'conclusions') return { type, items: JSON.parse(JSON.stringify(conclusions)) };
+        if (type === 'sign') return { type, items: ['任课教师签名：____________', '日期：____年__月__日'] };
+        if (type === 'note') return { type, text: '注：' };
+        return { type: 'blank' };
+      };
+      const addBlock = (type) => {
+        setDraft((before) => ({ ...before, blocks: [...before.blocks, makeBlock(type)] }));
+        setSelected({ area: 'block', index: draft.blocks.length });
+        setDirty(true);
+        setHint('');
+      };
+      const clearDrag = () => { setDragging(null); setDragOverIndex(null); };
+      const handleDrop = (insertAt, event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const paletteType = event.dataTransfer.getData('application/x-lw-tpl-block');
+        const moveFrom = event.dataTransfer.getData('application/x-lw-tpl-move');
+        clearDrag();
+        if (paletteType && blockTypes.some((item) => item.type === paletteType)) {
+          setDraft((before) => {
+            const blocks = [...before.blocks];
+            blocks.splice(insertAt, 0, makeBlock(paletteType));
+            return { ...before, blocks };
+          });
+          setSelected({ area: 'block', index: insertAt });
+          setDirty(true);
+          setHint('');
+          return;
+        }
+        if (moveFrom !== '') {
+          const from = Number(moveFrom);
+          if (!Number.isInteger(from) || from < 0 || from >= draft.blocks.length) return;
+          const to = insertAt > from ? insertAt - 1 : insertAt;
+          if (to === from) return;
+          setDraft((before) => {
+            const blocks = [...before.blocks];
+            const [moved] = blocks.splice(from, 1);
+            blocks.splice(to, 0, moved);
+            return { ...before, blocks };
+          });
+          setSelected({ area: 'block', index: to });
+          setDirty(true);
+          setHint('');
+        }
+      };
+      const dropZone = (insertAt) => h('div', {
+        key: `drop-${insertAt}`,
+        className: `lw-tpl-drop ${dragOverIndex === insertAt ? 'lw-tpl-drop-on' : ''}`,
+        onDragOver: (event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = dragging?.source === 'canvas' ? 'move' : 'copy';
+          if (dragOverIndex !== insertAt) setDragOverIndex(insertAt);
+        },
+        onDrop: (event) => handleDrop(insertAt, event),
+      }, dragOverIndex === insertAt ? '松手放在这里' : null);
+      const save = async (asNew = false) => {
+        setBusy(true);
+        setError('');
+        try {
+          const payload = { ...draft, kind };
+          if (asNew) {
+            payload.id = '';
+            payload.name = `${draft.name || REPORT_KIND_NAMES[kind]} 副本`;
+          }
+          const result = await call('reporttemplatesave', payload);
+          if (!result?.ok) { setError(`保存失败：${result?.message ?? result?.code}`); return null; }
+          setDraft(result.data.template);
+          setDirty(false);
+          onNotice?.({ text: `已保存学校模板：${result.data.template.name}` });
+          await onReload?.();
+          return result.data.template;
+        } catch (failure) {
+          setError(`保存失败：${failure?.message ?? failure}`);
+          return null;
+        } finally { setBusy(false); }
+      };
+      const exportBlank = async () => {
+        const saved = await save(false);
+        if (!saved) return;
+        setBusy(true);
+        try {
+          const result = await call('reporttemplateexport', { id: saved.id, format: 'docx', saveToLibrary: true });
+          if (!result?.ok) { setError(`生成模板文件失败：${result?.message ?? result?.code}`); return; }
+          onNotice?.({ text: `已生成空白 Word 模板到模板库「学校报告模板」：${result.data.saved?.name || result.data.fileName}` });
+          await onReload?.();
+        } catch (failure) {
+          setError(`生成模板文件失败：${failure?.message ?? failure}`);
+        } finally { setBusy(false); }
+      };
+      const previewBlank = async () => {
+        setBusy(true);
+        setError('');
+        try {
+          const saved = draft.id ? draft : await save(false);
+          if (!saved) return;
+          const result = await call('reporttemplateexport', { id: saved.id, format: 'html' });
+          if (!result?.ok) { setError(`预览失败：${result?.message ?? result?.code}`); return; }
+          onPreview?.({ html: result.data.html, title: `${saved.name}（空白模板预览）`, fileName: saved.name });
+        } catch (failure) {
+          setError(`预览失败：${failure?.message ?? failure}`);
+        } finally { setBusy(false); }
+      };
+      const removeSaved = async () => {
+        if (!draft.id) return;
+        setBusy(true);
+        try {
+          const result = await call('reporttemplatedelete', { id: draft.id });
+          if (!result?.ok) { setError(`删除失败：${result?.message ?? result?.code}`); return; }
+          onNotice?.({ text: `已删除学校模板：${draft.name}` });
+          loadKind(kind, false);
+          await onReload?.();
+        } finally { setBusy(false); }
+      };
+      const insertField = (key) => {
+        if (selected.area === 'meta') {
+          updateMeta(selected.index, { field: key, label: fieldLabel(key) });
+          return;
+        }
+        if (selected.area === 'block') {
+          const block = draft.blocks[selected.index];
+          if (block && ['paragraph', 'note'].includes(block.type)) {
+            const patch = { text: `${block.text ?? ''}{{${key}}}` };
+            if (block.field) patch.field = '';
+            updateBlock(selected.index, patch);
+            return;
+          }
+        }
+        setHint(`请先点选画布中的「信息卡字段」或「正文段落 / 注释」，再点「${fieldLabel(key)}」即可绑定或插入。`);
+      };
+      const resetDefault = () => {
+        setDraft(JSON.parse(JSON.stringify(catalog?.defaults?.[kind] ?? {})));
+        setSelected({ area: 'title', index: -1 });
+        setDirty(true);
+        setError('');
+        setHint('已恢复为系统默认版式，点「保存模板」后可覆盖当前学校模板。');
+      };
+      const activeBlock = selected.area === 'block' ? draft.blocks[selected.index] : null;
+      const activeMeta = selected.area === 'meta' ? draft.meta[selected.index] : null;
+      return h(
+        'div',
+        { className: 'lw-mask lw-tpl-mask', onClick: onClose },
+        h(
+          'div',
+          { className: 'lw-modal lw-tpl-modal', onClick: (event) => event.stopPropagation() },
+          h(
+            'div',
+            { className: 'lw-modal-head' },
+            h('span', { className: 'lw-tpl-badge' }, '模'),
+            h('h3', null, '学校报告模板设计'),
+            h('div', { className: 'lw-tpl-tabs' },
+              kinds.map((item) => h('button', {
+                key: item,
+                className: `lw-tpl-tab ${kind === item ? 'lw-tpl-tab-on' : ''}`,
+                onClick: () => loadKind(item),
+              }, REPORT_KIND_NAMES[item] ?? item))
+            ),
+            h('span', { className: `lw-tpl-save ${dirty ? 'lw-tpl-save-dirty' : 'lw-tpl-save-clean'}` }, dirty ? '有未保存修改' : (draft.id ? '已保存' : '系统默认')),
+            h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×')
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-body' },
+            h('div', { className: 'lw-tpl-left' },
+              h('div', { className: 'lw-tpl-side-title' }, '添加表单块'),
+              h('div', { className: 'lw-tpl-side-hint' }, '拖到画布指定位置，或点一下加到末尾'),
+              blockTypes.map((item) => h('button', {
+                key: item.type,
+                className: `lw-tpl-chip ${dragging?.source === 'palette' && dragging.type === item.type ? 'lw-tpl-chip-dragging' : ''}`,
+                draggable: true,
+                title: '点击或拖到右侧画布指定位置',
+                onClick: () => addBlock(item.type),
+                onDragStart: (event) => {
+                  event.dataTransfer.setData('application/x-lw-tpl-block', item.type);
+                  event.dataTransfer.effectAllowed = 'copy';
+                  setDragging({ source: 'palette', type: item.type });
+                },
+                onDragEnd: clearDrag,
+              }, item.label, h('span', { className: 'lw-tpl-field' }, '⋮⋮'))),
+              h('div', { className: 'lw-tpl-side-title' }, '绑定成绩字段'),
+              h('div', { className: 'lw-tpl-side-hint' }, '先点信息卡行或正文段，再点字段'),
+              fields.map((item) => h('button', {
+                key: item.key,
+                className: 'lw-tpl-chip lw-tpl-chip-field',
+                onClick: () => insertField(item.key),
+              }, item.label, h('span', { className: 'lw-tpl-field' }, `{{${item.key}}}`)))
+            ),
+            h('div', { className: 'lw-tpl-center' },
+              h('div', { className: 'lw-tpl-toolbar' },
+                h('input', {
+                  className: 'lw-input',
+                  value: draft.name ?? '',
+                  placeholder: '模板名称（如：XX学院-课程考核试卷分析表）',
+                  onChange: (e) => edit((before) => ({ ...before, name: e.target.value })),
+                }),
+                h('select', {
+                  className: 'lw-select',
+                  value: draft.id ?? '',
+                  onChange: (e) => {
+                    const found = savedOfKind.find((item) => item.id === e.target.value);
+                    setDraft(JSON.parse(JSON.stringify(found ?? catalog?.defaults?.[kind] ?? {})));
+                    setSelected({ area: 'title', index: -1 });
+                    setError('');
+                    setHint('');
+                    setDirty(false);
+                  },
+                },
+                  h('option', { value: '' }, '系统默认模板'),
+                  savedOfKind.map((item) => h('option', { key: item.id, value: item.id }, item.name))
+                ),
+                h('button', { className: 'lw-btn lw-btn-ghost', title: '用系统默认版式重新开始', onClick: resetDefault }, '恢复默认')
+              ),
+              hint ? h('div', { className: 'lw-tpl-tip' }, hint) : null,
+              error ? h('div', { className: 'lw-modal-alert' }, error) : null,
+              h('div', {
+                className: 'lw-tpl-canvas',
+                onDragLeave: (event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setDragOverIndex(null);
+                },
+              },
+                h('h1', {
+                  style: { cursor: 'pointer' },
+                  onClick: () => setSelected({ area: 'title', index: -1 }),
+                }, draft.title || REPORT_KIND_NAMES[kind]),
+                h('div', { className: 'lw-tpl-meta' },
+                  h('div', { className: 'lw-tpl-meta-head' },
+                    '信息卡字段',
+                    h('button', { className: 'lw-tpl-mini', onClick: addMeta }, '+ 添加字段')
+                  ),
+                  h('table', null,
+                    h('tbody', null,
+                      (draft.meta ?? []).map((item, index) => {
+                        const on = selected.area === 'meta' && selected.index === index;
+                        return h('tr', {
+                          key: index,
+                          className: `lw-tpl-meta-row ${on ? 'lw-tpl-meta-row-on' : ''}`,
+                          onClick: () => setSelected({ area: 'meta', index }),
+                        },
+                          h('th', null, item.label),
+                          h('td', null, item.field ? fieldLabel(item.field) : '____'),
+                          h('td', { style: { width: 96 } },
+                            h('div', { className: 'lw-tpl-meta-ops' },
+                              h('button', { className: 'lw-tpl-mini', title: '上移', onClick: (e) => { e.stopPropagation(); moveMeta(index, -1); } }, '↑'),
+                              h('button', { className: 'lw-tpl-mini', title: '下移', onClick: (e) => { e.stopPropagation(); moveMeta(index, 1); } }, '↓'),
+                              h('button', { className: 'lw-tpl-mini lw-tpl-mini-del', title: '删除字段', onClick: (e) => { e.stopPropagation(); removeMeta(index); } }, '×')
+                            )
+                          )
+                        );
+                      })
+                    )
+                  )
+                ),
+                (draft.blocks ?? []).length === 0 ? h('div', { className: 'lw-tpl-empty' }, '还没有表单块，从左侧点一下或拖拽表单块到这里') : null,
+                dropZone(0),
+                (draft.blocks ?? []).map((block, index) => {
+                  const on = selected.area === 'block' && selected.index === index;
+                  const isDragging = dragging?.source === 'canvas' && dragging.index === index;
+                  const typeLabel = blockTypes.find((item) => item.type === block.type)?.label ?? block.type;
+                  return [
+                    h('div', {
+                      key: `block-${index}`,
+                      className: `lw-tpl-block ${on ? 'lw-tpl-block-on' : ''} ${isDragging ? 'lw-tpl-block-dragging' : ''}`,
+                      draggable: true,
+                      title: '可拖动调整顺序',
+                      onClick: () => setSelected({ area: 'block', index }),
+                      onDragStart: (event) => {
+                        event.dataTransfer.setData('application/x-lw-tpl-move', String(index));
+                        event.dataTransfer.effectAllowed = 'move';
+                        setDragging({ source: 'canvas', index });
+                      },
+                      onDragEnd: clearDrag,
+                    },
+                      h('div', { className: 'lw-tpl-block-bar' },
+                        h('span', { className: 'lw-tpl-block-type' }, typeLabel),
+                        h('div', { className: 'lw-tpl-block-ops' },
+                          h('button', { className: 'lw-tpl-mini', title: '上移', onClick: (e) => { e.stopPropagation(); moveBlock(index, -1); } }, '↑'),
+                          h('button', { className: 'lw-tpl-mini', title: '下移', onClick: (e) => { e.stopPropagation(); moveBlock(index, 1); } }, '↓'),
+                          h('button', { className: 'lw-tpl-mini', title: '复制这一块', onClick: (e) => { e.stopPropagation(); duplicateBlock(index); } }, '复制'),
+                          h('button', { className: 'lw-tpl-mini lw-tpl-mini-del', title: '删除', onClick: (e) => { e.stopPropagation(); removeBlock(index); } }, '×')
+                        )
+                      ),
+                      block.type === 'heading' ? h('h2', null, block.text)
+                        : block.type === 'paragraph' ? h('p', null, block.field ? `[${fieldLabel(block.field)}]` : (block.text || '（空段落）'))
+                          : block.type === 'table' ? h('table', null,
+                            h('thead', null, h('tr', null, (block.columns ?? []).map((col) => h('th', { key: col.key }, col.label)))),
+                            h('tbody', null, h('tr', null, (block.columns ?? []).map((col) => h('td', { key: col.key }, '____'))))
+                          )
+                            : block.type === 'checks' ? h('ul', { className: 'checks' }, (block.items ?? []).map((line, i) => h('li', { key: i }, line)))
+                              : block.type === 'conclusions' ? h('div', { className: 'conclusion' }, (block.items ?? []).map((item, i) => h('div', { key: i }, `${item.label}：____`)))
+                                : block.type === 'blank' ? h('div', { className: 'blank' }, '（手写空白区）')
+                                  : block.type === 'sign' ? h('div', { className: 'sign' }, (block.items ?? []).map((line, i) => h('span', { key: i }, line)))
+                                    : h('div', { className: 'note' }, block.text)
+                    ),
+                    dropZone(index + 1),
+                  ];
+                })
+              )
+            ),
+            h('div', { className: 'lw-tpl-right' },
+              h('div', { className: 'lw-tpl-side-title' }, '属性面板'),
+              selected.area === 'title' ? h('div', { className: 'lw-tpl-prop-card' },
+                h('div', { className: 'lw-tpl-prop-card-title' }, '表头与信息卡'),
+                h('div', { className: 'lw-tpl-prop' },
+                  h('label', { className: 'lw-label' }, '表头标题'),
+                  h('input', { className: 'lw-input', value: draft.title ?? '', onChange: (e) => edit((before) => ({ ...before, title: e.target.value })) })
+                ),
+                h('div', { className: 'lw-grade-hint', style: { marginTop: 0 } }, '点画布中的「信息卡字段」行可直接改名、绑定成绩字段；点标题可回到这里。')
+              ) : null,
+              activeMeta ? h('div', { className: 'lw-tpl-prop-card' },
+                h('div', { className: 'lw-tpl-prop-card-title' }, `信息卡字段 · 第 ${selected.index + 1} 行`),
+                h('div', { className: 'lw-tpl-prop' },
+                  h('label', { className: 'lw-label' }, '字段显示名'),
+                  h('input', { className: 'lw-input', value: activeMeta.label ?? '', onChange: (e) => updateMeta(selected.index, { label: e.target.value }) })
+                ),
+                h('div', { className: 'lw-tpl-prop' },
+                  h('label', { className: 'lw-label' }, '绑定成绩字段（也可点左侧字段快速绑定）'),
+                  h('select', { className: 'lw-select', value: activeMeta.field ?? '', onChange: (e) => updateMeta(selected.index, { field: e.target.value }) },
+                    h('option', { value: '' }, '手填（空白）'),
+                    fields.map((item) => h('option', { key: item.key, value: item.key }, item.label))
+                  )
+                ),
+                h('div', { className: 'lw-tpl-row' },
+                  h('button', { className: 'lw-tpl-mini', onClick: () => moveMeta(selected.index, -1) }, '↑ 上移'),
+                  h('button', { className: 'lw-tpl-mini', onClick: () => moveMeta(selected.index, 1) }, '↓ 下移'),
+                  h('button', { className: 'lw-tpl-mini lw-tpl-mini-del', onClick: () => removeMeta(selected.index) }, '删除')
+                )
+              ) : null,
+              activeBlock ? h('div', { className: 'lw-tpl-prop-card' },
+                h('div', { className: 'lw-tpl-prop-card-title' }, `${blockTypes.find((item) => item.type === activeBlock.type)?.label ?? activeBlock.type} · 第 ${selected.index + 1} 块`),
+                (activeBlock.type === 'heading' || activeBlock.type === 'note') ? h('div', { className: 'lw-tpl-prop' },
+                  h('label', { className: 'lw-label' }, activeBlock.type === 'heading' ? '章节标题' : '注释内容'),
+                  h('textarea', {
+                    className: 'lw-area',
+                    rows: activeBlock.type === 'note' ? 5 : 2,
+                    value: activeBlock.text ?? '',
+                    onChange: (e) => updateBlock(selected.index, { text: e.target.value }),
+                  })
+                ) : null,
+                activeBlock.type === 'paragraph' ? h('div', null,
+                  h('div', { className: 'lw-tpl-prop' },
+                    h('label', { className: 'lw-label' }, '绑定成绩字段（选「自定义文字」则使用下方文本）'),
+                    h('select', { className: 'lw-select', value: activeBlock.field ?? '', onChange: (e) => updateBlock(selected.index, { field: e.target.value }) },
+                      h('option', { value: '' }, '自定义文字'),
+                      fields.map((item) => h('option', { key: item.key, value: item.key }, item.label))
+                    )
+                  ),
+                  h('div', { className: 'lw-tpl-prop' },
+                    h('label', { className: 'lw-label' }, '段落文字（支持 {{字段名}}）'),
+                    h('textarea', { className: 'lw-area', rows: 4, value: activeBlock.text ?? '', onChange: (e) => updateBlock(selected.index, { text: e.target.value }) })
+                  )
+                ) : null,
+                activeBlock.type === 'table' ? h('div', null,
+                  h('div', { className: 'lw-label' }, '统计表列（勾选并改列名）'),
+                  tableColumns.map((col) => {
+                    const found = (activeBlock.columns ?? []).find((item) => item.key === col.key);
+                    const colIndex = (activeBlock.columns ?? []).findIndex((item) => item.key === col.key);
+                    return h('div', { key: col.key },
+                      h('label', { className: 'lw-tpl-check' },
+                        h('input', {
+                          type: 'checkbox',
+                          checked: Boolean(found),
+                          onChange: () => {
+                            const next = found
+                              ? (activeBlock.columns ?? []).filter((_, i) => i !== colIndex)
+                              : [...(activeBlock.columns ?? []), { key: col.key, label: col.label }];
+                            updateBlock(selected.index, { columns: next });
+                          },
+                        }),
+                        col.label
+                      ),
+                      found ? h('input', {
+                        className: 'lw-input',
+                        style: { fontSize: 11, padding: '3px 6px', marginBottom: 4 },
+                        value: found.label ?? '',
+                        onChange: (e) => updateBlock(selected.index, {
+                          columns: activeBlock.columns.map((item, i) => i === colIndex ? { ...item, label: e.target.value } : item),
+                        }),
+                      }) : null
+                    );
+                  }),
+                  h('label', { className: 'lw-tpl-check' },
+                    h('input', { type: 'checkbox', checked: activeBlock.showTotal !== false, onChange: (e) => updateBlock(selected.index, { showTotal: e.target.checked }) }),
+                    '显示合计行'
+                  ),
+                  h('label', { className: 'lw-tpl-check' },
+                    h('input', { type: 'checkbox', checked: activeBlock.showPercentRow === true, onChange: (e) => updateBlock(selected.index, { showPercentRow: e.target.checked }) }),
+                    '显示合计百分比行'
+                  )
+                ) : null,
+                activeBlock.type === 'checks' || activeBlock.type === 'sign' ? h('div', { className: 'lw-tpl-prop' },
+                  h('label', { className: 'lw-label' }, '每行一项'),
+                  h('textarea', {
+                    className: 'lw-area',
+                    rows: 6,
+                    value: (activeBlock.items ?? []).join('\n'),
+                    onChange: (e) => updateBlock(selected.index, { items: e.target.value.split('\n') }),
+                  })
+                ) : null,
+                activeBlock.type === 'conclusions' ? h('div', null,
+                  h('div', { className: 'lw-label' }, '评价结论项标题（内容由成绩结论自动填入）'),
+                  (activeBlock.items ?? []).map((item, i) => h('input', {
+                    key: item.key,
+                    className: 'lw-input',
+                    style: { marginBottom: 5, fontSize: 11.5 },
+                    value: item.label ?? '',
+                    onChange: (e) => updateBlock(selected.index, {
+                      items: activeBlock.items.map((row, j) => j === i ? { ...row, label: e.target.value } : row),
+                    }),
+                  }))
+                ) : null,
+                activeBlock.type === 'blank' ? h('div', { className: 'lw-grade-hint' }, '用于教师手写补充意见，可上下移动或删除。') : null
+              ) : null
+            )
+          ),
+          h(
+            'div',
+            { className: 'lw-modal-foot' },
+            h('div', { className: 'lw-grade-actions', style: { marginTop: 0 } },
+              h('button', { className: 'lw-btn lw-btn-ghost', disabled: busy, onClick: () => void save(true) }, '另存为新模板'),
+              draft.id ? h('button', { className: 'lw-btn lw-btn-ghost lw-ctx-danger', disabled: busy, onClick: () => void removeSaved() }, '删除模板') : null
+            ),
+            h('div', { className: 'lw-grade-actions', style: { marginTop: 0 } },
+              h('button', { className: 'lw-btn', disabled: busy, onClick: () => void save(false) }, '保存模板'),
+              h('button', { className: 'lw-btn', disabled: busy, onClick: () => void previewBlank() }, '预览空白模板'),
+              h('button', { className: 'lw-btn lw-btn-primary', disabled: busy, onClick: () => void exportBlank() }, '生成模板文件（Word）'),
+              h('button', { className: 'lw-btn lw-btn-ghost', onClick: onClose }, '关闭')
+            )
+          )
+        )
       );
     }
     function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice, scope = 'homework' }) {
@@ -9583,7 +10244,7 @@ a { color: #2563eb; }
         )
       );
     }
-    function LibraryPanel({ assets, folders, startFolderId = '', onUpload, onDelete, onOpen, onSaveAs, onExport, onMarkdownPdf, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse }) {
+    function LibraryPanel({ assets, folders, startFolderId = '', onUpload, onDelete, onOpen, onSaveAs, onExport, onMarkdownPdf, onRename, onFolderAdd, onFolderRename, onFolderIcon, onFolderDelete, onFolderMove, onMove, onCopy, onPrompt, onConfirm, readOnly, dirWidth = 170, onDirWidth, dirCollapsed = false, onToggleDir, templateMode = false, onUse, onDesignReport }) {
       const [folderId, setFolderId] = React.useState(startFolderId);
       const [folderMenu, setFolderMenu] = React.useState(null);
       const [iconPicker, setIconPicker] = React.useState(null);
@@ -9933,6 +10594,11 @@ a { color: #2563eb; }
               'div',
               { className: 'lw-library-toolbar' },
               readOnly ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: onUpload }, label.upload),
+              templateMode && onDesignReport ? h('button', {
+                className: 'lw-btn',
+                title: '按本校表格设计学校报告模板，生成空白 Word 模板并用于成绩分析报告',
+                onClick: onDesignReport,
+              }, '设计报告模板') : null,
               templateMode ? null : h('button', { className: 'lw-btn lw-btn-ghost', disabled: !chosen.length, onClick: () => setTargetOp('copy') }, '复制到'),
               h('button', { className: 'lw-btn lw-btn-ghost', disabled: !chosen.length, onClick: () => setTargetOp('move') }, '移动到'),
               h(
