@@ -15,6 +15,7 @@ import { nodeHours } from '../lib/hours.js';
 import { renderMathHtml, renderMathInHtml, hasMath, MATH_PALETTE, MATH_TEMPLATES } from '../lib/math.js';
 import { parseQuestionText } from '../lib/question-import.js';
 import { KATEX_CSS, katexCssFor } from '../lib/katex-style.js';
+import { mindmapLayout, mindmapTruncate, mindmapClassBadges, mindmapFitView, mindmapFocusView } from '../lib/mindmap.js';
 
 export function factory(require) {
     const React = require('react');
@@ -662,6 +663,10 @@ export function factory(require) {
 .lw-pv-side-list .lw-pv-item.lw-pv-item-on,
 .lw-pv-side-list .lw-pv-item.lw-pv-item-on .lw-pv-item-no { color:var(--lw-accent); font-weight:600; }
 .lw-pv-side-toggle { position:absolute; top:64px; right:12px; z-index:2; }
+.lw-pv-map { display:flex; flex-direction:column; height:100%; min-height:0; background:color-mix(in srgb, var(--lw-soft) 70%, var(--lw-surface)); }
+.lw-pv-map-bar { flex:none; display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 16px; border-bottom:1px solid var(--lw-line); background:var(--lw-surface); }
+.lw-pv-map-input { border:1px solid var(--lw-line); border-radius:7px; padding:5px 9px; font:inherit; font-size:12px; color:var(--lw-text); background:var(--lw-field); outline:none; width:160px; }
+.lw-pv-map-input:focus { border-color:var(--lw-accent); }
 .lw-rich-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:2px; padding:7px 16px; border-bottom:1px solid var(--lw-line); overflow:visible; background:var(--lw-surface); }
 .lw-tool-group { display:flex; align-items:center; gap:2px; flex:none; }
 .lw-tool { border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:12px; padding:4px 7px; border-radius:6px; cursor:pointer; line-height:1.4; }
@@ -927,6 +932,22 @@ ${articleAnimCss()}
 .lw-class-chip-name { font-weight:650; max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lw-class-chip-now { color:var(--lw-muted); max-width:82px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .lw-class-chip-on .lw-class-chip-now { color:var(--tc-color); }
+.lw-mm { --mm-accent: var(--lw-accent); --mm-line: color-mix(in srgb, var(--lw-accent) 24%, var(--lw-line)); --mm-tint: color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); --mm-soft: color-mix(in srgb, var(--lw-soft) 70%, var(--lw-surface)); display:flex; flex-direction:column; height:100%; min-height:0; background:var(--mm-soft); }
+.lw-mm-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--lw-line); background:var(--lw-surface); }
+.lw-mm-seg { display:inline-flex; border:1px solid var(--mm-line); border-radius:7px; overflow:hidden; }
+.lw-mm-seg button { border:0; background:transparent; color:var(--lw-muted); padding:5px 11px; font:inherit; font-size:12px; cursor:pointer; }
+.lw-mm-seg button.lw-mm-on { background:var(--mm-tint); color:var(--mm-accent); font-weight:650; }
+.lw-mm-input { border:1px solid var(--lw-line); border-radius:7px; padding:5px 9px; font:inherit; font-size:12px; color:var(--lw-text); background:var(--lw-field); outline:none; width:150px; }
+.lw-mm-input:focus { border-color:var(--mm-accent); }
+.lw-mm-zoom { display:inline-flex; align-items:center; gap:3px; color:var(--lw-muted); font-size:11px; font-variant-numeric:tabular-nums; }
+.lw-mm-stage { position:relative; flex:1; min-height:0; overflow:auto; cursor:grab; background-image:radial-gradient(color-mix(in srgb, var(--lw-accent) 18%, transparent) 1px, transparent 1px); background-size:20px 20px; }
+.lw-mm-stage:active { cursor:grabbing; }
+.lw-mm-canvas { transform-origin:0 0; }
+.lw-mm-node { cursor:pointer; }
+.lw-mm-node:hover rect:first-of-type { filter:brightness(.985); }
+.lw-mm-hint { padding:6px 16px; border-top:1px solid var(--lw-line); background:var(--lw-surface); font-size:11px; color:var(--lw-muted); display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+.lw-mm-legend { display:inline-flex; align-items:center; gap:4px; }
+.lw-mm-legend i { width:7px; height:7px; border-radius:50%; display:inline-block; flex:none; }
 .lw-class-add { border:1px dashed var(--lw-line); background:transparent; color:var(--lw-muted); border-radius:999px; padding:2px 8px; font:inherit; font-size:10.5px; line-height:1.5; cursor:pointer; white-space:nowrap; }
 .lw-class-add:hover { color:var(--lw-accent); border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 7%, transparent); }
 .lw-class-marks { display:inline-flex; align-items:center; gap:3px; flex:none; max-width:128px; overflow:hidden; }
@@ -1840,6 +1861,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [importOpen, setImportOpen] = useState(false);
       const [boardOpen, setBoardOpen] = useState(false);
       const [previewOpen, setPreviewOpen] = useState(false);
+      const [mindMapOpen, setMindMapOpen] = useState(false);
       const [packHint, setPackHint] = useState('');
       const [importedInfo, setImportedInfo] = useState(null);
       const [versionsFor, setVersionsFor] = useState(null);
@@ -3277,6 +3299,89 @@ a { color: #2563eb; }
           }
         });
       }, [call, course, node, nodeId]);
+      const openMindMap = useCallback(() => setMindMapOpen(true), []);
+      const openMindMapExport = useCallback(({ scope, collapsed }) => {
+        if (!course) return;
+        setDialog({
+          title: '导出思维导图',
+          hint: '导图与教材骨架同源，导出节点标题、编号、学时与授课进度，不含学生姓名与成绩。',
+          fields: [
+            {
+              key: 'format',
+              label: '格式',
+              value: 'svg',
+              choices: [
+                { value: 'svg', label: 'SVG 矢量图（可插入 Word / PPT）' },
+                { value: 'png', label: 'PNG 图片' },
+                { value: 'pdf', label: 'PDF（A4 横向）' },
+                { value: 'md', label: 'Markdown 大纲（可导入 XMind / 幕布）' }
+              ]
+            },
+            {
+              key: 'scope',
+              label: '范围',
+              value: scope === 'node' && node ? 'node' : 'all',
+              choices: [
+                { value: 'all', label: '整本教材' },
+                { value: 'node', label: '聚焦当前节子树' }
+              ]
+            },
+            { key: 'targetDir', label: '保存到（留空 = 默认导出目录）', value: '', placeholder: '例如 D:\\备课\\导图' },
+            {
+              key: 'options',
+              label: '同时处理',
+              type: 'checks',
+              value: [],
+              choices: [
+                { value: 'library', label: '存入资料库「思维导图」分类' },
+                { value: 'attach', label: '关联到当前节点资料' }
+              ]
+            }
+          ],
+          confirm: '导出',
+          onSubmit: (values) => {
+            void (async () => {
+              const picked = Array.isArray(values.options) ? values.options : [];
+              const result = await call('mindmapexport', {
+                courseId: course.id,
+                nodeId: node?.id ?? null,
+                scope: values.scope,
+                format: values.format,
+                collapsed,
+                targetDir: values.targetDir || undefined,
+                saveToLibrary: picked.includes('library') || picked.includes('attach')
+              });
+              if (!result.ok) {
+                setError(result.message ?? '导出失败');
+                setNotice(null);
+                return;
+              }
+              if (picked.includes('attach') && result.data.libraryPath && node) {
+                await mutate('node', {
+                  op: 'update',
+                  nodeId: node.id,
+                  patch: {
+                    resources: [
+                      ...(node.resources ?? []),
+                      {
+                        id: `r-${Date.now().toString(36)}`,
+                        name: result.data.libraryName,
+                        path: result.data.libraryPath,
+                        kind: 'file',
+                        addedAt: (/* @__PURE__ */ new Date()).toISOString()
+                      }
+                    ]
+                  }
+                });
+              }
+              setNotice({
+                text: `已导出 ${result.data.fileName} · ${result.data.nodes} 个节点 · ${result.data.path}`,
+                path: result.data.path
+              });
+            })();
+          }
+        });
+      }, [call, course, node, mutate]);
       const nodeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId === nodeId);
       const freeArtifacts = (course?.artifacts ?? []).filter((a) => a.anchorNodeId == null);
       const artifact = (course?.artifacts ?? []).find((a) => a.id === artifactId) ?? null;
@@ -3303,6 +3408,7 @@ a { color: #2563eb; }
         if (!course) return;
         if (showTextbook) setTreeCollapsed(false);
         else if (showPortal) setTreeCollapsed(true);
+        if (!showTextbook) setMindMapOpen(false);
       }, [course?.id, showPortal, showTextbook]);
       React.useEffect(() => {
         if (showPortal && course) {
@@ -4065,11 +4171,19 @@ a { color: #2563eb; }
           h(
             'div',
             { className: 'lw-col lw-col-editor', style: showPortal || assetsMode || templatesMode || homeworkMode || examMode || !(node || artifact) ? { display: 'none' } : void 0 },
-            node && pack ? h(NodePanelMemo, {
+            mindMapOpen && showTextbook && node ? h(MindMapView, {
+              course,
+              node,
+              classStates,
+              onSelectNode: selectNode,
+              onBack: () => setMindMapOpen(false),
+              onExport: openMindMapExport
+            }) : node && pack ? h(NodePanelMemo, {
               course,
               node,
               pack,
               mutate,
+              onMindMap: openMindMap,
               onSelectNode: selectNode,
               onRename: () => openRenameNode(),
               onRemove: () => openRemoveNode(),
@@ -4490,6 +4604,7 @@ a { color: #2563eb; }
           course,
           pack,
           node,
+          classStates,
           onSelectNode: selectNode,
           onClose: () => setPreviewOpen(false),
           loadMedia
@@ -6133,7 +6248,7 @@ a { color: #2563eb; }
       { key: 'red', label: '红色标注', color: '#ef4444', width: 4, alpha: 0.9 },
       { key: 'blue', label: '蓝色标注', color: '#2563eb', width: 4, alpha: 0.9 }
     ];
-    function TextbookPreview({ course, pack, node, onSelectNode, onClose, loadMedia }) {
+    function TextbookPreview({ course, pack, node, classStates = [], onSelectNode, onClose, loadMedia }) {
       const [fontSize, setFontSize] = useState(16);
       const [inkOn, setInkOn] = useState(false);
       const [inkKey, setInkKey] = useState('yellow');
@@ -6143,6 +6258,14 @@ a { color: #2563eb; }
       const [fullScreen, setFullScreen] = useState(false);
       const [pvTurn, setPvTurn] = useState({ active: false, dir: 'next', snapshot: '', seq: 0 });
       const [pvOpening, setPvOpening] = useState(true);
+      const [mapOpen, setMapOpen] = useState(false);
+      const [mapCollapsed, setMapCollapsed] = useState({});
+      const [mapQuery, setMapQuery] = useState('');
+      const [mapZoom, setMapZoom] = useState(1);
+      const [mapPan, setMapPan] = useState({ x: 16, y: 16 });
+      const mapStageRef = useRef(null);
+      const mapOpenRef = useRef(mapOpen);
+      mapOpenRef.current = mapOpen;
       const docRef = useRef(null);
       const pageRef = useRef(null);
       const stageRef = useRef(null);
@@ -6199,6 +6322,48 @@ a { color: #2563eb; }
         () => node?.contentHtml ? renderMathInHtml(sanitizeRichHtml(node.contentHtml), 'html') : '<p class="lw-count">这一节还没有正文</p>',
         [node?.contentHtml]
       );
+      const mapBadges = useMemo(() => mindmapClassBadges(classStates), [classStates]);
+      const mapLayout = useMemo(
+        () => mapOpen
+          ? mindmapLayout({
+              nodes: course?.nodes ?? [],
+              rootTitle: course?.fields?.name || '课程',
+              collapsed: mapCollapsed,
+              numbers: ordinals,
+              classColors: mapBadges.classColors,
+              completed: mapBadges.completed,
+            })
+          : null,
+        [mapOpen, course?.nodes, course?.fields?.name, mapCollapsed, ordinals, mapBadges]
+      );
+      const applyMapView = (view) => {
+        setMapZoom(view.zoom);
+        setMapPan(view.pan);
+        if (view.scroll) {
+          requestAnimationFrame(() => mapStageRef.current?.scrollTo({ left: view.scroll.left, top: view.scroll.top, behavior: 'smooth' }));
+        }
+      };
+      const fitMap = () => {
+        const stage = mapStageRef.current;
+        if (!stage || !mapLayout?.width) return;
+        applyMapView(mindmapFitView(mapLayout, stage.clientWidth, stage.clientHeight));
+      };
+      const focusMap = (id) => {
+        const stage = mapStageRef.current;
+        if (!stage || !mapLayout?.width) return;
+        applyMapView(mindmapFocusView(mapLayout, id ?? node?.id ?? mapLayout.root?.id, stage.clientWidth, stage.clientHeight));
+      };
+      useEffect(() => {
+        if (mapOpen) focusMap(node?.id ?? null);
+      }, [mapOpen]);
+      const adjustMapZoom = (delta) => setMapZoom((current) => Math.max(0.3, Math.min(2.2, Math.round((current + delta) * 100) / 100)));
+      const locateMapQuery = (event) => {
+        if (event.key !== 'Enter') return;
+        const needle = mapQuery.trim().toLowerCase();
+        if (!needle || !mapLayout) return;
+        const hit = mapLayout.flat.find((item) => item.id !== '__course__' && item.title.toLowerCase().includes(needle));
+        if (hit) focusMap(hit.id);
+      };
       const ink = PV_INK_COLORS.find((item) => item.key === inkKey) ?? PV_INK_COLORS[0];
       const strokes = strokesRef.current[node?.id] ?? [];
       const repaint = () => {
@@ -6221,23 +6386,27 @@ a { color: #2563eb; }
       };
       useEffect(() => {
         repaint();
-      }, [node?.id, inkRev, fontSize]);
+      }, [node?.id, inkRev, fontSize, mapOpen]);
       useEffect(() => {
         const page = pageRef.current;
         if (!page || typeof ResizeObserver === 'undefined') return void 0;
         const observer = new ResizeObserver(() => repaint());
         observer.observe(page);
         return () => observer.disconnect();
-      }, [node?.id]);
+      }, [node?.id, mapOpen]);
       useEffect(() => {
         const onKey = (event) => {
-          if (event.key === 'Escape') closePreview();
-          else if ((event.ctrlKey || event.metaKey) && (event.key === '=' || event.key === '+')) {
+          if (event.key === 'Escape') {
+            if (mapOpenRef.current) setMapOpen(false);
+            else closePreview();
+          } else if ((event.ctrlKey || event.metaKey) && (event.key === '=' || event.key === '+')) {
             event.preventDefault();
-            stepFontSize(1);
+            if (mapOpenRef.current) adjustMapZoom(0.1);
+            else stepFontSize(1);
           } else if ((event.ctrlKey || event.metaKey) && event.key === '-') {
             event.preventDefault();
-            stepFontSize(-1);
+            if (mapOpenRef.current) adjustMapZoom(-0.1);
+            else stepFontSize(-1);
           }
         };
         document.addEventListener('keydown', onKey);
@@ -6265,7 +6434,7 @@ a { color: #2563eb; }
         const stage = stageRef.current;
         if (!stage) return void 0;
         const onWheel = (event) => {
-          if (!event.ctrlKey && !event.altKey) return;
+          if (mapOpenRef.current || (!event.ctrlKey && !event.altKey)) return;
           event.preventDefault();
           stepFontSize(event.deltaY < 0 ? 1 : -1);
         };
@@ -6282,7 +6451,7 @@ a { color: #2563eb; }
             if (url && img.getAttribute('src') === src) img.setAttribute('src', url);
           });
         }
-      }, [node?.id, node?.contentHtml]);
+      }, [node?.id, node?.contentHtml, mapOpen]);
       useEffect(() => {
         const root = contentRef.current;
         if (!root) return;
@@ -6295,7 +6464,7 @@ a { color: #2563eb; }
           void block.offsetWidth;
           block.style.animation = '';
         }
-      }, [node?.id, node?.contentHtml, animRev]);
+      }, [node?.id, node?.contentHtml, animRev, mapOpen]);
       const pointOf = (event) => {
         const rect = canvasRef.current?.getBoundingClientRect();
         return rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : null;
@@ -6341,6 +6510,7 @@ a { color: #2563eb; }
         setInkRev((value) => value + 1);
       };
       const goNode = (id) => {
+        setMapOpen(false);
         if (!id || id === node?.id) return;
         const from = flat.findIndex((item) => item.id === node?.id);
         const to = flat.findIndex((item) => item.id === id);
@@ -6373,38 +6543,47 @@ a { color: #2563eb; }
             { className: 'lw-pv-tools' },
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: !flat.findIndex((item) => item.id === node?.id), title: '上一节', onClick: () => step(-1) }, '上一节'),
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: flat.findIndex((item) => item.id === node?.id) < 0 || flat.findIndex((item) => item.id === node?.id) >= flat.length - 1, title: '下一节', onClick: () => step(1) }, '下一节'),
-            h('span', { className: 'lw-tool-sep' }),
-            h('span', { className: 'lw-pv-label' }, '字号'),
-            h(
-              'select',
-              {
-                className: 'lw-pv-size',
-                value: fontSize,
-                title: '正文字号（按住 Ctrl 或 Alt 滚动鼠标滚轮也可调节）',
-                onChange: (event) => setFontSize(Number(event.target.value))
-              },
-              PV_FONT_SIZES.map((size) => h('option', { key: size, value: size }, `${size}px`))
+            mapOpen ? null : h(
+              React.Fragment,
+              null,
+              h('span', { className: 'lw-tool-sep' }),
+              h('span', { className: 'lw-pv-label' }, '字号'),
+              h(
+                'select',
+                {
+                  className: 'lw-pv-size',
+                  value: fontSize,
+                  title: '正文字号（按住 Ctrl 或 Alt 滚动鼠标滚轮也可调节）',
+                  onChange: (event) => setFontSize(Number(event.target.value))
+                },
+                PV_FONT_SIZES.map((size) => h('option', { key: size, value: size }, `${size}px`))
+              ),
+              h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: '按顺序重播本节的块级动画', onClick: () => setAnimRev((value) => value + 1) }, '重播动画'),
+              h('span', { className: 'lw-tool-sep' }),
+              h('span', { className: 'lw-pv-label' }, '标注'),
+              h('button', { className: `lw-btn lw-btn-compact ${inkOn ? 'lw-btn-primary' : ''}`, title: inkOn ? '关闭标注，恢复滚动阅读' : '在正文上画荧光笔/标注线', onClick: () => setInkOn((value) => !value) }, inkOn ? '标注中' : '开启标注'),
+              ...PV_INK_COLORS.map(
+                (item) => h('button', {
+                  key: item.key,
+                  className: `lw-pv-swatch ${inkKey === item.key ? 'lw-pv-swatch-on' : ''}`,
+                  style: { background: item.color },
+                  title: item.label,
+                  'aria-label': item.label,
+                  onClick: () => {
+                    setInkKey(item.key);
+                    setInkOn(true);
+                  }
+                })
+              ),
+              h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: !strokes.length, title: '撤销最后一笔', onClick: undoInk }, '撤销'),
+              h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: !strokes.length, title: '清空本节标注', onClick: clearInk }, '清空')
             ),
-            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: '按顺序重播本节的块级动画', onClick: () => setAnimRev((value) => value + 1) }, '重播动画'),
             h('span', { className: 'lw-tool-sep' }),
-            h('span', { className: 'lw-pv-label' }, '标注'),
-            h('button', { className: `lw-btn lw-btn-compact ${inkOn ? 'lw-btn-primary' : ''}`, title: inkOn ? '关闭标注，恢复滚动阅读' : '在正文上画荧光笔/标注线', onClick: () => setInkOn((value) => !value) }, inkOn ? '标注中' : '开启标注'),
-            ...PV_INK_COLORS.map(
-              (item) => h('button', {
-                key: item.key,
-                className: `lw-pv-swatch ${inkKey === item.key ? 'lw-pv-swatch-on' : ''}`,
-                style: { background: item.color },
-                title: item.label,
-                'aria-label': item.label,
-                onClick: () => {
-                  setInkKey(item.key);
-                  setInkOn(true);
-                }
-              })
-            ),
-            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: !strokes.length, title: '撤销最后一笔', onClick: undoInk }, '撤销'),
-            h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', disabled: !strokes.length, title: '清空本节标注', onClick: clearInk }, '清空'),
-            h('span', { className: 'lw-tool-sep' }),
+            h('button', {
+              className: `lw-btn lw-btn-compact ${mapOpen ? 'lw-btn-primary' : 'lw-btn-ghost'}`,
+              title: mapOpen ? '返回当前节正文（Esc）' : '以知识结构图查看整门课，点节点直接翻到该节正文',
+              onClick: () => setMapOpen((value) => !value)
+            }, mapOpen ? '返回正文' : '思维导图'),
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: sideOpen ? '收起章节栏' : '展开章节栏', onClick: () => setSideOpen((value) => !value) }, sideOpen ? '隐藏章节' : '章节'),
             fullScreen ? null : h('button', {
               className: 'lw-btn lw-btn-ghost lw-btn-compact',
@@ -6426,7 +6605,50 @@ a { color: #2563eb; }
           h(
             'div',
             { className: 'lw-pv-stage', ref: stageRef },
-            h(
+            mapOpen && mapLayout ? h(
+              'div',
+              { className: 'lw-pv-map' },
+              h(
+                'div',
+                { className: 'lw-pv-map-bar' },
+                h('span', { className: 'lw-pv-label' }, '教材知识结构'),
+                h('input', {
+                  className: 'lw-pv-map-input',
+                  placeholder: '搜索节点，回车定位…',
+                  value: mapQuery,
+                  onChange: (event) => setMapQuery(event.target.value),
+                  onKeyDown: locateMapQuery
+                }),
+                h('div', { className: 'lw-grow' }),
+                h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: '定位并居中当前节', onClick: () => focusMap(null) }, '定位当前'),
+                h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: '适应画布，显示整张导图', onClick: fitMap }, '适应全图'),
+                h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: '缩小', onClick: () => adjustMapZoom(-0.1) }, '−'),
+                h('span', { className: 'lw-pv-label' }, `${Math.round(mapZoom * 100)}%`),
+                h('button', { className: 'lw-btn lw-btn-ghost lw-btn-compact', title: '放大', onClick: () => adjustMapZoom(0.1) }, '+')
+              ),
+              h(MindMapStage, {
+                stageRef: mapStageRef,
+                layout: mapLayout,
+                selectedId: node?.id,
+                query: mapQuery,
+                zoom: mapZoom,
+                pan: mapPan,
+                onZoom: setMapZoom,
+                onPan: setMapPan,
+                onSelect: goNode,
+                onToggle: (id) => setMapCollapsed((before) => ({ ...before, [id]: !before[id] }))
+              }),
+              h(
+                'div',
+                { className: 'lw-mm-hint' },
+                h('span', null, `共 ${mapLayout.count} 个节点 · 点节点翻到该节正文 · 点 ± 折叠`),
+                classStates.map(({ cls, color }) => h('span', {
+                  key: cls.id,
+                  className: 'lw-mm-legend',
+                  title: `${cls.name}：当前讲到的位置`
+                }, h('i', { style: { background: color } }), cls.name))
+              )
+            ) : h(
               'div',
               { className: `lw-pv-page${pvOpening ? ' lw-pv-open' : ''}`, ref: pageRef },
               pvTurn.active ? h('div', { className: `lw-pv-cast lw-pv-cast-${pvTurn.dir}`, 'aria-hidden': 'true' }) : null,
@@ -6514,7 +6736,7 @@ a { color: #2563eb; }
       }
       ctx.restore();
     }
-    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, onPreview, onSelectNode, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
+    function NodePanel({ course, node, pack, mutate, onRename, onRemove, onMarkProgress, onPreview, onMindMap, onSelectNode, loadMedia, onUploadFile, onImportFile, onExport, onOpenHomework, onEditHours, onLoadAssets, onReveal }) {
       const [pickerOpen, setPickerOpen] = useState(false);
       const [pickerQuery, setPickerQuery] = useState('');
       const [picked, setPicked] = useState([]);
@@ -6654,6 +6876,15 @@ a { color: #2563eb; }
                 onClick: () => onPreview(node)
               },
               '教学预览'
+            ) : null,
+            onMindMap ? h(
+              'button',
+              {
+                className: 'lw-btn lw-btn-backup',
+                title: '思维导图：按教材骨架查看整门课的知识结构，支持聚焦、折叠与导出',
+                onClick: () => onMindMap()
+              },
+              '思维导图'
             ) : null,
             h('button', { className: 'lw-btn', onClick: () => onRename?.() }, '重命名'),
             h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onRemove?.() }, '删除')
@@ -6826,9 +7057,260 @@ a { color: #2563eb; }
       prev.onSelectNode === next.onSelectNode &&
       prev.loadMedia === next.loadMedia &&
       prev.onExport === next.onExport &&
+      prev.onMindMap === next.onMindMap &&
       prev.onUploadFile === next.onUploadFile &&
       prev.onImportFile === next.onImportFile
     );
+    function MindMapSvg({ layout, selectedId = null, query = '' }) {
+      const needle = query.trim().toLowerCase();
+      const accent = 'var(--lw-accent)';
+      const edge = 'color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line))';
+      const muted = 'var(--lw-muted)';
+      const cardFill = (item) => {
+        if (item.id === '__course__') return 'color-mix(in srgb, var(--lw-accent) 9%, var(--lw-surface))';
+        if (item.id === selectedId) return 'color-mix(in srgb, var(--lw-accent) 11%, var(--lw-surface))';
+        return 'var(--lw-surface)';
+      };
+      return h(
+        'svg',
+        {
+          className: 'lw-mm-svg',
+          width: layout.width,
+          height: layout.height,
+          viewBox: `0 0 ${layout.width} ${layout.height}`,
+          role: 'img',
+          'aria-label': '课程思维导图'
+        },
+        h('g', null, layout.edges.map((line) => h('path', {
+          key: `${line.from}>${line.to}`,
+          d: line.d,
+          fill: 'none',
+          stroke: edge,
+          strokeWidth: 1.6,
+          strokeOpacity: 0.75
+        }))),
+        layout.flat.map((item) => {
+          const isSelected = item.id === selectedId;
+          const isHit = Boolean(needle && item.title.toLowerCase().includes(needle));
+          const stroke = isHit ? '#d97706' : isSelected ? accent : item.depth === 0 ? accent : item.depth === 1 ? edge : 'var(--lw-line)';
+          const meta = [
+            item.keyPoint ? '★' : '',
+            item.number ? `第 ${item.number}` : '',
+            item.hours > 0 && item.id !== '__course__' ? `${item.hours} 学时` : '',
+            item.resources > 0 ? `${item.resources} 份资料` : '',
+            item.completed ? '✓' : '',
+          ].filter(Boolean).join(' · ');
+          return h(
+            'g',
+            { key: item.id, className: 'lw-mm-node', 'data-mm-id': item.id, 'data-mm-depth': item.depth },
+            h('title', null, item.number ? `${item.title}（${item.number}）` : item.title),
+            h('rect', {
+              x: item.x, y: item.y, width: item.w, height: item.h, rx: 10,
+              fill: cardFill(item), stroke, strokeWidth: isSelected || isHit ? 2.2 : 1.1
+            }),
+            h('rect', {
+              x: item.x, y: item.y + 10, width: 3, height: item.h - 20, rx: 1.5,
+              fill: item.depth === 0 ? accent : edge
+            }),
+            h('text', {
+              x: item.x + 14, y: item.y + 23, fontSize: 13, fontWeight: 650, fill: 'var(--lw-text)'
+            }, mindmapTruncate(item.title, 22)),
+            h('text', {
+              x: item.x + 14, y: item.y + 44, fontSize: 11, fill: muted
+            }, mindmapTruncate(meta, 30)),
+            item.classColors.slice(0, 4).map((color, index) => h('circle', {
+              key: `${item.id}-dot-${index}`,
+              cx: item.x + item.w - 16 - index * 11,
+              cy: item.y + 14,
+              r: 4,
+              fill: color
+            })),
+            item.hasChildren ? h('text', {
+              x: item.x + item.w - 14,
+              y: item.y + item.h / 2 + 5,
+              textAnchor: 'end',
+              fontSize: 15,
+              fontWeight: 700,
+              fill: muted,
+              'data-mm-toggle': item.id
+            }, item.collapsed ? '+' : '−') : null
+          );
+        })
+      );
+    }
+    function MindMapStage({ stageRef, layout, selectedId = null, query = '', zoom, pan, onZoom, onPan, onSelect, onToggle }) {
+      const dragRef = useRef(null);
+      useEffect(() => {
+        const stage = stageRef?.current;
+        if (!stage) return void 0;
+        const wheel = (event) => {
+          if (!event.ctrlKey && !event.metaKey) return;
+          event.preventDefault();
+          onZoom((current) => Math.max(0.3, Math.min(2.2, Math.round((current + (event.deltaY < 0 ? 0.1 : -0.1)) * 100) / 100)));
+        };
+        stage.addEventListener('wheel', wheel, { passive: false });
+        return () => stage.removeEventListener('wheel', wheel);
+      }, [stageRef, onZoom]);
+      const onMouseDown = (event) => {
+        if (event.button !== 0 || event.target.closest('[data-mm-id]')) return;
+        dragRef.current = { x: event.clientX, y: event.clientY, pan };
+      };
+      const onMouseMove = (event) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        onPan({ x: drag.pan.x + (event.clientX - drag.x), y: drag.pan.y + (event.clientY - drag.y) });
+      };
+      const onMouseUp = () => { dragRef.current = null; };
+      const onClick = (event) => {
+        const toggle = event.target.closest('[data-mm-toggle]');
+        if (toggle) {
+          onToggle?.(toggle.getAttribute('data-mm-toggle'));
+          return;
+        }
+        const card = event.target.closest('[data-mm-id]');
+        const id = card?.getAttribute('data-mm-id');
+        if (id && id !== '__course__') onSelect?.(id);
+      };
+      return h(
+        'div',
+        {
+          ref: stageRef,
+          className: 'lw-mm-stage',
+          onMouseDown,
+          onMouseMove,
+          onMouseUp,
+          onMouseLeave: onMouseUp,
+          onClick
+        },
+        h(
+          'div',
+          {
+            className: 'lw-mm-canvas',
+            style: {
+              width: layout.width * zoom,
+              height: layout.height * zoom,
+              marginLeft: pan.x,
+              marginTop: pan.y,
+              transform: `scale(${zoom})`,
+              transformOrigin: '0 0'
+            }
+          },
+          h(MindMapSvg, { layout, selectedId, query })
+        )
+      );
+    }
+    function MindMapView({ course, node, classStates = [], onSelectNode, onBack, onExport }) {
+      const [scope, setScope] = useState('all');
+      const [collapsed, setCollapsed] = useState({});
+      const [query, setQuery] = useState('');
+      const [zoom, setZoom] = useState(1);
+      const [pan, setPan] = useState({ x: 16, y: 16 });
+      const stageRef = useRef(null);
+      const ordinals = useMemo(() => nodeNumbers(course?.nodes ?? []), [course?.nodes]);
+      const badges = useMemo(() => mindmapClassBadges(classStates), [classStates]);
+      const layout = useMemo(
+        () => mindmapLayout({
+          nodes: course?.nodes ?? [],
+          rootTitle: course?.fields?.name || '课程',
+          nodeId: scope === 'node' && node ? node.id : null,
+          collapsed,
+          numbers: ordinals,
+          classColors: badges.classColors,
+          completed: badges.completed,
+        }),
+        [course?.nodes, course?.fields?.name, scope, node?.id, collapsed, ordinals, badges]
+      );
+      const applyView = (view) => {
+        setZoom(view.zoom);
+        setPan(view.pan);
+        if (view.scroll) {
+          requestAnimationFrame(() => stageRef.current?.scrollTo({ left: view.scroll.left, top: view.scroll.top, behavior: 'smooth' }));
+        }
+      };
+      const fit = () => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        applyView(mindmapFitView(layout, stage.clientWidth, stage.clientHeight));
+      };
+      const focusNode = (id) => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        applyView(mindmapFocusView(layout, id ?? node?.id ?? layout.root?.id, stage.clientWidth, stage.clientHeight));
+      };
+      useEffect(() => {
+        focusNode(node?.id ?? null);
+      }, [course?.id, scope]);
+      const adjustZoom = (delta) => setZoom((current) => Math.max(0.3, Math.min(2.2, Math.round((current + delta) * 100) / 100)));
+      const locateQuery = (event) => {
+        if (event.key !== 'Enter') return;
+        const needle = query.trim().toLowerCase();
+        if (!needle) return;
+        const hit = layout.flat.find((item) => item.id !== '__course__' && item.title.toLowerCase().includes(needle));
+        if (hit) focusNode(hit.id);
+      };
+      const openNode = (id) => {
+        onSelectNode?.(id);
+        onBack?.();
+      };
+      return h(
+        'div',
+        { className: 'lw-mm' },
+        h(
+          'div',
+          { className: 'lw-mm-bar' },
+          h('button', { className: 'lw-btn lw-btn-back', onClick: onBack }, '← 返回正文'),
+          h(
+            'div',
+            { className: 'lw-mm-seg' },
+            h('button', { className: scope === 'all' ? 'lw-mm-on' : '', onClick: () => setScope('all') }, '整本教材'),
+            h('button', { className: scope === 'node' ? 'lw-mm-on' : '', disabled: !node, onClick: () => setScope('node') }, '聚焦当前节')
+          ),
+          h('input', {
+            className: 'lw-mm-input',
+            placeholder: '搜索节点，回车定位…',
+            value: query,
+            onChange: (event) => setQuery(event.target.value),
+            onKeyDown: locateQuery
+          }),
+          h('div', { className: 'lw-grow' }),
+          h('button', { className: 'lw-btn lw-btn-ghost', title: '定位并居中当前节', onClick: () => focusNode(node?.id ?? null) }, '定位当前'),
+          h('button', { className: 'lw-btn lw-btn-ghost', title: '适应画布，显示整张导图', onClick: fit }, '适应全图'),
+          h('div', { className: 'lw-mm-zoom' },
+            h('button', { className: 'lw-btn lw-btn-ghost', title: '缩小', onClick: () => adjustZoom(-0.1) }, '−'),
+            h('span', { style: { minWidth: 40, textAlign: 'center' } }, `${Math.round(zoom * 100)}%`),
+            h('button', { className: 'lw-btn lw-btn-ghost', title: '放大', onClick: () => adjustZoom(0.1) }, '+')
+          ),
+          h('button', {
+            className: 'lw-btn lw-btn-primary',
+            title: '导出 SVG / PNG / PDF / Markdown 大纲，可存入资料库「思维导图」分类',
+            onClick: () => onExport?.({ scope, collapsed })
+          }, '导出')
+        ),
+        h(MindMapStage, {
+          stageRef,
+          layout,
+          selectedId: node?.id,
+          query,
+          zoom,
+          pan,
+          onZoom: setZoom,
+          onPan: setPan,
+          onSelect: openNode,
+          onToggle: (id) => setCollapsed((before) => ({ ...before, [id]: !before[id] }))
+        }),
+        h(
+          'div',
+          { className: 'lw-mm-hint' },
+          h('span', null, `共 ${layout.count} 个节点`),
+          h('span', null, '单击节点打开正文 · 点 ± 折叠子树 · Ctrl+滚轮缩放 · 拖空白处平移'),
+          classStates.map(({ cls, color }) => h('span', {
+            key: cls.id,
+            className: 'lw-mm-legend',
+            title: `${cls.name}：当前讲到的位置`
+          }, h('i', { style: { background: color } }), cls.name))
+        )
+      );
+    }
     const formatSize = (bytes) => {
       if (!Number.isFinite(bytes)) return '';
       if (bytes < 1024) return `${bytes} B`;

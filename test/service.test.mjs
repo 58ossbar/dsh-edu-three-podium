@@ -1487,3 +1487,45 @@ test('templateexport downloads a copy with its display name and refuses paths ou
   const hidden = await service.templateExport({ path: path.join(dataRoot, 'templates', '.templates.json') });
   assert.equal(hidden.ok, false);
 });
+
+test('optional host adapters inject model config and save dialog without changing DSH defaults', async () => {
+  const dataRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-host-'));
+  const store = new Store({ dataRoot });
+  const picked = [];
+  const service = new LessonService({
+    store,
+    bundleDir,
+    dataRoot,
+    modelConfig: { baseUrl: 'https://example.test/v1', apiKey: 'host-key', model: 'wb-model', temperature: 0.4 },
+    saveDialog: async (args) => {
+      picked.push(args);
+      return path.join(dataRoot, 'picked', args.fileName);
+    },
+  });
+  await service.init();
+
+  const info = await service.securitySettings({ op: 'get' });
+  assert.equal(info.ok, true);
+  assert.equal(info.data.modelConfigured, true);
+  assert.equal(info.data.modelUrlMasked, 'https://example.test/v1');
+  assert.equal(info.data.modelName, 'wb-model');
+
+  const course = await seedCourse(service);
+  const imported = await service.mediaImport({
+    courseId: course.id,
+    fileName: '讲义.txt',
+    base64: Buffer.from('三尺讲台', 'utf8').toString('base64'),
+  });
+  assert.equal(imported.ok, true, imported.message);
+  const saved = await service.assetSaveAs({ path: imported.data.path });
+  assert.equal(saved.ok, true, saved.message);
+  assert.equal(saved.data.name, '讲义.txt');
+  assert.equal(await fs.readFile(saved.data.path, 'utf8'), '三尺讲台');
+  assert.equal(picked.length, 1);
+  assert.equal(picked[0].fileName, '讲义.txt');
+
+  // DSH default service has no injected adapters and keeps its original configuration shape.
+  const def = new LessonService({ store, bundleDir, dataRoot });
+  assert.equal(def.modelConfig, null);
+  assert.equal(def.saveDialog, null);
+});
