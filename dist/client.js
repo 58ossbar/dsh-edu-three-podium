@@ -4664,9 +4664,9 @@ var LWClient = (() => {
       let $context = this.options.context;
       if ($context)
         for (let d = $context.depth; d >= 0; d--) {
-          let deflt = $context.node(d).contentMatchAt($context.indexAfter(d)).defaultType;
-          if (deflt && deflt.isTextblock && deflt.defaultAttrs)
-            return deflt;
+          let deflt3 = $context.node(d).contentMatchAt($context.indexAfter(d)).defaultType;
+          if (deflt3 && deflt3.isTextblock && deflt3.defaultAttrs)
+            return deflt3;
         }
       for (let name in this.parser.schema.nodes) {
         let type = this.parser.schema.nodes[name];
@@ -8110,15 +8110,15 @@ var LWClient = (() => {
         tr2.deleteSelection();
       let { $from } = tr2.selection, mapFrom = tr2.steps.length;
       let types = [];
-      let splitDepth, deflt, atEnd = false, atStart = false;
+      let splitDepth, deflt3, atEnd = false, atStart = false;
       for (let d = $from.depth; ; d--) {
         let node = $from.node(d);
         if (node.isBlock) {
           atEnd = $from.end(d) == $from.pos + ($from.depth - d);
           atStart = $from.start(d) == $from.pos - ($from.depth - d);
-          deflt = defaultBlockAt($from.node(d - 1).contentMatchAt($from.indexAfter(d - 1)));
+          deflt3 = defaultBlockAt($from.node(d - 1).contentMatchAt($from.indexAfter(d - 1)));
           let splitType = splitNode && splitNode($from.parent, atEnd, $from);
-          types.unshift(splitType || (atEnd && deflt ? { type: deflt } : null));
+          types.unshift(splitType || (atEnd && deflt3 ? { type: deflt3 } : null));
           splitDepth = d;
           break;
         } else {
@@ -8130,17 +8130,17 @@ var LWClient = (() => {
       let splitPos = $from.pos;
       let can = canSplit(tr2.doc, splitPos, types.length, types);
       if (!can) {
-        types[0] = deflt ? { type: deflt } : null;
+        types[0] = deflt3 ? { type: deflt3 } : null;
         can = canSplit(tr2.doc, splitPos, types.length, types);
       }
       if (!can)
         return false;
       tr2.split(splitPos, types.length, types);
-      if (!atEnd && atStart && $from.node(splitDepth).type != deflt) {
+      if (!atEnd && atStart && $from.node(splitDepth).type != deflt3) {
         let mapping = tr2.mapping.slice(mapFrom);
         let first2 = mapping.map($from.before(splitDepth)), $first = tr2.doc.resolve(first2);
-        if (deflt && $from.node(splitDepth - 1).canReplaceWith($first.index(), $first.index() + 1, deflt))
-          tr2.setNodeMarkup(mapping.map($from.before(splitDepth)), deflt);
+        if (deflt3 && $from.node(splitDepth - 1).canReplaceWith($first.index(), $first.index() + 1, deflt3))
+          tr2.setNodeMarkup(mapping.map($from.before(splitDepth)), deflt3);
       }
       if (dispatch)
         dispatch(tr2.scrollIntoView());
@@ -11495,9 +11495,9 @@ var LWClient = (() => {
     let sel = view.state.selection;
     if (!(sel instanceof TextSelection) || !sel.$from.sameParent(sel.$to)) {
       let text2 = String.fromCharCode(event.charCode);
-      let deflt = () => view.state.tr.insertText(text2).scrollIntoView();
-      if (!/[\r\n]/.test(text2) && !view.someProp("handleTextInput", (f) => f(view, sel.$from.pos, sel.$to.pos, text2, deflt)))
-        view.dispatch(deflt());
+      let deflt3 = () => view.state.tr.insertText(text2).scrollIntoView();
+      if (!/[\r\n]/.test(text2) && !view.someProp("handleTextInput", (f) => f(view, sel.$from.pos, sel.$to.pos, text2, deflt3)))
+        view.dispatch(deflt3());
       event.preventDefault();
     }
   };
@@ -13096,9 +13096,9 @@ var LWClient = (() => {
         view.dispatch(tr2);
       } else if ($from.parent.child($from.index()).isText && $from.index() == $to.index() - ($to.textOffset ? 0 : 1)) {
         let text2 = $from.parent.textBetween($from.parentOffset, $to.parentOffset);
-        let deflt = () => mkTr(view.state.tr.insertText(text2, chFrom, chTo));
-        if (!view.someProp("handleTextInput", (f) => f(view, chFrom, chTo, text2, deflt)))
-          view.dispatch(deflt());
+        let deflt3 = () => mkTr(view.state.tr.insertText(text2, chFrom, chTo));
+        if (!view.someProp("handleTextInput", (f) => f(view, chFrom, chTo, text2, deflt3)))
+          view.dispatch(deflt3());
       } else {
         view.dispatch(mkTr());
       }
@@ -16570,9 +16570,9 @@ var LWClient = (() => {
     }
     if (!$from.parent.isBlock) return false;
     const atEnd = $to.parentOffset === $to.parent.content.size;
-    const deflt = $from.depth === 0 ? void 0 : defaultBlockAt2($from.node(-1).contentMatchAt($from.indexAfter(-1)));
-    let types = atEnd && deflt ? [{
-      type: deflt,
+    const deflt3 = $from.depth === 0 ? void 0 : defaultBlockAt2($from.node(-1).contentMatchAt($from.indexAfter(-1)));
+    let types = atEnd && deflt3 ? [{
+      type: deflt3,
       attrs: newAttributes
     }] : void 0;
     const deletedTr = selection instanceof TextSelection && !selection.empty ? EditorState.create({
@@ -16582,10 +16582,10 @@ var LWClient = (() => {
     const splitDoc = deletedTr ? deletedTr.doc : tr2.doc;
     const splitPos = deletedTr ? deletedTr.mapping.map($from.pos) : $from.pos;
     let can = canSplit(splitDoc, splitPos, 1, types);
-    if (!types && !can && canSplit(splitDoc, splitPos, 1, deflt ? [{ type: deflt }] : void 0)) {
+    if (!types && !can && canSplit(splitDoc, splitPos, 1, deflt3 ? [{ type: deflt3 }] : void 0)) {
       can = true;
-      types = deflt ? [{
-        type: deflt,
+      types = deflt3 ? [{
+        type: deflt3,
         attrs: newAttributes
       }] : void 0;
     }
@@ -16594,10 +16594,10 @@ var LWClient = (() => {
         const mapFrom = tr2.steps.length;
         if (selection instanceof TextSelection) tr2.deleteSelection();
         tr2.split(tr2.mapping.slice(mapFrom).map($from.pos), 1, types);
-        if (deflt && !atEnd && !$from.parentOffset && $from.parent.type !== deflt) {
+        if (deflt3 && !atEnd && !$from.parentOffset && $from.parent.type !== deflt3) {
           const first2 = tr2.mapping.slice(mapFrom).map($from.before());
           const $first = tr2.doc.resolve(first2);
-          if ($from.node(-1).canReplaceWith($first.index(), $first.index() + 1, deflt)) tr2.setNodeMarkup(tr2.mapping.slice(mapFrom).map($from.before()), deflt);
+          if ($from.node(-1).canReplaceWith($first.index(), $first.index() + 1, deflt3)) tr2.setNodeMarkup(tr2.mapping.slice(mapFrom).map($from.before()), deflt3);
         }
       }
       if (keepMarks) ensureMarks(state, editor.extensionManager.splittableMarks);
@@ -24477,8 +24477,8 @@ ${prefix}
       let override = parent.type.spec.allowGapCursor;
       if (override != null)
         return override;
-      let deflt = parent.contentMatchAt($pos.index()).defaultType;
-      return deflt && deflt.isTextblock;
+      let deflt3 = parent.contentMatchAt($pos.index()).defaultType;
+      return deflt3 && deflt3.isTextblock;
     }
     /**
     @internal
@@ -27957,10 +27957,66 @@ ${prefix}
   // node_modules/.pnpm/@tiptap+extension-placehold_5e02696e82a941595c024f705284523b/node_modules/@tiptap/extension-placeholder/dist/index.js
   var src_default10 = Placeholder;
 
-  // node_modules/.pnpm/katex@0.16.47/node_modules/katex/dist/katex.mjs
-  var ParseError = class _ParseError extends Error {
+  // node_modules/katex/dist/katex.mjs
+  var SourceLocation = class _SourceLocation {
+    // The + prefix indicates that these fields aren't writeable
+    // Lexer holding the input string.
+    // Start offset, zero-based inclusive.
+    // End offset, zero-based exclusive.
+    constructor(lexer, start, end) {
+      this.lexer = void 0;
+      this.start = void 0;
+      this.end = void 0;
+      this.lexer = lexer;
+      this.start = start;
+      this.end = end;
+    }
+    /**
+     * Merges two `SourceLocation`s from location providers, given they are
+     * provided in order of appearance.
+     * - Returns the first one's location if only the first is provided.
+     * - Returns a merged range of the first and the last if both are provided
+     *   and their lexers match.
+     * - Otherwise, returns null.
+     */
+    static range(first2, second) {
+      if (!second) {
+        return first2 && first2.loc;
+      } else if (!first2 || !first2.loc || !second.loc || first2.loc.lexer !== second.loc.lexer) {
+        return null;
+      } else {
+        return new _SourceLocation(first2.loc.lexer, first2.loc.start, second.loc.end);
+      }
+    }
+  };
+  var Token = class _Token {
+    // don't expand the token
+    // used in \noexpand
+    constructor(text2, loc) {
+      this.text = void 0;
+      this.loc = void 0;
+      this.noexpand = void 0;
+      this.treatAsRelax = void 0;
+      this.text = text2;
+      this.loc = loc;
+    }
+    /**
+     * Given a pair of tokens (this and endToken), compute a `Token` encompassing
+     * the whole input range enclosed by these two.
+     */
+    range(endToken, text2) {
+      return new _Token(text2, SourceLocation.range(this, endToken));
+    }
+  };
+  var ParseError = class _ParseError {
+    // Error start position based on passed-in Token or ParseNode.
+    // Length of affected text based on passed-in Token or ParseNode.
     // The underlying error message without any context added.
     constructor(message, token) {
+      this.name = void 0;
+      this.position = void 0;
+      this.length = void 0;
+      this.rawMessage = void 0;
       var error = "KaTeX parse error: " + message;
       var start;
       var end;
@@ -27989,21 +28045,28 @@ ${prefix}
         }
         error += left + underlined + right;
       }
-      super(error);
-      this.name = "ParseError";
-      this.position = void 0;
-      this.length = void 0;
-      this.rawMessage = void 0;
-      Object.setPrototypeOf(this, _ParseError.prototype);
-      this.position = start;
+      var self = new Error(error);
+      self.name = "ParseError";
+      self.__proto__ = _ParseError.prototype;
+      self.position = start;
       if (start != null && end != null) {
-        this.length = end - start;
+        self.length = end - start;
       }
-      this.rawMessage = message;
+      self.rawMessage = message;
+      return self;
     }
   };
+  ParseError.prototype.__proto__ = Error.prototype;
+  var contains2 = function contains3(list, elem) {
+    return list.indexOf(elem) !== -1;
+  };
+  var deflt = function deflt2(setting, defaultIfUndefined) {
+    return setting === void 0 ? defaultIfUndefined : setting;
+  };
   var uppercase = /([A-Z])/g;
-  var hyphenate = (str) => str.replace(uppercase, "-$1").toLowerCase();
+  var hyphenate = function hyphenate2(str) {
+    return str.replace(uppercase, "-$1").toLowerCase();
+  };
   var ESCAPE_LOOKUP = {
     "&": "&amp;",
     ">": "&gt;",
@@ -28012,29 +28075,39 @@ ${prefix}
     "'": "&#x27;"
   };
   var ESCAPE_REGEX = /[&><"']/g;
-  var escape = (text2) => String(text2).replace(ESCAPE_REGEX, (match) => ESCAPE_LOOKUP[match]);
-  var getBaseElem = (group) => {
+  function escape(text2) {
+    return String(text2).replace(ESCAPE_REGEX, (match) => ESCAPE_LOOKUP[match]);
+  }
+  var getBaseElem = function getBaseElem2(group) {
     if (group.type === "ordgroup") {
       if (group.body.length === 1) {
-        return getBaseElem(group.body[0]);
+        return getBaseElem2(group.body[0]);
       } else {
         return group;
       }
     } else if (group.type === "color") {
       if (group.body.length === 1) {
-        return getBaseElem(group.body[0]);
+        return getBaseElem2(group.body[0]);
       } else {
         return group;
       }
     } else if (group.type === "font") {
-      return getBaseElem(group.body);
+      return getBaseElem2(group.body);
     } else {
       return group;
     }
   };
-  var characterNodesTypes = /* @__PURE__ */ new Set(["mathord", "textord", "atom"]);
-  var isCharacterBox = (group) => characterNodesTypes.has(getBaseElem(group).type);
-  var protocolFromUrl = (url) => {
+  var isCharacterBox = function isCharacterBox2(group) {
+    var baseElem = getBaseElem(group);
+    return baseElem.type === "mathord" || baseElem.type === "textord" || baseElem.type === "atom";
+  };
+  var assert = function assert2(value) {
+    if (!value) {
+      throw new Error("Expected non-null, but got " + String(value));
+    }
+    return value;
+  };
+  var protocolFromUrl = function protocolFromUrl2(url) {
     var protocol = /^[\x00-\x20]*([^\\/#?]*?)(:|&#0*58|&#x0*3a|&colon)/i.exec(url);
     if (!protocol) {
       return "_relative";
@@ -28046,6 +28119,15 @@ ${prefix}
       return null;
     }
     return protocol[1].toLowerCase();
+  };
+  var utils = {
+    contains: contains2,
+    deflt,
+    escape,
+    hyphenate,
+    getBaseElem,
+    isCharacterBox,
+    protocolFromUrl
   };
   var SETTINGS_SCHEMA = {
     displayMode: {
@@ -28137,11 +28219,16 @@ ${prefix}
       cli: false
     }
   };
-  function getImplicitDefault(type) {
-    if (typeof type !== "string") {
-      return type.enum[0];
+  function getDefaultValue(schema) {
+    if (schema.default) {
+      return schema.default;
     }
-    switch (type) {
+    var type = schema.type;
+    var defaultType = Array.isArray(type) ? type[0] : type;
+    if (typeof defaultType !== "string") {
+      return defaultType.enum[0];
+    }
+    switch (defaultType) {
       case "boolean":
         return false;
       case "string":
@@ -28150,26 +28237,10 @@ ${prefix}
         return 0;
       case "object":
         return {};
-      default:
-        throw new Error("Unexpected schema type; settings must declare an explicit default.");
     }
-  }
-  function getDefaultValue(schema) {
-    if (schema.default !== void 0) {
-      return schema.default;
-    }
-    var type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
-    return getImplicitDefault(type);
-  }
-  function applySetting(target, prop, options, schema) {
-    var optionValue = options[prop];
-    target[prop] = optionValue !== void 0 ? schema.processor ? schema.processor(optionValue) : optionValue : getDefaultValue(schema);
   }
   var Settings = class {
     constructor(options) {
-      if (options === void 0) {
-        options = {};
-      }
       this.displayMode = void 0;
       this.output = void 0;
       this.leqno = void 0;
@@ -28185,10 +28256,10 @@ ${prefix}
       this.maxExpand = void 0;
       this.globalGroup = void 0;
       options = options || {};
-      for (var prop of Object.keys(SETTINGS_SCHEMA)) {
-        var schema = SETTINGS_SCHEMA[prop];
-        if (schema) {
-          applySetting(this, prop, options, schema);
+      for (var prop in SETTINGS_SCHEMA) {
+        if (SETTINGS_SCHEMA.hasOwnProperty(prop)) {
+          var schema = SETTINGS_SCHEMA[prop];
+          this[prop] = options[prop] !== void 0 ? schema.processor ? schema.processor(options[prop]) : options[prop] : getDefaultValue(schema);
         }
       }
     }
@@ -28249,8 +28320,8 @@ ${prefix}
      * get added by this function (changing the specified object).
      */
     isTrusted(context) {
-      if ("url" in context && context.url && !context.protocol) {
-        var protocol = protocolFromUrl(context.url);
+      if (context.url && !context.protocol) {
+        var protocol = utils.protocolFromUrl(context.url);
         if (protocol == null) {
           return false;
         }
@@ -28397,11 +28468,11 @@ ${prefix}
   }];
   function scriptFromCodepoint(codepoint) {
     for (var i3 = 0; i3 < scriptData.length; i3++) {
-      var script2 = scriptData[i3];
-      for (var _i6 = 0; _i6 < script2.blocks.length; _i6++) {
-        var block = script2.blocks[_i6];
+      var script = scriptData[i3];
+      for (var _i6 = 0; _i6 < script.blocks.length; _i6++) {
+        var block = script.blocks[_i6];
         if (codepoint >= block[0] && codepoint <= block[1]) {
-          return script2.name;
+          return script.name;
         }
       }
     }
@@ -28417,7 +28488,6 @@ ${prefix}
     }
     return false;
   }
-  var doubleBrushStroke = (svgPath) => svgPath + " " + svgPath;
   var hLinePad = 80;
   var sqrtMain = function sqrtMain2(extraVinculum, hLinePad2) {
     return "M95," + (622 + extraVinculum + hLinePad2) + "\nc-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14\nc0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54\nc44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10\ns173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429\nc69,-144,104.5,-217.7,106.5,-221\nl" + extraVinculum / 2.075 + " -" + extraVinculum + "\nc5.3,-9.3,12,-14,20,-14\nH400000v" + (40 + extraVinculum) + "H845.2724\ns-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7\nc-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z\nM" + (834 + extraVinculum) + " " + hLinePad2 + "h400000v" + (40 + extraVinculum) + "h-400000z";
@@ -28469,23 +28539,23 @@ ${prefix}
   var innerPath = function innerPath2(name, height) {
     switch (name) {
       case "⎜":
-        return doubleBrushStroke("M291 0 H417 V" + height + " H291z");
+        return "M291 0 H417 V" + height + " H291z M291 0 H417 V" + height + " H291z";
       case "∣":
-        return doubleBrushStroke("M145 0 H188 V" + height + " H145z");
+        return "M145 0 H188 V" + height + " H145z M145 0 H188 V" + height + " H145z";
       case "∥":
-        return doubleBrushStroke("M145 0 H188 V" + height + " H145z") + doubleBrushStroke("M367 0 H410 V" + height + " H367z");
+        return "M145 0 H188 V" + height + " H145z M145 0 H188 V" + height + " H145z" + ("M367 0 H410 V" + height + " H367z M367 0 H410 V" + height + " H367z");
       case "⎟":
-        return doubleBrushStroke("M457 0 H583 V" + height + " H457z");
+        return "M457 0 H583 V" + height + " H457z M457 0 H583 V" + height + " H457z";
       case "⎢":
-        return doubleBrushStroke("M319 0 H403 V" + height + " H319z");
+        return "M319 0 H403 V" + height + " H319z M319 0 H403 V" + height + " H319z";
       case "⎥":
-        return doubleBrushStroke("M263 0 H347 V" + height + " H263z");
+        return "M263 0 H347 V" + height + " H263z M263 0 H347 V" + height + " H263z";
       case "⎪":
-        return doubleBrushStroke("M384 0 H504 V" + height + " H384z");
+        return "M384 0 H504 V" + height + " H384z M384 0 H504 V" + height + " H384z";
       case "⏐":
-        return doubleBrushStroke("M312 0 H355 V" + height + " H312z");
+        return "M312 0 H355 V" + height + " H312z M312 0 H355 V" + height + " H312z";
       case "‖":
-        return doubleBrushStroke("M257 0 H300 V" + height + " H257z") + doubleBrushStroke("M478 0 H521 V" + height + " H478z");
+        return "M257 0 H300 V" + height + " H257z M257 0 H300 V" + height + " H257z" + ("M478 0 H521 V" + height + " H478z M478 0 H521 V" + height + " H478z");
       default:
         return "";
     }
@@ -28510,13 +28580,11 @@ ${prefix}
     leftharpoondownplus: "M7 435c-4 4-6.3 8.7-7 14 0 5.3.7 9 2 11s5.3 5.3 12\n 10c90.7 54 156 130 196 228 3.3 10.7 6.3 16.3 9 17 2 .7 5 1 9 1h5c10.7 0 16.7\n-2 18-6 2-2.7 1-9.7-3-21-32-87.3-82.7-157.7-152-211l-3-3h399907v-40H7zm93 0\nv40h399900v-40zM0 241v40h399900v-40zm0 0v40h399900v-40z",
     // hook is from glyph U+21A9 in font KaTeX Main
     lefthook: "M400000 281 H103s-33-11.2-61-33.5S0 197.3 0 164s14.2-61.2 42.5\n-83.5C70.8 58.2 104 47 142 47 c16.7 0 25 6.7 25 20 0 12-8.7 18.7-26 20-40 3.3\n-68.7 15.7-86 37-10 12-15 25.3-15 40 0 22.7 9.8 40.7 29.5 54 19.7 13.3 43.5 21\n 71.5 23h399859zM103 281v-40h399897v40z",
-    leftlinesegment: doubleBrushStroke("M40 281 V428 H0 V94 H40 V241 H400000 v40z"),
-    leftbracketunder: doubleBrushStroke("M0 0 h120 V290 H399995 v120 H0z"),
-    leftbracketover: doubleBrushStroke("M0 440 h120 V150 H399995 v-120 H0z"),
-    leftmapsto: doubleBrushStroke("M40 281 V448H0V74H40V241H400000v40z"),
+    leftlinesegment: "M40 281 V428 H0 V94 H40 V241 H400000 v40z\nM40 281 V428 H0 V94 H40 V241 H400000 v40z",
+    leftmapsto: "M40 281 V448H0V74H40V241H400000v40z\nM40 281 V448H0V74H40V241H400000v40z",
     // tofrom is from glyph U+21C4 in font KaTeX AMS Regular
     leftToFrom: "M0 147h400000v40H0zm0 214c68 40 115.7 95.7 143 167h22c15.3 0 23\n-.3 23-1 0-1.3-5.3-13.7-16-37-18-35.3-41.3-69-70-101l-7-8h399905v-40H95l7-8\nc28.7-32 52-65.7 70-101 10.7-23.3 16-35.7 16-37 0-.7-7.7-1-23-1h-22C115.7 265.3\n 68 321 0 361zm0-174v-40h399900v40zm100 154v40h399900v-40z",
-    longequal: doubleBrushStroke("M0 50 h400000 v40H0z m0 194h40000v40H0z"),
+    longequal: "M0 50 h400000 v40H0z m0 194h40000v40H0z\nM0 50 h400000 v40H0z m0 194h40000v40H0z",
     midbrace: "M200428 334\nc-100.7-8.3-195.3-44-280-108-55.3-42-101.7-93-139-153l-9-14c-2.7 4-5.7 8.7-9 14\n-53.3 86.7-123.7 153-211 199-66.7 36-137.3 56.3-212 62H0V214h199568c178.3-11.7\n 311.7-78.3 403-201 6-8 9.7-12 11-12 .7-.7 6.7-1 18-1s17.3.3 18 1c1.3 0 5 4 11\n 12 44.7 59.3 101.3 106.3 170 141s145.3 54.3 229 60h199572v120z",
     midbraceunder: "M199572 214\nc100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14\n 53.3-86.7 123.7-153 211-199 66.7-36 137.3-56.3 212-62h199568v120H200432c-178.3\n 11.7-311.7 78.3-403 201-6 8-9.7 12-11 12-.7.7-6.7 1-18 1s-17.3-.3-18-1c-1.3 0\n-5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z",
     oiintSize1: "M512.6 71.6c272.6 0 320.3 106.8 320.3 178.2 0 70.8-47.7 177.6\n-320.3 177.6S193.1 320.6 193.1 249.8c0-71.4 46.9-178.2 319.5-178.2z\nm368.1 178.2c0-86.4-60.9-215.4-368.1-215.4-306.4 0-367.3 129-367.3 215.4 0 85.8\n60.9 214.8 367.3 214.8 307.2 0 368.1-129 368.1-214.8z",
@@ -28533,9 +28601,7 @@ ${prefix}
     rightharpoondown: "M399747 511c0 7.3 6.7 11 20 11 8 0 13-.8 15-2.5s4.7-6.8\n 8-15.5c40-94 99.3-166.3 178-217 13.3-8 20.3-12.3 21-13 5.3-3.3 8.5-5.8 9.5\n-7.5 1-1.7 1.5-5.2 1.5-10.5s-2.3-10.3-7-15H0v40h399908c-34 25.3-64.7 57-92 95\n-27.3 38-48.7 77.7-64 119-3.3 8.7-5 14-5 16zM0 241v40h399900v-40z",
     rightharpoondownplus: "M399747 705c0 7.3 6.7 11 20 11 8 0 13-.8\n 15-2.5s4.7-6.8 8-15.5c40-94 99.3-166.3 178-217 13.3-8 20.3-12.3 21-13 5.3-3.3\n 8.5-5.8 9.5-7.5 1-1.7 1.5-5.2 1.5-10.5s-2.3-10.3-7-15H0v40h399908c-34 25.3\n-64.7 57-92 95-27.3 38-48.7 77.7-64 119-3.3 8.7-5 14-5 16zM0 435v40h399900v-40z\nm0-194v40h400000v-40zm0 0v40h400000v-40z",
     righthook: "M399859 241c-764 0 0 0 0 0 40-3.3 68.7-15.7 86-37 10-12 15-25.3\n 15-40 0-22.7-9.8-40.7-29.5-54-19.7-13.3-43.5-21-71.5-23-17.3-1.3-26-8-26-20 0\n-13.3 8.7-20 26-20 38 0 71 11.2 99 33.5 0 0 7 5.6 21 16.7 14 11.2 21 33.5 21\n 66.8s-14 61.2-42 83.5c-28 22.3-61 33.5-99 33.5L0 241z M0 281v-40h399859v40z",
-    rightlinesegment: doubleBrushStroke("M399960 241 V94 h40 V428 h-40 V281 H0 v-40z"),
-    rightbracketunder: doubleBrushStroke("M399995 0 h-120 V290 H0 v120 H400000z"),
-    rightbracketover: doubleBrushStroke("M399995 440 h-120 V150 H0 v-120 H399995z"),
+    rightlinesegment: "M399960 241 V94 h40 V428 h-40 V281 H0 v-40z\nM399960 241 V94 h40 V428 h-40 V281 H0 v-40z",
     rightToFrom: "M400000 167c-70.7-42-118-97.7-142-167h-23c-15.3 0-23 .3-23\n 1 0 1.3 5.3 13.7 16 37 18 35.3 41.3 69 70 101l7 8H0v40h399905l-7 8c-28.7 32\n-52 65.7-70 101-10.7 23.3-16 35.7-16 37 0 .7 7.7 1 23 1h23c24-69.3 71.3-125 142\n-167z M100 147v40h399900v-40zM0 341v40h399900v-40z",
     // twoheadleftarrow is from glyph U+219E in font KaTeX AMS Regular
     twoheadleftarrow: "M0 167c68 40\n 115.7 95.7 143 167h22c15.3 0 23-.3 23-1 0-1.3-5.3-13.7-16-37-18-35.3-41.3-69\n-70-101l-7-8h125l9 7c50.7 39.3 85 86 103 140h46c0-4.7-6.3-18.7-19-42-18-35.3\n-40-67.3-66-96l-9-9h399716v-40H284l9-9c26-28.7 48-60.7 66-96 12.7-23.333 19\n-37.333 19-42h-46c-18 54-52.3 100.7-103 140l-9 7H95l7-8c28.7-32 52-65.7 70-101\n 10.7-23.333 16-35.7 16-37 0-.7-7.7-1-23-1h-22C115.7 71.3 68 127 0 167z",
@@ -28575,7 +28641,7 @@ ${prefix}
   var tallDelim = function tallDelim2(label, midHeight) {
     switch (label) {
       case "lbrack":
-        return "M403 1759 V84 H666 V0 H319 V1759 v" + midHeight + " v1759 v84 h347 v-84\nH403z M403 1759 V0 H319 V1759 v" + midHeight + " v1759 v84 h84z";
+        return "M403 1759 V84 H666 V0 H319 V1759 v" + midHeight + " v1759 h347 v-84\nH403z M403 1759 V0 H319 V1759 v" + midHeight + " v1759 h84z";
       case "rbrack":
         return "M347 1759 V0 H0 V84 H263 V1759 v" + midHeight + " v1759 H0 v84 H347z\nM347 1759 V0 H263 V1759 v" + midHeight + " v1759 h84z";
       case "vert":
@@ -28598,10 +28664,8 @@ ${prefix}
         throw new Error("Unknown stretchy delimiter.");
     }
   };
-  function isMathDomNode(node) {
-    return "toText" in node;
-  }
   var DocumentFragment = class {
+    // HtmlDomNode
     // Never used; needed for satisfying interface.
     constructor(children) {
       this.children = void 0;
@@ -28618,7 +28682,7 @@ ${prefix}
       this.style = {};
     }
     hasClass(className) {
-      return this.classes.includes(className);
+      return utils.contains(this.classes, className);
     }
     /** Convert the fragment into a node. */
     toNode() {
@@ -28641,433 +28705,10 @@ ${prefix}
      * MathDomNode's only.
      */
     toText() {
-      return this.children.map((child) => {
-        if (isMathDomNode(child)) {
-          return child.toText();
-        }
-        throw new Error("Expected MathDomNode with toText, got " + child.constructor.name);
-      }).join("");
+      var toText = (child) => child.toText();
+      return this.children.map(toText).join("");
     }
   };
-  var ptPerUnit = {
-    // https://en.wikibooks.org/wiki/LaTeX/Lengths and
-    // https://tex.stackexchange.com/a/8263
-    "pt": 1,
-    // TeX point
-    "mm": 7227 / 2540,
-    // millimeter
-    "cm": 7227 / 254,
-    // centimeter
-    "in": 72.27,
-    // inch
-    "bp": 803 / 800,
-    // big (PostScript) points
-    "pc": 12,
-    // pica
-    "dd": 1238 / 1157,
-    // didot
-    "cc": 14856 / 1157,
-    // cicero (12 didot)
-    "nd": 685 / 642,
-    // new didot
-    "nc": 1370 / 107,
-    // new cicero (12 new didot)
-    "sp": 1 / 65536,
-    // scaled point (TeX's internal smallest unit)
-    // https://tex.stackexchange.com/a/41371
-    "px": 803 / 800
-    // \pdfpxdimen defaults to 1 bp in pdfTeX and LuaTeX
-  };
-  var relativeUnit = {
-    "ex": true,
-    "em": true,
-    "mu": true
-  };
-  var validUnit = function validUnit2(unit) {
-    if (typeof unit !== "string") {
-      unit = unit.unit;
-    }
-    return unit in ptPerUnit || unit in relativeUnit || unit === "ex";
-  };
-  var calculateSize = function calculateSize2(sizeValue, options) {
-    var scale;
-    if (sizeValue.unit in ptPerUnit) {
-      scale = ptPerUnit[sizeValue.unit] / options.fontMetrics().ptPerEm / options.sizeMultiplier;
-    } else if (sizeValue.unit === "mu") {
-      scale = options.fontMetrics().cssEmPerMu;
-    } else {
-      var unitOptions;
-      if (options.style.isTight()) {
-        unitOptions = options.havingStyle(options.style.text());
-      } else {
-        unitOptions = options;
-      }
-      if (sizeValue.unit === "ex") {
-        scale = unitOptions.fontMetrics().xHeight;
-      } else if (sizeValue.unit === "em") {
-        scale = unitOptions.fontMetrics().quad;
-      } else {
-        throw new ParseError("Invalid unit: '" + sizeValue.unit + "'");
-      }
-      if (unitOptions !== options) {
-        scale *= unitOptions.sizeMultiplier / options.sizeMultiplier;
-      }
-    }
-    return Math.min(sizeValue.number * scale, options.maxSize);
-  };
-  var makeEm = function makeEm2(n) {
-    return +n.toFixed(4) + "em";
-  };
-  var createClass = function createClass2(classes) {
-    return classes.filter((cls) => cls).join(" ");
-  };
-  var cssStyleToString = function cssStyleToString2(style2) {
-    var styles2 = "";
-    for (var key of Object.keys(style2)) {
-      var value = style2[key];
-      if (value !== void 0) {
-        styles2 += hyphenate(key) + ":" + value + ";";
-      }
-    }
-    return styles2;
-  };
-  var initNode = function initNode2(classes, options, style2) {
-    this.classes = classes || [];
-    this.attributes = {};
-    this.height = 0;
-    this.depth = 0;
-    this.maxFontSize = 0;
-    this.style = style2 || {};
-    if (options) {
-      if (options.style.isTight()) {
-        this.classes.push("mtight");
-      }
-      var color = options.getColor();
-      if (color) {
-        this.style.color = color;
-      }
-    }
-  };
-  var toNode = function toNode2(tagName) {
-    var node = document.createElement(tagName);
-    node.className = createClass(this.classes);
-    Object.assign(node.style, this.style);
-    for (var attr of Object.keys(this.attributes)) {
-      node.setAttribute(attr, this.attributes[attr]);
-    }
-    for (var i3 = 0; i3 < this.children.length; i3++) {
-      node.appendChild(this.children[i3].toNode());
-    }
-    return node;
-  };
-  var invalidAttributeNameRegex = /[\s"'>/=\x00-\x1f]/;
-  var toMarkup = function toMarkup2(tagName) {
-    var markup = "<" + tagName;
-    if (this.classes.length) {
-      markup += ' class="' + escape(createClass(this.classes)) + '"';
-    }
-    var styles2 = cssStyleToString(this.style);
-    if (styles2) {
-      markup += ' style="' + escape(styles2) + '"';
-    }
-    for (var attr of Object.keys(this.attributes)) {
-      if (invalidAttributeNameRegex.test(attr)) {
-        throw new ParseError("Invalid attribute name '" + attr + "'");
-      }
-      markup += " " + attr + '="' + escape(this.attributes[attr]) + '"';
-    }
-    markup += ">";
-    for (var i3 = 0; i3 < this.children.length; i3++) {
-      markup += this.children[i3].toMarkup();
-    }
-    markup += "</" + tagName + ">";
-    return markup;
-  };
-  var Span = class {
-    constructor(classes, children, options, style2) {
-      this.children = void 0;
-      this.attributes = void 0;
-      this.classes = void 0;
-      this.height = void 0;
-      this.depth = void 0;
-      this.width = void 0;
-      this.maxFontSize = void 0;
-      this.style = void 0;
-      this.italic = void 0;
-      initNode.call(this, classes, options, style2);
-      this.children = children || [];
-    }
-    /**
-     * Sets an arbitrary attribute on the span. Warning: use this wisely. Not
-     * all browsers support attributes the same, and having too many custom
-     * attributes is probably bad.
-     */
-    setAttribute(attribute, value) {
-      this.attributes[attribute] = value;
-    }
-    hasClass(className) {
-      return this.classes.includes(className);
-    }
-    toNode() {
-      return toNode.call(this, "span");
-    }
-    toMarkup() {
-      return toMarkup.call(this, "span");
-    }
-  };
-  var Anchor = class {
-    constructor(href, classes, children, options) {
-      this.children = void 0;
-      this.attributes = void 0;
-      this.classes = void 0;
-      this.height = void 0;
-      this.depth = void 0;
-      this.maxFontSize = void 0;
-      this.style = void 0;
-      initNode.call(this, classes, options);
-      this.children = children || [];
-      this.setAttribute("href", href);
-    }
-    setAttribute(attribute, value) {
-      this.attributes[attribute] = value;
-    }
-    hasClass(className) {
-      return this.classes.includes(className);
-    }
-    toNode() {
-      return toNode.call(this, "a");
-    }
-    toMarkup() {
-      return toMarkup.call(this, "a");
-    }
-  };
-  var Img = class {
-    constructor(src, alt, style2) {
-      this.src = void 0;
-      this.alt = void 0;
-      this.classes = void 0;
-      this.height = void 0;
-      this.depth = void 0;
-      this.maxFontSize = void 0;
-      this.style = void 0;
-      this.alt = alt;
-      this.src = src;
-      this.classes = ["mord"];
-      this.height = 0;
-      this.depth = 0;
-      this.maxFontSize = 0;
-      this.style = style2;
-    }
-    hasClass(className) {
-      return this.classes.includes(className);
-    }
-    toNode() {
-      var node = document.createElement("img");
-      node.src = this.src;
-      node.alt = this.alt;
-      node.className = "mord";
-      Object.assign(node.style, this.style);
-      return node;
-    }
-    toMarkup() {
-      var markup = '<img src="' + escape(this.src) + '"' + (' alt="' + escape(this.alt) + '"');
-      var styles2 = cssStyleToString(this.style);
-      if (styles2) {
-        markup += ' style="' + escape(styles2) + '"';
-      }
-      markup += "'/>";
-      return markup;
-    }
-  };
-  var iCombinations = {
-    "î": "ı̂",
-    "ï": "ı̈",
-    "í": "ı́",
-    // 'ī': '\u0131\u0304', // enable when we add Extended Latin
-    "ì": "ı̀"
-  };
-  var SymbolNode = class {
-    constructor(text2, height, depth, italic2, skew, width, classes, style2) {
-      this.text = void 0;
-      this.height = void 0;
-      this.depth = void 0;
-      this.italic = void 0;
-      this.skew = void 0;
-      this.width = void 0;
-      this.maxFontSize = void 0;
-      this.classes = void 0;
-      this.style = void 0;
-      this.text = text2;
-      this.height = height || 0;
-      this.depth = depth || 0;
-      this.italic = italic2 || 0;
-      this.skew = skew || 0;
-      this.width = width || 0;
-      this.classes = classes || [];
-      this.style = style2 || {};
-      this.maxFontSize = 0;
-      var script2 = scriptFromCodepoint(this.text.charCodeAt(0));
-      if (script2) {
-        this.classes.push(script2 + "_fallback");
-      }
-      if (/[îïíì]/.test(this.text)) {
-        this.text = iCombinations[this.text];
-      }
-    }
-    hasClass(className) {
-      return this.classes.includes(className);
-    }
-    /**
-     * Creates a text node or span from a symbol node. Note that a span is only
-     * created if it is needed.
-     */
-    toNode() {
-      var node = document.createTextNode(this.text);
-      var span = null;
-      if (this.italic > 0) {
-        span = document.createElement("span");
-        span.style.marginRight = makeEm(this.italic);
-      }
-      if (this.classes.length > 0) {
-        span = span || document.createElement("span");
-        span.className = createClass(this.classes);
-      }
-      if (Object.keys(this.style).length > 0) {
-        span = span || document.createElement("span");
-        Object.assign(span.style, this.style);
-      }
-      if (span) {
-        span.appendChild(node);
-        return span;
-      } else {
-        return node;
-      }
-    }
-    /**
-     * Creates markup for a symbol node.
-     */
-    toMarkup() {
-      var needsSpan = false;
-      var markup = "<span";
-      if (this.classes.length) {
-        needsSpan = true;
-        markup += ' class="';
-        markup += escape(createClass(this.classes));
-        markup += '"';
-      }
-      var styles2 = "";
-      if (this.italic > 0) {
-        styles2 += "margin-right:" + makeEm(this.italic) + ";";
-      }
-      styles2 += cssStyleToString(this.style);
-      if (styles2) {
-        needsSpan = true;
-        markup += ' style="' + escape(styles2) + '"';
-      }
-      var escaped = escape(this.text);
-      if (needsSpan) {
-        markup += ">";
-        markup += escaped;
-        markup += "</span>";
-        return markup;
-      } else {
-        return escaped;
-      }
-    }
-  };
-  var SvgNode = class {
-    constructor(children, attributes) {
-      this.children = void 0;
-      this.attributes = void 0;
-      this.children = children || [];
-      this.attributes = attributes || {};
-    }
-    toNode() {
-      var svgNS = "http://www.w3.org/2000/svg";
-      var node = document.createElementNS(svgNS, "svg");
-      for (var attr of Object.keys(this.attributes)) {
-        node.setAttribute(attr, this.attributes[attr]);
-      }
-      for (var i3 = 0; i3 < this.children.length; i3++) {
-        node.appendChild(this.children[i3].toNode());
-      }
-      return node;
-    }
-    toMarkup() {
-      var markup = '<svg xmlns="http://www.w3.org/2000/svg"';
-      for (var attr of Object.keys(this.attributes)) {
-        markup += " " + attr + '="' + escape(this.attributes[attr]) + '"';
-      }
-      markup += ">";
-      for (var i3 = 0; i3 < this.children.length; i3++) {
-        markup += this.children[i3].toMarkup();
-      }
-      markup += "</svg>";
-      return markup;
-    }
-  };
-  var PathNode = class {
-    constructor(pathName, alternate) {
-      this.pathName = void 0;
-      this.alternate = void 0;
-      this.pathName = pathName;
-      this.alternate = alternate;
-    }
-    toNode() {
-      var svgNS = "http://www.w3.org/2000/svg";
-      var node = document.createElementNS(svgNS, "path");
-      if (this.alternate) {
-        node.setAttribute("d", this.alternate);
-      } else {
-        node.setAttribute("d", path[this.pathName]);
-      }
-      return node;
-    }
-    toMarkup() {
-      if (this.alternate) {
-        return '<path d="' + escape(this.alternate) + '"/>';
-      } else {
-        return '<path d="' + escape(path[this.pathName]) + '"/>';
-      }
-    }
-  };
-  var LineNode = class {
-    constructor(attributes) {
-      this.attributes = void 0;
-      this.attributes = attributes || {};
-    }
-    toNode() {
-      var svgNS = "http://www.w3.org/2000/svg";
-      var node = document.createElementNS(svgNS, "line");
-      for (var attr of Object.keys(this.attributes)) {
-        node.setAttribute(attr, this.attributes[attr]);
-      }
-      return node;
-    }
-    toMarkup() {
-      var markup = "<line";
-      for (var attr of Object.keys(this.attributes)) {
-        markup += " " + attr + '="' + escape(this.attributes[attr]) + '"';
-      }
-      markup += "/>";
-      return markup;
-    }
-  };
-  function assertSymbolDomNode(group) {
-    if (group instanceof SymbolNode) {
-      return group;
-    } else {
-      throw new Error("Expected symbolNode but got " + String(group) + ".");
-    }
-  }
-  function assertSpan(group) {
-    if (group instanceof Span) {
-      return group;
-    } else {
-      throw new Error("Expected span<HtmlDomNode> but got " + String(group) + ".");
-    }
-  }
-  var hasHtmlDomChildren = (node) => node instanceof Span || node instanceof Anchor || node instanceof DocumentFragment;
   var fontMetricsData = {
     "AMS-Regular": {
       "32": [0, 0, 0, 0, 0.25],
@@ -31350,6 +30991,736 @@ ${prefix}
     }
     return fontMetricsBySizeIndex[sizeIndex];
   }
+  var sizeStyleMap = [
+    // Each element contains [textsize, scriptsize, scriptscriptsize].
+    // The size mappings are taken from TeX with \normalsize=10pt.
+    [1, 1, 1],
+    // size1: [5, 5, 5]              \tiny
+    [2, 1, 1],
+    // size2: [6, 5, 5]
+    [3, 1, 1],
+    // size3: [7, 5, 5]              \scriptsize
+    [4, 2, 1],
+    // size4: [8, 6, 5]              \footnotesize
+    [5, 2, 1],
+    // size5: [9, 6, 5]              \small
+    [6, 3, 1],
+    // size6: [10, 7, 5]             \normalsize
+    [7, 4, 2],
+    // size7: [12, 8, 6]             \large
+    [8, 6, 3],
+    // size8: [14.4, 10, 7]          \Large
+    [9, 7, 6],
+    // size9: [17.28, 12, 10]        \LARGE
+    [10, 8, 7],
+    // size10: [20.74, 14.4, 12]     \huge
+    [11, 10, 9]
+    // size11: [24.88, 20.74, 17.28] \HUGE
+  ];
+  var sizeMultipliers = [
+    // fontMetrics.js:getGlobalMetrics also uses size indexes, so if
+    // you change size indexes, change that function.
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1,
+    1.2,
+    1.44,
+    1.728,
+    2.074,
+    2.488
+  ];
+  var sizeAtStyle = function sizeAtStyle2(size, style2) {
+    return style2.size < 2 ? size : sizeStyleMap[size - 1][style2.size - 1];
+  };
+  var Options2 = class _Options {
+    // A font family applies to a group of fonts (i.e. SansSerif), while a font
+    // represents a specific font (i.e. SansSerif Bold).
+    // See: https://tex.stackexchange.com/questions/22350/difference-between-textrm-and-mathrm
+    /**
+     * The base size index.
+     */
+    constructor(data) {
+      this.style = void 0;
+      this.color = void 0;
+      this.size = void 0;
+      this.textSize = void 0;
+      this.phantom = void 0;
+      this.font = void 0;
+      this.fontFamily = void 0;
+      this.fontWeight = void 0;
+      this.fontShape = void 0;
+      this.sizeMultiplier = void 0;
+      this.maxSize = void 0;
+      this.minRuleThickness = void 0;
+      this._fontMetrics = void 0;
+      this.style = data.style;
+      this.color = data.color;
+      this.size = data.size || _Options.BASESIZE;
+      this.textSize = data.textSize || this.size;
+      this.phantom = !!data.phantom;
+      this.font = data.font || "";
+      this.fontFamily = data.fontFamily || "";
+      this.fontWeight = data.fontWeight || "";
+      this.fontShape = data.fontShape || "";
+      this.sizeMultiplier = sizeMultipliers[this.size - 1];
+      this.maxSize = data.maxSize;
+      this.minRuleThickness = data.minRuleThickness;
+      this._fontMetrics = void 0;
+    }
+    /**
+     * Returns a new options object with the same properties as "this".  Properties
+     * from "extension" will be copied to the new options object.
+     */
+    extend(extension) {
+      var data = {
+        style: this.style,
+        size: this.size,
+        textSize: this.textSize,
+        color: this.color,
+        phantom: this.phantom,
+        font: this.font,
+        fontFamily: this.fontFamily,
+        fontWeight: this.fontWeight,
+        fontShape: this.fontShape,
+        maxSize: this.maxSize,
+        minRuleThickness: this.minRuleThickness
+      };
+      for (var key in extension) {
+        if (extension.hasOwnProperty(key)) {
+          data[key] = extension[key];
+        }
+      }
+      return new _Options(data);
+    }
+    /**
+     * Return an options object with the given style. If `this.style === style`,
+     * returns `this`.
+     */
+    havingStyle(style2) {
+      if (this.style === style2) {
+        return this;
+      } else {
+        return this.extend({
+          style: style2,
+          size: sizeAtStyle(this.textSize, style2)
+        });
+      }
+    }
+    /**
+     * Return an options object with a cramped version of the current style. If
+     * the current style is cramped, returns `this`.
+     */
+    havingCrampedStyle() {
+      return this.havingStyle(this.style.cramp());
+    }
+    /**
+     * Return an options object with the given size and in at least `\textstyle`.
+     * Returns `this` if appropriate.
+     */
+    havingSize(size) {
+      if (this.size === size && this.textSize === size) {
+        return this;
+      } else {
+        return this.extend({
+          style: this.style.text(),
+          size,
+          textSize: size,
+          sizeMultiplier: sizeMultipliers[size - 1]
+        });
+      }
+    }
+    /**
+     * Like `this.havingSize(BASESIZE).havingStyle(style)`. If `style` is omitted,
+     * changes to at least `\textstyle`.
+     */
+    havingBaseStyle(style2) {
+      style2 = style2 || this.style.text();
+      var wantSize = sizeAtStyle(_Options.BASESIZE, style2);
+      if (this.size === wantSize && this.textSize === _Options.BASESIZE && this.style === style2) {
+        return this;
+      } else {
+        return this.extend({
+          style: style2,
+          size: wantSize
+        });
+      }
+    }
+    /**
+     * Remove the effect of sizing changes such as \Huge.
+     * Keep the effect of the current style, such as \scriptstyle.
+     */
+    havingBaseSizing() {
+      var size;
+      switch (this.style.id) {
+        case 4:
+        case 5:
+          size = 3;
+          break;
+        case 6:
+        case 7:
+          size = 1;
+          break;
+        default:
+          size = 6;
+      }
+      return this.extend({
+        style: this.style.text(),
+        size
+      });
+    }
+    /**
+     * Create a new options object with the given color.
+     */
+    withColor(color) {
+      return this.extend({
+        color
+      });
+    }
+    /**
+     * Create a new options object with "phantom" set to true.
+     */
+    withPhantom() {
+      return this.extend({
+        phantom: true
+      });
+    }
+    /**
+     * Creates a new options object with the given math font or old text font.
+     * @type {[type]}
+     */
+    withFont(font) {
+      return this.extend({
+        font
+      });
+    }
+    /**
+     * Create a new options objects with the given fontFamily.
+     */
+    withTextFontFamily(fontFamily) {
+      return this.extend({
+        fontFamily,
+        font: ""
+      });
+    }
+    /**
+     * Creates a new options object with the given font weight
+     */
+    withTextFontWeight(fontWeight) {
+      return this.extend({
+        fontWeight,
+        font: ""
+      });
+    }
+    /**
+     * Creates a new options object with the given font weight
+     */
+    withTextFontShape(fontShape) {
+      return this.extend({
+        fontShape,
+        font: ""
+      });
+    }
+    /**
+     * Return the CSS sizing classes required to switch from enclosing options
+     * `oldOptions` to `this`. Returns an array of classes.
+     */
+    sizingClasses(oldOptions) {
+      if (oldOptions.size !== this.size) {
+        return ["sizing", "reset-size" + oldOptions.size, "size" + this.size];
+      } else {
+        return [];
+      }
+    }
+    /**
+     * Return the CSS sizing classes required to switch to the base size. Like
+     * `this.havingSize(BASESIZE).sizingClasses(this)`.
+     */
+    baseSizingClasses() {
+      if (this.size !== _Options.BASESIZE) {
+        return ["sizing", "reset-size" + this.size, "size" + _Options.BASESIZE];
+      } else {
+        return [];
+      }
+    }
+    /**
+     * Return the font metrics for this size.
+     */
+    fontMetrics() {
+      if (!this._fontMetrics) {
+        this._fontMetrics = getGlobalMetrics(this.size);
+      }
+      return this._fontMetrics;
+    }
+    /**
+     * Gets the CSS color of the current options object
+     */
+    getColor() {
+      if (this.phantom) {
+        return "transparent";
+      } else {
+        return this.color;
+      }
+    }
+  };
+  Options2.BASESIZE = 6;
+  var ptPerUnit = {
+    // https://en.wikibooks.org/wiki/LaTeX/Lengths and
+    // https://tex.stackexchange.com/a/8263
+    "pt": 1,
+    // TeX point
+    "mm": 7227 / 2540,
+    // millimeter
+    "cm": 7227 / 254,
+    // centimeter
+    "in": 72.27,
+    // inch
+    "bp": 803 / 800,
+    // big (PostScript) points
+    "pc": 12,
+    // pica
+    "dd": 1238 / 1157,
+    // didot
+    "cc": 14856 / 1157,
+    // cicero (12 didot)
+    "nd": 685 / 642,
+    // new didot
+    "nc": 1370 / 107,
+    // new cicero (12 new didot)
+    "sp": 1 / 65536,
+    // scaled point (TeX's internal smallest unit)
+    // https://tex.stackexchange.com/a/41371
+    "px": 803 / 800
+    // \pdfpxdimen defaults to 1 bp in pdfTeX and LuaTeX
+  };
+  var relativeUnit = {
+    "ex": true,
+    "em": true,
+    "mu": true
+  };
+  var validUnit = function validUnit2(unit) {
+    if (typeof unit !== "string") {
+      unit = unit.unit;
+    }
+    return unit in ptPerUnit || unit in relativeUnit || unit === "ex";
+  };
+  var calculateSize = function calculateSize2(sizeValue, options) {
+    var scale;
+    if (sizeValue.unit in ptPerUnit) {
+      scale = ptPerUnit[sizeValue.unit] / options.fontMetrics().ptPerEm / options.sizeMultiplier;
+    } else if (sizeValue.unit === "mu") {
+      scale = options.fontMetrics().cssEmPerMu;
+    } else {
+      var unitOptions;
+      if (options.style.isTight()) {
+        unitOptions = options.havingStyle(options.style.text());
+      } else {
+        unitOptions = options;
+      }
+      if (sizeValue.unit === "ex") {
+        scale = unitOptions.fontMetrics().xHeight;
+      } else if (sizeValue.unit === "em") {
+        scale = unitOptions.fontMetrics().quad;
+      } else {
+        throw new ParseError("Invalid unit: '" + sizeValue.unit + "'");
+      }
+      if (unitOptions !== options) {
+        scale *= unitOptions.sizeMultiplier / options.sizeMultiplier;
+      }
+    }
+    return Math.min(sizeValue.number * scale, options.maxSize);
+  };
+  var makeEm = function makeEm2(n) {
+    return +n.toFixed(4) + "em";
+  };
+  var createClass = function createClass2(classes) {
+    return classes.filter((cls) => cls).join(" ");
+  };
+  var initNode = function initNode2(classes, options, style2) {
+    this.classes = classes || [];
+    this.attributes = {};
+    this.height = 0;
+    this.depth = 0;
+    this.maxFontSize = 0;
+    this.style = style2 || {};
+    if (options) {
+      if (options.style.isTight()) {
+        this.classes.push("mtight");
+      }
+      var color = options.getColor();
+      if (color) {
+        this.style.color = color;
+      }
+    }
+  };
+  var toNode = function toNode2(tagName) {
+    var node = document.createElement(tagName);
+    node.className = createClass(this.classes);
+    for (var style2 in this.style) {
+      if (this.style.hasOwnProperty(style2)) {
+        node.style[style2] = this.style[style2];
+      }
+    }
+    for (var attr in this.attributes) {
+      if (this.attributes.hasOwnProperty(attr)) {
+        node.setAttribute(attr, this.attributes[attr]);
+      }
+    }
+    for (var i3 = 0; i3 < this.children.length; i3++) {
+      node.appendChild(this.children[i3].toNode());
+    }
+    return node;
+  };
+  var invalidAttributeNameRegex = /[\s"'>/=\x00-\x1f]/;
+  var toMarkup = function toMarkup2(tagName) {
+    var markup = "<" + tagName;
+    if (this.classes.length) {
+      markup += ' class="' + utils.escape(createClass(this.classes)) + '"';
+    }
+    var styles2 = "";
+    for (var style2 in this.style) {
+      if (this.style.hasOwnProperty(style2)) {
+        styles2 += utils.hyphenate(style2) + ":" + this.style[style2] + ";";
+      }
+    }
+    if (styles2) {
+      markup += ' style="' + utils.escape(styles2) + '"';
+    }
+    for (var attr in this.attributes) {
+      if (this.attributes.hasOwnProperty(attr)) {
+        if (invalidAttributeNameRegex.test(attr)) {
+          throw new ParseError("Invalid attribute name '" + attr + "'");
+        }
+        markup += " " + attr + '="' + utils.escape(this.attributes[attr]) + '"';
+      }
+    }
+    markup += ">";
+    for (var i3 = 0; i3 < this.children.length; i3++) {
+      markup += this.children[i3].toMarkup();
+    }
+    markup += "</" + tagName + ">";
+    return markup;
+  };
+  var Span = class {
+    constructor(classes, children, options, style2) {
+      this.children = void 0;
+      this.attributes = void 0;
+      this.classes = void 0;
+      this.height = void 0;
+      this.depth = void 0;
+      this.width = void 0;
+      this.maxFontSize = void 0;
+      this.style = void 0;
+      initNode.call(this, classes, options, style2);
+      this.children = children || [];
+    }
+    /**
+     * Sets an arbitrary attribute on the span. Warning: use this wisely. Not
+     * all browsers support attributes the same, and having too many custom
+     * attributes is probably bad.
+     */
+    setAttribute(attribute, value) {
+      this.attributes[attribute] = value;
+    }
+    hasClass(className) {
+      return utils.contains(this.classes, className);
+    }
+    toNode() {
+      return toNode.call(this, "span");
+    }
+    toMarkup() {
+      return toMarkup.call(this, "span");
+    }
+  };
+  var Anchor = class {
+    constructor(href, classes, children, options) {
+      this.children = void 0;
+      this.attributes = void 0;
+      this.classes = void 0;
+      this.height = void 0;
+      this.depth = void 0;
+      this.maxFontSize = void 0;
+      this.style = void 0;
+      initNode.call(this, classes, options);
+      this.children = children || [];
+      this.setAttribute("href", href);
+    }
+    setAttribute(attribute, value) {
+      this.attributes[attribute] = value;
+    }
+    hasClass(className) {
+      return utils.contains(this.classes, className);
+    }
+    toNode() {
+      return toNode.call(this, "a");
+    }
+    toMarkup() {
+      return toMarkup.call(this, "a");
+    }
+  };
+  var Img = class {
+    constructor(src, alt, style2) {
+      this.src = void 0;
+      this.alt = void 0;
+      this.classes = void 0;
+      this.height = void 0;
+      this.depth = void 0;
+      this.maxFontSize = void 0;
+      this.style = void 0;
+      this.alt = alt;
+      this.src = src;
+      this.classes = ["mord"];
+      this.style = style2;
+    }
+    hasClass(className) {
+      return utils.contains(this.classes, className);
+    }
+    toNode() {
+      var node = document.createElement("img");
+      node.src = this.src;
+      node.alt = this.alt;
+      node.className = "mord";
+      for (var style2 in this.style) {
+        if (this.style.hasOwnProperty(style2)) {
+          node.style[style2] = this.style[style2];
+        }
+      }
+      return node;
+    }
+    toMarkup() {
+      var markup = '<img src="' + utils.escape(this.src) + '"' + (' alt="' + utils.escape(this.alt) + '"');
+      var styles2 = "";
+      for (var style2 in this.style) {
+        if (this.style.hasOwnProperty(style2)) {
+          styles2 += utils.hyphenate(style2) + ":" + this.style[style2] + ";";
+        }
+      }
+      if (styles2) {
+        markup += ' style="' + utils.escape(styles2) + '"';
+      }
+      markup += "'/>";
+      return markup;
+    }
+  };
+  var iCombinations = {
+    "î": "ı̂",
+    "ï": "ı̈",
+    "í": "ı́",
+    // 'ī': '\u0131\u0304', // enable when we add Extended Latin
+    "ì": "ı̀"
+  };
+  var SymbolNode = class {
+    constructor(text2, height, depth, italic, skew, width, classes, style2) {
+      this.text = void 0;
+      this.height = void 0;
+      this.depth = void 0;
+      this.italic = void 0;
+      this.skew = void 0;
+      this.width = void 0;
+      this.maxFontSize = void 0;
+      this.classes = void 0;
+      this.style = void 0;
+      this.text = text2;
+      this.height = height || 0;
+      this.depth = depth || 0;
+      this.italic = italic || 0;
+      this.skew = skew || 0;
+      this.width = width || 0;
+      this.classes = classes || [];
+      this.style = style2 || {};
+      this.maxFontSize = 0;
+      var script = scriptFromCodepoint(this.text.charCodeAt(0));
+      if (script) {
+        this.classes.push(script + "_fallback");
+      }
+      if (/[îïíì]/.test(this.text)) {
+        this.text = iCombinations[this.text];
+      }
+    }
+    hasClass(className) {
+      return utils.contains(this.classes, className);
+    }
+    /**
+     * Creates a text node or span from a symbol node. Note that a span is only
+     * created if it is needed.
+     */
+    toNode() {
+      var node = document.createTextNode(this.text);
+      var span = null;
+      if (this.italic > 0) {
+        span = document.createElement("span");
+        span.style.marginRight = makeEm(this.italic);
+      }
+      if (this.classes.length > 0) {
+        span = span || document.createElement("span");
+        span.className = createClass(this.classes);
+      }
+      for (var style2 in this.style) {
+        if (this.style.hasOwnProperty(style2)) {
+          span = span || document.createElement("span");
+          span.style[style2] = this.style[style2];
+        }
+      }
+      if (span) {
+        span.appendChild(node);
+        return span;
+      } else {
+        return node;
+      }
+    }
+    /**
+     * Creates markup for a symbol node.
+     */
+    toMarkup() {
+      var needsSpan = false;
+      var markup = "<span";
+      if (this.classes.length) {
+        needsSpan = true;
+        markup += ' class="';
+        markup += utils.escape(createClass(this.classes));
+        markup += '"';
+      }
+      var styles2 = "";
+      if (this.italic > 0) {
+        styles2 += "margin-right:" + this.italic + "em;";
+      }
+      for (var style2 in this.style) {
+        if (this.style.hasOwnProperty(style2)) {
+          styles2 += utils.hyphenate(style2) + ":" + this.style[style2] + ";";
+        }
+      }
+      if (styles2) {
+        needsSpan = true;
+        markup += ' style="' + utils.escape(styles2) + '"';
+      }
+      var escaped = utils.escape(this.text);
+      if (needsSpan) {
+        markup += ">";
+        markup += escaped;
+        markup += "</span>";
+        return markup;
+      } else {
+        return escaped;
+      }
+    }
+  };
+  var SvgNode = class {
+    constructor(children, attributes) {
+      this.children = void 0;
+      this.attributes = void 0;
+      this.children = children || [];
+      this.attributes = attributes || {};
+    }
+    toNode() {
+      var svgNS = "http://www.w3.org/2000/svg";
+      var node = document.createElementNS(svgNS, "svg");
+      for (var attr in this.attributes) {
+        if (Object.prototype.hasOwnProperty.call(this.attributes, attr)) {
+          node.setAttribute(attr, this.attributes[attr]);
+        }
+      }
+      for (var i3 = 0; i3 < this.children.length; i3++) {
+        node.appendChild(this.children[i3].toNode());
+      }
+      return node;
+    }
+    toMarkup() {
+      var markup = '<svg xmlns="http://www.w3.org/2000/svg"';
+      for (var attr in this.attributes) {
+        if (Object.prototype.hasOwnProperty.call(this.attributes, attr)) {
+          markup += " " + attr + '="' + utils.escape(this.attributes[attr]) + '"';
+        }
+      }
+      markup += ">";
+      for (var i3 = 0; i3 < this.children.length; i3++) {
+        markup += this.children[i3].toMarkup();
+      }
+      markup += "</svg>";
+      return markup;
+    }
+  };
+  var PathNode = class {
+    constructor(pathName, alternate) {
+      this.pathName = void 0;
+      this.alternate = void 0;
+      this.pathName = pathName;
+      this.alternate = alternate;
+    }
+    toNode() {
+      var svgNS = "http://www.w3.org/2000/svg";
+      var node = document.createElementNS(svgNS, "path");
+      if (this.alternate) {
+        node.setAttribute("d", this.alternate);
+      } else {
+        node.setAttribute("d", path[this.pathName]);
+      }
+      return node;
+    }
+    toMarkup() {
+      if (this.alternate) {
+        return '<path d="' + utils.escape(this.alternate) + '"/>';
+      } else {
+        return '<path d="' + utils.escape(path[this.pathName]) + '"/>';
+      }
+    }
+  };
+  var LineNode = class {
+    constructor(attributes) {
+      this.attributes = void 0;
+      this.attributes = attributes || {};
+    }
+    toNode() {
+      var svgNS = "http://www.w3.org/2000/svg";
+      var node = document.createElementNS(svgNS, "line");
+      for (var attr in this.attributes) {
+        if (Object.prototype.hasOwnProperty.call(this.attributes, attr)) {
+          node.setAttribute(attr, this.attributes[attr]);
+        }
+      }
+      return node;
+    }
+    toMarkup() {
+      var markup = "<line";
+      for (var attr in this.attributes) {
+        if (Object.prototype.hasOwnProperty.call(this.attributes, attr)) {
+          markup += " " + attr + '="' + utils.escape(this.attributes[attr]) + '"';
+        }
+      }
+      markup += "/>";
+      return markup;
+    }
+  };
+  function assertSymbolDomNode(group) {
+    if (group instanceof SymbolNode) {
+      return group;
+    } else {
+      throw new Error("Expected symbolNode but got " + String(group) + ".");
+    }
+  }
+  function assertSpan(group) {
+    if (group instanceof Span) {
+      return group;
+    } else {
+      throw new Error("Expected span<HtmlDomNode> but got " + String(group) + ".");
+    }
+  }
+  var ATOMS = {
+    "bin": 1,
+    "close": 1,
+    "inner": 1,
+    "open": 1,
+    "punct": 1,
+    "rel": 1
+  };
+  var NON_ATOMS = {
+    "accent-token": 1,
+    "mathord": 1,
+    "op-token": 1,
+    "spacing": 1,
+    "textord": 1
+  };
   var symbols = {
     "math": {},
     "text": {}
@@ -31405,8 +31776,6 @@ ${prefix}
   defineSymbol(math, main, rel, "∋", "\\owns");
   defineSymbol(math, main, punct, ".", "\\ldotp");
   defineSymbol(math, main, punct, "⋅", "\\cdotp");
-  defineSymbol(math, main, punct, "⋅", "·");
-  defineSymbol(text, main, textord, "⋅", "·");
   defineSymbol(math, main, textord, "#", "\\#");
   defineSymbol(text, main, textord, "#", "\\#");
   defineSymbol(math, main, textord, "&", "\\&");
@@ -31831,8 +32200,8 @@ ${prefix}
   defineSymbol(text, main, spacing, " ", " ");
   defineSymbol(text, main, spacing, " ", "\\space");
   defineSymbol(text, main, spacing, " ", "\\nobreakspace");
-  defineSymbol(math, main, spacing, "", "\\nobreak");
-  defineSymbol(math, main, spacing, "", "\\allowbreak");
+  defineSymbol(math, main, spacing, null, "\\nobreak");
+  defineSymbol(math, main, spacing, null, "\\allowbreak");
   defineSymbol(math, main, punct, ",", ",");
   defineSymbol(math, main, punct, ";", ";");
   defineSymbol(math, ams, bin, "⊼", "\\barwedge", true);
@@ -32017,7 +32386,7 @@ ${prefix}
   defineSymbol(text, ams, textord, "Z", "ℤ");
   defineSymbol(math, main, mathord, "h", "ℎ");
   defineSymbol(text, main, mathord, "h", "ℎ");
-  var wideChar;
+  var wideChar = "";
   for (_i3 = 0; _i3 < letters.length; _i3++) {
     _ch3 = letters.charAt(_i3);
     wideChar = String.fromCharCode(55349, 56320 + _i3);
@@ -32086,146 +32455,97 @@ ${prefix}
   }
   var _ch5;
   var _i5;
-  var boldUpright = {
-    mathClass: "mathbf",
-    textClass: "textbf",
-    font: "Main-Bold"
-  };
-  var italic = {
-    mathClass: "mathnormal",
-    textClass: "textit",
-    font: "Math-Italic"
-  };
-  var boldItalic = {
-    mathClass: "boldsymbol",
-    textClass: "boldsymbol",
-    font: "Main-BoldItalic"
-  };
-  var script = {
-    mathClass: "mathscr",
-    textClass: "textscr",
-    font: "Script-Regular"
-  };
-  var noFont = {
-    mathClass: "",
-    textClass: "",
-    font: ""
-  };
-  var fraktur = {
-    mathClass: "mathfrak",
-    textClass: "textfrak",
-    font: "Fraktur-Regular"
-  };
-  var doubleStruck = {
-    mathClass: "mathbb",
-    textClass: "textbb",
-    font: "AMS-Regular"
-  };
-  var boldFraktur = {
-    mathClass: "mathboldfrak",
-    textClass: "textboldfrak",
-    font: "Fraktur-Regular"
-  };
-  var sansSerif = {
-    mathClass: "mathsf",
-    textClass: "textsf",
-    font: "SansSerif-Regular"
-  };
-  var boldSansSerif = {
-    mathClass: "mathboldsf",
-    textClass: "textboldsf",
-    font: "SansSerif-Bold"
-  };
-  var italicSansSerif = {
-    mathClass: "mathitsf",
-    textClass: "textitsf",
-    font: "SansSerif-Italic"
-  };
-  var monospace = {
-    mathClass: "mathtt",
-    textClass: "texttt",
-    font: "Typewriter-Regular"
-  };
   var wideLatinLetterData = [
-    boldUpright,
-    boldUpright,
-    // A-Z, a-z
-    italic,
-    italic,
-    // A-Z, a-z
-    boldItalic,
-    boldItalic,
-    // A-Z, a-z
+    ["mathbf", "textbf", "Main-Bold"],
+    // A-Z bold upright
+    ["mathbf", "textbf", "Main-Bold"],
+    // a-z bold upright
+    ["mathnormal", "textit", "Math-Italic"],
+    // A-Z italic
+    ["mathnormal", "textit", "Math-Italic"],
+    // a-z italic
+    ["boldsymbol", "boldsymbol", "Main-BoldItalic"],
+    // A-Z bold italic
+    ["boldsymbol", "boldsymbol", "Main-BoldItalic"],
+    // a-z bold italic
     // Map fancy A-Z letters to script, not calligraphic.
     // This aligns with unicode-math and math fonts (except Cambria Math).
-    script,
-    noFont,
-    // A-Z script, a-z — no font
-    noFont,
-    noFont,
-    // A-Z bold script, a-z bold script — no font
-    fraktur,
-    fraktur,
-    // A-Z, a-z
-    doubleStruck,
-    doubleStruck,
-    // A-Z double-struck, k double-struck
+    ["mathscr", "textscr", "Script-Regular"],
+    // A-Z script
+    ["", "", ""],
+    // a-z script.  No font
+    ["", "", ""],
+    // A-Z bold script. No font
+    ["", "", ""],
+    // a-z bold script. No font
+    ["mathfrak", "textfrak", "Fraktur-Regular"],
+    // A-Z Fraktur
+    ["mathfrak", "textfrak", "Fraktur-Regular"],
+    // a-z Fraktur
+    ["mathbb", "textbb", "AMS-Regular"],
+    // A-Z double-struck
+    ["mathbb", "textbb", "AMS-Regular"],
+    // k double-struck
     // Note that we are using a bold font, but font metrics for regular Fraktur.
-    boldFraktur,
-    boldFraktur,
-    // A-Z, a-z
-    sansSerif,
-    sansSerif,
-    // A-Z, a-z
-    boldSansSerif,
-    boldSansSerif,
-    // A-Z, a-z
-    italicSansSerif,
-    italicSansSerif,
-    // A-Z, a-z
-    noFont,
-    noFont,
-    // A-Z bold italic sans, a-z bold italic sans - no font
-    monospace,
-    monospace
-    // A-Z, a-z
+    ["mathboldfrak", "textboldfrak", "Fraktur-Regular"],
+    // A-Z bold Fraktur
+    ["mathboldfrak", "textboldfrak", "Fraktur-Regular"],
+    // a-z bold Fraktur
+    ["mathsf", "textsf", "SansSerif-Regular"],
+    // A-Z sans-serif
+    ["mathsf", "textsf", "SansSerif-Regular"],
+    // a-z sans-serif
+    ["mathboldsf", "textboldsf", "SansSerif-Bold"],
+    // A-Z bold sans-serif
+    ["mathboldsf", "textboldsf", "SansSerif-Bold"],
+    // a-z bold sans-serif
+    ["mathitsf", "textitsf", "SansSerif-Italic"],
+    // A-Z italic sans-serif
+    ["mathitsf", "textitsf", "SansSerif-Italic"],
+    // a-z italic sans-serif
+    ["", "", ""],
+    // A-Z bold italic sans. No font
+    ["", "", ""],
+    // a-z bold italic sans. No font
+    ["mathtt", "texttt", "Typewriter-Regular"],
+    // A-Z monospace
+    ["mathtt", "texttt", "Typewriter-Regular"]
+    // a-z monospace
   ];
   var wideNumeralData = [
-    boldUpright,
-    // 0-9
-    noFont,
+    ["mathbf", "textbf", "Main-Bold"],
+    // 0-9 bold
+    ["", "", ""],
     // 0-9 double-struck. No KaTeX font.
-    sansSerif,
-    // 0-9
-    boldSansSerif,
-    // 0-9
-    monospace
-    // 0-9
+    ["mathsf", "textsf", "SansSerif-Regular"],
+    // 0-9 sans-serif
+    ["mathboldsf", "textboldsf", "SansSerif-Bold"],
+    // 0-9 bold sans-serif
+    ["mathtt", "texttt", "Typewriter-Regular"]
+    // 0-9 monospace
   ];
-  var wideCharacterFont = (wideChar2) => {
+  var wideCharacterFont = function wideCharacterFont2(wideChar2, mode) {
     var H = wideChar2.charCodeAt(0);
     var L = wideChar2.charCodeAt(1);
     var codePoint = (H - 55296) * 1024 + (L - 56320) + 65536;
+    var j2 = mode === "math" ? 0 : 1;
     if (119808 <= codePoint && codePoint < 120484) {
       var i3 = Math.floor((codePoint - 119808) / 26);
-      return wideLatinLetterData[i3];
+      return [wideLatinLetterData[i3][2], wideLatinLetterData[i3][j2]];
     } else if (120782 <= codePoint && codePoint <= 120831) {
       var _i6 = Math.floor((codePoint - 120782) / 10);
-      return wideNumeralData[_i6];
+      return [wideNumeralData[_i6][2], wideNumeralData[_i6][j2]];
     } else if (codePoint === 120485 || codePoint === 120486) {
-      return wideLatinLetterData[0];
+      return [wideLatinLetterData[0][2], wideLatinLetterData[0][j2]];
     } else if (120486 < codePoint && codePoint < 120782) {
-      return noFont;
+      return ["", ""];
     } else {
       throw new ParseError("Unsupported character: " + wideChar2);
     }
   };
   var lookupSymbol = function lookupSymbol2(value, fontName, mode) {
-    if (symbols[mode][value]) {
-      var replacement = symbols[mode][value].replace;
-      if (replacement) {
-        value = replacement;
-      }
+    if (symbols[mode][value] && symbols[mode][value].replace) {
+      value = symbols[mode][value].replace;
     }
     return {
       value,
@@ -32238,11 +32558,11 @@ ${prefix}
     value = lookup.value;
     var symbolNode;
     if (metrics) {
-      var italic2 = metrics.italic;
+      var italic = metrics.italic;
       if (mode === "text" || options && options.font === "mathit") {
-        italic2 = 0;
+        italic = 0;
       }
-      symbolNode = new SymbolNode(value, metrics.height, metrics.depth, italic2, metrics.skew, metrics.width, classes);
+      symbolNode = new SymbolNode(value, metrics.height, metrics.depth, italic, metrics.skew, metrics.width, classes);
     } else {
       typeof console !== "undefined" && console.warn("No character metrics " + ("for '" + value + "' in style '" + fontName + "' and mode '" + mode + "'"));
       symbolNode = new SymbolNode(value, 0, 0, 0, 0, 0, classes);
@@ -32271,7 +32591,7 @@ ${prefix}
       return makeSymbol(value, "AMS-Regular", mode, options, classes.concat(["amsrm"]));
     }
   };
-  var boldSymbol = function boldSymbol2(value, mode, type) {
+  var boldsymbol = function boldsymbol2(value, mode, options, classes, type) {
     if (type !== "textord" && lookupSymbol(value, "Math-BoldItalic", mode).metrics) {
       return {
         fontName: "Math-BoldItalic",
@@ -32288,36 +32608,28 @@ ${prefix}
     var mode = group.mode;
     var text2 = group.text;
     var classes = ["mord"];
-    var {
-      font,
-      fontFamily,
-      fontWeight,
-      fontShape
-    } = options;
-    var useFont = mode === "math" || mode === "text" && !!font;
-    var fontOrFamily = useFont ? font : fontFamily;
+    var isFont = mode === "math" || mode === "text" && options.font;
+    var fontOrFamily = isFont ? options.font : options.fontFamily;
     var wideFontName = "";
     var wideFontClass = "";
     if (text2.charCodeAt(0) === 55349) {
-      var wideCharData = wideCharacterFont(text2);
-      wideFontName = wideCharData.font;
-      wideFontClass = wideCharData[mode + "Class"];
+      [wideFontName, wideFontClass] = wideCharacterFont(text2, mode);
     }
-    if (wideFontName) {
+    if (wideFontName.length > 0) {
       return makeSymbol(text2, wideFontName, mode, options, classes.concat(wideFontClass));
     } else if (fontOrFamily) {
       var fontName;
       var fontClasses;
       if (fontOrFamily === "boldsymbol") {
-        var fontData = boldSymbol(text2, mode, type);
+        var fontData = boldsymbol(text2, mode, options, classes, type);
         fontName = fontData.fontName;
         fontClasses = [fontData.fontClass];
-      } else if (useFont) {
-        fontName = fontMap[font].fontName;
-        fontClasses = [font];
+      } else if (isFont) {
+        fontName = fontMap[fontOrFamily].fontName;
+        fontClasses = [fontOrFamily];
       } else {
-        fontName = retrieveTextFontName(fontFamily, fontWeight, fontShape);
-        fontClasses = [fontFamily, fontWeight, fontShape];
+        fontName = retrieveTextFontName(fontOrFamily, options.fontWeight, options.fontShape);
+        fontClasses = [fontOrFamily, options.fontWeight, options.fontShape];
       }
       if (lookupSymbol(text2, fontName, mode).metrics) {
         return makeSymbol(text2, fontName, mode, options, classes.concat(fontClasses));
@@ -32332,23 +32644,23 @@ ${prefix}
     if (type === "mathord") {
       return makeSymbol(text2, "Math-Italic", mode, options, classes.concat(["mathnormal"]));
     } else if (type === "textord") {
-      var _font = symbols[mode][text2] && symbols[mode][text2].font;
-      if (_font === "ams") {
-        var _fontName = retrieveTextFontName("amsrm", fontWeight, fontShape);
-        return makeSymbol(text2, _fontName, mode, options, classes.concat("amsrm", fontWeight, fontShape));
-      } else if (_font === "main" || !_font) {
-        var _fontName2 = retrieveTextFontName("textrm", fontWeight, fontShape);
-        return makeSymbol(text2, _fontName2, mode, options, classes.concat(fontWeight, fontShape));
+      var font = symbols[mode][text2] && symbols[mode][text2].font;
+      if (font === "ams") {
+        var _fontName = retrieveTextFontName("amsrm", options.fontWeight, options.fontShape);
+        return makeSymbol(text2, _fontName, mode, options, classes.concat("amsrm", options.fontWeight, options.fontShape));
+      } else if (font === "main" || !font) {
+        var _fontName2 = retrieveTextFontName("textrm", options.fontWeight, options.fontShape);
+        return makeSymbol(text2, _fontName2, mode, options, classes.concat(options.fontWeight, options.fontShape));
       } else {
-        var _fontName3 = retrieveTextFontName(_font, fontWeight, fontShape);
-        return makeSymbol(text2, _fontName3, mode, options, classes.concat(_fontName3, fontWeight, fontShape));
+        var _fontName3 = retrieveTextFontName(font, options.fontWeight, options.fontShape);
+        return makeSymbol(text2, _fontName3, mode, options, classes.concat(_fontName3, options.fontWeight, options.fontShape));
       }
     } else {
       throw new Error("unexpected type: " + type + " in makeOrd");
     }
   };
   var canCombine = (prev, next) => {
-    if (createClass(prev.classes) !== createClass(next.classes) || prev.skew !== next.skew || prev.maxFontSize !== next.maxFontSize || prev.italic !== 0 && prev.hasClass("mathnormal")) {
+    if (createClass(prev.classes) !== createClass(next.classes) || prev.skew !== next.skew || prev.maxFontSize !== next.maxFontSize) {
       return false;
     }
     if (prev.classes.length === 1) {
@@ -32357,13 +32669,13 @@ ${prefix}
         return false;
       }
     }
-    for (var key of Object.keys(prev.style)) {
-      if (prev.style[key] !== next.style[key]) {
+    for (var style2 in prev.style) {
+      if (prev.style.hasOwnProperty(style2) && prev.style[style2] !== next.style[style2]) {
         return false;
       }
     }
-    for (var _key of Object.keys(next.style)) {
-      if (prev.style[_key] !== next.style[_key]) {
+    for (var _style in next.style) {
+      if (next.style.hasOwnProperty(_style) && prev.style[_style] !== next.style[_style]) {
         return false;
       }
     }
@@ -32404,14 +32716,14 @@ ${prefix}
     elem.depth = depth;
     elem.maxFontSize = maxFontSize;
   };
-  var makeSpan = function makeSpan2(classes, children, options, style2) {
+  var makeSpan$2 = function makeSpan(classes, children, options, style2) {
     var span = new Span(classes, children, options, style2);
     sizeElementFromChildren(span);
     return span;
   };
   var makeSvgSpan = (classes, children, options, style2) => new Span(classes, children, options, style2);
   var makeLineSpan = function makeLineSpan2(className, options, thickness) {
-    var line = makeSpan([className], [], options);
+    var line = makeSpan$2([className], [], options);
     line.height = Math.max(thickness || options.fontMetrics().defaultRuleThickness, options.minRuleThickness);
     line.style.borderBottomWidth = makeEm(line.height);
     line.maxFontSize = 1;
@@ -32429,7 +32741,7 @@ ${prefix}
   };
   var wrapFragment = function wrapFragment2(group, options) {
     if (group instanceof DocumentFragment) {
-      return makeSpan([], [group], options);
+      return makeSpan$2([], [group], options);
     }
     return group;
   };
@@ -32496,7 +32808,7 @@ ${prefix}
       }
     }
     pstrutSize += 2;
-    var pstrut = makeSpan(["pstrut"], []);
+    var pstrut = makeSpan$2(["pstrut"], []);
     pstrut.style.height = makeEm(pstrutSize);
     var realChildren = [];
     var minPos = depth;
@@ -32510,7 +32822,7 @@ ${prefix}
         var _elem = _child.elem;
         var classes = _child.wrapperClasses || [];
         var style2 = _child.wrapperStyle || {};
-        var childWrap = makeSpan(classes, [pstrut, _elem], void 0, style2);
+        var childWrap = makeSpan$2(classes, [pstrut, _elem], void 0, style2);
         childWrap.style.top = makeEm(-pstrutSize - currPos - _elem.depth);
         if (_child.marginLeft) {
           childWrap.style.marginLeft = _child.marginLeft;
@@ -32524,19 +32836,19 @@ ${prefix}
       minPos = Math.min(minPos, currPos);
       maxPos = Math.max(maxPos, currPos);
     }
-    var vlist = makeSpan(["vlist"], realChildren);
+    var vlist = makeSpan$2(["vlist"], realChildren);
     vlist.style.height = makeEm(maxPos);
     var rows;
     if (minPos < 0) {
-      var emptySpan = makeSpan([], []);
-      var depthStrut = makeSpan(["vlist"], [emptySpan]);
+      var emptySpan = makeSpan$2([], []);
+      var depthStrut = makeSpan$2(["vlist"], [emptySpan]);
       depthStrut.style.height = makeEm(-minPos);
-      var topStrut = makeSpan(["vlist-s"], [new SymbolNode("​")]);
-      rows = [makeSpan(["vlist-r"], [vlist, topStrut]), makeSpan(["vlist-r"], [depthStrut])];
+      var topStrut = makeSpan$2(["vlist-s"], [new SymbolNode("​")]);
+      rows = [makeSpan$2(["vlist-r"], [vlist, topStrut]), makeSpan$2(["vlist-r"], [depthStrut])];
     } else {
-      rows = [makeSpan(["vlist-r"], [vlist])];
+      rows = [makeSpan$2(["vlist-r"], [vlist])];
     }
-    var vtable = makeSpan(["vlist-t"], rows);
+    var vtable = makeSpan$2(["vlist-t"], rows);
     if (rows.length === 2) {
       vtable.classes.push("vlist-t2");
     }
@@ -32545,14 +32857,13 @@ ${prefix}
     return vtable;
   };
   var makeGlue = (measurement, options) => {
-    var rule = makeSpan(["mspace"], [], options);
+    var rule = makeSpan$2(["mspace"], [], options);
     var size = calculateSize(measurement, options);
     rule.style.marginRight = makeEm(size);
     return rule;
   };
-  var retrieveTextFontName = (fontFamily, fontWeight, fontShape) => {
-    var baseFontName;
-    var fontStylesName;
+  var retrieveTextFontName = function retrieveTextFontName2(fontFamily, fontWeight, fontShape) {
+    var baseFontName = "";
     switch (fontFamily) {
       case "amsrm":
         baseFontName = "AMS";
@@ -32569,11 +32880,12 @@ ${prefix}
       default:
         baseFontName = fontFamily;
     }
+    var fontStylesName;
     if (fontWeight === "textbf" && fontShape === "textit") {
       fontStylesName = "BoldItalic";
     } else if (fontWeight === "textbf") {
       fontStylesName = "Bold";
-    } else if (fontShape === "textit") {
+    } else if (fontWeight === "textit") {
       fontStylesName = "Italic";
     } else {
       fontStylesName = "Regular";
@@ -32661,6 +32973,23 @@ ${prefix}
     span.style.height = makeEm(height);
     span.style.width = makeEm(width);
     return span;
+  };
+  var buildCommon = {
+    fontMap,
+    makeSymbol,
+    mathsym,
+    makeSpan: makeSpan$2,
+    makeSvgSpan,
+    makeLineSpan,
+    makeAnchor,
+    makeFragment,
+    wrapFragment,
+    makeVList,
+    makeOrd,
+    makeGlue,
+    staticSvg,
+    svgData,
+    tryCombineChars
   };
   var thinspace = {
     number: 3,
@@ -32805,8 +33134,9 @@ ${prefix}
   var ordargument = function ordargument2(arg) {
     return arg.type === "ordgroup" ? arg.body : [arg];
   };
-  var binLeftCanceller = /* @__PURE__ */ new Set(["leftmost", "mbin", "mopen", "mrel", "mop", "mpunct"]);
-  var binRightCanceller = /* @__PURE__ */ new Set(["rightmost", "mrel", "mclose", "mpunct"]);
+  var makeSpan$1 = buildCommon.makeSpan;
+  var binLeftCanceller = ["leftmost", "mbin", "mopen", "mrel", "mop", "mpunct"];
+  var binRightCanceller = ["rightmost", "mrel", "mclose", "mpunct"];
   var styleMap$1 = {
     "display": Style$1.DISPLAY,
     "text": Style$1.TEXT,
@@ -32837,7 +33167,7 @@ ${prefix}
         groups.push(output);
       }
     }
-    tryCombineChars(groups);
+    buildCommon.tryCombineChars(groups);
     if (!isRealGroup) {
       return groups;
     }
@@ -32850,34 +33180,33 @@ ${prefix}
         glueOptions = options.havingStyle(styleMap$1[node.style]);
       }
     }
-    var dummyPrev = makeSpan([surrounding[0] || "leftmost"], [], options);
-    var dummyNext = makeSpan([surrounding[1] || "rightmost"], [], options);
+    var dummyPrev = makeSpan$1([surrounding[0] || "leftmost"], [], options);
+    var dummyNext = makeSpan$1([surrounding[1] || "rightmost"], [], options);
     var isRoot = isRealGroup === "root";
-    _traverseNonSpaceNodes(groups, (node2, prev) => {
+    traverseNonSpaceNodes(groups, (node2, prev) => {
       var prevType = prev.classes[0];
       var type = node2.classes[0];
-      if (prevType === "mbin" && binRightCanceller.has(type)) {
+      if (prevType === "mbin" && utils.contains(binRightCanceller, type)) {
         prev.classes[0] = "mord";
-      } else if (type === "mbin" && binLeftCanceller.has(prevType)) {
+      } else if (type === "mbin" && utils.contains(binLeftCanceller, prevType)) {
         node2.classes[0] = "mord";
       }
     }, {
       node: dummyPrev
     }, dummyNext, isRoot);
-    _traverseNonSpaceNodes(groups, (node2, prev) => {
-      var _tightSpacings$prevTy, _spacings$prevType;
+    traverseNonSpaceNodes(groups, (node2, prev) => {
       var prevType = getTypeOfDomTree(prev);
       var type = getTypeOfDomTree(node2);
-      var space = prevType && type ? node2.hasClass("mtight") ? (_tightSpacings$prevTy = tightSpacings[prevType]) == null ? void 0 : _tightSpacings$prevTy[type] : (_spacings$prevType = spacings[prevType]) == null ? void 0 : _spacings$prevType[type] : null;
+      var space = prevType && type ? node2.hasClass("mtight") ? tightSpacings[prevType][type] : spacings[prevType][type] : null;
       if (space) {
-        return makeGlue(space, glueOptions);
+        return buildCommon.makeGlue(space, glueOptions);
       }
     }, {
       node: dummyPrev
     }, dummyNext, isRoot);
     return groups;
   };
-  var _traverseNonSpaceNodes = function traverseNonSpaceNodes(nodes, callback, prev, next, isRoot) {
+  var traverseNonSpaceNodes = function traverseNonSpaceNodes2(nodes, callback, prev, next, isRoot) {
     if (next) {
       nodes.push(next);
     }
@@ -32886,7 +33215,7 @@ ${prefix}
       var node = nodes[i3];
       var partialGroup = checkPartialGroup(node);
       if (partialGroup) {
-        _traverseNonSpaceNodes(partialGroup.children, callback, prev, null, isRoot);
+        traverseNonSpaceNodes2(partialGroup.children, callback, prev, null, isRoot);
         continue;
       }
       var nonspace = !node.hasClass("mspace");
@@ -32904,7 +33233,7 @@ ${prefix}
       if (nonspace) {
         prev.node = node;
       } else if (isRoot && node.hasClass("newline")) {
-        prev.node = makeSpan(["leftmost"]);
+        prev.node = makeSpan$1(["leftmost"]);
       }
       prev.insertAfter = /* @__PURE__ */ ((index) => (n) => {
         nodes.splice(index + 1, 0, n);
@@ -32921,15 +33250,15 @@ ${prefix}
     }
     return null;
   };
-  var _getOutermostNode = function getOutermostNode(node, side) {
+  var getOutermostNode = function getOutermostNode2(node, side) {
     var partialGroup = checkPartialGroup(node);
     if (partialGroup) {
       var children = partialGroup.children;
       if (children.length) {
         if (side === "right") {
-          return _getOutermostNode(children[children.length - 1], "right");
+          return getOutermostNode2(children[children.length - 1], "right");
         } else if (side === "left") {
-          return _getOutermostNode(children[0], "left");
+          return getOutermostNode2(children[0], "left");
         }
       }
     }
@@ -32940,23 +33269,22 @@ ${prefix}
       return null;
     }
     if (side) {
-      node = _getOutermostNode(node, side);
+      node = getOutermostNode(node, side);
     }
-    var className = node.classes[0];
-    return DomEnum[className] || null;
+    return DomEnum[node.classes[0]] || null;
   };
   var makeNullDelimiter = function makeNullDelimiter2(options, classes) {
     var moreClasses = ["nulldelimiter"].concat(options.baseSizingClasses());
-    return makeSpan(classes.concat(moreClasses));
+    return makeSpan$1(classes.concat(moreClasses));
   };
   var buildGroup$1 = function buildGroup(group, options, baseOptions) {
     if (!group) {
-      return makeSpan();
+      return makeSpan$1();
     }
     if (_htmlGroupBuilders[group.type]) {
       var groupNode = _htmlGroupBuilders[group.type](group, options);
       if (baseOptions && options.size !== baseOptions.size) {
-        groupNode = makeSpan(options.sizingClasses(baseOptions), [groupNode], options);
+        groupNode = makeSpan$1(options.sizingClasses(baseOptions), [groupNode], options);
         var multiplier = options.sizeMultiplier / baseOptions.sizeMultiplier;
         groupNode.height *= multiplier;
         groupNode.depth *= multiplier;
@@ -32967,8 +33295,8 @@ ${prefix}
     }
   };
   function buildHTMLUnbreakable(children, options) {
-    var body = makeSpan(["base"], children, options);
-    var strut = makeSpan(["strut"]);
+    var body = makeSpan$1(["base"], children, options);
+    var strut = makeSpan$1(["strut"]);
     strut.style.height = makeEm(body.height + body.depth);
     if (body.depth) {
       strut.style.verticalAlign = makeEm(-body.depth);
@@ -33018,13 +33346,13 @@ ${prefix}
     }
     var tagChild;
     if (tag) {
-      tagChild = buildHTMLUnbreakable(buildExpression$1(tag, options, true), options);
+      tagChild = buildHTMLUnbreakable(buildExpression$1(tag, options, true));
       tagChild.classes = ["tag"];
       children.push(tagChild);
     } else if (eqnNum) {
       children.push(eqnNum);
     }
-    var htmlNode = makeSpan(["katex-html"], children);
+    var htmlNode = makeSpan$1(["katex-html"], children);
     htmlNode.setAttribute("aria-hidden", "true");
     if (tagChild) {
       var strut = tagChild.children[0];
@@ -33096,12 +33424,12 @@ ${prefix}
       for (var attr in this.attributes) {
         if (Object.prototype.hasOwnProperty.call(this.attributes, attr)) {
           markup += " " + attr + '="';
-          markup += escape(this.attributes[attr]);
+          markup += utils.escape(this.attributes[attr]);
           markup += '"';
         }
       }
       if (this.classes.length > 0) {
-        markup += ' class ="' + escape(createClass(this.classes)) + '"';
+        markup += ' class ="' + utils.escape(createClass(this.classes)) + '"';
       }
       markup += ">";
       for (var i3 = 0; i3 < this.children.length; i3++) {
@@ -33133,7 +33461,7 @@ ${prefix}
      * (representing the text itself).
      */
     toMarkup() {
-      return escape(this.toText());
+      return utils.escape(this.toText());
     }
     /**
      * Converts the text node into a string
@@ -33204,77 +33532,79 @@ ${prefix}
       }
     }
   };
-  var noVariantSymbols = /* @__PURE__ */ new Set(["\\imath", "\\jmath"]);
-  var rowLikeTypes = /* @__PURE__ */ new Set(["mrow", "mtable"]);
+  var mathMLTree = {
+    MathNode,
+    TextNode: TextNode2,
+    SpaceNode,
+    newDocumentFragment
+  };
   var makeText = function makeText2(text2, mode, options) {
     if (symbols[mode][text2] && symbols[mode][text2].replace && text2.charCodeAt(0) !== 55349 && !(ligatures.hasOwnProperty(text2) && options && (options.fontFamily && options.fontFamily.slice(4, 6) === "tt" || options.font && options.font.slice(4, 6) === "tt"))) {
       text2 = symbols[mode][text2].replace;
     }
-    return new TextNode2(text2);
+    return new mathMLTree.TextNode(text2);
   };
   var makeRow = function makeRow2(body) {
     if (body.length === 1) {
       return body[0];
     } else {
-      return new MathNode("mrow", body);
+      return new mathMLTree.MathNode("mrow", body);
     }
   };
-  var mathFontVariants = {
-    mathit: "italic",
-    boldsymbol: (group) => group.type === "textord" ? "bold" : "bold-italic",
-    mathbf: "bold",
-    mathbb: "double-struck",
-    mathsfit: "sans-serif-italic",
-    mathfrak: "fraktur",
-    mathscr: "script",
-    mathcal: "script",
-    mathsf: "sans-serif",
-    mathtt: "monospace"
-  };
-  var getVariant = (group, options) => {
-    if (group.mode === "text") {
-      if (options.fontFamily === "texttt") {
-        return "monospace";
-      } else if (options.fontFamily === "textsf") {
-        if (options.fontShape === "textit" && options.fontWeight === "textbf") {
-          return "sans-serif-bold-italic";
-        } else if (options.fontShape === "textit") {
-          return "sans-serif-italic";
-        } else if (options.fontWeight === "textbf") {
-          return "bold-sans-serif";
-        } else {
-          return "sans-serif";
-        }
-      } else if (options.fontShape === "textit" && options.fontWeight === "textbf") {
-        return "bold-italic";
+  var getVariant = function getVariant2(group, options) {
+    if (options.fontFamily === "texttt") {
+      return "monospace";
+    } else if (options.fontFamily === "textsf") {
+      if (options.fontShape === "textit" && options.fontWeight === "textbf") {
+        return "sans-serif-bold-italic";
       } else if (options.fontShape === "textit") {
-        return "italic";
+        return "sans-serif-italic";
       } else if (options.fontWeight === "textbf") {
-        return "bold";
+        return "bold-sans-serif";
+      } else {
+        return "sans-serif";
       }
+    } else if (options.fontShape === "textit" && options.fontWeight === "textbf") {
+      return "bold-italic";
+    } else if (options.fontShape === "textit") {
+      return "italic";
+    } else if (options.fontWeight === "textbf") {
+      return "bold";
     }
     var font = options.font;
     if (!font || font === "mathnormal") {
       return null;
     }
     var mode = group.mode;
-    var mathVariant = mathFontVariants[font];
-    if (mathVariant) {
-      return typeof mathVariant === "function" ? mathVariant(group) : mathVariant;
+    if (font === "mathit") {
+      return "italic";
+    } else if (font === "boldsymbol") {
+      return group.type === "textord" ? "bold" : "bold-italic";
+    } else if (font === "mathbf") {
+      return "bold";
+    } else if (font === "mathbb") {
+      return "double-struck";
+    } else if (font === "mathsfit") {
+      return "sans-serif-italic";
+    } else if (font === "mathfrak") {
+      return "fraktur";
+    } else if (font === "mathscr" || font === "mathcal") {
+      return "script";
+    } else if (font === "mathsf") {
+      return "sans-serif";
+    } else if (font === "mathtt") {
+      return "monospace";
     }
     var text2 = group.text;
-    if (noVariantSymbols.has(text2)) {
+    if (utils.contains(["\\imath", "\\jmath"], text2)) {
       return null;
     }
-    if (symbols[mode][text2]) {
-      var replacement = symbols[mode][text2].replace;
-      if (replacement) {
-        text2 = replacement;
-      }
+    if (symbols[mode][text2] && symbols[mode][text2].replace) {
+      text2 = symbols[mode][text2].replace;
     }
-    var fontName = fontMap[font].fontName;
+    var fontName = buildCommon.fontMap[font].fontName;
     if (getCharacterMetrics(text2, fontName, mode)) {
-      return fontMap[font].variant;
+      return buildCommon.fontMap[font].variant;
     }
     return null;
   };
@@ -33345,10 +33675,11 @@ ${prefix}
   };
   var buildGroup2 = function buildGroup3(group, options) {
     if (!group) {
-      return new MathNode("mrow");
+      return new mathMLTree.MathNode("mrow");
     }
     if (_mathmlGroupBuilders[group.type]) {
-      return _mathmlGroupBuilders[group.type](group, options);
+      var result = _mathmlGroupBuilders[group.type](group, options);
+      return result;
     } else {
       throw new ParseError("Got group of unknown type: '" + group.type + "'");
     }
@@ -33356,287 +33687,22 @@ ${prefix}
   function buildMathML(tree, texExpression, options, isDisplayMode, forMathmlOnly) {
     var expression = buildExpression2(tree, options);
     var wrapper;
-    if (expression.length === 1 && expression[0] instanceof MathNode && rowLikeTypes.has(expression[0].type)) {
+    if (expression.length === 1 && expression[0] instanceof MathNode && utils.contains(["mrow", "mtable"], expression[0].type)) {
       wrapper = expression[0];
     } else {
-      wrapper = new MathNode("mrow", expression);
+      wrapper = new mathMLTree.MathNode("mrow", expression);
     }
-    var annotation = new MathNode("annotation", [new TextNode2(texExpression)]);
+    var annotation = new mathMLTree.MathNode("annotation", [new mathMLTree.TextNode(texExpression)]);
     annotation.setAttribute("encoding", "application/x-tex");
-    var semantics = new MathNode("semantics", [wrapper, annotation]);
-    var math2 = new MathNode("math", [semantics]);
+    var semantics = new mathMLTree.MathNode("semantics", [wrapper, annotation]);
+    var math2 = new mathMLTree.MathNode("math", [semantics]);
     math2.setAttribute("xmlns", "http://www.w3.org/1998/Math/MathML");
     if (isDisplayMode) {
       math2.setAttribute("display", "block");
     }
     var wrapperClass = forMathmlOnly ? "katex" : "katex-mathml";
-    return makeSpan([wrapperClass], [math2]);
+    return buildCommon.makeSpan([wrapperClass], [math2]);
   }
-  var sizeStyleMap = [
-    // Each element contains [textsize, scriptsize, scriptscriptsize].
-    // The size mappings are taken from TeX with \normalsize=10pt.
-    [1, 1, 1],
-    // size1: [5, 5, 5]              \tiny
-    [2, 1, 1],
-    // size2: [6, 5, 5]
-    [3, 1, 1],
-    // size3: [7, 5, 5]              \scriptsize
-    [4, 2, 1],
-    // size4: [8, 6, 5]              \footnotesize
-    [5, 2, 1],
-    // size5: [9, 6, 5]              \small
-    [6, 3, 1],
-    // size6: [10, 7, 5]             \normalsize
-    [7, 4, 2],
-    // size7: [12, 8, 6]             \large
-    [8, 6, 3],
-    // size8: [14.4, 10, 7]          \Large
-    [9, 7, 6],
-    // size9: [17.28, 12, 10]        \LARGE
-    [10, 8, 7],
-    // size10: [20.74, 14.4, 12]     \huge
-    [11, 10, 9]
-    // size11: [24.88, 20.74, 17.28] \HUGE
-  ];
-  var sizeMultipliers = [
-    // fontMetrics.js:getGlobalMetrics also uses size indexes, so if
-    // you change size indexes, change that function.
-    0.5,
-    0.6,
-    0.7,
-    0.8,
-    0.9,
-    1,
-    1.2,
-    1.44,
-    1.728,
-    2.074,
-    2.488
-  ];
-  var sizeAtStyle = function sizeAtStyle2(size, style2) {
-    return style2.size < 2 ? size : sizeStyleMap[size - 1][style2.size - 1];
-  };
-  var Options2 = class _Options {
-    constructor(data) {
-      this.style = void 0;
-      this.color = void 0;
-      this.size = void 0;
-      this.textSize = void 0;
-      this.phantom = void 0;
-      this.font = void 0;
-      this.fontFamily = void 0;
-      this.fontWeight = void 0;
-      this.fontShape = void 0;
-      this.sizeMultiplier = void 0;
-      this.maxSize = void 0;
-      this.minRuleThickness = void 0;
-      this._fontMetrics = void 0;
-      this.style = data.style;
-      this.color = data.color;
-      this.size = data.size || _Options.BASESIZE;
-      this.textSize = data.textSize || this.size;
-      this.phantom = !!data.phantom;
-      this.font = data.font || "";
-      this.fontFamily = data.fontFamily || "";
-      this.fontWeight = data.fontWeight || "";
-      this.fontShape = data.fontShape || "";
-      this.sizeMultiplier = sizeMultipliers[this.size - 1];
-      this.maxSize = data.maxSize;
-      this.minRuleThickness = data.minRuleThickness;
-      this._fontMetrics = void 0;
-    }
-    /**
-     * Returns a new options object with the same properties as "this".  Properties
-     * from "extension" will be copied to the new options object.
-     */
-    extend(extension) {
-      var data = {
-        style: this.style,
-        size: this.size,
-        textSize: this.textSize,
-        color: this.color,
-        phantom: this.phantom,
-        font: this.font,
-        fontFamily: this.fontFamily,
-        fontWeight: this.fontWeight,
-        fontShape: this.fontShape,
-        maxSize: this.maxSize,
-        minRuleThickness: this.minRuleThickness
-      };
-      Object.assign(data, extension);
-      return new _Options(data);
-    }
-    /**
-     * Return an options object with the given style. If `this.style === style`,
-     * returns `this`.
-     */
-    havingStyle(style2) {
-      if (this.style === style2) {
-        return this;
-      } else {
-        return this.extend({
-          style: style2,
-          size: sizeAtStyle(this.textSize, style2)
-        });
-      }
-    }
-    /**
-     * Return an options object with a cramped version of the current style. If
-     * the current style is cramped, returns `this`.
-     */
-    havingCrampedStyle() {
-      return this.havingStyle(this.style.cramp());
-    }
-    /**
-     * Return an options object with the given size and in at least `\textstyle`.
-     * Returns `this` if appropriate.
-     */
-    havingSize(size) {
-      if (this.size === size && this.textSize === size) {
-        return this;
-      } else {
-        return this.extend({
-          style: this.style.text(),
-          size,
-          textSize: size,
-          sizeMultiplier: sizeMultipliers[size - 1]
-        });
-      }
-    }
-    /**
-     * Like `this.havingSize(BASESIZE).havingStyle(style)`. If `style` is omitted,
-     * changes to at least `\textstyle`.
-     */
-    havingBaseStyle(style2) {
-      style2 = style2 || this.style.text();
-      var wantSize = sizeAtStyle(_Options.BASESIZE, style2);
-      if (this.size === wantSize && this.textSize === _Options.BASESIZE && this.style === style2) {
-        return this;
-      } else {
-        return this.extend({
-          style: style2,
-          size: wantSize
-        });
-      }
-    }
-    /**
-     * Remove the effect of sizing changes such as \Huge.
-     * Keep the effect of the current style, such as \scriptstyle.
-     */
-    havingBaseSizing() {
-      var size;
-      switch (this.style.id) {
-        case 4:
-        case 5:
-          size = 3;
-          break;
-        case 6:
-        case 7:
-          size = 1;
-          break;
-        default:
-          size = 6;
-      }
-      return this.extend({
-        style: this.style.text(),
-        size
-      });
-    }
-    /**
-     * Create a new options object with the given color.
-     */
-    withColor(color) {
-      return this.extend({
-        color
-      });
-    }
-    /**
-     * Create a new options object with "phantom" set to true.
-     */
-    withPhantom() {
-      return this.extend({
-        phantom: true
-      });
-    }
-    /**
-     * Creates a new options object with the given math font or old text font.
-     * @type {[type]}
-     */
-    withFont(font) {
-      return this.extend({
-        font
-      });
-    }
-    /**
-     * Create a new options objects with the given fontFamily.
-     */
-    withTextFontFamily(fontFamily) {
-      return this.extend({
-        fontFamily,
-        font: ""
-      });
-    }
-    /**
-     * Creates a new options object with the given font weight
-     */
-    withTextFontWeight(fontWeight) {
-      return this.extend({
-        fontWeight,
-        font: ""
-      });
-    }
-    /**
-     * Creates a new options object with the given font weight
-     */
-    withTextFontShape(fontShape) {
-      return this.extend({
-        fontShape,
-        font: ""
-      });
-    }
-    /**
-     * Return the CSS sizing classes required to switch from enclosing options
-     * `oldOptions` to `this`. Returns an array of classes.
-     */
-    sizingClasses(oldOptions) {
-      if (oldOptions.size !== this.size) {
-        return ["sizing", "reset-size" + oldOptions.size, "size" + this.size];
-      } else {
-        return [];
-      }
-    }
-    /**
-     * Return the CSS sizing classes required to switch to the base size. Like
-     * `this.havingSize(BASESIZE).sizingClasses(this)`.
-     */
-    baseSizingClasses() {
-      if (this.size !== _Options.BASESIZE) {
-        return ["sizing", "reset-size" + this.size, "size" + _Options.BASESIZE];
-      } else {
-        return [];
-      }
-    }
-    /**
-     * Return the font metrics for this size.
-     */
-    fontMetrics() {
-      if (!this._fontMetrics) {
-        this._fontMetrics = getGlobalMetrics(this.size);
-      }
-      return this._fontMetrics;
-    }
-    /**
-     * Gets the CSS color of the current options object
-     */
-    getColor() {
-      if (this.phantom) {
-        return "transparent";
-      } else {
-        return this.color;
-      }
-    }
-  };
-  Options2.BASESIZE = 6;
   var optionsFromSettings = function optionsFromSettings2(settings) {
     return new Options2({
       style: settings.displayMode ? Style$1.DISPLAY : Style$1.TEXT,
@@ -33653,7 +33719,7 @@ ${prefix}
       if (settings.fleqn) {
         classes.push("fleqn");
       }
-      node = makeSpan(classes, [node]);
+      node = buildCommon.makeSpan(classes, [node]);
     }
     return node;
   };
@@ -33664,18 +33730,18 @@ ${prefix}
       return buildMathML(tree, expression, options, settings.displayMode, true);
     } else if (settings.output === "html") {
       var htmlNode = buildHTML(tree, options);
-      katexNode = makeSpan(["katex"], [htmlNode]);
+      katexNode = buildCommon.makeSpan(["katex"], [htmlNode]);
     } else {
       var mathMLNode = buildMathML(tree, expression, options, settings.displayMode, false);
       var _htmlNode = buildHTML(tree, options);
-      katexNode = makeSpan(["katex"], [mathMLNode, _htmlNode]);
+      katexNode = buildCommon.makeSpan(["katex"], [mathMLNode, _htmlNode]);
     }
     return displayWrap(katexNode, settings);
   };
   var buildHTMLTree = function buildHTMLTree2(tree, expression, settings) {
     var options = optionsFromSettings(settings);
     var htmlNode = buildHTML(tree, options);
-    var katexNode = makeSpan(["katex"], [htmlNode]);
+    var katexNode = buildCommon.makeSpan(["katex"], [htmlNode]);
     return displayWrap(katexNode, settings);
   };
   var stretchyCodePoint = {
@@ -33691,8 +33757,6 @@ ${prefix}
     xrightarrow: "→",
     underbrace: "⏟",
     overbrace: "⏞",
-    underbracket: "⎵",
-    overbracket: "⎴",
     overgroup: "⏠",
     undergroup: "⏡",
     overleftrightarrow: "↔",
@@ -33726,8 +33790,8 @@ ${prefix}
     "\\cdleftarrow": "←",
     "\\cdlongequal": "="
   };
-  var stretchyMathML = function stretchyMathML2(label) {
-    var node = new MathNode("mo", [new TextNode2(stretchyCodePoint[label.replace(/^\\/, "")])]);
+  var mathMLnode = function mathMLnode2(label) {
+    var node = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode(stretchyCodePoint[label.replace(/^\\/, "")])]);
     node.setAttribute("stretchy", "true");
     return node;
   };
@@ -33767,8 +33831,6 @@ ${prefix}
     xhookrightarrow: [["lefthook", "rightarrow"], 1.08, 522],
     overlinesegment: [["leftlinesegment", "rightlinesegment"], 0.888, 522],
     underlinesegment: [["leftlinesegment", "rightlinesegment"], 0.888, 522],
-    overbracket: [["leftbracketover", "rightbracketover"], 1.6, 440],
-    underbracket: [["leftbracketunder", "rightbracketunder"], 1.6, 410],
     overgroup: [["leftgroup", "rightgroup"], 0.888, 342],
     undergroup: [["leftgroupunder", "rightgroupunder"], 0.888, 342],
     xmapsto: [["leftmapsto", "rightarrow"], 1.5, 522],
@@ -33781,13 +33843,20 @@ ${prefix}
     xrightequilibrium: [["baraboveshortleftharpoon", "rightharpoonaboveshortbar"], 1.75, 716],
     xleftequilibrium: [["shortbaraboveleftharpoon", "shortrightharpoonabovebar"], 1.75, 716]
   };
-  var wideAccentLabels = /* @__PURE__ */ new Set(["widehat", "widecheck", "widetilde", "utilde"]);
-  var stretchySvg = function stretchySvg2(group, options) {
+  var groupLength = function groupLength2(arg) {
+    if (arg.type === "ordgroup") {
+      return arg.body.length;
+    } else {
+      return 1;
+    }
+  };
+  var svgSpan = function svgSpan2(group, options) {
     function buildSvgSpan_() {
       var viewBoxWidth = 4e5;
       var label = group.label.slice(1);
-      if (wideAccentLabels.has(label) && "base" in group) {
-        var numChars = group.base.type === "ordgroup" ? group.base.body.length : 1;
+      if (utils.contains(["widehat", "widecheck", "widetilde", "utilde"], label)) {
+        var grp = group;
+        var numChars = groupLength(grp.base);
         var viewBoxHeight;
         var pathName;
         var _height;
@@ -33825,27 +33894,22 @@ ${prefix}
           "preserveAspectRatio": "none"
         });
         return {
-          span: makeSvgSpan([], [svgNode], options),
+          span: buildCommon.makeSvgSpan([], [svgNode], options),
           minWidth: 0,
           height: _height
         };
       } else {
         var spans = [];
         var data = katexImagesData[label];
-        if (!data) {
-          throw new Error('No SVG data for "' + label + '".');
-        }
         var [paths, _minWidth, _viewBoxHeight] = data;
         var _height2 = _viewBoxHeight / 1e3;
         var numSvgChildren = paths.length;
         var widthClasses;
         var aligns;
         if (numSvgChildren === 1) {
-          if (data.length !== 4) {
-            throw new Error('Expected 4-tuple for single-path SVG data "' + label + '".');
-          }
+          var align1 = data[3];
           widthClasses = ["hide-tail"];
-          aligns = [data[3]];
+          aligns = [align1];
         } else if (numSvgChildren === 2) {
           widthClasses = ["halfarrow-left", "halfarrow-right"];
           aligns = ["xMinYMin", "xMaxYMin"];
@@ -33863,7 +33927,7 @@ ${prefix}
             "viewBox": "0 0 " + viewBoxWidth + " " + _viewBoxHeight,
             "preserveAspectRatio": aligns[i3] + " slice"
           });
-          var _span = makeSvgSpan([widthClasses[i3]], [_svgNode], options);
+          var _span = buildCommon.makeSvgSpan([widthClasses[i3]], [_svgNode], options);
           if (numSvgChildren === 1) {
             return {
               span: _span,
@@ -33876,7 +33940,7 @@ ${prefix}
           }
         }
         return {
-          span: makeSpan(["stretchy"], spans, options),
+          span: buildCommon.makeSpan(["stretchy"], spans, options),
           minWidth: _minWidth,
           height: _height2
         };
@@ -33894,11 +33958,11 @@ ${prefix}
     }
     return span;
   };
-  var stretchyEnclose = function stretchyEnclose2(inner2, label, topPad, bottomPad, options) {
+  var encloseSpan = function encloseSpan2(inner2, label, topPad, bottomPad, options) {
     var img;
     var totalHeight = inner2.height + inner2.depth + topPad + bottomPad;
     if (/fbox|color|angl/.test(label)) {
-      img = makeSpan(["stretchy", label], [], options);
+      img = buildCommon.makeSpan(["stretchy", label], [], options);
       if (label === "fbox") {
         var color = options.color && options.getColor();
         if (color) {
@@ -33929,30 +33993,17 @@ ${prefix}
         "width": "100%",
         "height": makeEm(totalHeight)
       });
-      img = makeSvgSpan([], [svgNode], options);
+      img = buildCommon.makeSvgSpan([], [svgNode], options);
     }
     img.height = totalHeight;
     img.style.height = makeEm(totalHeight);
     return img;
   };
-  var ATOMS = {
-    "bin": 1,
-    "close": 1,
-    "inner": 1,
-    "open": 1,
-    "punct": 1,
-    "rel": 1
+  var stretchy = {
+    encloseSpan,
+    mathMLnode,
+    svgSpan
   };
-  var NON_ATOMS = {
-    "accent-token": 1,
-    "mathord": 1,
-    "op-token": 1,
-    "spacing": 1,
-    "textord": 1
-  };
-  function isAtom(value) {
-    return value in ATOMS;
-  }
   function assertNodeType(node, type) {
     if (!node || node.type !== type) {
       throw new Error("Expected node of type " + type + ", but got " + (node ? "node of type " + node.type : String(node)));
@@ -33972,14 +34023,6 @@ ${prefix}
     }
     return null;
   }
-  var getBaseSymbol = (group) => {
-    if (group instanceof SymbolNode) {
-      return group;
-    }
-    if (hasHtmlDomChildren(group) && group.children.length === 1) {
-      return getBaseSymbol(group.children[0]);
-    }
-  };
   var htmlBuilder$a = (grp, options) => {
     var base2;
     var group;
@@ -33995,11 +34038,12 @@ ${prefix}
       base2 = group.base;
     }
     var body = buildGroup$1(base2, options.havingCrampedStyle());
-    var mustShift = group.isShifty && isCharacterBox(base2);
+    var mustShift = group.isShifty && utils.isCharacterBox(base2);
     var skew = 0;
     if (mustShift) {
-      var _getBaseSymbol$skew, _getBaseSymbol;
-      skew = (_getBaseSymbol$skew = (_getBaseSymbol = getBaseSymbol(body)) == null ? void 0 : _getBaseSymbol.skew) != null ? _getBaseSymbol$skew : 0;
+      var baseChar = utils.getBaseElem(base2);
+      var baseGroup = buildGroup$1(baseChar, options.havingCrampedStyle());
+      skew = assertSymbolDomNode(baseGroup).skew;
     }
     var accentBelow = group.label === "\\c";
     var clearance = accentBelow ? body.height + body.depth : Math.min(body.height, options.fontMetrics().xHeight);
@@ -34008,11 +34052,10 @@ ${prefix}
       var accent2;
       var width;
       if (group.label === "\\vec") {
-        accent2 = staticSvg("vec", options);
-        width = svgData.vec[1];
+        accent2 = buildCommon.staticSvg("vec", options);
+        width = buildCommon.svgData.vec[1];
       } else {
-        accent2 = makeOrd({
-          type: "textord",
+        accent2 = buildCommon.makeOrd({
           mode: group.mode,
           text: group.label
         }, options, "textord");
@@ -34023,7 +34066,7 @@ ${prefix}
           clearance += accent2.depth;
         }
       }
-      accentBody = makeSpan(["accent-body"], [accent2]);
+      accentBody = buildCommon.makeSpan(["accent-body"], [accent2]);
       var accentFull = group.label === "\\textcircled";
       if (accentFull) {
         accentBody.classes.push("accent-full");
@@ -34037,7 +34080,7 @@ ${prefix}
       if (group.label === "\\textcircled") {
         accentBody.style.top = ".2em";
       }
-      accentBody = makeVList({
+      accentBody = buildCommon.makeVList({
         positionType: "firstBaseline",
         children: [{
           type: "elem",
@@ -34049,10 +34092,10 @@ ${prefix}
           type: "elem",
           elem: accentBody
         }]
-      });
+      }, options);
     } else {
-      accentBody = stretchySvg(group, options);
-      accentBody = makeVList({
+      accentBody = stretchy.svgSpan(group, options);
+      accentBody = buildCommon.makeVList({
         positionType: "firstBaseline",
         children: [{
           type: "elem",
@@ -34066,9 +34109,9 @@ ${prefix}
             marginLeft: makeEm(2 * skew)
           } : void 0
         }]
-      });
+      }, options);
     }
-    var accentWrap = makeSpan(["mord", "accent"], [accentBody], options);
+    var accentWrap = buildCommon.makeSpan(["mord", "accent"], [accentBody], options);
     if (supSubGroup) {
       supSubGroup.children[0] = accentWrap;
       supSubGroup.height = Math.max(accentWrap.height, supSubGroup.height);
@@ -34079,8 +34122,8 @@ ${prefix}
     }
   };
   var mathmlBuilder$9 = (group, options) => {
-    var accentNode = group.isStretchy ? stretchyMathML(group.label) : new MathNode("mo", [makeText(group.label, group.mode)]);
-    var node = new MathNode("mover", [buildGroup2(group.base, options), accentNode]);
+    var accentNode = group.isStretchy ? stretchy.mathMLnode(group.label) : new mathMLTree.MathNode("mo", [makeText(group.label, group.mode)]);
+    var node = new mathMLTree.MathNode("mover", [buildGroup2(group.base, options), accentNode]);
     node.setAttribute("accent", "true");
     return node;
   };
@@ -34157,9 +34200,9 @@ ${prefix}
     },
     htmlBuilder: (group, options) => {
       var innerGroup = buildGroup$1(group.base, options);
-      var accentBody = stretchySvg(group, options);
+      var accentBody = stretchy.svgSpan(group, options);
       var kern = group.label === "\\utilde" ? 0.12 : 0;
-      var vlist = makeVList({
+      var vlist = buildCommon.makeVList({
         positionType: "top",
         positionData: innerGroup.height,
         children: [{
@@ -34173,18 +34216,18 @@ ${prefix}
           type: "elem",
           elem: innerGroup
         }]
-      });
-      return makeSpan(["mord", "accentunder"], [vlist], options);
+      }, options);
+      return buildCommon.makeSpan(["mord", "accentunder"], [vlist], options);
     },
     mathmlBuilder: (group, options) => {
-      var accentNode = stretchyMathML(group.label);
-      var node = new MathNode("munder", [buildGroup2(group.base, options), accentNode]);
+      var accentNode = stretchy.mathMLnode(group.label);
+      var node = new mathMLTree.MathNode("munder", [buildGroup2(group.base, options), accentNode]);
       node.setAttribute("accentunder", "true");
       return node;
     }
   });
   var paddedNode = (group) => {
-    var node = new MathNode("mpadded", group ? [group] : []);
+    var node = new mathMLTree.MathNode("mpadded", group ? [group] : []);
     node.setAttribute("width", "+0.6em");
     node.setAttribute("lspace", "0.3em");
     return node;
@@ -34238,19 +34281,21 @@ ${prefix}
         below: optArgs[0]
       };
     },
+    // Flow is unable to correctly infer the type of `group`, even though it's
+    // unambiguously determined from the passed-in `type` above.
     htmlBuilder(group, options) {
       var style2 = options.style;
       var newOptions = options.havingStyle(style2.sup());
-      var upperGroup = wrapFragment(buildGroup$1(group.body, newOptions, options), options);
+      var upperGroup = buildCommon.wrapFragment(buildGroup$1(group.body, newOptions, options), options);
       var arrowPrefix = group.label.slice(0, 2) === "\\x" ? "x" : "cd";
       upperGroup.classes.push(arrowPrefix + "-arrow-pad");
       var lowerGroup;
       if (group.below) {
         newOptions = options.havingStyle(style2.sub());
-        lowerGroup = wrapFragment(buildGroup$1(group.below, newOptions, options), options);
+        lowerGroup = buildCommon.wrapFragment(buildGroup$1(group.below, newOptions, options), options);
         lowerGroup.classes.push(arrowPrefix + "-arrow-pad");
       }
-      var arrowBody = stretchySvg(group, options);
+      var arrowBody = stretchy.svgSpan(group, options);
       var arrowShift = -options.fontMetrics().axisHeight + 0.5 * arrowBody.height;
       var upperShift = -options.fontMetrics().axisHeight - 0.5 * arrowBody.height - 0.111;
       if (upperGroup.depth > 0.25 || group.label === "\\xleftequilibrium") {
@@ -34259,7 +34304,7 @@ ${prefix}
       var vlist;
       if (lowerGroup) {
         var lowerShift = -options.fontMetrics().axisHeight + lowerGroup.height + 0.5 * arrowBody.height + 0.111;
-        vlist = makeVList({
+        vlist = buildCommon.makeVList({
           positionType: "individualShift",
           children: [{
             type: "elem",
@@ -34268,16 +34313,15 @@ ${prefix}
           }, {
             type: "elem",
             elem: arrowBody,
-            shift: arrowShift,
-            wrapperClasses: ["svg-align"]
+            shift: arrowShift
           }, {
             type: "elem",
             elem: lowerGroup,
             shift: lowerShift
           }]
-        });
+        }, options);
       } else {
-        vlist = makeVList({
+        vlist = buildCommon.makeVList({
           positionType: "individualShift",
           children: [{
             type: "elem",
@@ -34286,57 +34330,58 @@ ${prefix}
           }, {
             type: "elem",
             elem: arrowBody,
-            shift: arrowShift,
-            wrapperClasses: ["svg-align"]
+            shift: arrowShift
           }]
-        });
+        }, options);
       }
-      return makeSpan(["mrel", "x-arrow"], [vlist], options);
+      vlist.children[0].children[0].children[1].classes.push("svg-align");
+      return buildCommon.makeSpan(["mrel", "x-arrow"], [vlist], options);
     },
     mathmlBuilder(group, options) {
-      var arrowNode = stretchyMathML(group.label);
+      var arrowNode = stretchy.mathMLnode(group.label);
       arrowNode.setAttribute("minsize", group.label.charAt(0) === "x" ? "1.75em" : "3.0em");
       var node;
       if (group.body) {
         var upperNode = paddedNode(buildGroup2(group.body, options));
         if (group.below) {
           var lowerNode = paddedNode(buildGroup2(group.below, options));
-          node = new MathNode("munderover", [arrowNode, lowerNode, upperNode]);
+          node = new mathMLTree.MathNode("munderover", [arrowNode, lowerNode, upperNode]);
         } else {
-          node = new MathNode("mover", [arrowNode, upperNode]);
+          node = new mathMLTree.MathNode("mover", [arrowNode, upperNode]);
         }
       } else if (group.below) {
         var _lowerNode = paddedNode(buildGroup2(group.below, options));
-        node = new MathNode("munder", [arrowNode, _lowerNode]);
+        node = new mathMLTree.MathNode("munder", [arrowNode, _lowerNode]);
       } else {
         node = paddedNode();
-        node = new MathNode("mover", [arrowNode, node]);
+        node = new mathMLTree.MathNode("mover", [arrowNode, node]);
       }
       return node;
     }
   });
+  var makeSpan2 = buildCommon.makeSpan;
   function htmlBuilder$9(group, options) {
     var elements = buildExpression$1(group.body, options, true);
-    return makeSpan([group.mclass], elements, options);
+    return makeSpan2([group.mclass], elements, options);
   }
   function mathmlBuilder$8(group, options) {
     var node;
     var inner2 = buildExpression2(group.body, options);
     if (group.mclass === "minner") {
-      node = new MathNode("mpadded", inner2);
+      node = new mathMLTree.MathNode("mpadded", inner2);
     } else if (group.mclass === "mord") {
       if (group.isCharacterBox) {
         node = inner2[0];
         node.type = "mi";
       } else {
-        node = new MathNode("mi", inner2);
+        node = new mathMLTree.MathNode("mi", inner2);
       }
     } else {
       if (group.isCharacterBox) {
         node = inner2[0];
         node.type = "mo";
       } else {
-        node = new MathNode("mo", inner2);
+        node = new mathMLTree.MathNode("mo", inner2);
       }
       if (group.mclass === "mbin") {
         node.attributes.lspace = "0.22em";
@@ -34373,7 +34418,7 @@ ${prefix}
         mclass: "m" + funcName.slice(5),
         // TODO(kevinb): don't prefix with 'm'
         body: ordargument(body),
-        isCharacterBox: isCharacterBox(body)
+        isCharacterBox: utils.isCharacterBox(body)
       };
     },
     htmlBuilder: htmlBuilder$9,
@@ -34402,7 +34447,7 @@ ${prefix}
         mode: parser.mode,
         mclass: binrelClass(args[0]),
         body: ordargument(args[1]),
-        isCharacterBox: isCharacterBox(args[1])
+        isCharacterBox: utils.isCharacterBox(args[1])
       };
     }
   });
@@ -34447,7 +34492,7 @@ ${prefix}
         mode: parser.mode,
         mclass,
         body: [supsub],
-        isCharacterBox: isCharacterBox(supsub)
+        isCharacterBox: utils.isCharacterBox(supsub)
       };
     },
     htmlBuilder: htmlBuilder$9,
@@ -34473,13 +34518,13 @@ ${prefix}
     },
     htmlBuilder(group, options) {
       var elements = buildExpression$1(group.body, options, true);
-      var node = makeSpan([group.mclass], elements, options);
+      var node = buildCommon.makeSpan([group.mclass], elements, options);
       node.style.textShadow = "0.02em 0.01em 0.04px";
       return node;
     },
     mathmlBuilder(group, style2) {
       var inner2 = buildExpression2(group.body, style2);
-      var node = new MathNode("mstyle", inner2);
+      var node = new mathMLTree.MathNode("mstyle", inner2);
       node.setAttribute("style", "text-shadow: 0.02em 0.01em 0.04px");
       return node;
     }
@@ -34498,8 +34543,7 @@ ${prefix}
       type: "styling",
       body: [],
       mode: "math",
-      style: "display",
-      resetFont: true
+      style: "display"
     };
   };
   var isStartOfArrow = (node) => {
@@ -34594,8 +34638,8 @@ ${prefix}
             mode: "math",
             body: []
           };
-          if ("=|.".includes(arrowChar)) ;
-          else if ("<>AV".includes(arrowChar)) {
+          if ("=|.".indexOf(arrowChar) > -1) ;
+          else if ("<>AV".indexOf(arrowChar) > -1) {
             for (var labelNum = 0; labelNum < 2; labelNum++) {
               var inLabel = true;
               for (var k = j2 + 1; k < rowNodes.length; k++) {
@@ -34621,9 +34665,8 @@ ${prefix}
             type: "styling",
             body: [arrow3],
             mode: "math",
-            style: "display",
+            style: "display"
             // CD is always displaystyle.
-            resetFont: true
           };
           row.push(wrappedArrow);
           cell = newCell();
@@ -34679,7 +34722,7 @@ ${prefix}
     },
     htmlBuilder(group, options) {
       var newOptions = options.havingStyle(options.style.sup());
-      var label = wrapFragment(buildGroup$1(group.label, newOptions, options), options);
+      var label = buildCommon.wrapFragment(buildGroup$1(group.label, newOptions, options), options);
       label.classes.push("cd-label-" + group.side);
       label.style.bottom = makeEm(0.8 - label.depth);
       label.height = 0;
@@ -34687,14 +34730,14 @@ ${prefix}
       return label;
     },
     mathmlBuilder(group, options) {
-      var label = new MathNode("mrow", [buildGroup2(group.label, options)]);
-      label = new MathNode("mpadded", [label]);
+      var label = new mathMLTree.MathNode("mrow", [buildGroup2(group.label, options)]);
+      label = new mathMLTree.MathNode("mpadded", [label]);
       label.setAttribute("width", "0");
       if (group.side === "left") {
         label.setAttribute("lspace", "-1width");
       }
       label.setAttribute("voffset", "0.7em");
-      label = new MathNode("mstyle", [label]);
+      label = new mathMLTree.MathNode("mstyle", [label]);
       label.setAttribute("displaystyle", "false");
       label.setAttribute("scriptlevel", "1");
       return label;
@@ -34717,12 +34760,12 @@ ${prefix}
       };
     },
     htmlBuilder(group, options) {
-      var parent = wrapFragment(buildGroup$1(group.fragment, options), options);
+      var parent = buildCommon.wrapFragment(buildGroup$1(group.fragment, options), options);
       parent.classes.push("cd-vert-arrow");
       return parent;
     },
     mathmlBuilder(group, options) {
-      return new MathNode("mrow", [buildGroup2(group.fragment, options)]);
+      return new mathMLTree.MathNode("mrow", [buildGroup2(group.fragment, options)]);
     }
   });
   defineFunction({
@@ -34764,11 +34807,11 @@ ${prefix}
   });
   var htmlBuilder$8 = (group, options) => {
     var elements = buildExpression$1(group.body, options.withColor(group.color), false);
-    return makeFragment(elements);
+    return buildCommon.makeFragment(elements);
   };
   var mathmlBuilder$7 = (group, options) => {
     var inner2 = buildExpression2(group.body, options.withColor(group.color));
-    var node = new MathNode("mstyle", inner2);
+    var node = new mathMLTree.MathNode("mstyle", inner2);
     node.setAttribute("mathcolor", group.color);
     return node;
   };
@@ -34846,7 +34889,7 @@ ${prefix}
     // The following builders are called only at the top level,
     // not within tabular/array environments.
     htmlBuilder(group, options) {
-      var span = makeSpan(["mspace"], [], options);
+      var span = buildCommon.makeSpan(["mspace"], [], options);
       if (group.newLine) {
         span.classes.push("newline");
         if (group.size) {
@@ -34856,7 +34899,7 @@ ${prefix}
       return span;
     },
     mathmlBuilder(group, options) {
-      var node = new MathNode("mspace");
+      var node = new mathMLTree.MathNode("mspace");
       if (group.newLine) {
         node.setAttribute("linebreak", "newline");
         if (group.size) {
@@ -35066,7 +35109,7 @@ ${prefix}
   };
   var styleWrap = function styleWrap2(delim, toStyle, options, classes) {
     var newOptions = options.havingBaseStyle(toStyle);
-    var span = makeSpan(classes.concat(newOptions.sizingClasses(options)), [delim], options);
+    var span = buildCommon.makeSpan(classes.concat(newOptions.sizingClasses(options)), [delim], options);
     var delimSizeMultiplier = newOptions.sizeMultiplier / options.sizeMultiplier;
     span.height *= delimSizeMultiplier;
     span.depth *= delimSizeMultiplier;
@@ -35082,7 +35125,7 @@ ${prefix}
     span.depth += shift2;
   };
   var makeSmallDelim = function makeSmallDelim2(delim, style2, center, options, mode, classes) {
-    var text2 = makeSymbol(delim, "Main-Regular", mode, options);
+    var text2 = buildCommon.makeSymbol(delim, "Main-Regular", mode, options);
     var span = styleWrap(text2, style2, options, classes);
     if (center) {
       centerSpan(span, options, style2);
@@ -35090,11 +35133,11 @@ ${prefix}
     return span;
   };
   var mathrmSize = function mathrmSize2(value, size, mode, options) {
-    return makeSymbol(value, "Size" + size + "-Regular", mode, options);
+    return buildCommon.makeSymbol(value, "Size" + size + "-Regular", mode, options);
   };
   var makeLargeDelim = function makeLargeDelim2(delim, size, center, options, mode, classes) {
     var inner2 = mathrmSize(delim, size, mode, options);
-    var span = styleWrap(makeSpan(["delimsizing", "size" + size], [inner2], options), Style$1.TEXT, options, classes);
+    var span = styleWrap(buildCommon.makeSpan(["delimsizing", "size" + size], [inner2], options), Style$1.TEXT, options, classes);
     if (center) {
       centerSpan(span, options, Style$1.TEXT);
     }
@@ -35107,7 +35150,7 @@ ${prefix}
     } else {
       sizeClass = "delim-size4";
     }
-    var corner = makeSpan(["delimsizinginner", sizeClass], [makeSpan([], [makeSymbol(symbol, font, mode)])]);
+    var corner = buildCommon.makeSpan(["delimsizinginner", sizeClass], [buildCommon.makeSpan([], [buildCommon.makeSymbol(symbol, font, mode)])]);
     return {
       type: "elem",
       elem: corner
@@ -35124,7 +35167,7 @@ ${prefix}
       "viewBox": "0 0 " + 1e3 * width + " " + Math.round(1e3 * height),
       "preserveAspectRatio": "xMinYMin"
     });
-    var span = makeSvgSpan([], [svgNode], options);
+    var span = buildCommon.makeSvgSpan([], [svgNode], options);
     span.height = height;
     span.style.height = makeEm(height);
     span.style.width = makeEm(width);
@@ -35138,8 +35181,8 @@ ${prefix}
     type: "kern",
     size: -1 * lapInEms
   };
-  var verts = /* @__PURE__ */ new Set(["|", "\\lvert", "\\rvert", "\\vert"]);
-  var doubleVerts = /* @__PURE__ */ new Set(["\\|", "\\lVert", "\\rVert", "\\Vert"]);
+  var verts = ["|", "\\lvert", "\\rvert", "\\vert"];
+  var doubleVerts = ["\\|", "\\lVert", "\\rVert", "\\Vert"];
   var makeStackedDelim = function makeStackedDelim2(delim, heightTotal, center, options, mode, classes) {
     var top;
     var middle;
@@ -35166,11 +35209,11 @@ ${prefix}
       top = "\\Uparrow";
       repeat = "‖";
       bottom = "\\Downarrow";
-    } else if (verts.has(delim)) {
+    } else if (utils.contains(verts, delim)) {
       repeat = "∣";
       svgLabel = "vert";
       viewBoxWidth = 333;
-    } else if (doubleVerts.has(delim)) {
+    } else if (utils.contains(doubleVerts, delim)) {
       repeat = "∥";
       svgLabel = "doublevert";
       viewBoxWidth = 556;
@@ -35286,14 +35329,14 @@ ${prefix}
       var viewBoxHeight = Math.round(realHeightTotal * 1e3);
       var pathStr = tallDelim(svgLabel, Math.round(midHeight * 1e3));
       var path2 = new PathNode(svgLabel, pathStr);
-      var width = makeEm(viewBoxWidth / 1e3);
-      var height = makeEm(viewBoxHeight / 1e3);
+      var width = (viewBoxWidth / 1e3).toFixed(3) + "em";
+      var height = (viewBoxHeight / 1e3).toFixed(3) + "em";
       var svg = new SvgNode([path2], {
         "width": width,
         "height": height,
         "viewBox": "0 0 " + viewBoxWidth + " " + viewBoxHeight
       });
-      var wrapper = makeSvgSpan([], [svg], options);
+      var wrapper = buildCommon.makeSvgSpan([], [svg], options);
       wrapper.height = viewBoxHeight / 1e3;
       wrapper.style.width = width;
       wrapper.style.height = height;
@@ -35319,12 +35362,12 @@ ${prefix}
       stack.push(makeGlyphSpan(top, font, mode));
     }
     var newOptions = options.havingBaseStyle(Style$1.TEXT);
-    var inner2 = makeVList({
+    var inner2 = buildCommon.makeVList({
       positionType: "bottom",
       positionData: depth,
       children: stack
-    });
-    return styleWrap(makeSpan(["delimsizing", "mult"], [inner2], newOptions), Style$1.TEXT, options, classes);
+    }, newOptions);
+    return styleWrap(buildCommon.makeSpan(["delimsizing", "mult"], [inner2], newOptions), Style$1.TEXT, options, classes);
   };
   var vbPad = 80;
   var emPad = 0.08;
@@ -35338,7 +35381,7 @@ ${prefix}
       "viewBox": "0 0 400000 " + viewBoxHeight,
       "preserveAspectRatio": "xMinYMin slice"
     });
-    return makeSvgSpan(["hide-tail"], [svg], options);
+    return buildCommon.makeSvgSpan(["hide-tail"], [svg], options);
   };
   var makeSqrtImage = function makeSqrtImage2(height, options) {
     var newOptions = options.havingBaseSizing();
@@ -35346,9 +35389,9 @@ ${prefix}
     var sizeMultiplier = newOptions.sizeMultiplier;
     var extraVinculum = Math.max(0, options.minRuleThickness - options.fontMetrics().sqrtRuleThickness);
     var span;
-    var spanHeight;
-    var texHeight;
-    var viewBoxHeight;
+    var spanHeight = 0;
+    var texHeight = 0;
+    var viewBoxHeight = 0;
     var advanceWidth;
     if (delim.type === "small") {
       viewBoxHeight = 1e3 + 1e3 * extraVinculum + vbPad;
@@ -35389,9 +35432,9 @@ ${prefix}
       ruleWidth: (options.fontMetrics().sqrtRuleThickness + extraVinculum) * sizeMultiplier
     };
   };
-  var stackLargeDelimiters = /* @__PURE__ */ new Set(["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "\\surd"]);
-  var stackAlwaysDelimiters = /* @__PURE__ */ new Set(["\\uparrow", "\\downarrow", "\\updownarrow", "\\Uparrow", "\\Downarrow", "\\Updownarrow", "|", "\\|", "\\vert", "\\Vert", "\\lvert", "\\rvert", "\\lVert", "\\rVert", "\\lgroup", "\\rgroup", "⟮", "⟯", "\\lmoustache", "\\rmoustache", "⎰", "⎱"]);
-  var stackNeverDelimiters = /* @__PURE__ */ new Set(["<", ">", "\\langle", "\\rangle", "/", "\\backslash", "\\lt", "\\gt"]);
+  var stackLargeDelimiters = ["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "\\surd"];
+  var stackAlwaysDelimiters = ["\\uparrow", "\\downarrow", "\\updownarrow", "\\Uparrow", "\\Downarrow", "\\Updownarrow", "|", "\\|", "\\vert", "\\Vert", "\\lvert", "\\rvert", "\\lVert", "\\rVert", "\\lgroup", "\\rgroup", "⟮", "⟯", "\\lmoustache", "\\rmoustache", "⎰", "⎱"];
+  var stackNeverDelimiters = ["<", ">", "\\langle", "\\rangle", "/", "\\backslash", "\\lt", "\\gt"];
   var sizeToMaxHeight = [0, 1.2, 1.8, 2.4, 3];
   var makeSizedDelim = function makeSizedDelim2(delim, size, options, mode, classes) {
     if (delim === "<" || delim === "\\lt" || delim === "⟨") {
@@ -35399,9 +35442,9 @@ ${prefix}
     } else if (delim === ">" || delim === "\\gt" || delim === "⟩") {
       delim = "\\rangle";
     }
-    if (stackLargeDelimiters.has(delim) || stackNeverDelimiters.has(delim)) {
+    if (utils.contains(stackLargeDelimiters, delim) || utils.contains(stackNeverDelimiters, delim)) {
       return makeLargeDelim(delim, size, false, options, mode, classes);
-    } else if (stackAlwaysDelimiters.has(delim)) {
+    } else if (utils.contains(stackAlwaysDelimiters, delim)) {
       return makeStackedDelim(delim, sizeToMaxHeight[size], false, options, mode, classes);
     } else {
       throw new ParseError("Illegal delimiter: '" + delim + "'");
@@ -35473,25 +35516,23 @@ ${prefix}
     } else if (type.type === "stack") {
       return "Size4-Regular";
     } else {
-      var delimKind = type.type;
-      throw new Error("Add support for delim type '" + delimKind + "' here.");
+      throw new Error("Add support for delim type '" + type.type + "' here.");
     }
   };
   var traverseSequence = function traverseSequence2(delim, height, sequence, options) {
     var start = Math.min(2, 3 - options.style.size);
     for (var i3 = start; i3 < sequence.length; i3++) {
-      var delimType = sequence[i3];
-      if (delimType.type === "stack") {
+      if (sequence[i3].type === "stack") {
         break;
       }
-      var metrics = getMetrics(delim, delimTypeToFont(delimType), "math");
+      var metrics = getMetrics(delim, delimTypeToFont(sequence[i3]), "math");
       var heightDepth = metrics.height + metrics.depth;
-      if (delimType.type === "small") {
-        var newOptions = options.havingBaseStyle(delimType.style);
+      if (sequence[i3].type === "small") {
+        var newOptions = options.havingBaseStyle(sequence[i3].style);
         heightDepth *= newOptions.sizeMultiplier;
       }
       if (heightDepth > height) {
-        return delimType;
+        return sequence[i3];
       }
     }
     return sequence[sequence.length - 1];
@@ -35503,9 +35544,9 @@ ${prefix}
       delim = "\\rangle";
     }
     var sequence;
-    if (stackNeverDelimiters.has(delim)) {
+    if (utils.contains(stackNeverDelimiters, delim)) {
       sequence = stackNeverDelimiterSequence;
-    } else if (stackLargeDelimiters.has(delim)) {
+    } else if (utils.contains(stackLargeDelimiters, delim)) {
       sequence = stackLargeDelimiterSequence;
     } else {
       sequence = stackAlwaysDelimiterSequence;
@@ -35538,6 +35579,13 @@ ${prefix}
       2 * maxDistFromAxis - delimiterExtend
     );
     return makeCustomSizedDelim(delim, totalHeight, true, options, mode, classes);
+  };
+  var delimiter = {
+    sqrtImage: makeSqrtImage,
+    sizedDelim: makeSizedDelim,
+    sizeToMaxHeight,
+    customSizedDelim: makeCustomSizedDelim,
+    leftRightDelim: makeLeftRightDelim
   };
   var delimiterSizes = {
     "\\bigl": {
@@ -35605,13 +35653,10 @@ ${prefix}
       size: 4
     }
   };
-  var delimiters = /* @__PURE__ */ new Set(["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "<", ">", "\\langle", "⟨", "\\rangle", "⟩", "\\lt", "\\gt", "\\lvert", "\\rvert", "\\lVert", "\\rVert", "\\lgroup", "\\rgroup", "⟮", "⟯", "\\lmoustache", "\\rmoustache", "⎰", "⎱", "/", "\\backslash", "|", "\\vert", "\\|", "\\Vert", "\\uparrow", "\\Uparrow", "\\downarrow", "\\Downarrow", "\\updownarrow", "\\Updownarrow", "."]);
-  function isMiddleDelimNode(node) {
-    return "isMiddle" in node;
-  }
+  var delimiters = ["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "<", ">", "\\langle", "⟨", "\\rangle", "⟩", "\\lt", "\\gt", "\\lvert", "\\rvert", "\\lVert", "\\rVert", "\\lgroup", "\\rgroup", "⟮", "⟯", "\\lmoustache", "\\rmoustache", "⎰", "⎱", "/", "\\backslash", "|", "\\vert", "\\|", "\\Vert", "\\uparrow", "\\Uparrow", "\\downarrow", "\\Downarrow", "\\updownarrow", "\\Updownarrow", "."];
   function checkDelimiter(delim, context) {
     var symDelim = checkSymbolNodeType(delim);
-    if (symDelim && delimiters.has(symDelim.text)) {
+    if (symDelim && utils.contains(delimiters, symDelim.text)) {
       return symDelim;
     } else if (symDelim) {
       throw new ParseError("Invalid delimiter '" + symDelim.text + "' after '" + context.funcName + "'", delim);
@@ -35638,23 +35683,23 @@ ${prefix}
     },
     htmlBuilder: (group, options) => {
       if (group.delim === ".") {
-        return makeSpan([group.mclass]);
+        return buildCommon.makeSpan([group.mclass]);
       }
-      return makeSizedDelim(group.delim, group.size, options, group.mode, [group.mclass]);
+      return delimiter.sizedDelim(group.delim, group.size, options, group.mode, [group.mclass]);
     },
     mathmlBuilder: (group) => {
       var children = [];
       if (group.delim !== ".") {
         children.push(makeText(group.delim, group.mode));
       }
-      var node = new MathNode("mo", children);
+      var node = new mathMLTree.MathNode("mo", children);
       if (group.mclass === "mopen" || group.mclass === "mclose") {
         node.setAttribute("fence", "true");
       } else {
         node.setAttribute("fence", "false");
       }
       node.setAttribute("stretchy", "true");
-      var size = makeEm(sizeToMaxHeight[group.size]);
+      var size = makeEm(delimiter.sizeToMaxHeight[group.size]);
       node.setAttribute("minsize", size);
       node.setAttribute("maxsize", size);
       return node;
@@ -35717,8 +35762,7 @@ ${prefix}
       var innerDepth = 0;
       var hadMiddle = false;
       for (var i3 = 0; i3 < inner2.length; i3++) {
-        var node = inner2[i3];
-        if (isMiddleDelimNode(node)) {
+        if (inner2[i3].isMiddle) {
           hadMiddle = true;
         } else {
           innerHeight2 = Math.max(inner2[i3].height, innerHeight2);
@@ -35731,15 +35775,15 @@ ${prefix}
       if (group.left === ".") {
         leftDelim = makeNullDelimiter(options, ["mopen"]);
       } else {
-        leftDelim = makeLeftRightDelim(group.left, innerHeight2, innerDepth, options, group.mode, ["mopen"]);
+        leftDelim = delimiter.leftRightDelim(group.left, innerHeight2, innerDepth, options, group.mode, ["mopen"]);
       }
       inner2.unshift(leftDelim);
       if (hadMiddle) {
         for (var _i6 = 1; _i6 < inner2.length; _i6++) {
           var middleDelim = inner2[_i6];
-          if (isMiddleDelimNode(middleDelim)) {
-            var isMiddle = middleDelim.isMiddle;
-            inner2[_i6] = makeLeftRightDelim(isMiddle.delim, innerHeight2, innerDepth, isMiddle.options, group.mode, []);
+          var isMiddle = middleDelim.isMiddle;
+          if (isMiddle) {
+            inner2[_i6] = delimiter.leftRightDelim(isMiddle.delim, innerHeight2, innerDepth, isMiddle.options, group.mode, []);
           }
         }
       }
@@ -35748,21 +35792,21 @@ ${prefix}
         rightDelim = makeNullDelimiter(options, ["mclose"]);
       } else {
         var colorOptions = group.rightColor ? options.withColor(group.rightColor) : options;
-        rightDelim = makeLeftRightDelim(group.right, innerHeight2, innerDepth, colorOptions, group.mode, ["mclose"]);
+        rightDelim = delimiter.leftRightDelim(group.right, innerHeight2, innerDepth, colorOptions, group.mode, ["mclose"]);
       }
       inner2.push(rightDelim);
-      return makeSpan(["minner"], inner2, options);
+      return buildCommon.makeSpan(["minner"], inner2, options);
     },
     mathmlBuilder: (group, options) => {
       assertParsed(group);
       var inner2 = buildExpression2(group.body, options);
       if (group.left !== ".") {
-        var leftNode = new MathNode("mo", [makeText(group.left, group.mode)]);
+        var leftNode = new mathMLTree.MathNode("mo", [makeText(group.left, group.mode)]);
         leftNode.setAttribute("fence", "true");
         inner2.unshift(leftNode);
       }
       if (group.right !== ".") {
-        var rightNode = new MathNode("mo", [makeText(group.right, group.mode)]);
+        var rightNode = new mathMLTree.MathNode("mo", [makeText(group.right, group.mode)]);
         rightNode.setAttribute("fence", "true");
         if (group.rightColor) {
           rightNode.setAttribute("mathcolor", group.rightColor);
@@ -35795,17 +35839,18 @@ ${prefix}
       if (group.delim === ".") {
         middleDelim = makeNullDelimiter(options, []);
       } else {
-        middleDelim = makeSizedDelim(group.delim, 1, options, group.mode, []);
-        middleDelim.isMiddle = {
+        middleDelim = delimiter.sizedDelim(group.delim, 1, options, group.mode, []);
+        var isMiddle = {
           delim: group.delim,
           options
         };
+        middleDelim.isMiddle = isMiddle;
       }
       return middleDelim;
     },
     mathmlBuilder: (group, options) => {
       var textNode = group.delim === "\\vert" || group.delim === "|" ? makeText("|", "text") : makeText(group.delim, group.mode);
-      var middleNode = new MathNode("mo", [textNode]);
+      var middleNode = new mathMLTree.MathNode("mo", [textNode]);
       middleNode.setAttribute("fence", "true");
       middleNode.setAttribute("lspace", "0.05em");
       middleNode.setAttribute("rspace", "0.05em");
@@ -35813,14 +35858,14 @@ ${prefix}
     }
   });
   var htmlBuilder$7 = (group, options) => {
-    var inner2 = wrapFragment(buildGroup$1(group.body, options), options);
+    var inner2 = buildCommon.wrapFragment(buildGroup$1(group.body, options), options);
     var label = group.label.slice(1);
     var scale = options.sizeMultiplier;
     var img;
-    var imgShift;
-    var isSingleChar = isCharacterBox(group.body);
+    var imgShift = 0;
+    var isSingleChar = utils.isCharacterBox(group.body);
     if (label === "sout") {
-      img = makeSpan(["stretchy", "sout"]);
+      img = buildCommon.makeSpan(["stretchy", "sout"]);
       img.height = options.fontMetrics().defaultRuleThickness / scale;
       imgShift = -0.5 * options.fontMetrics().xHeight;
     } else if (label === "phase") {
@@ -35844,7 +35889,7 @@ ${prefix}
         "viewBox": "0 0 400000 " + viewBoxHeight,
         "preserveAspectRatio": "xMinYMin slice"
       });
-      img = makeSvgSpan(["hide-tail"], [svgNode], options);
+      img = buildCommon.makeSvgSpan(["hide-tail"], [svgNode], options);
       img.style.height = makeEm(angleHeight);
       imgShift = inner2.depth + lineWeight + clearance;
     } else {
@@ -35857,14 +35902,15 @@ ${prefix}
       } else {
         inner2.classes.push("boxpad");
       }
-      var topPad;
-      var bottomPad;
+      var topPad = 0;
+      var bottomPad = 0;
       var ruleThickness = 0;
       if (/box/.test(label)) {
         ruleThickness = Math.max(
           options.fontMetrics().fboxrule,
           // default
           options.minRuleThickness
+          // User override.
         );
         topPad = options.fontMetrics().fboxsep + (label === "colorbox" ? 0 : ruleThickness);
         bottomPad = topPad;
@@ -35876,7 +35922,7 @@ ${prefix}
         topPad = isSingleChar ? 0.2 : 0;
         bottomPad = topPad;
       }
-      img = stretchyEnclose(inner2, label, topPad, bottomPad, options);
+      img = stretchy.encloseSpan(inner2, label, topPad, bottomPad, options);
       if (/fbox|boxed|fcolorbox/.test(label)) {
         img.style.borderStyle = "solid";
         img.style.borderWidth = makeEm(ruleThickness);
@@ -35894,7 +35940,7 @@ ${prefix}
     }
     var vlist;
     if (group.backgroundColor) {
-      vlist = makeVList({
+      vlist = buildCommon.makeVList({
         positionType: "individualShift",
         children: [
           // Put the color background behind inner;
@@ -35909,10 +35955,10 @@ ${prefix}
             shift: 0
           }
         ]
-      });
+      }, options);
     } else {
       var classes = /cancel|phase/.test(label) ? ["svg-align"] : [];
-      vlist = makeVList({
+      vlist = buildCommon.makeVList({
         positionType: "individualShift",
         children: [
           // Write the \cancel stroke on top of inner.
@@ -35928,21 +35974,21 @@ ${prefix}
             wrapperClasses: classes
           }
         ]
-      });
+      }, options);
     }
     if (/cancel/.test(label)) {
       vlist.height = inner2.height;
       vlist.depth = inner2.depth;
     }
     if (/cancel/.test(label) && !isSingleChar) {
-      return makeSpan(["mord", "cancel-lap"], [vlist], options);
+      return buildCommon.makeSpan(["mord", "cancel-lap"], [vlist], options);
     } else {
-      return makeSpan(["mord"], [vlist], options);
+      return buildCommon.makeSpan(["mord"], [vlist], options);
     }
   };
   var mathmlBuilder$6 = (group, options) => {
-    var fboxsep;
-    var node = new MathNode(group.label.includes("colorbox") ? "mpadded" : "menclose", [buildGroup2(group.body, options)]);
+    var fboxsep = 0;
+    var node = new mathMLTree.MathNode(group.label.indexOf("colorbox") > -1 ? "mpadded" : "menclose", [buildGroup2(group.body, options)]);
     switch (group.label) {
       case "\\cancel":
         node.setAttribute("notation", "updiagonalstrike");
@@ -35974,8 +36020,9 @@ ${prefix}
             options.fontMetrics().fboxrule,
             // default
             options.minRuleThickness
+            // user override
           );
-          node.setAttribute("style", "border: " + makeEm(thk) + " solid " + group.borderColor);
+          node.setAttribute("style", "border: " + thk + "em solid " + String(group.borderColor));
         }
         break;
       case "\\xcancel":
@@ -35993,7 +36040,7 @@ ${prefix}
     props: {
       numArgs: 2,
       allowedInText: true,
-      argTypes: ["color", "hbox"]
+      argTypes: ["color", "text"]
     },
     handler(_ref, args, optArgs) {
       var {
@@ -36019,7 +36066,7 @@ ${prefix}
     props: {
       numArgs: 3,
       allowedInText: true,
-      argTypes: ["color", "color", "hbox"]
+      argTypes: ["color", "color", "text"]
     },
     handler(_ref2, args, optArgs) {
       var {
@@ -36063,7 +36110,7 @@ ${prefix}
   });
   defineFunction({
     type: "enclose",
-    names: ["\\cancel", "\\bcancel", "\\xcancel", "\\phase"],
+    names: ["\\cancel", "\\bcancel", "\\xcancel", "\\sout", "\\phase"],
     props: {
       numArgs: 1
     },
@@ -36085,42 +36132,16 @@ ${prefix}
   });
   defineFunction({
     type: "enclose",
-    names: ["\\sout"],
-    props: {
-      numArgs: 1,
-      allowedInText: true
-    },
-    handler(_ref5, args) {
-      var {
-        parser,
-        funcName
-      } = _ref5;
-      if (parser.mode === "math") {
-        parser.settings.reportNonstrict("mathVsSout", "LaTeX's \\sout works only in text mode");
-      }
-      var body = args[0];
-      return {
-        type: "enclose",
-        mode: parser.mode,
-        label: funcName,
-        body
-      };
-    },
-    htmlBuilder: htmlBuilder$7,
-    mathmlBuilder: mathmlBuilder$6
-  });
-  defineFunction({
-    type: "enclose",
     names: ["\\angl"],
     props: {
       numArgs: 1,
       argTypes: ["hbox"],
       allowedInText: false
     },
-    handler(_ref6, args) {
+    handler(_ref5, args) {
       var {
         parser
-      } = _ref6;
+      } = _ref5;
       return {
         type: "enclose",
         mode: parser.mode,
@@ -36160,52 +36181,6 @@ ${prefix}
   function defineMacro(name, body) {
     _macros[name] = body;
   }
-  var SourceLocation = class _SourceLocation {
-    // End offset, zero-based exclusive.
-    constructor(lexer, start, end) {
-      this.lexer = void 0;
-      this.start = void 0;
-      this.end = void 0;
-      this.lexer = lexer;
-      this.start = start;
-      this.end = end;
-    }
-    /**
-     * Merges two `SourceLocation`s from location providers, given they are
-     * provided in order of appearance.
-     * - Returns the first one's location if only the first is provided.
-     * - Returns a merged range of the first and the last if both are provided
-     *   and their lexers match.
-     * - Otherwise, returns null.
-     */
-    static range(first2, second) {
-      if (!second) {
-        return first2 && first2.loc;
-      } else if (!first2 || !first2.loc || !second.loc || first2.loc.lexer !== second.loc.lexer) {
-        return null;
-      } else {
-        return new _SourceLocation(first2.loc.lexer, first2.loc.start, second.loc.end);
-      }
-    }
-  };
-  var Token = class _Token {
-    // used in \noexpand
-    constructor(text2, loc) {
-      this.text = void 0;
-      this.loc = void 0;
-      this.noexpand = void 0;
-      this.treatAsRelax = void 0;
-      this.text = text2;
-      this.loc = loc;
-    }
-    /**
-     * Given a pair of tokens (this and endToken), compute a `Token` encompassing
-     * the whole input range enclosed by these two.
-     */
-    range(endToken, text2) {
-      return new _Token(text2, SourceLocation.range(this, endToken));
-    }
-  };
   function getHLines(parser) {
     var hlineInfo = [];
     parser.consumeSpaces();
@@ -36229,10 +36204,9 @@ ${prefix}
       throw new ParseError("{" + context.envName + "} can be used only in display mode.");
     }
   };
-  var gatherEnvironments = /* @__PURE__ */ new Set(["gather", "gather*"]);
   function getAutoTag(name) {
-    if (!name.includes("ed")) {
-      return !name.includes("*");
+    if (name.indexOf("ed") === -1) {
+      return name.indexOf("*") === -1;
     }
   }
   function parseArray(parser, _ref, style2) {
@@ -36287,20 +36261,19 @@ ${prefix}
     beginRow();
     hLinesBeforeRow.push(getHLines(parser));
     while (true) {
-      var cellBody = parser.parseExpression(false, singleRow ? "\\end" : "\\\\");
+      var cell = parser.parseExpression(false, singleRow ? "\\end" : "\\\\");
       parser.gullet.endGroup();
       parser.gullet.beginGroup();
-      var cell = {
+      cell = {
         type: "ordgroup",
         mode: parser.mode,
-        body: cellBody
+        body: cell
       };
       if (style2) {
         cell = {
           type: "styling",
           mode: parser.mode,
           style: style2,
-          resetFont: true,
           body: [cell]
         };
       }
@@ -36317,7 +36290,7 @@ ${prefix}
         parser.consume();
       } else if (next === "\\end") {
         endRow();
-        if (row.length === 1 && cell.type === "styling" && cell.body.length === 1 && cell.body[0].type === "ordgroup" && cell.body[0].body.length === 0 && (body.length > 1 || !emptySingleRow)) {
+        if (row.length === 1 && cell.type === "styling" && cell.body[0].body.length === 0 && (body.length > 1 || !emptySingleRow)) {
           body.pop();
         }
         if (hLinesBeforeRow.length < body.length + 1) {
@@ -36376,6 +36349,7 @@ ${prefix}
       // From LaTeX \showthe\arrayrulewidth. Equals 0.04 em.
       options.fontMetrics().arrayRuleWidth,
       options.minRuleThickness
+      // User override.
     );
     var pt2 = 1 / options.fontMetrics().ptPerEm;
     var arraycolsep = 5 * pt2;
@@ -36411,12 +36385,7 @@ ${prefix}
       if (nc < inrow.length) {
         nc = inrow.length;
       }
-      var outrow = {
-        cells: new Array(inrow.length),
-        height: 0,
-        depth: 0,
-        pos: 0
-      };
+      var outrow = new Array(inrow.length);
       for (c2 = 0; c2 < inrow.length; ++c2) {
         var elt = buildGroup$1(inrow[c2], options);
         if (depth < elt.depth) {
@@ -36425,7 +36394,7 @@ ${prefix}
         if (height < elt.height) {
           height = elt.height;
         }
-        outrow.cells[c2] = elt;
+        outrow[c2] = elt;
       }
       var rowGap = group.rowGaps[r2];
       var gap = 0;
@@ -36439,7 +36408,7 @@ ${prefix}
           gap = 0;
         }
       }
-      if (group.addJot && r2 < group.body.length - 1) {
+      if (group.addJot) {
         depth += jot;
       }
       outrow.height = height;
@@ -36463,11 +36432,11 @@ ${prefix}
         var tag = group.tags[r2];
         var tagSpan = void 0;
         if (tag === true) {
-          tagSpan = makeSpan(["eqn-num"], [], options);
+          tagSpan = buildCommon.makeSpan(["eqn-num"], [], options);
         } else if (tag === false) {
-          tagSpan = makeSpan([], [], options);
+          tagSpan = buildCommon.makeSpan([], [], options);
         } else {
-          tagSpan = makeSpan([], buildExpression$1(tag, options, true), options);
+          tagSpan = buildCommon.makeSpan([], buildExpression$1(tag, options, true), options);
         }
         tagSpan.depth = rw.depth;
         tagSpan.height = rw.height;
@@ -36485,19 +36454,17 @@ ${prefix}
       c2 < nc || colDescrNum < colDescriptions.length;
       ++c2, ++colDescrNum
     ) {
-      var _colDescr3;
-      var colDescr = colDescriptions[colDescrNum];
+      var colDescr = colDescriptions[colDescrNum] || {};
       var firstSeparator = true;
-      while (((_colDescr = colDescr) == null ? void 0 : _colDescr.type) === "separator") {
-        var _colDescr;
+      while (colDescr.type === "separator") {
         if (!firstSeparator) {
-          colSep = makeSpan(["arraycolsep"], []);
+          colSep = buildCommon.makeSpan(["arraycolsep"], []);
           colSep.style.width = makeEm(options.fontMetrics().doubleRuleSep);
           cols.push(colSep);
         }
         if (colDescr.separator === "|" || colDescr.separator === ":") {
           var lineType = colDescr.separator === "|" ? "solid" : "dashed";
-          var separator = makeSpan(["vertical-separator"], [], options);
+          var separator = buildCommon.makeSpan(["vertical-separator"], [], options);
           separator.style.height = makeEm(totalHeight);
           separator.style.borderRightWidth = makeEm(ruleThickness);
           separator.style.borderRightStyle = lineType;
@@ -36511,7 +36478,7 @@ ${prefix}
           throw new ParseError("Invalid separator type: " + colDescr.separator);
         }
         colDescrNum++;
-        colDescr = colDescriptions[colDescrNum];
+        colDescr = colDescriptions[colDescrNum] || {};
         firstSeparator = false;
       }
       if (c2 >= nc) {
@@ -36519,53 +36486,51 @@ ${prefix}
       }
       var sepwidth = void 0;
       if (c2 > 0 || group.hskipBeforeAndAfter) {
-        var _colDescr$pregap, _colDescr2;
-        sepwidth = (_colDescr$pregap = (_colDescr2 = colDescr) == null ? void 0 : _colDescr2.pregap) != null ? _colDescr$pregap : arraycolsep;
+        sepwidth = utils.deflt(colDescr.pregap, arraycolsep);
         if (sepwidth !== 0) {
-          colSep = makeSpan(["arraycolsep"], []);
+          colSep = buildCommon.makeSpan(["arraycolsep"], []);
           colSep.style.width = makeEm(sepwidth);
           cols.push(colSep);
         }
       }
-      var colElems = [];
+      var col = [];
       for (r2 = 0; r2 < nr; ++r2) {
         var row = body[r2];
-        var elem = row.cells[c2];
+        var elem = row[c2];
         if (!elem) {
           continue;
         }
         var _shift2 = row.pos - offset;
         elem.depth = row.depth;
         elem.height = row.height;
-        colElems.push({
+        col.push({
           type: "elem",
           elem,
           shift: _shift2
         });
       }
-      var colVList = makeVList({
+      col = buildCommon.makeVList({
         positionType: "individualShift",
-        children: colElems
-      });
-      var colSpan = makeSpan(["col-align-" + (((_colDescr3 = colDescr) == null ? void 0 : _colDescr3.align) || "c")], [colVList]);
-      cols.push(colSpan);
+        children: col
+      }, options);
+      col = buildCommon.makeSpan(["col-align-" + (colDescr.align || "c")], [col]);
+      cols.push(col);
       if (c2 < nc - 1 || group.hskipBeforeAndAfter) {
-        var _colDescr$postgap, _colDescr4;
-        sepwidth = (_colDescr$postgap = (_colDescr4 = colDescr) == null ? void 0 : _colDescr4.postgap) != null ? _colDescr$postgap : arraycolsep;
+        sepwidth = utils.deflt(colDescr.postgap, arraycolsep);
         if (sepwidth !== 0) {
-          colSep = makeSpan(["arraycolsep"], []);
+          colSep = buildCommon.makeSpan(["arraycolsep"], []);
           colSep.style.width = makeEm(sepwidth);
           cols.push(colSep);
         }
       }
     }
-    var tableBody = makeSpan(["mtable"], cols);
+    body = buildCommon.makeSpan(["mtable"], cols);
     if (hlines.length > 0) {
-      var line = makeLineSpan("hline", options, ruleThickness);
-      var dashes = makeLineSpan("hdashline", options, ruleThickness);
+      var line = buildCommon.makeLineSpan("hline", options, ruleThickness);
+      var dashes = buildCommon.makeLineSpan("hdashline", options, ruleThickness);
       var vListElems = [{
         type: "elem",
-        elem: tableBody,
+        elem: body,
         shift: 0
       }];
       while (hlines.length > 0) {
@@ -36585,20 +36550,20 @@ ${prefix}
           });
         }
       }
-      tableBody = makeVList({
+      body = buildCommon.makeVList({
         positionType: "individualShift",
         children: vListElems
-      });
+      }, options);
     }
     if (tagSpans.length === 0) {
-      return makeSpan(["mord"], [tableBody], options);
+      return buildCommon.makeSpan(["mord"], [body], options);
     } else {
-      var eqnNumCol = makeVList({
+      var eqnNumCol = buildCommon.makeVList({
         positionType: "individualShift",
         children: tagSpans
-      });
-      var tagCol = makeSpan(["tag"], [eqnNumCol], options);
-      return makeFragment([tableBody, tagCol]);
+      }, options);
+      eqnNumCol = buildCommon.makeSpan(["tag"], [eqnNumCol], options);
+      return buildCommon.makeFragment([body, eqnNumCol]);
     }
   };
   var alignMap = {
@@ -36608,13 +36573,13 @@ ${prefix}
   };
   var mathmlBuilder$5 = function mathmlBuilder(group, options) {
     var tbl = [];
-    var glue = new MathNode("mtd", [], ["mtr-glue"]);
-    var tag = new MathNode("mtd", [], ["mml-eqn-num"]);
+    var glue = new mathMLTree.MathNode("mtd", [], ["mtr-glue"]);
+    var tag = new mathMLTree.MathNode("mtd", [], ["mml-eqn-num"]);
     for (var i3 = 0; i3 < group.body.length; i3++) {
       var rw = group.body[i3];
       var row = [];
       for (var j2 = 0; j2 < rw.length; j2++) {
-        row.push(new MathNode("mtd", [buildGroup2(rw[j2], options)]));
+        row.push(new mathMLTree.MathNode("mtd", [buildGroup2(rw[j2], options)]));
       }
       if (group.tags && group.tags[i3]) {
         row.unshift(glue);
@@ -36625,9 +36590,9 @@ ${prefix}
           row.push(tag);
         }
       }
-      tbl.push(new MathNode("mtr", row));
+      tbl.push(new mathMLTree.MathNode("mtr", row));
     }
-    var table = new MathNode("mtable", tbl);
+    var table = new mathMLTree.MathNode("mtable", tbl);
     var gap = group.arraystretch === 0.5 ? 0.1 : 0.16 + group.arraystretch - 1 + (group.addJot ? 0.09 : 0);
     table.setAttribute("rowspacing", makeEm(gap));
     var menclose = "";
@@ -36647,16 +36612,15 @@ ${prefix}
         iEnd -= 1;
       }
       for (var _i6 = iStart; _i6 < iEnd; _i6++) {
-        var col = cols[_i6];
-        if (col.type === "align") {
-          align += alignMap[col.align];
+        if (cols[_i6].type === "align") {
+          align += alignMap[cols[_i6].align];
           if (prevTypeWasAlign) {
             columnLines += "none ";
           }
           prevTypeWasAlign = true;
-        } else if (col.type === "separator") {
+        } else if (cols[_i6].type === "separator") {
           if (prevTypeWasAlign) {
-            columnLines += col.separator === "|" ? "solid " : "dashed ";
+            columnLines += cols[_i6].separator === "|" ? "solid " : "dashed ";
             prevTypeWasAlign = false;
           }
         }
@@ -36693,21 +36657,21 @@ ${prefix}
       table.setAttribute("rowlines", rowLines.trim());
     }
     if (menclose !== "") {
-      table = new MathNode("menclose", [table]);
+      table = new mathMLTree.MathNode("menclose", [table]);
       table.setAttribute("notation", menclose.trim());
     }
     if (group.arraystretch && group.arraystretch < 1) {
-      table = new MathNode("mstyle", [table]);
+      table = new mathMLTree.MathNode("mstyle", [table]);
       table.setAttribute("scriptlevel", "1");
     }
     return table;
   };
   var alignedHandler = function alignedHandler2(context, args) {
-    if (!context.envName.includes("ed")) {
+    if (context.envName.indexOf("ed") === -1) {
       validateAmsEnvironmentContext(context);
     }
     var cols = [];
-    var separationType = context.envName.includes("at") ? "alignat" : "align";
+    var separationType = context.envName.indexOf("at") > -1 ? "alignat" : "align";
     var isSplit = context.envName === "split";
     var res = parseArray(context.parser, {
       cols,
@@ -36718,7 +36682,7 @@ ${prefix}
       maxNumCols: isSplit ? 2 : void 0,
       leqno: context.parser.settings.leqno
     }, "display");
-    var numMaths = 0;
+    var numMaths;
     var numCols = 0;
     var emptyGroup = {
       type: "ordgroup",
@@ -36780,7 +36744,7 @@ ${prefix}
       var cols = colalign.map(function(nde) {
         var node = assertSymbolNodeType(nde);
         var ca = node.text;
-        if ("lcr".includes(ca)) {
+        if ("lcr".indexOf(ca) !== -1) {
           return {
             type: "align",
             align: ca
@@ -36839,7 +36803,7 @@ ${prefix}
           parser.consume();
           parser.consumeSpaces();
           colAlign = parser.fetch().text;
-          if (!"lcr".includes(colAlign)) {
+          if ("lcr".indexOf(colAlign) === -1) {
             throw new ParseError("Expected l or c or r", parser.nextToken);
           }
           parser.consume();
@@ -36900,7 +36864,7 @@ ${prefix}
       var cols = colalign.map(function(nde) {
         var node = assertSymbolNodeType(nde);
         var ca = node.text;
-        if ("lc".includes(ca)) {
+        if ("lc".indexOf(ca) !== -1) {
           return {
             type: "align",
             align: ca
@@ -36911,12 +36875,12 @@ ${prefix}
       if (cols.length > 1) {
         throw new ParseError("{subarray} can contain only one column");
       }
-      var payload = {
+      var res = {
         cols,
         hskipBeforeAndAfter: false,
         arraystretch: 0.5
       };
-      var res = parseArray(context.parser, payload, "script");
+      res = parseArray(context.parser, res, "script");
       if (res.body.length > 0 && res.body[0].length > 1) {
         throw new ParseError("{subarray} can contain only one column");
       }
@@ -36956,8 +36920,8 @@ ${prefix}
         type: "leftright",
         mode: context.mode,
         body: [res],
-        left: context.envName.includes("r") ? "." : "\\{",
-        right: context.envName.includes("r") ? "\\}" : ".",
+        left: context.envName.indexOf("r") > -1 ? "." : "\\{",
+        right: context.envName.indexOf("r") > -1 ? "\\}" : ".",
         rightColor: void 0
       };
     },
@@ -36981,7 +36945,7 @@ ${prefix}
       numArgs: 0
     },
     handler(context) {
-      if (gatherEnvironments.has(context.envName)) {
+      if (utils.contains(["gather", "gather*"], context.envName)) {
         validateAmsEnvironmentContext(context);
       }
       var res = {
@@ -37123,7 +37087,8 @@ ${prefix}
   var fontAliases = {
     "\\Bbb": "\\mathbb",
     "\\bold": "\\mathbf",
-    "\\frak": "\\mathfrak"
+    "\\frak": "\\mathfrak",
+    "\\bm": "\\boldsymbol"
   };
   defineFunction({
     type: "font",
@@ -37181,6 +37146,7 @@ ${prefix}
         parser
       } = _ref2;
       var body = args[0];
+      var isCharacterBox3 = utils.isCharacterBox(body);
       return {
         type: "mclass",
         mode: parser.mode,
@@ -37191,7 +37157,7 @@ ${prefix}
           font: "boldsymbol",
           body
         }],
-        isCharacterBox: isCharacterBox(body)
+        isCharacterBox: isCharacterBox3
       };
     }
   });
@@ -37212,10 +37178,11 @@ ${prefix}
         mode
       } = parser;
       var body = parser.parseExpression(true, breakOnTokenText);
+      var style2 = "math" + funcName.slice(1);
       return {
         type: "font",
         mode,
-        font: "math" + funcName.slice(1),
+        font: style2,
         body: {
           type: "ordgroup",
           mode: parser.mode,
@@ -37226,8 +37193,21 @@ ${prefix}
     htmlBuilder: htmlBuilder$5,
     mathmlBuilder: mathmlBuilder$4
   });
+  var adjustStyle = (size, originalStyle) => {
+    var style2 = originalStyle;
+    if (size === "display") {
+      style2 = style2.id >= Style$1.SCRIPT.id ? style2.text() : Style$1.DISPLAY;
+    } else if (size === "text" && style2.size === Style$1.DISPLAY.size) {
+      style2 = Style$1.TEXT;
+    } else if (size === "script") {
+      style2 = Style$1.SCRIPT;
+    } else if (size === "scriptscript") {
+      style2 = Style$1.SCRIPTSCRIPT;
+    }
+    return style2;
+  };
   var htmlBuilder$4 = (group, options) => {
-    var style2 = options.style;
+    var style2 = adjustStyle(group.size, options.style);
     var nstyle = style2.fracNum();
     var dstyle = style2.fracDen();
     var newOptions;
@@ -37247,9 +37227,9 @@ ${prefix}
     if (group.hasBarLine) {
       if (group.barSize) {
         ruleWidth = calculateSize(group.barSize, options);
-        rule = makeLineSpan("frac-line", options, ruleWidth);
+        rule = buildCommon.makeLineSpan("frac-line", options, ruleWidth);
       } else {
-        rule = makeLineSpan("frac-line", options);
+        rule = buildCommon.makeLineSpan("frac-line", options);
       }
       ruleWidth = rule.height;
       ruleSpacing = rule.height;
@@ -37261,7 +37241,7 @@ ${prefix}
     var numShift;
     var clearance;
     var denomShift;
-    if (style2.size === Style$1.DISPLAY.size) {
+    if (style2.size === Style$1.DISPLAY.size || group.size === "display") {
       numShift = options.fontMetrics().num1;
       if (ruleWidth > 0) {
         clearance = 3 * ruleSpacing;
@@ -37286,7 +37266,7 @@ ${prefix}
         numShift += 0.5 * (clearance - candidateClearance);
         denomShift += 0.5 * (clearance - candidateClearance);
       }
-      frac3 = makeVList({
+      frac3 = buildCommon.makeVList({
         positionType: "individualShift",
         children: [{
           type: "elem",
@@ -37297,7 +37277,7 @@ ${prefix}
           elem: numerm,
           shift: -numShift
         }]
-      });
+      }, options);
     } else {
       var axisHeight = options.fontMetrics().axisHeight;
       if (numShift - numerm.depth - (axisHeight + 0.5 * ruleWidth) < clearance) {
@@ -37307,7 +37287,7 @@ ${prefix}
         denomShift += clearance - (axisHeight - 0.5 * ruleWidth - (denomm.height - denomShift));
       }
       var midShift = -(axisHeight - 0.5 * ruleWidth);
-      frac3 = makeVList({
+      frac3 = buildCommon.makeVList({
         positionType: "individualShift",
         children: [{
           type: "elem",
@@ -37322,7 +37302,7 @@ ${prefix}
           elem: numerm,
           shift: -numShift
         }]
-      });
+      }, options);
     }
     newOptions = options.havingStyle(style2);
     frac3.height *= newOptions.sizeMultiplier / options.sizeMultiplier;
@@ -37340,35 +37320,42 @@ ${prefix}
     if (group.leftDelim == null) {
       leftDelim = makeNullDelimiter(options, ["mopen"]);
     } else {
-      leftDelim = makeCustomSizedDelim(group.leftDelim, delimSize, true, options.havingStyle(style2), group.mode, ["mopen"]);
+      leftDelim = delimiter.customSizedDelim(group.leftDelim, delimSize, true, options.havingStyle(style2), group.mode, ["mopen"]);
     }
     if (group.continued) {
-      rightDelim = makeSpan([]);
+      rightDelim = buildCommon.makeSpan([]);
     } else if (group.rightDelim == null) {
       rightDelim = makeNullDelimiter(options, ["mclose"]);
     } else {
-      rightDelim = makeCustomSizedDelim(group.rightDelim, delimSize, true, options.havingStyle(style2), group.mode, ["mclose"]);
+      rightDelim = delimiter.customSizedDelim(group.rightDelim, delimSize, true, options.havingStyle(style2), group.mode, ["mclose"]);
     }
-    return makeSpan(["mord"].concat(newOptions.sizingClasses(options)), [leftDelim, makeSpan(["mfrac"], [frac3]), rightDelim], options);
+    return buildCommon.makeSpan(["mord"].concat(newOptions.sizingClasses(options)), [leftDelim, buildCommon.makeSpan(["mfrac"], [frac3]), rightDelim], options);
   };
   var mathmlBuilder$3 = (group, options) => {
-    var node = new MathNode("mfrac", [buildGroup2(group.numer, options), buildGroup2(group.denom, options)]);
+    var node = new mathMLTree.MathNode("mfrac", [buildGroup2(group.numer, options), buildGroup2(group.denom, options)]);
     if (!group.hasBarLine) {
       node.setAttribute("linethickness", "0px");
     } else if (group.barSize) {
       var ruleWidth = calculateSize(group.barSize, options);
       node.setAttribute("linethickness", makeEm(ruleWidth));
     }
+    var style2 = adjustStyle(group.size, options.style);
+    if (style2.size !== options.style.size) {
+      node = new mathMLTree.MathNode("mstyle", [node]);
+      var isDisplay = style2.size === Style$1.DISPLAY.size ? "true" : "false";
+      node.setAttribute("displaystyle", isDisplay);
+      node.setAttribute("scriptlevel", "0");
+    }
     if (group.leftDelim != null || group.rightDelim != null) {
       var withDelims = [];
       if (group.leftDelim != null) {
-        var leftOp = new MathNode("mo", [new TextNode2(group.leftDelim.replace("\\", ""))]);
+        var leftOp = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode(group.leftDelim.replace("\\", ""))]);
         leftOp.setAttribute("fence", "true");
         withDelims.push(leftOp);
       }
       withDelims.push(node);
       if (group.rightDelim != null) {
-        var rightOp = new MathNode("mo", [new TextNode2(group.rightDelim.replace("\\", ""))]);
+        var rightOp = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode(group.rightDelim.replace("\\", ""))]);
         rightOp.setAttribute("fence", "true");
         withDelims.push(rightOp);
       }
@@ -37376,22 +37363,9 @@ ${prefix}
     }
     return node;
   };
-  var wrapWithStyle = (frac3, style2) => {
-    if (!style2) {
-      return frac3;
-    }
-    var wrapper = {
-      type: "styling",
-      mode: frac3.mode,
-      style: style2,
-      body: [frac3]
-    };
-    return wrapper;
-  };
   defineFunction({
     type: "genfrac",
     names: [
-      "\\cfrac",
       "\\dfrac",
       "\\frac",
       "\\tfrac",
@@ -37418,8 +37392,8 @@ ${prefix}
       var hasBarLine;
       var leftDelim = null;
       var rightDelim = null;
+      var size = "auto";
       switch (funcName) {
-        case "\\cfrac":
         case "\\dfrac":
         case "\\frac":
         case "\\tfrac":
@@ -37448,27 +37422,58 @@ ${prefix}
         default:
           throw new Error("Unrecognized genfrac command");
       }
-      var continued = funcName === "\\cfrac";
-      var style2 = null;
-      if (continued || funcName.startsWith("\\d")) {
-        style2 = "display";
-      } else if (funcName.startsWith("\\t")) {
-        style2 = "text";
+      switch (funcName) {
+        case "\\dfrac":
+        case "\\dbinom":
+          size = "display";
+          break;
+        case "\\tfrac":
+        case "\\tbinom":
+          size = "text";
+          break;
       }
-      return wrapWithStyle({
+      return {
         type: "genfrac",
         mode: parser.mode,
+        continued: false,
         numer,
         denom,
-        continued,
         hasBarLine,
         leftDelim,
         rightDelim,
+        size,
         barSize: null
-      }, style2);
+      };
     },
     htmlBuilder: htmlBuilder$4,
     mathmlBuilder: mathmlBuilder$3
+  });
+  defineFunction({
+    type: "genfrac",
+    names: ["\\cfrac"],
+    props: {
+      numArgs: 2
+    },
+    handler: (_ref2, args) => {
+      var {
+        parser,
+        funcName
+      } = _ref2;
+      var numer = args[0];
+      var denom = args[1];
+      return {
+        type: "genfrac",
+        mode: parser.mode,
+        continued: true,
+        numer,
+        denom,
+        hasBarLine: true,
+        leftDelim: null,
+        rightDelim: null,
+        size: "display",
+        barSize: null
+      };
+    }
   });
   defineFunction({
     type: "infix",
@@ -37477,12 +37482,12 @@ ${prefix}
       numArgs: 0,
       infix: true
     },
-    handler(_ref2) {
+    handler(_ref3) {
       var {
         parser,
         funcName,
         token
-      } = _ref2;
+      } = _ref3;
       var replaceWith;
       switch (funcName) {
         case "\\over":
@@ -37528,10 +37533,10 @@ ${prefix}
       allowedInArgument: true,
       argTypes: ["math", "math", "size", "text", "math", "math"]
     },
-    handler(_ref3, args) {
+    handler(_ref4, args) {
       var {
         parser
-      } = _ref3;
+      } = _ref4;
       var numer = args[4];
       var denom = args[5];
       var leftNode = normalizeArgument(args[0]);
@@ -37547,7 +37552,7 @@ ${prefix}
         barSize = barNode.value;
         hasBarLine = barSize.number > 0;
       }
-      var size = null;
+      var size = "auto";
       var styl = args[3];
       if (styl.type === "ordgroup") {
         if (styl.body.length > 0) {
@@ -37558,7 +37563,7 @@ ${prefix}
         styl = assertNodeType(styl, "textord");
         size = stylArray[Number(styl.text)];
       }
-      return wrapWithStyle({
+      return {
         type: "genfrac",
         mode: parser.mode,
         numer,
@@ -37567,9 +37572,12 @@ ${prefix}
         hasBarLine,
         barSize,
         leftDelim,
-        rightDelim
-      }, size);
-    }
+        rightDelim,
+        size
+      };
+    },
+    htmlBuilder: htmlBuilder$4,
+    mathmlBuilder: mathmlBuilder$3
   });
   defineFunction({
     type: "infix",
@@ -37579,12 +37587,12 @@ ${prefix}
       argTypes: ["size"],
       infix: true
     },
-    handler(_ref4, args) {
+    handler(_ref5, args) {
       var {
         parser,
         funcName,
         token
-      } = _ref4;
+      } = _ref5;
       return {
         type: "infix",
         mode: parser.mode,
@@ -37601,16 +37609,13 @@ ${prefix}
       numArgs: 3,
       argTypes: ["math", "size", "math"]
     },
-    handler: (_ref5, args) => {
+    handler: (_ref6, args) => {
       var {
         parser,
         funcName
-      } = _ref5;
+      } = _ref6;
       var numer = args[0];
-      var barSize = assertNodeType(args[1], "infix").size;
-      if (!barSize) {
-        throw new Error("\\\\abovefrac expected size, but got " + String(barSize));
-      }
+      var barSize = assert(assertNodeType(args[1], "infix").size);
       var denom = args[2];
       var hasBarLine = barSize.number > 0;
       return {
@@ -37622,9 +37627,12 @@ ${prefix}
         hasBarLine,
         barSize,
         leftDelim: null,
-        rightDelim: null
+        rightDelim: null,
+        size: "auto"
       };
-    }
+    },
+    htmlBuilder: htmlBuilder$4,
+    mathmlBuilder: mathmlBuilder$3
   });
   var htmlBuilder$3 = (grp, options) => {
     var style2 = options.style;
@@ -37637,10 +37645,10 @@ ${prefix}
       group = assertNodeType(grp, "horizBrace");
     }
     var body = buildGroup$1(group.base, options.havingBaseStyle(Style$1.DISPLAY));
-    var braceBody = stretchySvg(group, options);
+    var braceBody = stretchy.svgSpan(group, options);
     var vlist;
     if (group.isOver) {
-      vlist = makeVList({
+      vlist = buildCommon.makeVList({
         positionType: "firstBaseline",
         children: [{
           type: "elem",
@@ -37650,18 +37658,17 @@ ${prefix}
           size: 0.1
         }, {
           type: "elem",
-          elem: braceBody,
-          wrapperClasses: ["svg-align"]
+          elem: braceBody
         }]
-      });
+      }, options);
+      vlist.children[0].children[0].children[1].classes.push("svg-align");
     } else {
-      vlist = makeVList({
+      vlist = buildCommon.makeVList({
         positionType: "bottom",
         positionData: body.depth + 0.1 + braceBody.height,
         children: [{
           type: "elem",
-          elem: braceBody,
-          wrapperClasses: ["svg-align"]
+          elem: braceBody
         }, {
           type: "kern",
           size: 0.1
@@ -37669,12 +37676,13 @@ ${prefix}
           type: "elem",
           elem: body
         }]
-      });
+      }, options);
+      vlist.children[0].children[0].children[0].classes.push("svg-align");
     }
     if (supSubGroup) {
-      var vSpan = makeSpan(["minner", group.isOver ? "mover" : "munder"], [vlist], options);
+      var vSpan = buildCommon.makeSpan(["mord", group.isOver ? "mover" : "munder"], [vlist], options);
       if (group.isOver) {
-        vlist = makeVList({
+        vlist = buildCommon.makeVList({
           positionType: "firstBaseline",
           children: [{
             type: "elem",
@@ -37686,9 +37694,9 @@ ${prefix}
             type: "elem",
             elem: supSubGroup
           }]
-        });
+        }, options);
       } else {
-        vlist = makeVList({
+        vlist = buildCommon.makeVList({
           positionType: "bottom",
           positionData: vSpan.depth + 0.2 + supSubGroup.height + supSubGroup.depth,
           children: [{
@@ -37701,18 +37709,18 @@ ${prefix}
             type: "elem",
             elem: vSpan
           }]
-        });
+        }, options);
       }
     }
-    return makeSpan(["minner", group.isOver ? "mover" : "munder"], [vlist], options);
+    return buildCommon.makeSpan(["mord", group.isOver ? "mover" : "munder"], [vlist], options);
   };
   var mathmlBuilder$2 = (group, options) => {
-    var accentNode = stretchyMathML(group.label);
-    return new MathNode(group.isOver ? "mover" : "munder", [buildGroup2(group.base, options), accentNode]);
+    var accentNode = stretchy.mathMLnode(group.label);
+    return new mathMLTree.MathNode(group.isOver ? "mover" : "munder", [buildGroup2(group.base, options), accentNode]);
   };
   defineFunction({
     type: "horizBrace",
-    names: ["\\overbrace", "\\underbrace", "\\overbracket", "\\underbracket"],
+    names: ["\\overbrace", "\\underbrace"],
     props: {
       numArgs: 1
     },
@@ -37725,7 +37733,7 @@ ${prefix}
         type: "horizBrace",
         mode: parser.mode,
         label: funcName,
-        isOver: funcName.includes("\\over"),
+        isOver: /^\\over/.test(funcName),
         base: args[0]
       };
     },
@@ -37761,7 +37769,7 @@ ${prefix}
     },
     htmlBuilder: (group, options) => {
       var elements = buildExpression$1(group.body, options, false);
-      return makeAnchor(group.href, [], elements, options);
+      return buildCommon.makeAnchor(group.href, [], elements, options);
     },
     mathmlBuilder: (group, options) => {
       var math2 = buildExpressionRow(group.body, options);
@@ -37837,11 +37845,11 @@ ${prefix}
       };
     },
     htmlBuilder(group, options) {
-      var elements = buildExpression$1(group.body, options.withFont(""), false);
-      return makeFragment(elements);
+      var elements = buildExpression$1(group.body, options, false);
+      return buildCommon.makeFragment(elements);
     },
     mathmlBuilder(group, options) {
-      return new MathNode("mrow", buildExpression2(group.body, options.withFont("")));
+      return new mathMLTree.MathNode("mrow", buildExpression2(group.body, options));
     }
   });
   defineFunction({
@@ -37890,14 +37898,11 @@ ${prefix}
         case "\\htmlData": {
           var data = value.split(",");
           for (var i3 = 0; i3 < data.length; i3++) {
-            var item = data[i3];
-            var firstEquals = item.indexOf("=");
-            if (firstEquals < 0) {
-              throw new ParseError("\\htmlData key/value '" + item + "' missing equals sign");
+            var keyVal = data[i3].split("=");
+            if (keyVal.length !== 2) {
+              throw new ParseError("Error parsing key-value for \\htmlData");
             }
-            var key = item.slice(0, firstEquals);
-            var _value = item.slice(firstEquals + 1);
-            attributes["data-" + key.trim()] = _value;
+            attributes["data-" + keyVal[0].trim()] = keyVal[1].trim();
           }
           trustContext = {
             command: "\\htmlData",
@@ -37924,7 +37929,7 @@ ${prefix}
       if (group.attributes.class) {
         classes.push(...group.attributes.class.trim().split(/\s+/));
       }
-      var span = makeSpan(classes, elements, options);
+      var span = buildCommon.makeSpan(classes, elements, options);
       for (var attr in group.attributes) {
         if (attr !== "class" && group.attributes.hasOwnProperty(attr)) {
           span.setAttribute(attr, group.attributes[attr]);
@@ -37941,7 +37946,6 @@ ${prefix}
     names: ["\\html@mathml"],
     props: {
       numArgs: 2,
-      allowedInArgument: true,
       allowedInText: true
     },
     handler: (_ref, args) => {
@@ -37957,7 +37961,7 @@ ${prefix}
     },
     htmlBuilder: (group, options) => {
       var elements = buildExpression$1(group.html, options, false);
-      return makeFragment(elements);
+      return buildCommon.makeFragment(elements);
     },
     mathmlBuilder: (group, options) => {
       return buildExpressionRow(group.mathml, options);
@@ -38084,7 +38088,7 @@ ${prefix}
       return node;
     },
     mathmlBuilder: (group, options) => {
-      var node = new MathNode("mglyph", []);
+      var node = new mathMLTree.MathNode("mglyph", []);
       node.setAttribute("alt", group.alt);
       var height = calculateSize(group.height, options);
       var depth = 0;
@@ -38139,11 +38143,11 @@ ${prefix}
       };
     },
     htmlBuilder(group, options) {
-      return makeGlue(group.dimension, options);
+      return buildCommon.makeGlue(group.dimension, options);
     },
     mathmlBuilder(group, options) {
       var dimension = calculateSize(group.dimension, options);
-      return new SpaceNode(dimension);
+      return new mathMLTree.SpaceNode(dimension);
     }
   });
   defineFunction({
@@ -38169,24 +38173,24 @@ ${prefix}
     htmlBuilder: (group, options) => {
       var inner2;
       if (group.alignment === "clap") {
-        inner2 = makeSpan([], [buildGroup$1(group.body, options)]);
-        inner2 = makeSpan(["inner"], [inner2], options);
+        inner2 = buildCommon.makeSpan([], [buildGroup$1(group.body, options)]);
+        inner2 = buildCommon.makeSpan(["inner"], [inner2], options);
       } else {
-        inner2 = makeSpan(["inner"], [buildGroup$1(group.body, options)]);
+        inner2 = buildCommon.makeSpan(["inner"], [buildGroup$1(group.body, options)]);
       }
-      var fix = makeSpan(["fix"], []);
-      var node = makeSpan([group.alignment], [inner2, fix], options);
-      var strut = makeSpan(["strut"]);
+      var fix = buildCommon.makeSpan(["fix"], []);
+      var node = buildCommon.makeSpan([group.alignment], [inner2, fix], options);
+      var strut = buildCommon.makeSpan(["strut"]);
       strut.style.height = makeEm(node.height + node.depth);
       if (node.depth) {
         strut.style.verticalAlign = makeEm(-node.depth);
       }
       node.children.unshift(strut);
-      node = makeSpan(["thinbox"], [node], options);
-      return makeSpan(["mord", "vbox"], [node], options);
+      node = buildCommon.makeSpan(["thinbox"], [node], options);
+      return buildCommon.makeSpan(["mord", "vbox"], [node], options);
     },
     mathmlBuilder: (group, options) => {
-      var node = new MathNode("mpadded", [buildGroup2(group.body, options)]);
+      var node = new mathMLTree.MathNode("mpadded", [buildGroup2(group.body, options)]);
       if (group.alignment !== "rlap") {
         var offset = group.alignment === "llap" ? "-1" : "-0.5";
         node.setAttribute("lspace", offset + "width");
@@ -38218,7 +38222,6 @@ ${prefix}
         type: "styling",
         mode: parser.mode,
         style: "text",
-        resetFont: true,
         body
       };
     }
@@ -38273,7 +38276,7 @@ ${prefix}
     htmlBuilder: (group, options) => {
       var body = chooseMathStyle(group, options);
       var elements = buildExpression$1(body, options, false);
-      return makeFragment(elements);
+      return buildCommon.makeFragment(elements);
     },
     mathmlBuilder: (group, options) => {
       var body = chooseMathStyle(group, options);
@@ -38281,8 +38284,8 @@ ${prefix}
     }
   });
   var assembleSupSub = (base2, supGroup, subGroup, options, style2, slant, baseShift) => {
-    base2 = makeSpan([], [base2]);
-    var subIsSingleCharacter = subGroup && isCharacterBox(subGroup);
+    base2 = buildCommon.makeSpan([], [base2]);
+    var subIsSingleCharacter = subGroup && utils.isCharacterBox(subGroup);
     var sub2;
     var sup2;
     if (supGroup) {
@@ -38302,7 +38305,7 @@ ${prefix}
     var finalGroup;
     if (sup2 && sub2) {
       var bottom = options.fontMetrics().bigOpSpacing5 + sub2.elem.height + sub2.elem.depth + sub2.kern + base2.depth + baseShift;
-      finalGroup = makeVList({
+      finalGroup = buildCommon.makeVList({
         positionType: "bottom",
         positionData: bottom,
         children: [{
@@ -38329,10 +38332,10 @@ ${prefix}
           type: "kern",
           size: options.fontMetrics().bigOpSpacing5
         }]
-      });
+      }, options);
     } else if (sub2) {
       var top = base2.height - baseShift;
-      finalGroup = makeVList({
+      finalGroup = buildCommon.makeVList({
         positionType: "top",
         positionData: top,
         children: [{
@@ -38349,10 +38352,10 @@ ${prefix}
           type: "elem",
           elem: base2
         }]
-      });
+      }, options);
     } else if (sup2) {
       var _bottom = base2.depth + baseShift;
-      finalGroup = makeVList({
+      finalGroup = buildCommon.makeVList({
         positionType: "bottom",
         positionData: _bottom,
         children: [{
@@ -38369,19 +38372,19 @@ ${prefix}
           type: "kern",
           size: options.fontMetrics().bigOpSpacing5
         }]
-      });
+      }, options);
     } else {
       return base2;
     }
     var parts = [finalGroup];
     if (sub2 && slant !== 0 && !subIsSingleCharacter) {
-      var spacer = makeSpan(["mspace"], [], options);
+      var spacer = buildCommon.makeSpan(["mspace"], [], options);
       spacer.style.marginRight = makeEm(slant);
       parts.unshift(spacer);
     }
-    return makeSpan(["mop", "op-limits"], parts, options);
+    return buildCommon.makeSpan(["mop", "op-limits"], parts, options);
   };
-  var noSuccessor = /* @__PURE__ */ new Set(["\\smallint"]);
+  var noSuccessor = ["\\smallint"];
   var htmlBuilder$2 = (grp, options) => {
     var supGroup;
     var subGroup;
@@ -38397,11 +38400,10 @@ ${prefix}
     }
     var style2 = options.style;
     var large = false;
-    if (style2.size === Style$1.DISPLAY.size && group.symbol && !noSuccessor.has(group.name)) {
+    if (style2.size === Style$1.DISPLAY.size && group.symbol && !utils.contains(noSuccessor, group.name)) {
       large = true;
     }
     var base2;
-    var symbolItalic;
     if (group.symbol) {
       var fontName = large ? "Size2-Regular" : "Size1-Regular";
       var stash = "";
@@ -38409,11 +38411,11 @@ ${prefix}
         stash = group.name.slice(1);
         group.name = stash === "oiint" ? "\\iint" : "\\iiint";
       }
-      base2 = makeSymbol(group.name, fontName, "math", options, ["mop", "op-symbol", large ? "large-op" : "small-op"]);
-      symbolItalic = base2.italic;
+      base2 = buildCommon.makeSymbol(group.name, fontName, "math", options, ["mop", "op-symbol", large ? "large-op" : "small-op"]);
       if (stash.length > 0) {
-        var oval = staticSvg(stash + "Size" + (large ? "2" : "1"), options);
-        base2 = makeVList({
+        var italic = base2.italic;
+        var oval = buildCommon.staticSvg(stash + "Size" + (large ? "2" : "1"), options);
+        base2 = buildCommon.makeVList({
           positionType: "individualShift",
           children: [{
             type: "elem",
@@ -38424,10 +38426,10 @@ ${prefix}
             elem: oval,
             shift: large ? 0.08 : 0
           }]
-        });
+        }, options);
         group.name = "\\" + stash;
         base2.classes.unshift("mop");
-        base2.italic = symbolItalic;
+        base2.italic = italic;
       }
     } else if (group.body) {
       var inner2 = buildExpression$1(group.body, options, true);
@@ -38435,21 +38437,20 @@ ${prefix}
         base2 = inner2[0];
         base2.classes[0] = "mop";
       } else {
-        base2 = makeSpan(["mop"], inner2, options);
+        base2 = buildCommon.makeSpan(["mop"], inner2, options);
       }
     } else {
       var output = [];
       for (var i3 = 1; i3 < group.name.length; i3++) {
-        output.push(mathsym(group.name[i3], group.mode, options));
+        output.push(buildCommon.mathsym(group.name[i3], group.mode, options));
       }
-      base2 = makeSpan(["mop"], output, options);
+      base2 = buildCommon.makeSpan(["mop"], output, options);
     }
     var baseShift = 0;
     var slant = 0;
     if ((base2 instanceof SymbolNode || group.name === "\\oiint" || group.name === "\\oiiint") && !group.suppressBaseShift) {
-      var _base$italic;
       baseShift = (base2.height - base2.depth) / 2 - options.fontMetrics().axisHeight;
-      slant = (_base$italic = base2.italic) != null ? _base$italic : 0;
+      slant = base2.italic;
     }
     if (hasLimits) {
       return assembleSupSub(base2, supGroup, subGroup, options, style2, slant, baseShift);
@@ -38465,7 +38466,7 @@ ${prefix}
     var node;
     if (group.symbol) {
       node = new MathNode("mo", [makeText(group.name, group.mode)]);
-      if (noSuccessor.has(group.name)) {
+      if (utils.contains(noSuccessor, group.name)) {
         node.setAttribute("largeop", "false");
       }
     } else if (group.body) {
@@ -38604,8 +38605,7 @@ ${prefix}
     type: "op",
     names: ["\\int", "\\iint", "\\iiint", "\\oint", "\\oiint", "\\oiiint", "∫", "∬", "∭", "∮", "∯", "∰"],
     props: {
-      numArgs: 0,
-      allowedInArgument: true
+      numArgs: 0
     },
     handler(_ref5) {
       var {
@@ -38644,7 +38644,7 @@ ${prefix}
     var base2;
     if (group.body.length > 0) {
       var body = group.body.map((child2) => {
-        var childText = "text" in child2 ? child2.text : void 0;
+        var childText = child2.text;
         if (typeof childText === "string") {
           return {
             type: "textord",
@@ -38662,9 +38662,9 @@ ${prefix}
           child.text = child.text.replace(/\u2212/, "-").replace(/\u2217/, "*");
         }
       }
-      base2 = makeSpan(["mop"], expression, options);
+      base2 = buildCommon.makeSpan(["mop"], expression, options);
     } else {
-      base2 = makeSpan(["mop"], [], options);
+      base2 = buildCommon.makeSpan(["mop"], [], options);
     }
     if (hasLimits) {
       return assembleSupSub(base2, supGroup, subGroup, options, options.style, 0, 0);
@@ -38677,18 +38677,19 @@ ${prefix}
     var isAllString = true;
     for (var i3 = 0; i3 < expression.length; i3++) {
       var node = expression[i3];
-      if (node instanceof SpaceNode) ;
-      else if (node instanceof MathNode) {
+      if (node instanceof mathMLTree.SpaceNode) ;
+      else if (node instanceof mathMLTree.MathNode) {
         switch (node.type) {
           case "mi":
           case "mn":
+          case "ms":
           case "mspace":
           case "mtext":
             break;
           // Do nothing yet.
           case "mo": {
             var child = node.children[0];
-            if (node.children.length === 1 && child instanceof TextNode2) {
+            if (node.children.length === 1 && child instanceof mathMLTree.TextNode) {
               child.text = child.text.replace(/\u2212/, "-").replace(/\u2217/, "*");
             } else {
               isAllString = false;
@@ -38704,15 +38705,15 @@ ${prefix}
     }
     if (isAllString) {
       var word = expression.map((node2) => node2.toText()).join("");
-      expression = [new TextNode2(word)];
+      expression = [new mathMLTree.TextNode(word)];
     }
-    var identifier2 = new MathNode("mi", expression);
+    var identifier2 = new mathMLTree.MathNode("mi", expression);
     identifier2.setAttribute("mathvariant", "normal");
-    var operator2 = new MathNode("mo", [makeText("⁡", "text")]);
+    var operator2 = new mathMLTree.MathNode("mo", [makeText("⁡", "text")]);
     if (group.parentIsSupSub) {
-      return new MathNode("mrow", [identifier2, operator2]);
+      return new mathMLTree.MathNode("mrow", [identifier2, operator2]);
     } else {
-      return newDocumentFragment([identifier2, operator2]);
+      return mathMLTree.newDocumentFragment([identifier2, operator2]);
     }
   };
   defineFunction({
@@ -38744,9 +38745,9 @@ ${prefix}
     type: "ordgroup",
     htmlBuilder(group, options) {
       if (group.semisimple) {
-        return makeFragment(buildExpression$1(group.body, options, false));
+        return buildCommon.makeFragment(buildExpression$1(group.body, options, false));
       }
-      return makeSpan(["mord"], buildExpression$1(group.body, options, true), options);
+      return buildCommon.makeSpan(["mord"], buildExpression$1(group.body, options, true), options);
     },
     mathmlBuilder(group, options) {
       return buildExpressionRow(group.body, options, true);
@@ -38771,9 +38772,9 @@ ${prefix}
     },
     htmlBuilder(group, options) {
       var innerGroup = buildGroup$1(group.body, options.havingCrampedStyle());
-      var line = makeLineSpan("overline-line", options);
+      var line = buildCommon.makeLineSpan("overline-line", options);
       var defaultRuleThickness = options.fontMetrics().defaultRuleThickness;
-      var vlist = makeVList({
+      var vlist = buildCommon.makeVList({
         positionType: "firstBaseline",
         children: [{
           type: "elem",
@@ -38788,13 +38789,13 @@ ${prefix}
           type: "kern",
           size: defaultRuleThickness
         }]
-      });
-      return makeSpan(["mord", "overline"], [vlist], options);
+      }, options);
+      return buildCommon.makeSpan(["mord", "overline"], [vlist], options);
     },
     mathmlBuilder(group, options) {
-      var operator2 = new MathNode("mo", [new TextNode2("‾")]);
+      var operator2 = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode("‾")]);
       operator2.setAttribute("stretchy", "true");
-      var node = new MathNode("mover", [buildGroup2(group.body, options), operator2]);
+      var node = new mathMLTree.MathNode("mover", [buildGroup2(group.body, options), operator2]);
       node.setAttribute("accent", "true");
       return node;
     }
@@ -38819,17 +38820,16 @@ ${prefix}
     },
     htmlBuilder: (group, options) => {
       var elements = buildExpression$1(group.body, options.withPhantom(), false);
-      return makeFragment(elements);
+      return buildCommon.makeFragment(elements);
     },
     mathmlBuilder: (group, options) => {
       var inner2 = buildExpression2(group.body, options);
-      return new MathNode("mphantom", inner2);
+      return new mathMLTree.MathNode("mphantom", inner2);
     }
   });
-  defineMacro("\\hphantom", "\\smash{\\phantom{#1}}");
   defineFunction({
-    type: "vphantom",
-    names: ["\\vphantom"],
+    type: "hphantom",
+    names: ["\\hphantom"],
     props: {
       numArgs: 1,
       allowedInText: true
@@ -38840,20 +38840,66 @@ ${prefix}
       } = _ref2;
       var body = args[0];
       return {
+        type: "hphantom",
+        mode: parser.mode,
+        body
+      };
+    },
+    htmlBuilder: (group, options) => {
+      var node = buildCommon.makeSpan([], [buildGroup$1(group.body, options.withPhantom())]);
+      node.height = 0;
+      node.depth = 0;
+      if (node.children) {
+        for (var i3 = 0; i3 < node.children.length; i3++) {
+          node.children[i3].height = 0;
+          node.children[i3].depth = 0;
+        }
+      }
+      node = buildCommon.makeVList({
+        positionType: "firstBaseline",
+        children: [{
+          type: "elem",
+          elem: node
+        }]
+      }, options);
+      return buildCommon.makeSpan(["mord"], [node], options);
+    },
+    mathmlBuilder: (group, options) => {
+      var inner2 = buildExpression2(ordargument(group.body), options);
+      var phantom = new mathMLTree.MathNode("mphantom", inner2);
+      var node = new mathMLTree.MathNode("mpadded", [phantom]);
+      node.setAttribute("height", "0px");
+      node.setAttribute("depth", "0px");
+      return node;
+    }
+  });
+  defineFunction({
+    type: "vphantom",
+    names: ["\\vphantom"],
+    props: {
+      numArgs: 1,
+      allowedInText: true
+    },
+    handler: (_ref3, args) => {
+      var {
+        parser
+      } = _ref3;
+      var body = args[0];
+      return {
         type: "vphantom",
         mode: parser.mode,
         body
       };
     },
     htmlBuilder: (group, options) => {
-      var inner2 = makeSpan(["inner"], [buildGroup$1(group.body, options.withPhantom())]);
-      var fix = makeSpan(["fix"], []);
-      return makeSpan(["mord", "rlap"], [inner2, fix], options);
+      var inner2 = buildCommon.makeSpan(["inner"], [buildGroup$1(group.body, options.withPhantom())]);
+      var fix = buildCommon.makeSpan(["fix"], []);
+      return buildCommon.makeSpan(["mord", "rlap"], [inner2, fix], options);
     },
     mathmlBuilder: (group, options) => {
       var inner2 = buildExpression2(ordargument(group.body), options);
-      var phantom = new MathNode("mphantom", inner2);
-      var node = new MathNode("mpadded", [phantom]);
+      var phantom = new mathMLTree.MathNode("mphantom", inner2);
+      var node = new mathMLTree.MathNode("mpadded", [phantom]);
       node.setAttribute("width", "0px");
       return node;
     }
@@ -38882,17 +38928,17 @@ ${prefix}
     htmlBuilder(group, options) {
       var body = buildGroup$1(group.body, options);
       var dy = calculateSize(group.dy, options);
-      return makeVList({
+      return buildCommon.makeVList({
         positionType: "shift",
         positionData: -dy,
         children: [{
           type: "elem",
           elem: body
         }]
-      });
+      }, options);
     },
     mathmlBuilder(group, options) {
-      var node = new MathNode("mpadded", [buildGroup2(group.body, options)]);
+      var node = new mathMLTree.MathNode("mpadded", [buildGroup2(group.body, options)]);
       var dy = group.dy.number + group.dy.unit;
       node.setAttribute("voffset", dy);
       return node;
@@ -38942,7 +38988,7 @@ ${prefix}
       };
     },
     htmlBuilder(group, options) {
-      var rule = makeSpan(["mord", "rule"], [], options);
+      var rule = buildCommon.makeSpan(["mord", "rule"], [], options);
       var width = calculateSize(group.width, options);
       var height = calculateSize(group.height, options);
       var shift2 = group.shift ? calculateSize(group.shift, options) : 0;
@@ -38960,11 +39006,11 @@ ${prefix}
       var height = calculateSize(group.height, options);
       var shift2 = group.shift ? calculateSize(group.shift, options) : 0;
       var color = options.color && options.getColor() || "black";
-      var rule = new MathNode("mspace");
+      var rule = new mathMLTree.MathNode("mspace");
       rule.setAttribute("mathbackground", color);
       rule.setAttribute("width", makeEm(width));
       rule.setAttribute("height", makeEm(height));
-      var wrapper = new MathNode("mpadded", [rule]);
+      var wrapper = new mathMLTree.MathNode("mpadded", [rule]);
       if (shift2 >= 0) {
         wrapper.setAttribute("height", makeEm(shift2));
       } else {
@@ -38988,7 +39034,7 @@ ${prefix}
       inner2[i3].height *= multiplier;
       inner2[i3].depth *= multiplier;
     }
-    return makeFragment(inner2);
+    return buildCommon.makeFragment(inner2);
   }
   var sizeFuncs = ["\\tiny", "\\sixptsize", "\\scriptsize", "\\footnotesize", "\\small", "\\normalsize", "\\large", "\\Large", "\\LARGE", "\\huge", "\\Huge"];
   var htmlBuilder2 = (group, options) => {
@@ -39021,7 +39067,7 @@ ${prefix}
     mathmlBuilder: (group, options) => {
       var newOptions = options.havingSize(group.size);
       var inner2 = buildExpression2(group.body, newOptions);
-      var node = new MathNode("mstyle", inner2);
+      var node = new mathMLTree.MathNode("mstyle", inner2);
       node.setAttribute("mathsize", makeEm(newOptions.sizeMultiplier));
       return node;
     }
@@ -39042,10 +39088,10 @@ ${prefix}
       var smashDepth = false;
       var tbArg = optArgs[0] && assertNodeType(optArgs[0], "ordgroup");
       if (tbArg) {
-        var letter;
+        var letter = "";
         for (var i3 = 0; i3 < tbArg.body.length; ++i3) {
           var node = tbArg.body[i3];
-          letter = assertSymbolNodeType(node).text;
+          letter = node.text;
           if (letter === "t") {
             smashHeight = true;
           } else if (letter === "b") {
@@ -39070,40 +39116,37 @@ ${prefix}
       };
     },
     htmlBuilder: (group, options) => {
-      var node = makeSpan([], [buildGroup$1(group.body, options)]);
+      var node = buildCommon.makeSpan([], [buildGroup$1(group.body, options)]);
       if (!group.smashHeight && !group.smashDepth) {
         return node;
       }
       if (group.smashHeight) {
         node.height = 0;
-      }
-      if (group.smashDepth) {
-        node.depth = 0;
-      }
-      if (group.smashHeight && group.smashDepth) {
-        return makeSpan(["mord", "smash"], [node], options);
-      }
-      if (node.children) {
-        for (var i3 = 0; i3 < node.children.length; i3++) {
-          if (group.smashHeight) {
+        if (node.children) {
+          for (var i3 = 0; i3 < node.children.length; i3++) {
             node.children[i3].height = 0;
-          }
-          if (group.smashDepth) {
-            node.children[i3].depth = 0;
           }
         }
       }
-      var smashedNode = makeVList({
+      if (group.smashDepth) {
+        node.depth = 0;
+        if (node.children) {
+          for (var _i6 = 0; _i6 < node.children.length; _i6++) {
+            node.children[_i6].depth = 0;
+          }
+        }
+      }
+      var smashedNode = buildCommon.makeVList({
         positionType: "firstBaseline",
         children: [{
           type: "elem",
           elem: node
         }]
-      });
-      return makeSpan(["mord"], [smashedNode], options);
+      }, options);
+      return buildCommon.makeSpan(["mord"], [smashedNode], options);
     },
     mathmlBuilder: (group, options) => {
-      var node = new MathNode("mpadded", [buildGroup2(group.body, options)]);
+      var node = new mathMLTree.MathNode("mpadded", [buildGroup2(group.body, options)]);
       if (group.smashHeight) {
         node.setAttribute("height", "0px");
       }
@@ -39138,7 +39181,7 @@ ${prefix}
       if (inner2.height === 0) {
         inner2.height = options.fontMetrics().xHeight;
       }
-      inner2 = wrapFragment(inner2, options);
+      inner2 = buildCommon.wrapFragment(inner2, options);
       var metrics = options.fontMetrics();
       var theta = metrics.defaultRuleThickness;
       var phi = theta;
@@ -39151,14 +39194,14 @@ ${prefix}
         span: img,
         ruleWidth,
         advanceWidth
-      } = makeSqrtImage(minDelimiterHeight, options);
+      } = delimiter.sqrtImage(minDelimiterHeight, options);
       var delimDepth = img.height - ruleWidth;
       if (delimDepth > inner2.height + inner2.depth + lineClearance) {
         lineClearance = (lineClearance + delimDepth - inner2.height - inner2.depth) / 2;
       }
       var imgShift = img.height - inner2.height - lineClearance - ruleWidth;
       inner2.style.paddingLeft = makeEm(advanceWidth);
-      var body = makeVList({
+      var body = buildCommon.makeVList({
         positionType: "firstBaseline",
         children: [{
           type: "elem",
@@ -39174,23 +39217,23 @@ ${prefix}
           type: "kern",
           size: ruleWidth
         }]
-      });
+      }, options);
       if (!group.index) {
-        return makeSpan(["mord", "sqrt"], [body], options);
+        return buildCommon.makeSpan(["mord", "sqrt"], [body], options);
       } else {
         var newOptions = options.havingStyle(Style$1.SCRIPTSCRIPT);
         var rootm = buildGroup$1(group.index, newOptions, options);
         var toShift = 0.6 * (body.height - body.depth);
-        var rootVList = makeVList({
+        var rootVList = buildCommon.makeVList({
           positionType: "shift",
           positionData: -toShift,
           children: [{
             type: "elem",
             elem: rootm
           }]
-        });
-        var rootVListWrap = makeSpan(["root"], [rootVList]);
-        return makeSpan(["mord", "sqrt"], [rootVListWrap, body], options);
+        }, options);
+        var rootVListWrap = buildCommon.makeSpan(["root"], [rootVList]);
+        return buildCommon.makeSpan(["mord", "sqrt"], [rootVListWrap, body], options);
       }
     },
     mathmlBuilder(group, options) {
@@ -39198,7 +39241,7 @@ ${prefix}
         body,
         index
       } = group;
-      return index ? new MathNode("mroot", [buildGroup2(body, options), buildGroup2(index, options)]) : new MathNode("msqrt", [buildGroup2(body, options)]);
+      return index ? new mathMLTree.MathNode("mroot", [buildGroup2(body, options), buildGroup2(index, options)]) : new mathMLTree.MathNode("msqrt", [buildGroup2(body, options)]);
     }
   });
   var styleMap = {
@@ -39207,9 +39250,6 @@ ${prefix}
     "script": Style$1.SCRIPT,
     "scriptscript": Style$1.SCRIPTSCRIPT
   };
-  function isStyleStr(s) {
-    return s in styleMap;
-  }
   defineFunction({
     type: "styling",
     names: ["\\displaystyle", "\\textstyle", "\\scriptstyle", "\\scriptscriptstyle"],
@@ -39226,9 +39266,6 @@ ${prefix}
       } = _ref;
       var body = parser.parseExpression(true, breakOnTokenText);
       var style2 = funcName.slice(1, funcName.length - 5);
-      if (!isStyleStr(style2)) {
-        throw new Error("Unknown style: " + style2);
-      }
       return {
         type: "styling",
         mode: parser.mode,
@@ -39240,20 +39277,14 @@ ${prefix}
     },
     htmlBuilder(group, options) {
       var newStyle = styleMap[group.style];
-      var newOptions = options.havingStyle(newStyle);
-      if (group.resetFont) {
-        newOptions = newOptions.withFont("");
-      }
+      var newOptions = options.havingStyle(newStyle).withFont("");
       return sizingGroup(group.body, newOptions, options);
     },
     mathmlBuilder(group, options) {
       var newStyle = styleMap[group.style];
       var newOptions = options.havingStyle(newStyle);
-      if (group.resetFont) {
-        newOptions = newOptions.withFont("");
-      }
       var inner2 = buildExpression2(group.body, newOptions);
-      var node = new MathNode("mstyle", inner2);
+      var node = new mathMLTree.MathNode("mstyle", inner2);
       var styleAttributes = {
         "display": ["0", "true"],
         "text": ["0", "false"],
@@ -39277,7 +39308,7 @@ ${prefix}
       var _delegate = base2.alwaysHandleSupSub && (options.style.size === Style$1.DISPLAY.size || base2.limits);
       return _delegate ? htmlBuilder$1 : null;
     } else if (base2.type === "accent") {
-      return isCharacterBox(base2.base) ? htmlBuilder$a : null;
+      return utils.isCharacterBox(base2.base) ? htmlBuilder$a : null;
     } else if (base2.type === "horizBrace") {
       var isSup = !group.sub;
       return isSup === base2.isOver ? htmlBuilder$3 : null;
@@ -39303,18 +39334,18 @@ ${prefix}
       var metrics = options.fontMetrics();
       var supShift = 0;
       var subShift = 0;
-      var isCharBox = valueBase && isCharacterBox(valueBase);
+      var isCharacterBox3 = valueBase && utils.isCharacterBox(valueBase);
       if (valueSup) {
         var newOptions = options.havingStyle(options.style.sup());
         supm = buildGroup$1(valueSup, newOptions, options);
-        if (!isCharBox) {
+        if (!isCharacterBox3) {
           supShift = base2.height - newOptions.fontMetrics().supDrop * newOptions.sizeMultiplier / options.sizeMultiplier;
         }
       }
       if (valueSub) {
         var _newOptions = options.havingStyle(options.style.sub());
         subm = buildGroup$1(valueSub, _newOptions, options);
-        if (!isCharBox) {
+        if (!isCharacterBox3) {
           subShift = base2.depth + _newOptions.fontMetrics().subDrop * _newOptions.sizeMultiplier / options.sizeMultiplier;
         }
       }
@@ -39332,8 +39363,7 @@ ${prefix}
       if (subm) {
         var isOiint = group.base && group.base.type === "op" && group.base.name && (group.base.name === "\\oiint" || group.base.name === "\\oiiint");
         if (base2 instanceof SymbolNode || isOiint) {
-          var _base$italic;
-          marginLeft = makeEm(-((_base$italic = base2.italic) != null ? _base$italic : 0));
+          marginLeft = makeEm(-base2.italic);
         }
       }
       var supsub;
@@ -39362,10 +39392,10 @@ ${prefix}
           shift: -supShift,
           marginRight
         }];
-        supsub = makeVList({
+        supsub = buildCommon.makeVList({
           positionType: "individualShift",
           children: vlistElem
-        });
+        }, options);
       } else if (subm) {
         subShift = Math.max(subShift, metrics.sub1, subm.height - 0.8 * metrics.xHeight);
         var _vlistElem = [{
@@ -39374,14 +39404,14 @@ ${prefix}
           marginLeft,
           marginRight
         }];
-        supsub = makeVList({
+        supsub = buildCommon.makeVList({
           positionType: "shift",
           positionData: subShift,
           children: _vlistElem
-        });
+        }, options);
       } else if (supm) {
         supShift = Math.max(supShift, minSupShift, supm.depth + 0.25 * metrics.xHeight);
-        supsub = makeVList({
+        supsub = buildCommon.makeVList({
           positionType: "shift",
           positionData: -supShift,
           children: [{
@@ -39389,12 +39419,12 @@ ${prefix}
             elem: supm,
             marginRight
           }]
-        });
+        }, options);
       } else {
         throw new Error("supsub must have either sup or sub.");
       }
       var mclass = getTypeOfDomTree(base2, "right") || "mord";
-      return makeSpan([mclass], [base2, makeSpan(["msupsub"], [supsub])], options);
+      return buildCommon.makeSpan([mclass], [base2, buildCommon.makeSpan(["msupsub"], [supsub])], options);
     },
     mathmlBuilder(group, options) {
       var isBrace = false;
@@ -39448,16 +39478,16 @@ ${prefix}
           nodeType = "msubsup";
         }
       }
-      return new MathNode(nodeType, children);
+      return new mathMLTree.MathNode(nodeType, children);
     }
   });
   defineFunctionBuilders({
     type: "atom",
     htmlBuilder(group, options) {
-      return mathsym(group.text, group.mode, options, ["m" + group.family]);
+      return buildCommon.mathsym(group.text, group.mode, options, ["m" + group.family]);
     },
     mathmlBuilder(group, options) {
-      var node = new MathNode("mo", [makeText(group.text, group.mode)]);
+      var node = new mathMLTree.MathNode("mo", [makeText(group.text, group.mode)]);
       if (group.family === "bin") {
         var variant = getVariant(group, options);
         if (variant === "bold-italic") {
@@ -39479,10 +39509,10 @@ ${prefix}
   defineFunctionBuilders({
     type: "mathord",
     htmlBuilder(group, options) {
-      return makeOrd(group, options, "mathord");
+      return buildCommon.makeOrd(group, options, "mathord");
     },
     mathmlBuilder(group, options) {
-      var node = new MathNode("mi", [makeText(group.text, group.mode, options)]);
+      var node = new mathMLTree.MathNode("mi", [makeText(group.text, group.mode, options)]);
       var variant = getVariant(group, options) || "italic";
       if (variant !== defaultVariant[node.type]) {
         node.setAttribute("mathvariant", variant);
@@ -39493,20 +39523,20 @@ ${prefix}
   defineFunctionBuilders({
     type: "textord",
     htmlBuilder(group, options) {
-      return makeOrd(group, options, "textord");
+      return buildCommon.makeOrd(group, options, "textord");
     },
     mathmlBuilder(group, options) {
       var text2 = makeText(group.text, group.mode, options);
       var variant = getVariant(group, options) || "normal";
       var node;
       if (group.mode === "text") {
-        node = new MathNode("mtext", [text2]);
+        node = new mathMLTree.MathNode("mtext", [text2]);
       } else if (/[0-9]/.test(group.text)) {
-        node = new MathNode("mn", [text2]);
+        node = new mathMLTree.MathNode("mn", [text2]);
       } else if (group.text === "\\prime") {
-        node = new MathNode("mo", [text2]);
+        node = new mathMLTree.MathNode("mo", [text2]);
       } else {
-        node = new MathNode("mi", [text2]);
+        node = new mathMLTree.MathNode("mi", [text2]);
       }
       if (variant !== defaultVariant[node.type]) {
         node.setAttribute("mathvariant", variant);
@@ -39535,14 +39565,14 @@ ${prefix}
       if (regularSpace.hasOwnProperty(group.text)) {
         var className = regularSpace[group.text].className || "";
         if (group.mode === "text") {
-          var ord = makeOrd(group, options, "textord");
+          var ord = buildCommon.makeOrd(group, options, "textord");
           ord.classes.push(className);
           return ord;
         } else {
-          return makeSpan(["mspace", className], [mathsym(group.text, group.mode, options)], options);
+          return buildCommon.makeSpan(["mspace", className], [buildCommon.mathsym(group.text, group.mode, options)], options);
         }
       } else if (cssSpace.hasOwnProperty(group.text)) {
-        return makeSpan(["mspace", cssSpace[group.text]], [], options);
+        return buildCommon.makeSpan(["mspace", cssSpace[group.text]], [], options);
       } else {
         throw new ParseError('Unknown type of space "' + group.text + '"');
       }
@@ -39550,9 +39580,9 @@ ${prefix}
     mathmlBuilder(group, options) {
       var node;
       if (regularSpace.hasOwnProperty(group.text)) {
-        node = new MathNode("mtext", [new TextNode2(" ")]);
+        node = new mathMLTree.MathNode("mtext", [new mathMLTree.TextNode(" ")]);
       } else if (cssSpace.hasOwnProperty(group.text)) {
-        return new MathNode("mspace");
+        return new mathMLTree.MathNode("mspace");
       } else {
         throw new ParseError('Unknown type of space "' + group.text + '"');
       }
@@ -39560,14 +39590,14 @@ ${prefix}
     }
   });
   var pad = () => {
-    var padNode = new MathNode("mtd", []);
+    var padNode = new mathMLTree.MathNode("mtd", []);
     padNode.setAttribute("width", "50%");
     return padNode;
   };
   defineFunctionBuilders({
     type: "tag",
     mathmlBuilder(group, options) {
-      var table = new MathNode("mtable", [new MathNode("mtr", [pad(), new MathNode("mtd", [buildExpressionRow(group.body, options)]), pad(), new MathNode("mtd", [buildExpressionRow(group.tag, options)])])]);
+      var table = new mathMLTree.MathNode("mtable", [new mathMLTree.MathNode("mtr", [pad(), new mathMLTree.MathNode("mtd", [buildExpressionRow(group.body, options)]), pad(), new mathMLTree.MathNode("mtd", [buildExpressionRow(group.tag, options)])])]);
       table.setAttribute("width", "100%");
       return table;
     }
@@ -39639,7 +39669,7 @@ ${prefix}
     htmlBuilder(group, options) {
       var newOptions = optionsWithFont(group, options);
       var inner2 = buildExpression$1(group.body, newOptions, true);
-      return makeSpan(["mord", "text"], inner2, newOptions);
+      return buildCommon.makeSpan(["mord", "text"], inner2, newOptions);
     },
     mathmlBuilder(group, options) {
       var newOptions = optionsWithFont(group, options);
@@ -39665,9 +39695,9 @@ ${prefix}
     },
     htmlBuilder(group, options) {
       var innerGroup = buildGroup$1(group.body, options);
-      var line = makeLineSpan("underline-line", options);
+      var line = buildCommon.makeLineSpan("underline-line", options);
       var defaultRuleThickness = options.fontMetrics().defaultRuleThickness;
-      var vlist = makeVList({
+      var vlist = buildCommon.makeVList({
         positionType: "top",
         positionData: innerGroup.height,
         children: [{
@@ -39683,13 +39713,13 @@ ${prefix}
           type: "elem",
           elem: innerGroup
         }]
-      });
-      return makeSpan(["mord", "underline"], [vlist], options);
+      }, options);
+      return buildCommon.makeSpan(["mord", "underline"], [vlist], options);
     },
     mathmlBuilder(group, options) {
-      var operator2 = new MathNode("mo", [new TextNode2("‾")]);
+      var operator2 = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode("‾")]);
       operator2.setAttribute("stretchy", "true");
-      var node = new MathNode("munder", [buildGroup2(group.body, options), operator2]);
+      var node = new mathMLTree.MathNode("munder", [buildGroup2(group.body, options), operator2]);
       node.setAttribute("accentunder", "true");
       return node;
     }
@@ -39717,18 +39747,17 @@ ${prefix}
       var body = buildGroup$1(group.body, options);
       var axisHeight = options.fontMetrics().axisHeight;
       var dy = 0.5 * (body.height - axisHeight - (body.depth + axisHeight));
-      return makeVList({
+      return buildCommon.makeVList({
         positionType: "shift",
         positionData: dy,
         children: [{
           type: "elem",
           elem: body
         }]
-      });
+      }, options);
     },
     mathmlBuilder(group, options) {
-      var mpadded = new MathNode("mpadded", [buildGroup2(group.body, options)], ["vcenter"]);
-      return new MathNode("mrow", [mpadded]);
+      return new mathMLTree.MathNode("mpadded", [buildGroup2(group.body, options)], ["vcenter"]);
     }
   });
   defineFunction({
@@ -39750,13 +39779,13 @@ ${prefix}
         if (c2 === "~") {
           c2 = "\\textasciitilde";
         }
-        body.push(makeSymbol(c2, "Typewriter-Regular", group.mode, newOptions, ["mord", "texttt"]));
+        body.push(buildCommon.makeSymbol(c2, "Typewriter-Regular", group.mode, newOptions, ["mord", "texttt"]));
       }
-      return makeSpan(["mord", "text"].concat(newOptions.sizingClasses(options)), tryCombineChars(body), newOptions);
+      return buildCommon.makeSpan(["mord", "text"].concat(newOptions.sizingClasses(options)), buildCommon.tryCombineChars(body), newOptions);
     },
     mathmlBuilder(group, options) {
-      var text2 = new TextNode2(makeVerb(group));
-      var node = new MathNode("mtext", [text2]);
+      var text2 = new mathMLTree.TextNode(makeVerb(group));
+      var node = new mathMLTree.MathNode("mtext", [text2]);
       node.setAttribute("mathvariant", "monospace");
       return node;
     }
@@ -39780,6 +39809,8 @@ ${prefix}
   ("|" + controlWordWhitespaceRegexString) + // \macroName + spaces
   ("|" + controlSymbolRegexString + ")");
   var Lexer = class {
+    // Category codes. The lexer only supports comment characters (14) for now.
+    // MacroExpander additionally distinguishes active (13).
     constructor(input, settings) {
       this.input = void 0;
       this.settings = void 0;
@@ -40024,7 +40055,7 @@ ${prefix}
   defineMacro("\\char", function(context) {
     var token = context.popToken();
     var base2;
-    var number = 0;
+    var number = "";
     if (token.text === "'") {
       base2 = 8;
       token = context.popToken();
@@ -40134,12 +40165,13 @@ ${prefix}
   defineMacro("ℌ", "\\mathfrak{H}");
   defineMacro("ℨ", "\\mathfrak{Z}");
   defineMacro("\\Bbbk", "\\Bbb{k}");
+  defineMacro("·", "\\cdotp");
   defineMacro("\\llap", "\\mathllap{\\textrm{#1}}");
   defineMacro("\\rlap", "\\mathrlap{\\textrm{#1}}");
   defineMacro("\\clap", "\\mathclap{\\textrm{#1}}");
   defineMacro("\\mathstrut", "\\vphantom{(}");
   defineMacro("\\underbar", "\\underline{\\text{#1}}");
-  defineMacro("\\not", '\\html@mathml{\\mathrel{\\mathrlap\\@not}\\nobreak}{\\char"338}');
+  defineMacro("\\not", '\\html@mathml{\\mathrel{\\mathrlap\\@not}}{\\char"338}');
   defineMacro("\\neq", "\\html@mathml{\\mathrel{\\not=}}{\\mathrel{\\char`≠}}");
   defineMacro("\\ne", "\\neq");
   defineMacro("≠", "\\neq");
@@ -40161,6 +40193,7 @@ ${prefix}
   defineMacro("⌟", "\\lrcorner");
   defineMacro("©", "\\copyright");
   defineMacro("®", "\\textregistered");
+  defineMacro("️", "\\textregistered");
   defineMacro("\\ulcorner", '\\html@mathml{\\@ulcorner}{\\mathop{\\char"231c}}');
   defineMacro("\\urcorner", '\\html@mathml{\\@urcorner}{\\mathop{\\char"231d}}');
   defineMacro("\\llcorner", '\\html@mathml{\\@llcorner}{\\mathop{\\char"231e}}');
@@ -40241,7 +40274,6 @@ ${prefix}
     // Symbols whose definition starts with \DOTSX:
     "\\DOTSX": "\\dotsx"
   };
-  var dotsbGroups = /* @__PURE__ */ new Set(["bin", "rel"]);
   defineMacro("\\dots", function(context) {
     var thedots = "\\dotso";
     var next = context.expandAfterFuture().text;
@@ -40250,7 +40282,7 @@ ${prefix}
     } else if (next.slice(0, 4) === "\\not") {
       thedots = "\\dotsb";
     } else if (next in symbols.math) {
-      if (dotsbGroups.has(symbols.math[next].group)) {
+      if (utils.contains(["bin", "rel"], symbols.math[next].group)) {
         thedots = "\\dotsb";
       }
     }
@@ -40710,7 +40742,7 @@ ${prefix}
       }
       this.pushToken(new Token("EOF", end.loc));
       this.pushTokens(tokens);
-      return new Token("", SourceLocation.range(start, end));
+      return start.range(end, "");
     }
     /**
      * Consume all following space tokens, without expansion.
@@ -40886,6 +40918,7 @@ ${prefix}
           return token;
         }
       }
+      throw new Error();
     }
     /**
      * Fully expand the given macro name and return the resulting list of
@@ -40946,9 +40979,9 @@ ${prefix}
       var expansion = typeof definition === "function" ? definition(this) : definition;
       if (typeof expansion === "string") {
         var numArgs = 0;
-        if (expansion.includes("#")) {
+        if (expansion.indexOf("#") !== -1) {
           var stripped = expansion.replace(/##/g, "");
-          while (stripped.includes("#" + (numArgs + 1))) {
+          while (stripped.indexOf("#" + (numArgs + 1)) !== -1) {
             ++numArgs;
           }
         }
@@ -41495,7 +41528,6 @@ ${prefix}
       this.gullet = new MacroExpander(input, settings, this.mode);
       this.settings = settings;
       this.leftrightDepth = 0;
-      this.nextToken = null;
     }
     /**
      * Checks a result to make sure it has the right type, and throws an
@@ -41575,7 +41607,7 @@ ${prefix}
      * Parses an "expression", which is a list of atoms.
      *
      * `breakOnInfix`: Should the parsing stop when we hit infix nodes? This
-     *                 happens when functions have higher precedence than infix
+     *                 happens when functions have higher precedence han infix
      *                 nodes in implicit parses.
      *
      * `breakOnTokenText`: The text of the token that the expression should end
@@ -41589,7 +41621,7 @@ ${prefix}
           this.consumeSpaces();
         }
         var lex = this.fetch();
-        if (_Parser.endOfExpression.has(lex.text)) {
+        if (_Parser.endOfExpression.indexOf(lex.text) !== -1) {
           break;
         }
         if (breakOnTokenText && lex.text === breakOnTokenText) {
@@ -41622,13 +41654,12 @@ ${prefix}
       var overIndex = -1;
       var funcName;
       for (var i3 = 0; i3 < body.length; i3++) {
-        var node = body[i3];
-        if (node.type === "infix") {
+        if (body[i3].type === "infix") {
           if (overIndex !== -1) {
-            throw new ParseError("only one infix operator per group", node.token);
+            throw new ParseError("only one infix operator per group", body[i3].token);
           }
           overIndex = i3;
-          funcName = node.replaceWith;
+          funcName = body[i3].replaceWith;
         }
       }
       if (overIndex !== -1 && funcName) {
@@ -41654,13 +41685,13 @@ ${prefix}
             body: denomBody
           };
         }
-        var _node;
+        var node;
         if (funcName === "\\\\abovefrac") {
-          _node = this.callFunction(funcName, [numerNode, body[overIndex], denomNode], []);
+          node = this.callFunction(funcName, [numerNode, body[overIndex], denomNode], []);
         } else {
-          _node = this.callFunction(funcName, [numerNode, denomNode], []);
+          node = this.callFunction(funcName, [numerNode, denomNode], []);
         }
-        return [_node];
+        return [node];
       } else {
         return body;
       }
@@ -41874,7 +41905,7 @@ ${prefix}
       for (var i3 = 0; i3 < totalArgs; i3++) {
         var argType = funcData.argTypes && funcData.argTypes[i3];
         var isOptional = i3 < funcData.numOptionalArgs;
-        if ("primitive" in funcData && funcData.primitive && argType == null || // \sqrt expands into primitive if optional argument doesn't exist
+        if (funcData.primitive && argType == null || // \sqrt expands into primitive if optional argument doesn't exist
         funcData.type === "sqrt" && i3 === 1 && optArgs[0] == null) {
           argType = "primitive";
         }
@@ -41912,9 +41943,8 @@ ${prefix}
             type: "styling",
             mode: group.mode,
             body: [group],
-            style: "text",
+            style: "text"
             // simulate \textstyle
-            resetFont: true
           } : null;
         }
         case "raw": {
@@ -41998,7 +42028,7 @@ ${prefix}
       if (res == null) {
         return null;
       }
-      var match = /^(#[a-f0-9]{3,4}|#[a-f0-9]{6}|#[a-f0-9]{8}|[a-f0-9]{6}|[a-z]+)$/i.exec(res.text);
+      var match = /^(#[a-f0-9]{3}|#?[a-f0-9]{6}|[a-z]+)$/i.exec(res.text);
       if (!match) {
         throw new ParseError("Invalid color: '" + res.text + "'", res);
       }
@@ -42150,21 +42180,13 @@ ${prefix}
       var n = group.length - 1;
       for (var i3 = 0; i3 < n; ++i3) {
         var a = group[i3];
-        if (a.type !== "textord") {
-          continue;
-        }
         var v = a.text;
-        var next = group[i3 + 1];
-        if (!next || next.type !== "textord") {
-          continue;
-        }
-        if (v === "-" && next.text === "-") {
-          var afterNext = group[i3 + 2];
-          if (i3 + 1 < n && afterNext && afterNext.type === "textord" && afterNext.text === "-") {
+        if (v === "-" && group[i3 + 1].text === "-") {
+          if (i3 + 1 < n && group[i3 + 2].text === "-") {
             group.splice(i3, 3, {
               type: "textord",
               mode: "text",
-              loc: SourceLocation.range(a, afterNext),
+              loc: SourceLocation.range(a, group[i3 + 2]),
               text: "---"
             });
             n -= 2;
@@ -42172,17 +42194,17 @@ ${prefix}
             group.splice(i3, 2, {
               type: "textord",
               mode: "text",
-              loc: SourceLocation.range(a, next),
+              loc: SourceLocation.range(a, group[i3 + 1]),
               text: "--"
             });
             n -= 1;
           }
         }
-        if ((v === "'" || v === "`") && next.text === v) {
+        if ((v === "'" || v === "`") && group[i3 + 1].text === v) {
           group.splice(i3, 2, {
             type: "textord",
             mode: "text",
-            loc: SourceLocation.range(a, next),
+            loc: SourceLocation.range(a, group[i3 + 1]),
             text: v + v
           });
           n -= 1;
@@ -42231,17 +42253,18 @@ ${prefix}
       }
       var symbol;
       if (symbols[this.mode][text2]) {
-        if (this.settings.strict && this.mode === "math" && extraLatin.includes(text2)) {
+        if (this.settings.strict && this.mode === "math" && extraLatin.indexOf(text2) >= 0) {
           this.settings.reportNonstrict("unicodeTextInMathMode", 'Latin-1/Unicode text character "' + text2[0] + '" used in math mode', nucleus);
         }
         var group = symbols[this.mode][text2].group;
         var loc = SourceLocation.range(nucleus);
         var s;
-        if (isAtom(group)) {
+        if (ATOMS.hasOwnProperty(group)) {
+          var family = group;
           s = {
             type: "atom",
             mode: this.mode,
-            family: group,
+            family,
             loc,
             text: text2
           };
@@ -42289,6 +42312,7 @@ ${prefix}
             label: command2,
             isStretchy: false,
             isShifty: true,
+            // $FlowFixMe
             base: symbol
           };
         }
@@ -42296,7 +42320,7 @@ ${prefix}
       return symbol;
     }
   };
-  Parser.endOfExpression = /* @__PURE__ */ new Set(["}", "\\endgroup", "\\end", "\\right", "&"]);
+  Parser.endOfExpression = ["}", "\\endgroup", "\\end", "\\right", "&"];
   var parseTree = function parseTree2(toParse, settings) {
     if (!(typeof toParse === "string" || toParse instanceof String)) {
       throw new TypeError("KaTeX can only parse string typed expression");
@@ -42344,7 +42368,7 @@ ${prefix}
     if (options.throwOnError || !(error instanceof ParseError)) {
       throw error;
     }
-    var node = makeSpan(["katex-error"], [new SymbolNode(expression)]);
+    var node = buildCommon.makeSpan(["katex-error"], [new SymbolNode(expression)]);
     node.setAttribute("title", error.toString());
     node.setAttribute("style", "color:" + options.errorColor);
     return node;
@@ -42367,7 +42391,7 @@ ${prefix}
       return renderError(error, expression, settings);
     }
   };
-  var version = "0.16.47";
+  var version = "0.16.22";
   var __domTree = {
     Span,
     Anchor,
@@ -57068,6 +57092,27 @@ ${shared}`;
     { key: "ini", label: "INI" },
     { key: "diff", label: "Diff" }
   ];
+  var CODE_LANGUAGE_ALIASES = {
+    text: "",
+    plaintext: "",
+    plain: "",
+    txt: "",
+    none: "",
+    js: "javascript",
+    ts: "typescript",
+    py: "python",
+    sh: "bash",
+    shell: "bash",
+    "c++": "cpp",
+    "c#": "csharp",
+    htm: "xml",
+    yml: "yaml",
+    md: "markdown"
+  };
+  var normalizeCodeLanguage = (value) => {
+    const key = String(value ?? "").trim().toLowerCase();
+    return CODE_LANGUAGE_ALIASES[key] ?? key;
+  };
   var FONT_FAMILIES = [
     { key: "", label: "默认字体" },
     { key: "Microsoft YaHei, 微软雅黑, sans-serif", label: "微软雅黑" },
@@ -57201,8 +57246,8 @@ ${shared}`;
             const code2 = element.querySelector("code");
             if (!code2) return false;
             const fromClass = Array.from(code2.classList ?? []).find((name) => name.startsWith("language-"));
-            const language = code2.getAttribute("data-language") || (fromClass ? fromClass.slice(9) : null);
-            return { language };
+            const raw = code2.getAttribute("data-language") || (fromClass ? fromClass.slice(9) : null);
+            return { language: normalizeCodeLanguage(raw) || null };
           }
         }
       ];
@@ -57218,6 +57263,7 @@ ${shared}`;
     addNodeView() {
       return ({ node, editor, getPos }) => {
         let current = node;
+        let menuOpen = false;
         const wrap2 = document.createElement("div");
         wrap2.className = "lw-code-wrap";
         const bar = document.createElement("div");
@@ -57225,47 +57271,106 @@ ${shared}`;
         bar.setAttribute("contenteditable", "false");
         const tag = document.createElement("span");
         tag.className = "lw-code-tag";
-        const select = document.createElement("select");
-        select.className = "lw-code-lang";
-        select.title = "切换代码块语言";
-        for (const item of CODE_LANGUAGES) {
-          const option = document.createElement("option");
-          option.value = item.key;
-          option.textContent = item.label;
-          select.appendChild(option);
-        }
-        select.addEventListener("mousedown", (event) => event.stopPropagation());
-        select.addEventListener("change", () => {
+        const picker = document.createElement("div");
+        picker.className = "lw-code-picker";
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "lw-code-lang";
+        trigger.title = "切换代码块语言";
+        trigger.setAttribute("aria-haspopup", "listbox");
+        trigger.setAttribute("aria-expanded", "false");
+        const menu = document.createElement("div");
+        menu.className = "lw-code-lang-menu";
+        menu.setAttribute("role", "listbox");
+        menu.hidden = true;
+        const closeMenu = () => {
+          menuOpen = false;
+          menu.hidden = true;
+          menu.classList.remove("lw-code-lang-menu-up");
+          trigger.setAttribute("aria-expanded", "false");
+        };
+        const setLanguage = (value) => {
           const pos = getPos();
           if (typeof pos !== "number") return;
-          const tr2 = editor.state.tr.setNodeMarkup(pos, void 0, { ...current.attrs, language: select.value || null });
+          const language = normalizeCodeLanguage(value) || null;
+          const tr2 = editor.state.tr.setNodeMarkup(pos, void 0, { ...current.attrs, language });
           editor.view.dispatch(tr2);
+        };
+        for (const item of CODE_LANGUAGES) {
+          const opt = document.createElement("button");
+          opt.type = "button";
+          opt.className = "lw-code-lang-opt";
+          opt.setAttribute("role", "option");
+          opt.dataset.value = item.key;
+          opt.textContent = item.label;
+          opt.addEventListener("mousedown", (event) => event.stopPropagation());
+          opt.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setLanguage(item.key);
+            closeMenu();
+          });
+          menu.appendChild(opt);
+        }
+        const onDocDown = (event) => {
+          if (menuOpen && !picker.contains(event.target)) closeMenu();
+        };
+        document.addEventListener("mousedown", onDocDown);
+        trigger.addEventListener("mousedown", (event) => {
+          event.stopPropagation();
+          event.preventDefault();
         });
+        trigger.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (menuOpen) closeMenu();
+          else {
+            menuOpen = true;
+            menu.hidden = false;
+            trigger.setAttribute("aria-expanded", "true");
+            const rect = trigger.getBoundingClientRect();
+            menu.classList.toggle("lw-code-lang-menu-up", window.innerHeight - rect.bottom < 260 && rect.top > 260);
+          }
+        });
+        picker.appendChild(trigger);
+        picker.appendChild(menu);
         bar.appendChild(tag);
-        bar.appendChild(select);
+        bar.appendChild(picker);
         const pre = document.createElement("pre");
         const code2 = document.createElement("code");
         code2.className = "hljs";
         pre.appendChild(code2);
         wrap2.appendChild(bar);
         wrap2.appendChild(pre);
+        const options = Array.from(menu.querySelectorAll(".lw-code-lang-opt"));
         const sync = (next) => {
           current = next;
-          const language = next.attrs.language || "";
-          select.value = language;
+          const language = normalizeCodeLanguage(next.attrs.language);
+          const matched = CODE_LANGUAGES.find((item) => item.key === language);
+          trigger.textContent = `${matched?.label || language || "纯文本"} ▾`;
           pre.setAttribute("data-language", language || "text");
           code2.setAttribute("data-language", language || "text");
-          const matched = CODE_LANGUAGES.find((item) => item.key === language);
           tag.textContent = language ? (matched?.label || language).toUpperCase() : "TEXT";
+          for (const opt of options) opt.classList.toggle("lw-code-lang-opt-on", opt.dataset.value === language);
         };
         sync(node);
         return {
           dom: wrap2,
           contentDOM: code2,
+          stopEvent(event) {
+            return bar.contains(event.target);
+          },
+          // ProseMirror's DOMObserver reverts DOM changes it does not know about;
+          // without this, toggling menu.hidden is immediately undone and the
+          // language picker never opens inside the editable article.
+          ignoreMutation(event) {
+            return bar.contains(event.target);
+          },
           update(updated) {
             if (updated.type.name !== current.type.name) return false;
             sync(updated);
             return true;
+          },
+          destroy() {
+            document.removeEventListener("mousedown", onDocDown);
           }
         };
       };
@@ -57545,7 +57650,7 @@ ${shared}`;
   function createRichText(React) {
     const { useCallback, useEffect, useMemo, useRef, useState } = React;
     const h3 = React.createElement;
-    function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport, onFormula }) {
+    function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport, onFormula, compactToolbar = false }) {
       const hostRef = useRef(null);
       const editorRef = useRef(null);
       const timer = useRef(null);
@@ -57914,8 +58019,12 @@ ${shared}`;
         fontStyle: tool.italic ? "italic" : void 0,
         textDecoration: tool.underline ? "underline" : void 0
       });
+      const toolbarGroups = useMemo(
+        () => compactToolbar ? GROUPS.map((group) => group.filter((tool) => tool.menu !== "anim" && tool.key !== "export")).filter((group) => group.length > 0) : GROUPS,
+        [compactToolbar]
+      );
       let activeFlags = "";
-      for (const group of GROUPS) {
+      for (const group of toolbarGroups) {
         for (const tool of group) {
           if (tool.menu) {
             if (tool.colorTool) activeFlags += activeTextColor;
@@ -57925,7 +58034,7 @@ ${shared}`;
         }
         activeFlags += "/";
       }
-      const toolbarKey = [activeFlags, canUndo ? "u" : "", canRedo ? "r" : "", openMenu ?? "", expanded ? "e" : "", presetId, label].join("");
+      const toolbarKey = [activeFlags, canUndo ? "u" : "", canRedo ? "r" : "", openMenu ?? "", expanded ? "e" : "", presetId, label, compactToolbar ? "c" : ""].join("");
       const toolbarNode = useMemo(
         () => h3(
           "div",
@@ -57933,7 +58042,7 @@ ${shared}`;
           h3(
             "div",
             { className: "lw-rich-tools" },
-            GROUPS.map(
+            toolbarGroups.map(
               (group, groupIndex) => h3(
                 "span",
                 { key: `g${groupIndex}`, className: "lw-tool-group" },
@@ -57983,7 +58092,7 @@ ${shared}`;
                     tool.label
                   )
                 ),
-                groupIndex < GROUPS.length - 1 ? h3("span", { className: "lw-tool-sep" }) : null
+                groupIndex < toolbarGroups.length - 1 ? h3("span", { className: "lw-tool-sep" }) : null
               )
             ),
             h3(
@@ -58070,7 +58179,7 @@ ${shared}`;
                 onChange: (event) => applyTextColor(event.target.value)
               })
             )
-          ) : (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map(
+          ) : (toolbarGroups.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map(
             (entry, index) => entry.heading ? h3("div", { key: `h${index}`, className: "lw-menu-heading" }, entry.heading) : h3(
               "button",
               {
@@ -60587,54 +60696,84 @@ ${line.trim()}` : line.trim();
     const GUIDE_STEPS = [
       {
         title: "从一门课开始",
-        subtitle: "课程骨架是所有备课资料的目录。",
+        subtitle: "课程骨架是所有备课资料的目录，数据全在本机。",
         bullets: [
-          "点左侧「三尺讲台」进入工作台。",
-          "新建课程时选择本科理论课、高职项目化或实训实践课规范包。",
-          "建好后，章节、课时和四类产出会按规范自动长出来。"
+          "点左侧「三尺讲台」进入工作台，新建课程时选本科理论课、高职项目化或实训实践课规范包。",
+          "章／节／知识点、项目／任务／子任务、实训三级结构自动编号，也可粘贴教材目录生成骨架。",
+          "设好「开学日期」，学期与作业「第 N 周」截止日会自动换算。"
         ],
         tip: "已有课程会从本机数据目录自动读取，不需要登录或联网。"
       },
       {
-        title: "把教材和产出写进来",
-        subtitle: "左侧选节点，中间看正文，右侧写作业、教案等产出。",
+        title: "活教材与教学预览",
+        subtitle: "左边教材树、右边节点正文，一节一节把课上活。",
         bullets: [
-          "在节点正文里粘贴教材内容，支持标题、表格、图片、代码块。",
-          "可导入 Word/PPT/Markdown；正文可导出 Word、Markdown、HTML。",
-          "资料库放课件、图片和模板；节点可以引用资料，避免重复上传。"
+          "正文支持富文本、6 套排版模板、块级动画、重点★与学时；可导入 Word/PPT/Markdown/TXT/HTML，导出 Word/Markdown/HTML。",
+          "点「思维导图」按同一棵教材树展开知识结构，显示编号、学时、资料与各班进度色点，可导出 SVG/PNG/PDF/Markdown 大纲。",
+          "点「教学预览」全屏投屏：书页翻页切换、字号档位、荧光笔批注、动画重播，Esc 退出。"
         ],
-        tip: "每次写入前会留快照；误删可从回收站恢复。"
+        tip: "思维导图与教材树同源，不另存第二套目录；改名、增删、调序与学时实时同步。"
       },
       {
-        title: "布置作业与组织考试",
-        subtitle: "题库、组卷、考试安排都在同一门课里。",
+        title: "资料库、模板库与白板",
+        subtitle: "课件、教案、本校模板集中管理，引用不会断。",
         bullets: [
-          "作业库支持五种题型，可按班级布置并设置相对截止日。",
-          "试卷库可从正文快速组卷，支持题目和选项乱序。",
-          "学生版自动去掉答案与评分点；教师版保留完整答案。"
+          "资料库按分类管理文件，支持显示名重命名、批量移动复制与「另存为」；同名文件不允许重复上传。",
+          "节点可引用资料库文件，改一次到处是新的；资料库 .md/.txt 可「另存为 PDF」，无需安装 Markdown 软件。",
+          "跨课程「模板库」存放本校 Word 模板，可「用于本课」；内置白板板书可保存 PNG 进资料库。"
         ],
-        tip: "当前版本还没有作业回执跟踪，建议先用导出表 + 催交名单替代。"
+        tip: "资料重命名或移动只改元数据、不动磁盘文件，课程里的引用仍然有效。"
+      },
+      {
+        title: "多班进度、作业与试卷",
+        subtitle: "一个老师带多个班，进度、作业、试卷都能按班管理。",
+        bullets: [
+          "添加授课班级后，右键节点标记「讲到这里」，总览按学时统计已讲／总学时与下一站，树上显示各班色条。",
+          "作业库五种题型、多班布置与相对截止日，支持批量录题与 LaTeX 公式（Word 导出为原生可编辑公式）。",
+          "试卷库可从正文 AI 组卷、题目与选项乱序、安排考试；学生版与教师版分开预览与导出。"
+        ],
+        tip: "不做学生端与在线提交批改：作业和试卷以文件出口交付，成绩从学习通／雨课堂导回本地统计。"
+      },
+      {
+        title: "文件出口：PDF 与超星学习通",
+        subtitle: "备好的材料直接变成可打印、可导入的文件。",
+        bullets: [
+          "作业库／试卷库与资料库 Markdown 可「打印 / 另存 PDF」直接生成同名 PDF，公式与试卷装订线一并保留。",
+          "「超星导入」按学习通「智能导入」推荐格式生成 docx / txt 或复制导入文本，自动排题号、题型、答案、解析、知识点与分值。",
+          "正文还支持 Word / Markdown / HTML 导出；单次导入超星上限 1000 题，超出会提示分批。"
+        ],
+        tip: "不连接超星账号或接口，所有文件都在本机生成后手动上传。"
+      },
+      {
+        title: "成绩分析与期末学校材料",
+        subtitle: "把学习通／雨课堂导出的成绩表带回来，自动汇总成学校材料。",
+        bullets: [
+          "三步向导：导入各班 .xls/.xlsx/.csv 成绩表 → 核对统计（分数段、及格率、逐题难度与区分度、薄弱知识点）→ 生成报告。",
+          "由成绩生成三份学校材料：「课程考核试卷分析表」「课程综合测试试卷分析报告」「课程教学总结」，可导出 HTML/Word。",
+          "「AI 分析生成结论」给出 5 项结论，未配置模型自动回退本地；模板库「设计报告模板」可按本校字段定制并自动填充。"
+        ],
+        tip: "「设置」面板可切换主题/字体与安全、备份目录；安全设置支持打码、导出脱敏、发给 AI 前脱敏与成绩明细本机加密。"
       },
       {
         title: "用备课模式交给 Agent",
-        subtitle: "想让 Agent 基于本机资料备课，请在 DSH 左上角模式下拉中选择「备课模式」。",
+        subtitle: "想让 Agent 基于本机资料备课，在 DSH 左上角模式下拉选「备课模式」。",
         bullets: [
           "在对话里说：“拿《数据结构》最新数据，给我第 2 章《线性表》的教学实施方案草稿”。",
-          "Agent 会通过 lesson_workbench 读取本机课程数据，默认先给草稿。",
-          "确认后再写入；工具带 revision 冲突保护，不会盲目覆盖。"
+          "Agent 通过 lesson_workbench 与 /lesson 读取本机课程、教材、作业、试卷、资料与本校模板，离线、本地优先。",
+          "默认先给草稿，确认后再写入；带 baseRevision 冲突保护，写入前自动留快照。"
         ],
-        tip: "备课模式只挂载本机工具和技能，不联网找资料。"
+        tip: "备课模式专用 persona 与技能包不联网找资料，且不能修改安全设置与学校报告模板。"
       },
       {
         title: "备份、迁移与课程包",
-        subtitle: "教师自己的资料，要能带得走。",
+        subtitle: "教师自己的资料，要能带得走、发得出、收得回。",
         bullets: [
-          "加密备份是整机/单课迁移的主方式，导出时必须设置密码。",
-          "课程包用于同事之间交换，带 manifest、change log 和导入预览，同样必须设置密码并加密。",
-          "发给学生用「导出学生版课程包」：生成前彻底剥离题库答案/解析/评分点，学生只能看教材、做练习。",
-          "回收站保留 30 天，版本快照可在覆盖前手动留下。"
+          "「备份 / 恢复」支持整机或选定课程，必须设置密码加密为 .dshbak（AES-256-GCM）；备份目录可指向云盘客户端同步文件夹。",
+          "课程包用于同事间交换，含 manifest、changelog 与导入校验，同样必须加密；只读预览后一键采用并标明来源。",
+          "发给学生用「导出学生版课程包」：加密前递归剥离题库答案／解析／评分点／知识点，学生只能看教材、做练习。",
+          "版本快照可在覆盖前手动留存，删除的课程在回收站保留 30 天。"
         ],
-        tip: "整机备份与单课课程包都强制加密，恢复或导入时都需输入导出时设置的密码；学生版课程包在加密之外还会剥离答案。"
+        tip: "整机备份与课程包强制加密，恢复/导入时需输入同一密码；旧明文 zip 仅作历史兼容读取。"
       }
     ];
     function readPreferences() {
@@ -60987,7 +61126,7 @@ ${line.trim()}` : line.trim();
               "div",
               null,
               h3("h3", null, "三尺讲台 · 上手引导"),
-              h3("div", { className: "lw-note" }, "5 步了解工作台、备课模式与数据安全边界")
+              h3("div", { className: "lw-note" }, `${GUIDE_STEPS.length} 步了解工作台、文件出口、成绩分析与数据安全边界`)
             ),
             h3("div", { className: "lw-guide-step-count" }, `${step + 1} / ${GUIDE_STEPS.length}`),
             h3("button", { className: "lw-modal-close", title: "关闭", onClick: onClose }, "×")
@@ -61201,8 +61340,15 @@ ${line.trim()}` : line.trim();
 .lw-rich-body .lw-code-wrap { position:relative; }
 .lw-rich-body .lw-code-langbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px 0; }
 .lw-rich-body .lw-code-tag { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--lw-muted); }
-.lw-rich-body .lw-code-lang { font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
-.lw-rich-body .lw-code-lang option { background:#fff; color:#1f2937; }
+.lw-rich-body .lw-code-lang { display:inline-flex; align-items:center; gap:3px; font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
+.lw-rich-body .lw-code-lang:hover { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-rich-body .lw-code-picker { position:relative; }
+.lw-rich-body .lw-code-lang-menu { position:absolute; right:0; top:calc(100% + 4px); z-index:60; min-width:140px; max-height:240px; overflow:auto; padding:5px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); box-shadow:0 10px 28px rgba(15,23,42,.14); display:flex; flex-direction:column; gap:2px; }
+.lw-rich-body .lw-code-lang-menu-up { top:auto; bottom:calc(100% + 4px); }
+.lw-rich-body .lw-code-lang-menu[hidden] { display:none; }
+.lw-rich-body .lw-code-lang-opt { text-align:left; border:0; background:transparent; color:var(--lw-text); font:inherit; font-size:12px; padding:5px 8px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.lw-rich-body .lw-code-lang-opt:hover { background:var(--lw-soft); }
+.lw-rich-body .lw-code-lang-opt-on { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-weight:600; }
 .lw-rich-body .lw-code-wrap pre { margin:0; }
 .lw-rich-body .lw-code-wrap pre::before { display:none !important; }
 /* highlight.js token colours (lowlight) */
@@ -61226,6 +61372,7 @@ ${articleAnimCss()}
 .lw-bk-switch-sub { font-size:11px; color:var(--lw-muted); }
 .lw-filepick { display:flex; align-items:center; gap:12px; width:100%; min-height:74px; padding:13px 15px; border:1.5px dashed color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); border-radius:11px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease; }
 .lw-filepick:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, var(--lw-surface)); }
+.lw-filepick-drop, .lw-filepick-drop:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 18%, var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 20%, transparent); }
 .lw-filepick:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
 .lw-filepick-icon { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 13%, transparent); color:var(--lw-accent); }
 .lw-filepick-has .lw-filepick-icon { background:color-mix(in srgb, var(--lw-accent) 18%, transparent); }
@@ -61637,7 +61784,12 @@ ${articleAnimCss()}
 .lw-qscore { width:64px; text-align:center; padding:2px 6px; }
 .lw-qopts { display:flex; flex-direction:column; gap:4px; }
 .lw-qopt { display:flex; align-items:center; gap:6px; }
-.lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
+.lw-qopt-wrap { position:relative; }
+.lw-qopt-wrap .lw-qmedia-inline > .lw-qmedia-btn { position:absolute; right:36px; top:5px; }
+.lw-qmedia-inline { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.lw-qopt-label { width:20px; height:20px; flex:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--lw-line); border-radius:50%; background:var(--lw-soft); color:var(--lw-muted); font:inherit; font-size:11.5px; padding:0; cursor:pointer; }
+.lw-qopt-label:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
+.lw-qopt-label-on { background:color-mix(in srgb, var(--lw-accent) 15%, var(--lw-surface)); border-color:var(--lw-accent); color:var(--lw-accent); font-weight:700; }
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:100%; width:100%; padding:4px 8px; font-size:12px; }
 .lw-hw-list { display:flex; flex-direction:column; gap:10px; }
@@ -61670,6 +61822,69 @@ ${articleAnimCss()}
 .lw-pv-answer { margin:10px 0 0 40px; padding:8px 10px; border-left:3px solid #22c55e; border-radius:4px; background:#e7f6ec; color:#166534; font-size:13px; line-height:1.75; }
 .lw-pv-explain { margin:8px 0 0 40px; padding:8px 10px; border-left:3px solid #3b82f6; border-radius:4px; background:#eaf2ff; color:#1e40af; font-size:13px; line-height:1.75; }
 .lw-pv-foot { margin-top:20px; text-align:right; color:#6b7280; font-size:12.5px; padding-top:10px; border-top:1px solid #e5e7eb; }
+.lw-paper-detail { display:flex; flex-direction:column; height:min(78vh,960px); min-height:460px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); overflow:hidden; }
+.lw-paper-detail-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--lw-line); }
+.lw-paper-detail-title { font-size:14px; font-weight:650; max-width:38%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-paper-detail-meta { font-size:12px; color:var(--lw-muted); white-space:nowrap; }
+.lw-paper-detail-check { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; }
+.lw-paper-detail-body { display:flex; flex:1; min-height:0; }
+.lw-paper-nav { width:248px; flex:none; overflow:auto; border-right:1px solid var(--lw-line); background:var(--lw-soft); padding:10px 8px; }
+.lw-paper-nav-group { margin:10px 4px 6px; font-size:12px; font-weight:700; color:var(--lw-muted); }
+.lw-paper-nav-item { display:flex; align-items:flex-start; gap:5px; width:100%; text-align:left; border:0; background:transparent; padding:6px 8px; border-radius:7px; font:inherit; font-size:12px; line-height:1.55; color:var(--lw-text); cursor:pointer; }
+.lw-paper-nav-item:hover { background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
+.lw-paper-nav-item-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); font-weight:600; }
+.lw-paper-nav-score { flex:none; margin-left:auto; color:var(--lw-muted); font-size:11px; }
+.lw-paper-main { flex:1; min-width:0; overflow:auto; padding:18px 24px 28px; }
+.lw-paper-detail .lw-pv-paper { width:100%; max-width:none; }
+.lw-paper-q-on { background:color-mix(in srgb, var(--lw-accent) 6%, transparent); border-radius:6px; }
+.lw-paper-short-head { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+.lw-paper-short-head .lw-pv-num { font-weight:700; }
+.lw-paper-stem { margin:0; font-size:14.5px; line-height:1.85; }
+.lw-paper-stem-html { margin:0; font-size:14.5px; line-height:1.85; }
+.lw-paper-stem-html img { max-width:100%; height:auto; border-radius:4px; }
+.lw-paper-stem-html pre { background:#f8fafc; border:1px solid #dbe1ea; border-radius:6px; padding:8px 12px; overflow-x:auto; font-family:Consolas,"Courier New",monospace; font-size:12.5px; }
+.lw-paper-stem-line { white-space:pre-wrap; overflow-wrap:anywhere; }
+.lw-paper-code-wrap { margin:10px 0; border:1px solid #dbe1ea; border-left:3px solid #94a3b8; border-radius:6px; background:#f8fafc; overflow:hidden; }
+.lw-paper-code-lang { padding:4px 12px 0; color:#64748b; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.lw-paper-code { margin:0; padding:8px 14px 12px; color:#1f2937; font-family:Consolas,"Courier New",monospace; font-size:12.5px; line-height:1.6; white-space:pre; overflow-x:auto; font-weight:400; }
+.lw-paper-short-answer { min-height:96px; margin:14px 0 0; padding:10px 14px; border:1px dashed #cbd5e1; border-radius:6px; background:#fcfdff; color:#6b7280; font-size:13.5px; line-height:1.9; white-space:pre-wrap; }
+.lw-paper-detail .lw-pv-answer, .lw-paper-detail .lw-pv-explain { margin-left:0; }
+.lw-paper-editor { display:flex; flex-direction:column; gap:10px; padding:8px 0 16px; }
+.lw-paper-editor-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-paper-editor-title { flex:1; min-width:180px; max-width:420px; font-weight:600; }
+.lw-paper-editor-field { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--lw-muted); white-space:nowrap; }
+.lw-paper-editor-num { width:76px; text-align:center; }
+.lw-paper-editor-body { display:flex; gap:12px; align-items:flex-start; min-height:560px; }
+.lw-paper-editor-nav { width:300px; flex:none; max-height:calc(78vh - 80px); overflow:auto; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-soft); padding:6px 8px; }
+.lw-paper-editor-nav .lw-paper-nav-group { margin:8px 4px 4px; }
+.lw-paper-editor-nav .lw-paper-nav-item { padding:5px 8px; }
+.lw-paper-editor-nav .lw-paper-nav-item[draggable="true"] { cursor:grab; }
+.lw-paper-editor-nav .lw-paper-nav-item-drag { opacity:.45; cursor:grabbing; }
+.lw-paper-editor-nav .lw-paper-nav-item-drop { box-shadow:inset 0 2px 0 var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-paper-editor-nav .lw-paper-nav-item > span:first-child { flex:none; }
+.lw-paper-editor-stem { flex:1; min-width:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; line-height:1.55; overflow-wrap:anywhere; }
+.lw-paper-editor-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
+.lw-paper-editor-toolbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 12px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-paper-editor-toolbar .lw-chip { font-size:12px; padding:4px 10px; }
+.lw-qmedia-slot { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+.lw-qmedia-bar { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.lw-qmedia-label { font-size:11px; color:var(--lw-muted); margin-right:2px; }
+.lw-qmedia-btn { border:1px solid var(--lw-line); background:var(--lw-soft); color:var(--lw-muted); border-radius:999px; padding:2px 9px; font:inherit; font-size:11px; cursor:pointer; }
+.lw-qmedia-btn:hover { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-qmedia-picker { display:flex; flex-wrap:wrap; gap:5px; padding:8px; border:1px dashed var(--lw-line); border-radius:8px; background:var(--lw-soft); }
+.lw-qmedia-pick { border:1px solid var(--lw-line); background:var(--lw-surface); color:var(--lw-text); border-radius:6px; padding:3px 8px; font:inherit; font-size:11px; cursor:pointer; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-qmedia-list { display:flex; flex-wrap:wrap; gap:8px; }
+.lw-qmedia-edit-item { position:relative; }
+.lw-qmedia-item { position:relative; border:1px solid var(--lw-line); border-radius:8px; padding:6px; background:var(--lw-surface); max-width:320px; display:flex; flex-direction:column; gap:4px; }
+.lw-qmedia-img { max-width:280px; max-height:160px; display:block; border-radius:4px; }
+.lw-qmedia-audio, .lw-qmedia-video { max-width:280px; display:block; }
+.lw-qmedia-file { color:var(--lw-accent); font-size:12px; text-decoration:none; }
+.lw-qmedia-name { font-size:11px; color:var(--lw-muted); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-qmedia-del { position:absolute; top:2px; right:4px; border:0; background:transparent; color:var(--lw-muted); font-size:16px; line-height:1; cursor:pointer; }
+.lw-qmedia-loading { font-size:11px; color:var(--lw-muted); }
+.lw-qmedia-display { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 0 40px; }
+@media (max-width:720px) { .lw-paper-nav { width:180px; } .lw-paper-main { padding:12px; } }
+@media (max-width:900px) { .lw-paper-editor-body { flex-direction:column; } .lw-paper-editor-nav { width:100%; max-height:220px; } }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-ctx-mask { position:fixed; top:max(env(titlebar-area-height, 0px), 42px); right:0; bottom:0; left:0; z-index:60; }
 .lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
@@ -62767,18 +62982,39 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const onRenameAsset = useCallback((asset, name) => libraryAction("libraryrename", { path: asset.path, name }), [libraryAction]);
       const onMoveAssets = useCallback((paths, folderId) => libraryAction("librarymove", { paths, folderId }), [libraryAction]);
       const onCopyAssets = useCallback((paths, folderId) => libraryAction("librarycopy", { paths, folderId }), [libraryAction]);
-      const uploadAssets = useCallback(() => {
+      const splitUploadNames = (list, files) => {
+        const lower = (name) => String(name ?? "").trim().toLowerCase();
+        const label = (asset) => asset.label || String(asset.name ?? "").replace(/^[a-z0-9]+-/, "");
+        const seen = new Set((Array.isArray(list) ? list : []).map((item) => lower(label(item))));
+        const accepted = [];
+        const blocked = [];
+        for (const file of files) {
+          const key = lower(file.name);
+          if (seen.has(key)) blocked.push(file.name);
+          else {
+            seen.add(key);
+            accepted.push(file);
+          }
+        }
+        return { accepted, blocked };
+      };
+      const uploadAssets = useCallback((folderId = "") => {
         const input = document.createElement("input");
         input.type = "file";
         input.multiple = true;
         input.onchange = async () => {
           const files = Array.from(input.files ?? []);
           if (files.length === 0) return;
+          const { accepted, blocked } = splitUploadNames(assets, files);
+          if (blocked.length > 0) {
+            setError(`同名文件已存在，不允许上传：${blocked.join("、")}。请改名后上传，或先在资料库里删除旧的。`);
+          }
+          if (accepted.length === 0) return;
           setBusy(true);
           try {
-            for (const file of files) {
+            for (const file of accepted) {
               const base64 = await fileToBase64(file);
-              const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64 });
+              const result = await call("mediaimport", { courseId: course?.id, fileName: file.name, base64, folderId });
               if (!result.ok) setError(result.message ?? `上传失败：${file.name}`);
             }
             await loadAssets();
@@ -62790,7 +63026,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         };
         input.click();
-      }, [call, course, loadAssets, refreshCourses]);
+      }, [call, course, assets, loadAssets, refreshCourses]);
       const loadTemplates = useCallback(async () => {
         const result = await call("templates");
         if (result.ok) {
@@ -62818,7 +63054,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         },
         [call, loadTemplates]
       );
-      const uploadTemplates = useCallback(() => {
+      const uploadTemplates = useCallback((folderId = "") => {
         const input = document.createElement("input");
         input.type = "file";
         input.multiple = true;
@@ -62826,11 +63062,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         input.onchange = async () => {
           const files = Array.from(input.files ?? []);
           if (files.length === 0) return;
+          const { accepted, blocked } = splitUploadNames(templates, files);
+          if (blocked.length > 0) {
+            setNotice({ text: `同名模板已存在，不允许上传：${blocked.join("、")}。请改名后上传，或先在模板库里删除旧的。` });
+          }
+          if (accepted.length === 0) return;
           setBusy(true);
           try {
-            for (const file of files) {
+            for (const file of accepted) {
               const base64 = await fileToBase64(file);
-              const result = await call("templateimport", { fileName: file.name, base64 });
+              const result = await call("templateimport", { fileName: file.name, base64, folderId });
               if (!result.ok) setNotice({ text: result.message ?? `上传失败：${file.name}` });
             }
             await loadTemplates();
@@ -62841,7 +63082,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         };
         input.click();
-      }, [call, loadTemplates]);
+      }, [call, templates, loadTemplates]);
       const uploadDocFile = useCallback(
         (definition) => {
           if (importedInfo) {
@@ -64263,6 +64504,7 @@ a { color: #2563eb; }
                   setAssetsMode(false);
                   setTemplatesMode(false);
                   setHomeworkMode(false);
+                  setGradesMode(false);
                   setNodeId(null);
                   setArtifactId(null);
                   setExamMode(true);
@@ -64711,6 +64953,10 @@ a { color: #2563eb; }
             course,
             rows,
             mutate,
+            call,
+            assets,
+            uploadFile,
+            loadMedia,
             scope: "homework",
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport,
@@ -64721,6 +64967,10 @@ a { color: #2563eb; }
             course,
             rows,
             mutate,
+            call,
+            assets,
+            uploadFile,
+            loadMedia,
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport,
             onChaoxing: doChaoxingExport,
@@ -67963,6 +68213,71 @@ a { color: #2563eb; }
         )
       );
     }
+    const htmlFromPlainStem = (text2) => {
+      const src = String(text2 ?? "");
+      if (!src.trim()) return "<p></p>";
+      if (src.includes("```")) {
+        return src.split(/(```[^\n]*\r?\n[\s\S]*?```)/g).map((part) => {
+          const fence = part.match(/^```[^\n]*\r?\n([\s\S]*?)```$/);
+          if (fence) return `<pre><code>${escapeHtml(fence[1].replace(/\r?\n$/, ""))}</code></pre>`;
+          return part.trim() ? `<p>${escapeHtml(part).replace(/\n/g, "<br>")}</p>` : "";
+        }).join("") || "<p></p>";
+      }
+      return src.split("\n").map((line) => `<p>${escapeHtml(line) || "<br>"}</p>`).join("");
+    };
+    const plainFromStemHtml = (html) => String(html ?? "").replace(/<(?:br|\/p|\/div|\/li|\/h[1-6]|\/pre|\/tr)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
+    const blankAnswers = (question) => {
+      const source2 = Array.isArray(question?.answers) && question.answers.some((item) => String(item ?? "").trim()) ? question.answers : question?.answer;
+      const list = Array.isArray(source2) ? source2 : String(source2 ?? "").split(/[；;]/);
+      return list.map((item) => String(item ?? "").trim()).filter(Boolean);
+    };
+    const parseStemBlocks = (text2) => {
+      const src = String(text2 ?? "");
+      const blocks = [];
+      const fence = /```([^\n`]*)\n?([\s\S]*?)```/g;
+      let last = 0;
+      for (const match of src.matchAll(fence)) {
+        const prose = src.slice(last, match.index).trimEnd();
+        if (prose.trim()) blocks.push({ type: "text", value: prose });
+        const code2 = match[2].replace(/\n$/, "");
+        if (code2.trim()) blocks.push({ type: "code", lang: (match[1] || "").trim(), value: code2 });
+        last = match.index + match[0].length;
+      }
+      const tail = src.slice(last).trimEnd();
+      if (tail.trim()) blocks.push({ type: "text", value: tail });
+      return blocks.length ? blocks : [{ type: "text", value: src }];
+    };
+    const renderStemBlocks = (text2, mathHtml) => h3(
+      "div",
+      { className: "lw-paper-stem" },
+      parseStemBlocks(text2).map((block, index) => block.type === "code" ? h3(
+        "div",
+        { key: index, className: "lw-paper-code-wrap" },
+        block.lang ? h3("div", { className: "lw-paper-code-lang" }, block.lang) : null,
+        h3("pre", { className: "lw-paper-code" }, h3("code", { dangerouslySetInnerHTML: { __html: escapeHtml2(block.value) } }))
+      ) : String(block.value).split("\n").map((line, li) => h3(
+        "div",
+        { key: `${index}-${li}`, className: "lw-paper-stem-line", ...mathHtml(line || " ") }
+      )))
+    );
+    function QuestionStemRich({ question, onChange, onUploadFile, resolveUrl, onFormula }) {
+      return h3(RichText, {
+        key: `${question.id}:stem`,
+        nodeId: question.id,
+        html: question.stemHtml || htmlFromPlainStem(question.stem),
+        plain: "",
+        articlePreset: "",
+        compactToolbar: true,
+        onSave: (nextHtml) => {
+          const clean = sanitizeRichHtml(nextHtml);
+          onChange({ ...question, stemHtml: clean, stem: plainFromStemHtml(clean) });
+        },
+        onUploadFile,
+        resolveUrl,
+        onUploadMedia: () => onUploadFile,
+        onFormula
+      });
+    }
     function MathField({ value, onChange, placeholder, rows, multiline, style: style2 }) {
       const [open2, setOpen] = useState(false);
       const ref = useRef(null);
@@ -68152,7 +68467,7 @@ a { color: #2563eb; }
                     const answers = [];
                     if (q.kind === "choice") answers.push(`答案：${q.answer || "—"}`);
                     if (q.kind === "judge") answers.push(`答案：${q.answer === "true" ? "正确" : "错误"}`);
-                    if (q.kind === "blank") answers.push(`答案：${(q.answers ?? []).join("；") || "—"}`);
+                    if (q.kind === "blank") answers.push(`答案：${blankAnswers(q).join("；") || "—"}`);
                     if (q.kind === "short" && q.answer) answers.push(`参考答案：${q.answer}`);
                     if ((q.points ?? []).length > 0) answers.push(`评分点：${q.points.join("；")}`);
                     return h3(
@@ -68213,8 +68528,187 @@ a { color: #2563eb; }
         )
       );
     }
-    function QuestionEditor({ question, index, onChange, onRemove, depth = 0 }) {
+    const MEDIA_ACCEPT = "image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.zip";
+    const mediaUrlCache = /* @__PURE__ */ new Map();
+    const mediaId = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    function RichStemView({ html, resolveUrl, className }) {
+      const [resolved, setResolved] = useState(() => renderMathInHtml(sanitizeRichHtml(html), "html"));
+      useEffect(() => {
+        let alive = true;
+        const clean = sanitizeRichHtml(html);
+        if (!resolveUrl) {
+          setResolved(renderMathInHtml(clean, "html"));
+          return () => {
+            alive = false;
+          };
+        }
+        const holder = document.createElement("div");
+        holder.innerHTML = clean;
+        const images = Array.from(holder.querySelectorAll("img[src]")).filter((img) => !/^(?:data:|blob:|https?:|\/)/i.test(img.getAttribute("src") || ""));
+        Promise.all(images.map(async (img) => {
+          const url = await resolveUrl(img.getAttribute("src"));
+          if (url) img.setAttribute("src", url);
+        })).then(() => {
+          if (alive) setResolved(renderMathInHtml(holder.innerHTML, "html"));
+        }).catch(() => {
+        });
+        return () => {
+          alive = false;
+        };
+      }, [html, resolveUrl]);
+      return h3("div", { className, dangerouslySetInnerHTML: { __html: resolved } });
+    }
+    function MediaView({ item, call, resolveUrl }) {
+      const [url, setUrl] = useState(() => mediaUrlCache.get(item?.path) ?? "");
+      useEffect(() => {
+        const target = item?.path;
+        if (!target) return;
+        if (mediaUrlCache.has(target)) {
+          setUrl(mediaUrlCache.get(target));
+          return;
+        }
+        let alive = true;
+        Promise.resolve(resolveUrl?.(target)).then((blobUrl) => {
+          if (blobUrl) {
+            if (alive) setUrl(blobUrl);
+            return blobUrl;
+          }
+          return call?.("assetbinary", { path: target });
+        }).then((outcome) => {
+          if (!alive || !outcome) return;
+          if (typeof outcome === "string") return;
+          if (!outcome?.ok) return;
+          const dataUrl = `data:${outcome.data?.mime || "application/octet-stream"};base64,${outcome.data?.base64 || ""}`;
+          mediaUrlCache.set(target, dataUrl);
+          setUrl(dataUrl);
+        }).catch(() => {
+        });
+        return () => {
+          alive = false;
+        };
+      }, [item?.path, call, resolveUrl]);
+      const kind = mediaKind(item?.name || item?.path || "");
+      const label = item?.name || String(item?.path ?? "").replace(/^[a-z0-9]+-/, "") || "附件";
+      return h3(
+        "div",
+        { className: `lw-qmedia-item lw-qmedia-${kind}` },
+        kind === "image" ? url ? h3("img", { src: url, alt: label, className: "lw-qmedia-img" }) : h3("span", { className: "lw-qmedia-loading" }, "图片加载中…") : kind === "audio" ? url ? h3("audio", { src: url, controls: true, className: "lw-qmedia-audio" }) : h3("span", { className: "lw-qmedia-loading" }, "音频加载中…") : kind === "video" ? url ? h3("video", { src: url, controls: true, className: "lw-qmedia-video" }) : h3("span", { className: "lw-qmedia-loading" }, "视频加载中…") : h3("a", {
+          className: "lw-qmedia-file",
+          href: url || void 0,
+          download: label,
+          title: url ? label : "文件超过 8 MB，请在资料库中打开"
+        }, `📎 ${label}`),
+        h3("span", { className: "lw-qmedia-name", title: label }, label)
+      );
+    }
+    function MediaDisplay({ question, slot, call, resolveUrl }) {
+      const items = (question?.media ?? []).filter((item) => item.slot === slot);
+      return items.length ? h3("div", { className: "lw-qmedia-display" }, items.map((item) => h3(MediaView, { key: item.id || item.path, item, call, resolveUrl }))) : null;
+    }
+    function MediaSlot({ question, slot, label, call, courseId, assets, onChange, onError, compact, inline, resolveUrl }) {
+      const items = (question.media ?? []).filter((item) => item.slot === slot);
+      const [busy2, setBusy2] = useState(false);
+      const [pickerOpen, setPickerOpen] = useState(false);
+      const upload = (accept) => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.multiple = true;
+        if (accept !== "*") input.accept = accept || MEDIA_ACCEPT;
+        input.onchange = async () => {
+          const files = Array.from(input.files ?? []);
+          if (files.length === 0) return;
+          setBusy2(true);
+          const added = [];
+          try {
+            for (const file of files) {
+              const existing = (assets ?? []).find((asset) => asset.label === file.name && asset.size === file.size);
+              let savedPath = existing?.path;
+              if (!savedPath) {
+                const base64 = await fileToBase64(file);
+                const result = await call("mediaimport", { courseId, fileName: file.name, base64 });
+                if (!result?.ok) {
+                  onError?.(result?.message ?? `上传失败：${file.name}`);
+                  continue;
+                }
+                savedPath = result.data.path;
+              }
+              added.push({ id: mediaId(), slot, kind: mediaKind(file.name), name: file.name, path: savedPath, mime: file.type || "", size: file.size });
+            }
+            if (added.length) onChange([...question.media ?? [], ...added]);
+          } catch (failure) {
+            onError?.(`上传失败：${failure?.message ?? failure}`);
+          } finally {
+            setBusy2(false);
+          }
+        };
+        input.click();
+      };
+      const addExisting = (asset) => {
+        onChange([...question.media ?? [], {
+          id: mediaId(),
+          slot,
+          kind: mediaKind(asset.label),
+          name: asset.label,
+          path: asset.path,
+          size: asset.size
+        }]);
+        setPickerOpen(false);
+      };
+      const remove = (id) => onChange((question.media ?? []).filter((item) => item.id !== id));
+      const choices = (assets ?? []).filter((asset) => !items.some((item) => item.path === asset.path)).slice(0, 40);
+      const itemList = items.length ? h3(
+        "div",
+        { className: "lw-qmedia-list" },
+        items.map((item) => h3(
+          "div",
+          { key: item.id || item.path, className: "lw-qmedia-edit-item" },
+          h3(MediaView, { item, call, resolveUrl }),
+          h3("button", { type: "button", className: "lw-qmedia-del", title: "移除附件", onClick: () => remove(item.id) }, "×")
+        ))
+      ) : null;
+      if (inline) return h3(
+        "div",
+        { className: "lw-qmedia-inline" },
+        h3("button", { type: "button", className: "lw-qmedia-btn", disabled: busy2, title: `${label || "添加附件"}`, onClick: () => upload("*") }, "📎"),
+        itemList
+      );
+      return h3(
+        "div",
+        { className: "lw-qmedia-slot" },
+        h3(
+          "div",
+          { className: "lw-qmedia-bar" },
+          ...compact ? [h3("button", { key: "add", type: "button", className: "lw-qmedia-btn", disabled: busy2, onClick: () => upload("*") }, `+ ${label || "附件"}`)] : [
+            h3("span", { key: "label", className: "lw-qmedia-label" }, `${label || "附件"}：`),
+            h3("button", { key: "img", type: "button", className: "lw-qmedia-btn", disabled: busy2, onClick: () => upload("image/*") }, "+ 图片"),
+            h3("button", { key: "audio", type: "button", className: "lw-qmedia-btn", disabled: busy2, onClick: () => upload("audio/*") }, "+ 音频"),
+            h3("button", { key: "video", type: "button", className: "lw-qmedia-btn", disabled: busy2, onClick: () => upload("video/*") }, "+ 视频"),
+            h3("button", { key: "file", type: "button", className: "lw-qmedia-btn", disabled: busy2, onClick: () => upload("*") }, "+ 文件")
+          ],
+          assets?.length ? h3("button", { key: "lib", type: "button", className: "lw-qmedia-btn", onClick: () => setPickerOpen(!pickerOpen) }, "资料库") : null
+        ),
+        pickerOpen ? h3(
+          "div",
+          { className: "lw-qmedia-picker" },
+          h3("span", { className: "lw-count" }, "从课程资料库选择："),
+          choices.map((asset) => h3("button", { key: asset.path, type: "button", className: "lw-qmedia-pick", title: asset.label, onClick: () => addExisting(asset) }, asset.label))
+        ) : null,
+        itemList
+      );
+    }
+    function QuestionEditor({ question, index, onChange, onRemove, depth = 0, call, courseId, assets, onError, onUploadFile, resolveUrl, onFormula }) {
       const patch = (next) => onChange({ ...question, ...next });
+      const mediaProps = (slot, label2) => ({
+        question,
+        slot,
+        label: label2,
+        call,
+        courseId,
+        assets,
+        onError,
+        resolveUrl,
+        onChange: (media) => patch({ media })
+      });
       const label = depth === 0 ? `${index + 1}.` : "";
       return h3(
         "div",
@@ -68235,39 +68729,69 @@ a { color: #2563eb; }
           h3("span", { className: "lw-count" }, "分"),
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: onRemove }, "删除")
         ),
-        h3(MathField, {
-          multiline: true,
-          rows: 2,
-          placeholder: "题干（可点 fx 插入物理/数学公式）",
-          value: question.stem ?? "",
-          onChange: (value) => patch({ stem: value })
+        h3(QuestionStemRich, {
+          question,
+          onChange,
+          onUploadFile,
+          resolveUrl,
+          onFormula
         }),
+        h3(MediaSlot, { ...mediaProps("stem", "题干附件（音频/视频/文件）"), compact: true }),
         question.kind === "choice" ? h3(
           "div",
           { className: "lw-qopts" },
           (question.options ?? []).map(
-            (option, optionIndex) => h3(
-              "div",
-              { key: optionIndex, className: "lw-qopt" },
-              h3("span", { className: "lw-qopt-label" }, OPTION_LABELS[optionIndex] ?? optionIndex + 1),
-              h3(MathField, {
-                placeholder: `选项 ${OPTION_LABELS[optionIndex] ?? optionIndex + 1}`,
-                value: option,
-                onChange: (value) => {
-                  const options = [...question.options ?? []];
-                  options[optionIndex] = value;
-                  patch({ options });
-                }
-              }),
-              h3(
-                "button",
-                {
-                  className: "lw-btn lw-btn-ghost",
-                  onClick: () => patch({ options: (question.options ?? []).filter((_, at2) => at2 !== optionIndex) })
-                },
-                "−"
-              )
-            )
+            (option, optionIndex) => {
+              const optionLabel = OPTION_LABELS[optionIndex] ?? String(optionIndex + 1);
+              const isAnswer = (question.answer ?? "") === optionLabel;
+              return h3(
+                "div",
+                { key: optionIndex, className: "lw-qopt-wrap" },
+                h3(
+                  "div",
+                  { className: "lw-qopt" },
+                  h3(
+                    "button",
+                    {
+                      type: "button",
+                      className: "lw-qopt-label" + (isAnswer ? " lw-qopt-label-on" : ""),
+                      title: isAnswer ? "取消正确答案" : `将 ${optionLabel} 设为正确答案`,
+                      "aria-label": isAnswer ? `取消 ${optionLabel} 正确答案` : `将 ${optionLabel} 设为正确答案`,
+                      onMouseDown: (event) => event.preventDefault(),
+                      onClick: () => patch({ answer: isAnswer ? "" : optionLabel })
+                    },
+                    optionLabel
+                  ),
+                  h3(MathField, {
+                    placeholder: `选项 ${optionLabel}`,
+                    value: option,
+                    onChange: (value) => {
+                      const options = [...question.options ?? []];
+                      options[optionIndex] = value;
+                      patch({ options });
+                    }
+                  }),
+                  h3(
+                    "button",
+                    {
+                      className: "lw-btn lw-btn-ghost",
+                      onClick: () => {
+                        const options = (question.options ?? []).filter((_, at2) => at2 !== optionIndex);
+                        let answer = question.answer ?? "";
+                        if (answer === optionLabel) answer = "";
+                        else if (OPTION_LABELS.includes(answer)) {
+                          const answerIndex = OPTION_LABELS.indexOf(answer);
+                          if (answerIndex > optionIndex) answer = OPTION_LABELS[answerIndex - 1];
+                        }
+                        patch({ options, answer });
+                      }
+                    },
+                    "−"
+                  )
+                ),
+                h3(MediaSlot, { ...mediaProps(`option:${optionIndex}`, `${optionLabel} 选项附件`), inline: true })
+              );
+            }
           ),
           h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => patch({ options: [...question.options ?? [], ""] }) }, "+ 选项"),
           h3(
@@ -68285,7 +68809,8 @@ a { color: #2563eb; }
                 (label2) => h3("option", { key: label2 || "empty", value: label2 }, label2 || "未选择")
               )
             )
-          )
+          ),
+          h3(MediaSlot, mediaProps("answer", "答案附件（可传图片/文件）"))
         ) : null,
         question.kind === "judge" ? h3(
           "div",
@@ -68300,13 +68825,19 @@ a { color: #2563eb; }
             },
             h3("option", { value: "true" }, "正确"),
             h3("option", { value: "false" }, "错误")
-          )
+          ),
+          h3(MediaSlot, mediaProps("answer", "答案附件（可传图片/文件）"))
         ) : null,
-        question.kind === "blank" ? h3(MathField, {
-          placeholder: "各空答案，用中文分号分隔",
-          value: (question.answers ?? []).join("；"),
-          onChange: (value) => patch({ answers: value.split("；") })
-        }) : null,
+        question.kind === "blank" ? h3(
+          "div",
+          null,
+          h3(MathField, {
+            placeholder: "各空答案，用中文分号分隔",
+            value: blankAnswers(question).join("；"),
+            onChange: (value) => patch({ answers: value.split("；"), answer: "" })
+          }),
+          h3(MediaSlot, mediaProps("answer", "答案附件（可传图片/文件）"))
+        ) : null,
         question.kind === "short" ? h3(
           "div",
           null,
@@ -68317,6 +68848,7 @@ a { color: #2563eb; }
             value: question.answer ?? "",
             onChange: (value) => patch({ answer: value })
           }),
+          h3(MediaSlot, mediaProps("answer", "答案附件（可传图片/文件）")),
           h3("textarea", {
             className: "lw-area",
             rows: 2,
@@ -68334,6 +68866,13 @@ a { color: #2563eb; }
               question: child,
               index: childIndex,
               depth: depth + 1,
+              call,
+              courseId,
+              assets,
+              onError,
+              onUploadFile,
+              resolveUrl,
+              onFormula,
               onChange: (next) => {
                 const children = [...question.children ?? []];
                 children[childIndex] = next;
@@ -68382,12 +68921,13 @@ a { color: #2563eb; }
             value: question.explain ?? "",
             onChange: (value) => patch({ explain: value })
           })
-        )
+        ),
+        h3(MediaSlot, mediaProps("explain", "解析附件"))
       );
     }
     const QuestionEditorMemo = React.memo(
       QuestionEditor,
-      (prev, next) => prev.question === next.question && prev.index === next.index && prev.depth === next.depth
+      (prev, next) => prev.question === next.question && prev.index === next.index && prev.depth === next.depth && prev.assets === next.assets && prev.call === next.call && prev.onUploadFile === next.onUploadFile && prev.resolveUrl === next.resolveUrl
     );
     function shuffleList(list) {
       const copy2 = [...list];
@@ -70104,7 +70644,7 @@ a { color: #2563eb; }
         )
       );
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice, scope = "homework" }) {
+    function HomeworkPanel({ course, rows, mutate, call, assets, uploadFile, loadMedia, onExport, onChaoxing, onPrintPdf, onNotice, scope = "homework" }) {
       const isExam = scope === "exam";
       const library = useMemo(
         () => (course.assignmentLibrary ?? []).filter((item) => (item.kind ?? "homework") === scope),
@@ -70113,7 +70653,11 @@ a { color: #2563eb; }
       const homework = course.homework ?? [];
       const exams = course.exams ?? [];
       const [openId, setOpenId] = useState(null);
+      const [detail, setDetail] = useState(false);
       const [draft, setDraft] = useState(null);
+      const [activeIndex, setActiveIndex] = useState(0);
+      const [dragQuestion, setDragQuestion] = useState(null);
+      const [dropQuestion, setDropQuestion] = useState(null);
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
@@ -70123,6 +70667,7 @@ a { color: #2563eb; }
       const [page, setPage] = useState(0);
       const [expanded, setExpanded] = useState(null);
       const [rowMenu, setRowMenu] = useState(null);
+      const [formulaInsert, setFormulaInsert] = useState(null);
       const PAGE_SIZE = 20;
       const releases = isExam ? exams : homework;
       const scheduledPapers = new Set(releases.map((item) => item.libraryId)).size;
@@ -70144,6 +70689,7 @@ a { color: #2563eb; }
       useEffect(() => {
         if (openId === "new") return;
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
+        setActiveIndex(0);
       }, [openId, current?.updatedAt]);
       const save = async (nextDraft) => {
         setSaving(true);
@@ -70157,6 +70703,8 @@ a { color: #2563eb; }
               knowledge: nextDraft.knowledge,
               difficulty: nextDraft.difficulty,
               questions: nextDraft.questions,
+              durationMinutes: nextDraft.durationMinutes,
+              totalScore: nextDraft.totalScore,
               kind: scope
             }
           });
@@ -70164,7 +70712,10 @@ a { color: #2563eb; }
           if (!nextDraft.id) {
             const list = updated.assignmentLibrary ?? [];
             const created = list[list.length - 1];
-            if (created) setOpenId(created.id);
+            if (created) {
+              setOpenId(created.id);
+              setDetail(isExam);
+            }
           }
           onNotice?.({ text: `已保存「${nextDraft.title}」` });
         } finally {
@@ -70184,7 +70735,7 @@ a { color: #2563eb; }
           fields: [
             { key: "date", label: "考试日期", value: "", type: "date" },
             { key: "time", label: "开始时间", value: "09:00", type: "time" },
-            { key: "minutes", label: "时长（分钟）", value: "90" },
+            { key: "minutes", label: "时长（分钟）", value: String(assignment?.durationMinutes || 90) },
             { key: "room", label: "考场", value: "" },
             { key: "className", label: "班级（多个用逗号分隔）", value: "", wide: true }
           ],
@@ -70280,24 +70831,6 @@ a { color: #2563eb; }
             h3("div", { className: "lw-mid-title" }, isExam ? "试卷库" : "作业库"),
             h3("div", { className: "lw-count", style: { marginTop: 4 } }, isExam ? `${library.length} 份试卷 · 已安排 ${scheduledPapers} 场（${releases.length} 个班）` : `${library.length} 份作业 · 已布置 ${releases.length} 次`)
           ),
-          h3(
-            "button",
-            {
-              className: "lw-btn lw-btn-ghost",
-              title: "开学日期用于把「第 N 周」换算成具体截止日期",
-              onClick: () => setDialog({
-                title: "开学日期",
-                hint: "截止时间 = 开学日期 + 周次 + 星期 + 附加天数。换学期只改这里，所有布置的截止时间自动重排。",
-                columns: 1,
-                fields: [{ key: "startDate", label: "开学日期", value: course.fields?.startDate ?? "", type: "date" }],
-                confirm: "保存",
-                onSubmit: (values) => void mutate("update", {
-                  patch: { fields: { ...course.fields ?? {}, startDate: values.startDate } }
-                })
-              })
-            },
-            course.fields?.startDate ? `开学日期 ${course.fields.startDate}` : "设置开学日期"
-          ),
           h3("div", { className: "lw-grow" }),
           h3(
             "button",
@@ -70378,8 +70911,20 @@ a { color: #2563eb; }
           current ? null : h3("button", {
             className: "lw-btn lw-btn-primary",
             onClick: () => {
-              const fresh = { id: "", title: isExam ? "未命名试卷" : "未命名作业", note: "", knowledge: "", difficulty: "易", questions: [], kind: scope };
+              const fresh = {
+                id: "",
+                title: isExam ? "未命名试卷" : "未命名作业",
+                note: "",
+                knowledge: "",
+                difficulty: "易",
+                durationMinutes: isExam ? 90 : "",
+                totalScore: isExam ? 100 : "",
+                questions: [],
+                kind: scope
+              };
               setDraft(fresh);
+              setActiveIndex(0);
+              setDetail(false);
               setOpenId("new");
             }
           }, isExam ? "+ 新建试卷" : "+ 新建作业")
@@ -70387,87 +70932,265 @@ a { color: #2563eb; }
         current || openId === "new" ? h3(
           "div",
           null,
-          draft ? h3(
-            "div",
-            { className: "lw-hw-editor" },
-            h3(
+          current && detail ? h3(PaperDetail, {
+            key: current.id,
+            course,
+            call,
+            resolveUrl: loadMedia,
+            assignment: current,
+            record: (isExam ? exams : homework).find((item) => item.libraryId === current.id) ?? null,
+            onBack: () => {
+              setOpenId(null);
+              setDetail(false);
+            },
+            onEdit: () => setDetail(false),
+            onExport: (mode, format) => onExport(current, mode, format, null),
+            onPrintPdf: onPrintPdf ? () => onPrintPdf(current, "student") : null
+          }) : draft ? (() => {
+            const list = draft.questions ?? [];
+            const index = Math.min(activeIndex, Math.max(0, list.length - 1));
+            const active = list[index];
+            const total = list.reduce((sum, q) => sum + scoreOf(q), 0);
+            const patchDraft = (next) => setDraft((prev) => prev ? { ...prev, ...next } : prev);
+            const addQuestion = (kind, at2) => {
+              setDraft((prev) => prev ? { ...prev, questions: [...prev.questions ?? [], newQuestion(kind, at2)] } : prev);
+              setActiveIndex(list.length);
+            };
+            const updateQuestion = (at2, next) => setDraft((prev) => {
+              if (!prev) return prev;
+              const questions = [...prev.questions ?? []];
+              questions[at2] = next;
+              return { ...prev, questions };
+            });
+            const removeQuestion = (at2) => {
+              setDraft((prev) => prev ? { ...prev, questions: (prev.questions ?? []).filter((_, at2_) => at2_ !== at2) } : prev);
+              setActiveIndex((prev) => Math.max(0, Math.min(prev, Math.max(0, list.length - 2))));
+            };
+            const moveQuestion = (from2, to) => {
+              if (!Number.isInteger(from2) || !Number.isInteger(to) || from2 === to || from2 < 0 || to < 0) return;
+              const insertAt = from2 < to ? to - 1 : to;
+              setDraft((prev) => {
+                if (!prev) return prev;
+                const questions = [...prev.questions ?? []];
+                if (from2 >= questions.length || to >= questions.length) return prev;
+                const [moved] = questions.splice(from2, 1);
+                questions.splice(insertAt, 0, moved);
+                return { ...prev, questions };
+              });
+              setActiveIndex(insertAt);
+            };
+            const countApplied = (questions, scope2) => (questions ?? []).reduce((sum, q) => {
+              if (q.kind === "group" && (q.children ?? []).length > 0) return sum + countApplied(q.children, scope2);
+              return sum + (scope2 === "all" || q.kind === scope2 ? 1 : 0);
+            }, 0);
+            const openBatchScore = () => {
+              if (list.length === 0) return;
+              const scopeChoices = [
+                { value: "all", label: `全部题目（${countApplied(list, "all")} 题）` },
+                ...QUESTION_TYPES.map((type) => ({ value: type.key, label: `${type.name}（${countApplied(list, type.key)} 题）` })).filter((choice) => !choice.label.includes("（0 题）"))
+              ];
+              setDialog({
+                title: "批量设置分值",
+                hint: "按题型统一设置分值；复合题的总分由其子题累计，会一并设置。",
+                columns: 1,
+                fields: [
+                  { key: "scope", label: "应用范围", value: "all", choices: scopeChoices },
+                  { key: "score", label: "每题分值", value: "2", type: "number" }
+                ],
+                confirm: "应用",
+                onSubmit: (values) => {
+                  const score = Number(values.score);
+                  if (!Number.isFinite(score) || score < 0 || score > 1e3) {
+                    onNotice?.({ text: "请输入 0–1000 之间的分值" });
+                    return;
+                  }
+                  const apply2 = (question) => {
+                    if (question.kind === "group" && (question.children ?? []).length > 0) {
+                      return { ...question, score: 0, children: question.children.map(apply2) };
+                    }
+                    return values.scope === "all" || question.kind === values.scope ? { ...question, score } : question;
+                  };
+                  const count = countApplied(list, values.scope);
+                  setDraft((prev) => prev ? { ...prev, questions: (prev.questions ?? []).map(apply2) } : prev);
+                  onNotice?.({ text: `已把 ${count} 道题的分值设为 ${score} 分` });
+                }
+              });
+            };
+            const editorStemBrief = (item) => {
+              const raw = item.stemHtml ? plainFromStemHtml(item.stemHtml) : String(item.stem ?? "");
+              return raw.replace(/```[^\n`]*/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) || "（未填写题干）";
+            };
+            return h3(
               "div",
-              { className: "lw-qrow" },
-              h3("input", {
-                className: "lw-input",
-                placeholder: "作业标题",
-                value: draft.title ?? "",
-                onChange: (event) => setDraft({ ...draft, title: event.target.value })
-              }),
-              h3("input", {
-                className: "lw-input",
-                placeholder: "知识点",
-                style: { maxWidth: 160 },
-                value: draft.knowledge ?? "",
-                onChange: (event) => setDraft({ ...draft, knowledge: event.target.value })
-              }),
+              { className: "lw-paper-editor" },
               h3(
-                "select",
-                {
-                  className: "lw-input lw-qselect",
-                  value: draft.difficulty ?? "易",
-                  onChange: (event) => setDraft({ ...draft, difficulty: event.target.value })
-                },
-                ["易", "中", "难"].map((level) => h3("option", { key: level, value: level }, level))
-              )
-            ),
-            h3("textarea", {
-              className: "lw-area",
-              rows: 2,
-              placeholder: "说明 / 要求",
-              value: draft.note ?? "",
-              onChange: (event) => setDraft({ ...draft, note: event.target.value })
-            }),
-            (draft.questions ?? []).map(
-              (question, index) => h3(QuestionEditorMemo, {
-                key: question.id,
-                question,
-                index,
-                onChange: (next) => {
-                  setDraft((current2) => {
-                    if (!current2) return current2;
-                    const questions = [...current2.questions ?? []];
-                    questions[index] = next;
-                    return { ...current2, questions };
-                  });
-                },
-                onRemove: () => setDraft(
-                  (current2) => current2 ? { ...current2, questions: (current2.questions ?? []).filter((_, at2) => at2 !== index) } : current2
-                )
-              })
-            ),
-            h3(
-              "div",
-              { className: "lw-qrow" },
-              QUESTION_TYPES.map(
-                (type, at2) => h3(
+                "div",
+                { className: "lw-paper-editor-top" },
+                h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => {
+                  setOpenId(null);
+                  setDetail(false);
+                } }, "← 返回列表"),
+                h3("input", {
+                  className: "lw-input lw-paper-editor-title",
+                  placeholder: isExam ? "试卷标题" : "作业标题",
+                  value: draft.title ?? "",
+                  onChange: (event) => patchDraft({ title: event.target.value })
+                }),
+                isExam ? h3(
+                  "label",
+                  { className: "lw-paper-editor-field" },
+                  "考试时长",
+                  h3("input", {
+                    className: "lw-input lw-paper-editor-num",
+                    type: "number",
+                    min: 1,
+                    max: 600,
+                    placeholder: "90",
+                    value: draft.durationMinutes ?? "",
+                    onChange: (event) => patchDraft({ durationMinutes: event.target.value })
+                  }),
+                  "分钟"
+                ) : null,
+                isExam ? h3(
+                  "label",
+                  { className: "lw-paper-editor-field" },
+                  "总分",
+                  h3("input", {
+                    className: "lw-input lw-paper-editor-num",
+                    type: "number",
+                    min: 0,
+                    max: 1e3,
+                    placeholder: String(total || 100),
+                    value: draft.totalScore ?? "",
+                    onChange: (event) => patchDraft({ totalScore: event.target.value })
+                  }),
+                  "分"
+                ) : null,
+                h3("span", { className: "lw-grow" }),
+                h3("span", { className: "lw-count" }, `${list.length} 题 · ${isExam ? "题目合计" : "共"} ${total} 分`),
+                h3(
                   "button",
-                  {
-                    key: type.key,
-                    className: "lw-btn",
-                    onClick: () => setDraft({ ...draft, questions: [...draft.questions ?? [], newQuestion(type.key, at2)] })
-                  },
-                  `+ ${type.name}`
+                  { className: "lw-btn lw-btn-primary", disabled: saving, onClick: () => void save(draft) },
+                  saving ? "保存中…" : isExam ? "保存试卷" : "保存作业"
+                )
+              ),
+              h3(
+                "div",
+                { className: "lw-paper-editor-body" },
+                h3(
+                  "aside",
+                  { className: "lw-paper-editor-nav" },
+                  h3("div", { className: "lw-paper-nav-group" }, `题量 ${list.length}，${isExam ? "题目合计" : "总分"} ${total} 分${list.length > 1 ? " · 同题型内可拖拽排序" : ""}`),
+                  list.length === 0 ? h3("div", { className: "lw-empty-block" }, "点右侧「添加题目」开始录题") : (() => {
+                    const groups = [];
+                    list.forEach((question, at2) => {
+                      const kind = question.kind ?? "short";
+                      let group = groups.find((entry) => entry.kind === kind);
+                      if (!group) {
+                        group = { kind, label: QUESTION_TYPES.find((type) => type.key === kind)?.name ?? kind, items: [] };
+                        groups.push(group);
+                      }
+                      group.items.push({ question, at2 });
+                    });
+                    return groups.map((group) => h3(
+                      "div",
+                      { key: group.kind },
+                      h3("div", { className: "lw-paper-nav-group" }, `${group.label}（${group.items.length} 题）`),
+                      group.items.map(({ question, at2 }) => {
+                        const brief = editorStemBrief(question);
+                        const kind = question.kind ?? "short";
+                        return h3(
+                          "button",
+                          {
+                            key: question.id,
+                            draggable: true,
+                            className: "lw-paper-nav-item" + (at2 === index ? " lw-paper-nav-item-on" : "") + (dragQuestion?.from === at2 ? " lw-paper-nav-item-drag" : "") + (dropQuestion === at2 ? " lw-paper-nav-item-drop" : ""),
+                            title: `${brief} · 拖动可调整同题型顺序`,
+                            onClick: () => setActiveIndex(at2),
+                            onDragStart: (event) => {
+                              event.dataTransfer.setData("application/x-lw-question-move", String(at2));
+                              event.dataTransfer.effectAllowed = "move";
+                              setDragQuestion({ from: at2, kind });
+                            },
+                            onDragOver: (event) => {
+                              if (!dragQuestion || dragQuestion.from === at2 || dragQuestion.kind !== kind) return;
+                              event.preventDefault();
+                              event.dataTransfer.dropEffect = "move";
+                              if (dropQuestion !== at2) setDropQuestion(at2);
+                            },
+                            onDragLeave: () => setDropQuestion((prev) => prev === at2 ? null : prev),
+                            onDrop: (event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const raw = event.dataTransfer.getData("application/x-lw-question-move");
+                              const from2 = raw !== "" ? Number(raw) : dragQuestion?.from;
+                              setDragQuestion(null);
+                              setDropQuestion(null);
+                              if (!Number.isInteger(from2) || from2 < 0 || from2 === at2 || from2 >= list.length) return;
+                              if ((list[from2].kind ?? "short") !== kind) return;
+                              moveQuestion(from2, at2);
+                            },
+                            onDragEnd: () => {
+                              setDragQuestion(null);
+                              setDropQuestion(null);
+                            }
+                          },
+                          h3("span", null, `${at2 + 1}.`),
+                          h3("span", { className: "lw-paper-editor-stem" }, brief),
+                          h3("span", { className: "lw-paper-nav-score" }, scoreOf(question) ? `(${scoreOf(question)}分)` : "")
+                        );
+                      })
+                    ));
+                  })()
+                ),
+                h3(
+                  "div",
+                  { className: "lw-paper-editor-main" },
+                  h3(
+                    "div",
+                    { className: "lw-paper-editor-toolbar" },
+                    h3("span", { className: "lw-count" }, "添加题目"),
+                    QUESTION_TYPES.map((type, at2) => h3("button", {
+                      key: type.key,
+                      className: "lw-chip",
+                      onClick: () => addQuestion(type.key, at2)
+                    }, type.name)),
+                    h3("button", {
+                      key: "batch-score",
+                      className: "lw-btn lw-btn-ghost",
+                      disabled: list.length === 0,
+                      title: "按题型批量统一设置题目分值",
+                      onClick: openBatchScore
+                    }, "批量设分"),
+                    h3("span", { className: "lw-grow" }),
+                    active && index > 0 ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setActiveIndex(index - 1) }, "← 上一题") : null,
+                    active && index < list.length - 1 ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setActiveIndex(index + 1) }, "下一题 →") : null
+                  ),
+                  active ? h3(QuestionEditorMemo, {
+                    key: active.id,
+                    question: active,
+                    index,
+                    call,
+                    courseId: course?.id,
+                    assets,
+                    onError: (message) => onNotice?.({ text: message }),
+                    onUploadFile: uploadFile,
+                    resolveUrl: loadMedia,
+                    onFormula: (insert, opts) => setFormulaInsert({ insert, initial: opts?.initial ?? "", display: opts?.display ?? false }),
+                    onChange: (next) => updateQuestion(index, next),
+                    onRemove: () => removeQuestion(index)
+                  }) : h3("div", { className: "lw-empty-block" }, "还没有题目，点上方「添加题目」开始录题。"),
+                  h3("textarea", {
+                    className: "lw-area",
+                    rows: 2,
+                    placeholder: "说明 / 要求（试卷说明）",
+                    value: draft.note ?? "",
+                    onChange: (event) => patchDraft({ note: event.target.value })
+                  })
                 )
               )
-            ),
-            h3(
-              "div",
-              { className: "lw-qrow" },
-              h3("span", { className: "lw-count" }, `${countQuestions(draft.questions)} 题 · 共 ${(draft.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0)} 分`),
-              h3("span", { className: "lw-grow" }),
-              h3(
-                "button",
-                { className: "lw-btn lw-btn-primary", disabled: saving, onClick: () => void save(draft) },
-                saving ? "保存中…" : "保存作业"
-              )
-            )
-          ) : null
+            );
+          })() : null
         ) : h3(
           "div",
           { className: "lw-hw-list" },
@@ -70580,7 +71303,10 @@ a { color: #2563eb; }
                       h3(
                         "div",
                         { className: "lw-row-actions" },
-                        h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => setOpenId(assignment.id) }, "打开"),
+                        h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => {
+                          setOpenId(assignment.id);
+                          setDetail(isExam);
+                        } }, "打开"),
                         h3(
                           "button",
                           {
@@ -70648,7 +71374,7 @@ a { color: #2563eb; }
                               isExam ? h3(
                                 "td",
                                 null,
-                                `${record.minutes || 90} 分钟${record.room ? ` · ${record.room}` : ""}`
+                                `${record.minutes || assignment.durationMinutes || 90} 分钟${record.room ? ` · ${record.room}` : ""}`
                               ) : h3(
                                 "td",
                                 null,
@@ -70721,6 +71447,12 @@ a { color: #2563eb; }
               setRowMenu(null);
               openPreview(item, null);
             } }, "预览"),
+            h3("button", { className: "lw-ctx-item", onClick: () => {
+              const item = rowMenu.assignment;
+              setRowMenu(null);
+              setOpenId(item.id);
+              setDetail(false);
+            } }, "编辑"),
             h3(
               "button",
               {
@@ -70787,15 +71519,35 @@ a { color: #2563eb; }
         dialog ? h3(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
         batchOpen ? h3(BatchImportDialog, {
           onImport: (imported) => {
-            const base2 = draft && (openId === "new" || current) ? draft : { id: "", title: isExam ? "未命名试卷" : "未命名作业", note: "", knowledge: "", difficulty: "易", questions: [], kind: scope };
+            const base2 = draft && (openId === "new" || current) ? draft : {
+              id: "",
+              title: isExam ? "未命名试卷" : "未命名作业",
+              note: "",
+              knowledge: "",
+              difficulty: "易",
+              durationMinutes: isExam ? 90 : "",
+              totalScore: isExam ? 100 : "",
+              questions: [],
+              kind: scope
+            };
             setDraft({ ...base2, questions: [...base2.questions ?? [], ...imported] });
+            setActiveIndex(Math.max(0, (base2.questions ?? []).length));
+            setDetail(false);
             setOpenId("new");
             onNotice?.({ text: `已导入 ${imported.length} 道题，可继续编辑或保存` });
           },
           onClose: () => setBatchOpen(false)
         }) : null,
+        formulaInsert ? h3(MathDialog, {
+          initial: formulaInsert.initial,
+          initialDisplay: formulaInsert.display,
+          onApply: (latex) => formulaInsert.insert(latex),
+          onClose: () => setFormulaInsert(null)
+        }) : null,
         preview ? h3(HomeworkPreview, {
           course,
+          call,
+          resolveUrl: loadMedia,
           assignment: preview.assignment,
           record: preview.record,
           teacher: preview.teacher,
@@ -70822,6 +71574,7 @@ a { color: #2563eb; }
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
       const [pwdAlert, setPwdAlert] = useState(null);
+      const [dragOverFile, setDragOverFile] = useState(false);
       const restorePwdRef = useRef(null);
       const list = Array.isArray(courses) ? courses : [];
       const loadDirBackups = useCallback(async () => {
@@ -70857,36 +71610,36 @@ a { color: #2563eb; }
         window.setTimeout(focus2, 60);
       };
       const toggle = (id) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+      const acceptRestoreFile = (chosen) => {
+        if (!chosen) return;
+        if (chosen.size > 100 * 1024 * 1024) {
+          setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限。`);
+          return;
+        }
+        setLocalError(null);
+        setPwdAlert(null);
+        setFile(chosen);
+        const focus2 = () => {
+          const el = restorePwdRef.current;
+          if (!el) return;
+          el.focus();
+          el.scrollIntoView?.({ block: "center", behavior: "smooth" });
+          el.animate?.(
+            [
+              { boxShadow: "0 0 0 0 rgba(37,99,235,.42)" },
+              { boxShadow: "0 0 0 9px rgba(37,99,235,0)" }
+            ],
+            { duration: 650, easing: "ease-out" }
+          );
+        };
+        focus2();
+        window.setTimeout(focus2, 60);
+      };
       const pickFile2 = () => {
         const input = document.createElement("input");
         input.type = "file";
         input.accept = ".dshbak";
-        input.onchange = () => {
-          const chosen = input.files && input.files[0];
-          if (!chosen) return;
-          if (chosen.size > 100 * 1024 * 1024) {
-            setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限。`);
-            return;
-          }
-          setLocalError(null);
-          setPwdAlert(null);
-          setFile(chosen);
-          const focus2 = () => {
-            const el = restorePwdRef.current;
-            if (!el) return;
-            el.focus();
-            el.scrollIntoView?.({ block: "center", behavior: "smooth" });
-            el.animate?.(
-              [
-                { boxShadow: "0 0 0 0 rgba(37,99,235,.42)" },
-                { boxShadow: "0 0 0 9px rgba(37,99,235,0)" }
-              ],
-              { duration: 650, easing: "ease-out" }
-            );
-          };
-          focus2();
-          window.setTimeout(focus2, 60);
-        };
+        input.onchange = () => acceptRestoreFile(input.files && input.files[0]);
         input.click();
       };
       const submit = async () => {
@@ -71140,16 +71893,44 @@ a { color: #2563eb; }
               h3("div", { className: "lw-label" }, "备份包文件"),
               h3(
                 "button",
-                { className: `lw-filepick ${file ? "lw-filepick-has" : ""}`, onClick: pickFile2, style: { marginBottom: 12 }, title: file ? file.name : "点击选择加密备份包或课程包" },
+                {
+                  className: `lw-filepick ${file ? "lw-filepick-has" : ""} ${dragOverFile ? "lw-filepick-drop" : ""}`,
+                  onClick: pickFile2,
+                  style: { marginBottom: 12 },
+                  title: file ? file.name : "点击选择，或直接把加密备份包拖到这里",
+                  onDragEnter: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setDragOverFile(true);
+                  },
+                  onDragOver: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.dataTransfer.dropEffect = "copy";
+                    if (!dragOverFile) setDragOverFile(true);
+                  },
+                  onDragLeave: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (!event.currentTarget.contains(event.relatedTarget)) setDragOverFile(false);
+                  },
+                  onDrop: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setDragOverFile(false);
+                    const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+                    if (dropped) acceptRestoreFile(dropped);
+                  }
+                },
                 h3("span", { className: "lw-filepick-icon" }, h3(LibIcon, { name: file ? "file" : "folder", size: 22 })),
                 h3(
                   "span",
                   { className: "lw-filepick-main" },
-                  h3("span", { className: "lw-filepick-title" }, file ? file.name : "选择加密备份包（.dshbak）"),
+                  h3("span", { className: "lw-filepick-title" }, dragOverFile ? "松开即可使用此备份包" : file ? file.name : "选择加密备份包（.dshbak）"),
                   h3(
                     "span",
                     { className: "lw-filepick-sub" },
-                    file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : "点击选择 .dshbak 加密备份包"
+                    dragOverFile ? "支持 .dshbak 加密备份包，最大 100MB" : file ? `${(file.size / 1024).toFixed(0)} KB · 点击或拖入可重新选择` : "点击选择，或直接把 .dshbak 加密备份包拖到这里"
                   )
                 )
               ),
@@ -71217,11 +71998,11 @@ a { color: #2563eb; }
         )
       );
     }
-    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing, onPrintPdf }) {
+    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing, onPrintPdf, call, resolveUrl }) {
       const teacher = Boolean(allowTeacher) && !course?.studentEdition;
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : "";
-      const examNote = record?.date ? `${record.date} ${record.time || ""}${record.minutes ? ` · ${record.minutes} 分钟` : ""}${record.room ? ` · ${record.room}` : ""}`.trim() : "";
+      const examNote = record?.date ? `${record.date} ${record.time || ""}${record.minutes || assignment.durationMinutes ? ` · ${record.minutes || assignment.durationMinutes} 分钟` : ""}${record.room ? ` · ${record.room}` : ""}`.trim() : "";
       const isExamPaper = assignment.kind === "exam" || Boolean(record?.date);
       const paperLabel = isExamPaper ? "试卷" : "作业";
       const sectionLabels = { choice: "选择题", judge: "判断题", blank: "填空题", short: "简答题", group: "综合题" };
@@ -71238,14 +72019,24 @@ a { color: #2563eb; }
       const sectionNumber = (index) => ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][index] ?? String(index + 1);
       const mathHtml = (text2) => ({ dangerouslySetInnerHTML: { __html: renderMathHtml(text2) } });
       const question = (item, number) => {
-        const head = h3(
+        const stem = item.stem || "（未填写题干）";
+        const richStem = Boolean(item.stemHtml) || /```|\n/.test(stem);
+        const head = richStem ? h3(
+          "div",
+          { className: "lw-paper-short-head" },
+          h3("span", { className: "lw-pv-num" }, number),
+          h3("span", { className: "lw-pv-score" }, scoreOf(item) ? `${scoreOf(item)} 分` : "")
+        ) : h3(
           "div",
           { className: "lw-pv-q" },
           h3("span", { className: "lw-pv-num" }, number),
-          h3("span", mathHtml(item.stem || "（未填写题干）")),
+          h3("div", mathHtml(stem)),
           h3("span", { className: "lw-pv-score" }, scoreOf(item) ? `${scoreOf(item)} 分` : "")
         );
         const blocks = [head];
+        if (item.stemHtml) blocks.push(h3(RichStemView, { html: item.stemHtml, resolveUrl }));
+        else if (richStem) blocks.push(renderStemBlocks(stem, mathHtml));
+        blocks.push(h3(MediaDisplay, { question: item, slot: "stem", call, resolveUrl }));
         if (item.kind === "choice") {
           blocks.push(
             h3(
@@ -71256,6 +72047,7 @@ a { color: #2563eb; }
               )
             )
           );
+          (item.options ?? []).forEach((_, index) => blocks.push(h3(MediaDisplay, { question: item, slot: `option:${index}`, call, resolveUrl })));
         }
         if (item.kind === "judge") blocks.push(h3("div", { className: "lw-pv-opts" }, "（　）正确　　（　）错误"));
         if (item.kind === "blank") blocks.push(h3("div", { className: "lw-pv-opts" }, "答：____________________"));
@@ -71264,11 +72056,17 @@ a { color: #2563eb; }
           const answers = [];
           if (item.kind === "choice") answers.push(`答案：${item.answer || "—"}`);
           if (item.kind === "judge") answers.push(`答案：${item.answer === "true" ? "正确" : "错误"}`);
-          if (item.kind === "blank") answers.push(`答案：${(item.answers ?? []).join("；") || "—"}`);
+          if (item.kind === "blank") answers.push(`答案：${blankAnswers(item).join("；") || "—"}`);
           if (item.kind === "short" && item.answer) answers.push(`参考答案：${item.answer}`);
           if ((item.points ?? []).length > 0) answers.push(`评分点：${item.points.join("；")}`);
-          if (answers.length > 0) blocks.push(h3("div", { className: "lw-pv-answer", ...mathHtml(answers.join("　")) }));
-          if (item.explain) blocks.push(h3("div", { className: "lw-pv-explain", ...mathHtml(`解析：${item.explain}`) }));
+          if (answers.length > 0) {
+            blocks.push(h3("div", { className: "lw-pv-answer", ...mathHtml(answers.join("　")) }));
+            blocks.push(h3(MediaDisplay, { question: item, slot: "answer", call, resolveUrl }));
+          }
+          if (item.explain) {
+            blocks.push(h3("div", { className: "lw-pv-explain", ...mathHtml(`解析：${item.explain}`) }));
+            blocks.push(h3(MediaDisplay, { question: item, slot: "explain", call, resolveUrl }));
+          }
         }
         if (item.kind === "group") {
           (item.children ?? []).forEach((child, index) => {
@@ -71388,11 +72186,212 @@ a { color: #2563eb; }
         )
       );
     }
-    function ExamPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice }) {
+    function PaperDetail({ course, assignment, record, onBack, onEdit, onExport, onPrintPdf, call, resolveUrl }) {
+      const [showAnswer, setShowAnswer] = useState(false);
+      const [activeKey, setActiveKey] = useState("");
+      const qRefs = useRef({});
+      const questions = assignment.questions ?? [];
+      const total = questions.reduce((sum, item) => sum + scoreOf(item), 0);
+      const declaredTotal = Number(assignment.totalScore) || 0;
+      const minutes = Number(assignment.durationMinutes) || Number(record?.minutes) || 0;
+      const examNote = record?.date ? `${record.date} ${record.time || ""}${record.minutes || assignment.durationMinutes ? ` · ${record.minutes || assignment.durationMinutes} 分钟` : ""}${record.room ? ` · ${record.room}` : ""}`.trim() : "";
+      const sectionLabels = { choice: "选择题", judge: "判断题", blank: "填空题", short: "简答题", group: "综合题" };
+      const sections = [];
+      questions.forEach((item, index) => {
+        const kind = item.kind ?? "short";
+        let section = sections.find((entry) => entry.kind === kind);
+        if (!section) {
+          section = { kind, label: sectionLabels[kind] ?? "其他题目", items: [] };
+          sections.push(section);
+        }
+        section.items.push({ item, key: `q-${index}`, number: String(index + 1) });
+      });
+      const sectionNumber = (index) => ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][index] ?? String(index + 1);
+      const mathHtml = (text2) => ({ dangerouslySetInnerHTML: { __html: renderMathHtml(text2) } });
+      const parseStemBlocks2 = (text2) => {
+        const src = String(text2 ?? "");
+        const blocks = [];
+        const fence = /```([^\n`]*)\n?([\s\S]*?)```/g;
+        let last = 0;
+        for (const match of src.matchAll(fence)) {
+          const prose = src.slice(last, match.index).trimEnd();
+          if (prose.trim()) blocks.push({ type: "text", value: prose });
+          const code2 = match[2].replace(/\n$/, "");
+          if (code2.trim()) blocks.push({ type: "code", lang: (match[1] || "").trim(), value: code2 });
+          last = match.index + match[0].length;
+        }
+        const tail = src.slice(last).trimEnd();
+        if (tail.trim()) blocks.push({ type: "text", value: tail });
+        return blocks.length ? blocks : [{ type: "text", value: src }];
+      };
+      const plainStem = (text2) => {
+        const raw = String(text2 ?? "").replace(/```[^\n]*/g, " ");
+        const commentEnd = raw.indexOf("*/");
+        const head = commentEnd >= 0 && commentEnd < 600 ? raw.slice(0, commentEnd) : raw;
+        return head.split("\n").map((line) => line.trim().replace(/^\/\*+/, "")).filter((line) => line && !/^[-_*=\s]+$/.test(line)).slice(0, commentEnd >= 0 && commentEnd < 600 ? 2 : 1).join(" ").replace(/[-_*=]{6,}/g, " ").replace(/\s+/g, " ").trim();
+      };
+      const renderStem = (text2) => h3(
+        "div",
+        { className: "lw-paper-stem" },
+        parseStemBlocks2(text2).map((block, index) => block.type === "code" ? h3(
+          "div",
+          { key: index, className: "lw-paper-code-wrap" },
+          block.lang ? h3("div", { className: "lw-paper-code-lang" }, block.lang) : null,
+          h3("pre", { className: "lw-paper-code" }, h3("code", { dangerouslySetInnerHTML: { __html: escapeHtml(block.value) } }))
+        ) : String(block.value).split("\n").map((line, li) => h3(
+          "div",
+          { key: `${index}-${li}`, className: "lw-paper-stem-line", ...mathHtml(line || " ") }
+        )))
+      );
+      const jumpTo = (key) => {
+        setActiveKey(key);
+        qRefs.current[key]?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      };
+      const renderQuestion = (item, number, key, topLevel) => {
+        const stem = item.stem || "（未填写题干）";
+        const richStem = Boolean(item.stemHtml) || item.kind === "short" || /```|\n/.test(stem);
+        const head = richStem ? h3(
+          "div",
+          { className: "lw-paper-short-head" },
+          h3("span", { className: "lw-pv-num" }, number),
+          h3("span", { className: "lw-pv-score" }, scoreOf(item) ? `${scoreOf(item)} 分` : "")
+        ) : h3(
+          "div",
+          { className: "lw-pv-q" },
+          h3("span", { className: "lw-pv-num" }, number),
+          h3("span", mathHtml(stem)),
+          h3("span", { className: "lw-pv-score" }, scoreOf(item) ? `${scoreOf(item)} 分` : "")
+        );
+        const stemBody = item.stemHtml ? h3(RichStemView, { html: item.stemHtml, resolveUrl, className: "lw-paper-stem-html" }) : richStem ? renderStem(stem) : null;
+        const blocks = [head, stemBody, h3(MediaDisplay, { question: item, slot: "stem", call, resolveUrl })].filter(Boolean);
+        if (item.kind === "choice") {
+          blocks.push(
+            h3(
+              "div",
+              { className: "lw-pv-opts" },
+              (item.options ?? []).map((option, index) => h3("div", { key: index, ...mathHtml(`${"ABCDEFGH"[index] ?? index + 1}. ${option || "—"}`) }))
+            )
+          );
+          (item.options ?? []).forEach((_, index) => blocks.push(h3(MediaDisplay, { question: item, slot: `option:${index}`, call, resolveUrl })));
+        }
+        if (item.kind === "judge") blocks.push(h3("div", { className: "lw-pv-opts" }, "（　）正确　　（　）错误"));
+        if (item.kind === "blank") blocks.push(h3("div", { className: "lw-pv-opts" }, "答：____________________"));
+        if (item.kind === "short") blocks.push(h3("div", { className: "lw-paper-short-answer" }, "答："));
+        if (showAnswer && !course?.studentEdition) {
+          const answers = [];
+          if (item.kind === "choice") answers.push(`答案：${item.answer || "—"}`);
+          if (item.kind === "judge") answers.push(`答案：${item.answer === "true" ? "正确" : "错误"}`);
+          if (item.kind === "blank") answers.push(`答案：${blankAnswers(item).join("；") || "—"}`);
+          if (item.kind === "short" && item.answer) answers.push(`参考答案：${item.answer}`);
+          if ((item.points ?? []).length > 0) answers.push(`评分点：${item.points.join("；")}`);
+          if (answers.length > 0) {
+            blocks.push(h3("div", { className: "lw-pv-answer", ...mathHtml(answers.join("　")) }));
+            blocks.push(h3(MediaDisplay, { question: item, slot: "answer", call, resolveUrl }));
+          }
+          if (item.explain) {
+            blocks.push(h3("div", { className: "lw-pv-explain", ...mathHtml(`解析：${item.explain}`) }));
+            blocks.push(h3(MediaDisplay, { question: item, slot: "explain", call, resolveUrl }));
+          }
+        }
+        if (item.kind === "group") {
+          (item.children ?? []).forEach((child, index) => blocks.push(renderQuestion(child, `${number}.${index + 1}`, `${key}.${index}`, false)));
+        }
+        return h3(
+          "div",
+          {
+            key,
+            className: "lw-paper-q" + (topLevel && activeKey === key ? " lw-paper-q-on" : ""),
+            ...topLevel ? { ref: (el) => {
+              qRefs.current[key] = el;
+            } } : {}
+          },
+          blocks
+        );
+      };
+      return h3(
+        "div",
+        { className: "lw-paper-detail" },
+        h3(
+          "div",
+          { className: "lw-paper-detail-bar" },
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: onBack }, "← 返回列表"),
+          h3("div", { className: "lw-paper-detail-title", title: assignment.title }, assignment.title || "未命名试卷"),
+          h3("span", { className: "lw-paper-detail-meta" }, `总题量 ${countQuestions(questions)} · 总分 ${declaredTotal || total} 分${declaredTotal && declaredTotal !== total ? `（题目合计 ${total} 分）` : ""}${minutes ? ` · 时长 ${minutes} 分钟` : ""}`),
+          h3("span", { className: "lw-grow" }),
+          course?.studentEdition ? null : h3(
+            "label",
+            { className: "lw-paper-detail-check" },
+            h3("input", { type: "checkbox", checked: showAnswer, onChange: (event) => setShowAnswer(event.target.checked) }),
+            "显示答案"
+          ),
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: onEdit }, "编辑"),
+          onPrintPdf ? h3("button", { className: "lw-btn lw-btn-ghost", onClick: onPrintPdf }, "导出 PDF") : null,
+          h3("button", { className: "lw-btn lw-btn-ghost", onClick: () => onExport("student", "docx") }, "导出学生版"),
+          course?.studentEdition ? null : h3("button", { className: "lw-btn lw-btn-solid", onClick: () => onExport("teacher", "docx") }, "导出教师版")
+        ),
+        h3(
+          "div",
+          { className: "lw-paper-detail-body" },
+          h3(
+            "div",
+            { className: "lw-paper-nav" },
+            sections.map((section, sectionIndex) => {
+              const sectionScore = section.items.reduce((sum, entry) => sum + scoreOf(entry.item), 0);
+              return h3(
+                "div",
+                { key: section.kind },
+                h3("div", { className: "lw-paper-nav-group" }, `${sectionNumber(sectionIndex)}、${section.label}（共 ${countQuestions(section.items.map((entry) => entry.item))} 题，${sectionScore} 分）`),
+                section.items.map((entry) => h3(
+                  "button",
+                  {
+                    key: entry.key,
+                    className: "lw-paper-nav-item" + (activeKey === entry.key ? " lw-paper-nav-item-on" : ""),
+                    title: plainStem(entry.item.stem),
+                    onClick: () => jumpTo(entry.key)
+                  },
+                  h3("span", null, `${entry.number}.`),
+                  h3("span", null, plainStem(entry.item.stem).slice(0, 16) || "（未填写题干）"),
+                  h3("span", { className: "lw-paper-nav-score" }, scoreOf(entry.item) ? `(${scoreOf(entry.item)}分)` : "")
+                ))
+              );
+            })
+          ),
+          h3(
+            "div",
+            { className: "lw-paper-main" },
+            h3(
+              "div",
+              { className: "lw-pv-paper" },
+              h3(
+                "div",
+                { className: "lw-pv-paper-head" },
+                h3("div", { className: "lw-pv-paper-title" }, assignment.title || "未命名试卷"),
+                h3("div", { className: "lw-pv-paper-sub" }, [course.fields?.name, examNote, `总分：${declaredTotal || total} 分`, examNote.includes("分钟") ? null : minutes ? `考试时长：${minutes} 分钟` : null].filter(Boolean).join("　·　"))
+              ),
+              sections.length === 0 ? h3("div", { className: "lw-empty-block" }, "这份试卷还没有题目，点右上角「编辑」添加。") : sections.map((section, sectionIndex) => {
+                const sectionScore = section.items.reduce((sum, entry) => sum + scoreOf(entry.item), 0);
+                return h3(
+                  "div",
+                  { key: section.kind },
+                  h3("div", { className: "lw-pv-section" }, `${sectionNumber(sectionIndex)}、${section.label}（共 ${countQuestions(section.items.map((entry) => entry.item))} 题，${sectionScore} 分）`),
+                  section.items.map((entry) => renderQuestion(entry.item, entry.number, entry.key, true))
+                );
+              }),
+              h3("div", { className: "lw-pv-foot" }, `共 ${countQuestions(questions)} 题 · 满分 ${total} 分`)
+            )
+          )
+        )
+      );
+    }
+    function ExamPanel({ course, rows, mutate, call, assets, uploadFile, loadMedia, onExport, onChaoxing, onPrintPdf, onNotice }) {
       return h3(HomeworkPanel, {
         course,
         rows,
         mutate,
+        call,
+        assets,
+        uploadFile,
+        loadMedia,
         scope: "exam",
         onExport,
         onChaoxing,
@@ -71903,7 +72902,7 @@ a { color: #2563eb; }
             h3(
               "div",
               { className: "lw-library-toolbar" },
-              readOnly ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: onUpload }, label.upload),
+              readOnly ? null : h3("button", { className: "lw-btn lw-btn-primary", onClick: () => onUpload?.(folderId || "") }, label.upload),
               templateMode && onDesignReport ? h3("button", {
                 className: "lw-btn",
                 title: "按本校表格设计学校报告模板，生成空白 Word 模板并用于成绩分析报告",

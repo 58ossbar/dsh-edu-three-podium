@@ -202,6 +202,41 @@ test('homework export renders LaTeX formulas in html and keeps them in md', asyn
   assert.ok(mdText.includes('$\\frac{1}{3}$'), 'md export keeps answer LaTeX');
 });
 
+test('question media attachments survive assignment save and are captioned with student/teacher visibility', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: {
+      title: '带附件试卷',
+      questions: [{
+        id: 'q-media', kind: 'short', stem: '看图作答', score: 5, answer: '见附件',
+        media: [
+          { id: 'm1', slot: 'stem', kind: 'image', name: '题干图.png', path: '/tmp/题干图.png' },
+          { id: 'm2', slot: 'answer', kind: 'audio', name: '参考答案.mp3', path: '/tmp/参考答案.mp3' },
+        ],
+      }],
+    },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true);
+  const libraryId = created.data.assignmentLibrary[0].id;
+  const saved = created.data.assignmentLibrary[0].questions[0].media;
+  assert.equal(saved.length, 2);
+  assert.equal(saved[1].kind, 'audio');
+
+  const student = await service.exportHomework({ courseId: course.id, libraryId, mode: 'student', format: 'html' });
+  assert.equal(student.ok, true);
+  const studentText = await fs.readFile(student.data.path, 'utf8');
+  assert.ok(studentText.includes('题干附件：题干图.png'));
+  assert.ok(!studentText.includes('参考答案.mp3'), 'student edition hides answer attachments');
+
+  const teacher = await service.exportHomework({ courseId: course.id, libraryId, mode: 'teacher', format: 'html' });
+  assert.equal(teacher.ok, true);
+  const teacherText = await fs.readFile(teacher.data.path, 'utf8');
+  assert.ok(teacherText.includes('答案附件：参考答案.mp3'));
+});
+
 test('homework export renders fenced code blocks as multi-line monospace in html and docx', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
@@ -850,6 +885,42 @@ test('library folders, display names, move and copy keep file paths intact', asy
   assert.equal((await service.library({ courseId: course.id })).data.files.length, 1, 'metadata entry is cleaned up');
 });
 
+test('uploading into a selected library folder files it directly', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const initial = await service.library({ courseId: course.id });
+  const folder = initial.data.folders.find((item) => item.name === '讲义PPT');
+
+  const bad = await service.mediaImport({
+    courseId: course.id, fileName: '错目录.pdf', base64: Buffer.from('pdf').toString('base64'), folderId: 'f-nonexistent',
+  });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, 'folder-not-found');
+  assert.equal((await service.library({ courseId: course.id })).data.files.length, 0, 'invalid folder writes no file');
+
+  const unfiled = await service.mediaImport({
+    courseId: course.id, fileName: '全部课件.pdf', base64: Buffer.from('a').toString('base64'),
+  });
+  assert.equal(unfiled.ok, true, unfiled.message);
+  const filed = await service.mediaImport({
+    courseId: course.id, fileName: '分类课件.pdf', base64: Buffer.from('b').toString('base64'), folderId: folder.id,
+  });
+  assert.equal(filed.ok, true, filed.message);
+  const files = (await service.library({ courseId: course.id })).data.files;
+  assert.equal(files.length, 2);
+  assert.equal(files.find((item) => item.path === unfiled.data.path).folderId, null);
+  assert.equal(files.find((item) => item.path === filed.data.path).folderId, folder.id);
+  assert.equal(files.find((item) => item.path === filed.data.path).label, '分类课件.pdf');
+
+  await service.libraryRename({ path: filed.data.path, name: '重命名课件.pdf' });
+  const displayClash = await service.mediaImport({
+    courseId: course.id, fileName: '重命名课件.pdf', base64: Buffer.from('c').toString('base64'), folderId: folder.id,
+  });
+  assert.equal(displayClash.ok, false);
+  assert.equal(displayClash.code, 'duplicate');
+  assert.equal((await service.library({ courseId: course.id })).data.files.length, 2, 'renamed display name still blocks a duplicate upload');
+});
+
 test('library folders can be renamed, reordered and deleted without losing files', async () => {
   const { service } = await freshService();
   const course = await seedCourse(service);
@@ -969,6 +1040,41 @@ test('template library uploads, organises, uses and deletes Word templates', asy
   assert.equal(await fs.readFile(tpl.data.path, 'utf8').then(() => true).catch(() => false), false, 'the template file is gone');
 });
 
+test('uploading into a selected template folder files it directly', async () => {
+  const { service } = await freshService();
+  const initial = await service.templates();
+  const folder = initial.data.folders.find((item) => item.name === '授课教案');
+
+  const bad = await service.templateImport({
+    fileName: '错分类.docx', base64: Buffer.from('word').toString('base64'), folderId: 'tpl-nonexistent',
+  });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, 'folder-not-found');
+  assert.equal((await service.templates()).data.files.length, 0, 'invalid folder writes no file');
+
+  const unfiled = await service.templateImport({
+    fileName: '全部模板.docx', base64: Buffer.from('a').toString('base64'),
+  });
+  assert.equal(unfiled.ok, true, unfiled.message);
+  const filed = await service.templateImport({
+    fileName: '分类模板.docx', base64: Buffer.from('b').toString('base64'), folderId: folder.id,
+  });
+  assert.equal(filed.ok, true, filed.message);
+  const files = (await service.templates()).data.files;
+  assert.equal(files.length, 2);
+  assert.equal(files.find((item) => item.path === unfiled.data.path).folderId, null);
+  assert.equal(files.find((item) => item.path === filed.data.path).folderId, folder.id);
+  assert.equal(files.find((item) => item.path === filed.data.path).label, '分类模板.docx');
+
+  await service.templateRename({ path: filed.data.path, name: '本校模板.docx' });
+  const displayClash = await service.templateImport({
+    fileName: '本校模板.docx', base64: Buffer.from('c').toString('base64'), folderId: folder.id,
+  });
+  assert.equal(displayClash.ok, false);
+  assert.equal(displayClash.code, 'duplicate');
+  assert.equal((await service.templates()).data.files.length, 2, 'renamed display name still blocks a duplicate upload');
+});
+
 test('assetSaveAs copies a library file into a chosen folder without touching the original', async () => {
   const { service, dataRoot } = await freshService();
   const course = await seedCourse(service);
@@ -1012,6 +1118,32 @@ test('readAssetText reads library Markdown for print preview and refuses paths o
   const outside = await service.readAssetText({ path: path.join(os.tmpdir(), 'secret.md') });
   assert.equal(outside.ok, false);
   assert.equal(outside.code, 'outside-data-root');
+});
+
+test('assetBinary returns base64 with mime for question media and refuses outside or oversized files', async () => {
+  const { service, dataRoot } = await freshService();
+  const course = await seedCourse(service);
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+  const uploaded = await service.mediaImport({
+    courseId: course.id, fileName: '题干图.png', base64: png.toString('base64'),
+  });
+  assert.equal(uploaded.ok, true);
+  const read = await service.assetBinary({ path: uploaded.data.path });
+  assert.equal(read.ok, true);
+  assert.equal(read.data.mime, 'image/png');
+  assert.equal(read.data.base64, png.toString('base64'));
+  assert.match(read.data.name, /题干图\.png$/);
+
+  const outside = await service.assetBinary({ path: path.join(os.tmpdir(), 'secret.png') });
+  assert.equal(outside.ok, false);
+  assert.equal(outside.code, 'outside-data-root');
+
+  const huge = path.join(dataRoot, 'media', 'shared', 'huge.mp4');
+  await fs.mkdir(path.dirname(huge), { recursive: true });
+  await fs.writeFile(huge, Buffer.alloc(9 * 1024 * 1024, 1));
+  const tooLarge = await service.assetBinary({ path: huge });
+  assert.equal(tooLarge.ok, false);
+  assert.equal(tooLarge.code, 'too-large');
 });
 
 test('readAssetText decodes GB18030/GBK Markdown without mojibake', async () => {
@@ -1528,4 +1660,93 @@ test('optional host adapters inject model config and save dialog without changin
   const def = new LessonService({ store, bundleDir, dataRoot });
   assert.equal(def.modelConfig, null);
   assert.equal(def.saveDialog, null);
+});
+
+test('exam durationMinutes and totalScore persist, survive partial updates and appear in exports', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: {
+      title: '期末试卷',
+      kind: 'exam',
+      durationMinutes: 120,
+      totalScore: 100,
+      questions: [
+        { id: 'e1', kind: 'choice', stem: '下列说法正确的是（　）', options: ['甲', '乙'], answer: 'A', score: 4 },
+        { id: 'e2', kind: 'short', stem: '简述原理。', answer: '要点', score: 6 },
+      ],
+    },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true, created.message);
+  const assignment = created.data.assignmentLibrary[0];
+  assert.equal(assignment.durationMinutes, 120);
+  assert.equal(assignment.totalScore, 100);
+
+  const exported = await service.exportHomework({ courseId: course.id, libraryId: assignment.id, mode: 'student', format: 'html' });
+  assert.equal(exported.ok, true, exported.message);
+  const html = await fs.readFile(exported.data.path, 'utf8');
+  assert.ok(html.includes('满分：100 分　时间：120 分钟'), 'declared total score and exam duration appear on the paper header');
+
+  const renamed = await service.upsertAssignment({
+    courseId: course.id,
+    assignmentId: assignment.id,
+    patch: { title: '期末试卷（修订）' },
+    baseRevision: created.data.revision,
+  });
+  assert.equal(renamed.ok, true, renamed.message);
+  const kept = renamed.data.assignmentLibrary.find((item) => item.id === assignment.id);
+  assert.equal(kept.durationMinutes, 120);
+  assert.equal(kept.totalScore, 100);
+
+  const legacy = await service.upsertAssignment({
+    courseId: course.id,
+    patch: {
+      title: '旧试卷',
+      kind: 'exam',
+      questions: [
+        { id: 'l1', kind: 'choice', stem: '旧题（　）', options: ['甲', '乙'], answer: 'A', score: 2 },
+        { id: 'l2', kind: 'short', stem: '简答。', answer: '要点', score: 3 },
+      ],
+    },
+    baseRevision: renamed.data.revision,
+  });
+  assert.equal(legacy.ok, true, legacy.message);
+  const legacyExport = await service.exportHomework({
+    courseId: course.id, libraryId: legacy.data.assignmentLibrary[legacy.data.assignmentLibrary.length - 1].id,
+    mode: 'student', format: 'html',
+  });
+  const legacyHtml = await fs.readFile(legacyExport.data.path, 'utf8');
+  assert.ok(legacyHtml.includes('满分：5 分　时间：120 分钟'), 'legacy exams keep score-sum and 120-minute defaults');
+});
+
+test('blank questions with legacy answer arrays export their answer keys and hide them for students', async () => {
+  const { service } = await freshService();
+  const course = await seedCourse(service);
+  const created = await service.upsertAssignment({
+    courseId: course.id,
+    patch: {
+      title: '填空题答案兼容',
+      kind: 'exam',
+      questions: [
+        { id: 'b1', kind: 'blank', stem: '设 x=1，则 x+1=【1】。', answer: ['2'], explain: '1+1=2', score: 2 },
+        { id: 'b2', kind: 'blank', stem: '两空：甲【1】、乙【2】。', answers: ['A', 'B'], score: 2 },
+      ],
+    },
+    baseRevision: course.revision,
+  });
+  assert.equal(created.ok, true, created.message);
+  const libraryId = created.data.assignmentLibrary[0].id;
+
+  const teacher = await service.exportHomework({ courseId: course.id, libraryId, mode: 'teacher', format: 'html' });
+  assert.equal(teacher.ok, true, teacher.message);
+  const teacherHtml = await fs.readFile(teacher.data.path, 'utf8');
+  assert.ok(teacherHtml.includes('答案：2'), 'legacy answer array is exported');
+  assert.ok(teacherHtml.includes('答案：A；B'), 'modern answers array still works');
+
+  const student = await service.exportHomework({ courseId: course.id, libraryId, mode: 'student', format: 'html' });
+  const studentHtml = await fs.readFile(student.data.path, 'utf8');
+  assert.ok(!studentHtml.includes('答案：2'), 'student copy strips legacy answer array');
+  assert.ok(!studentHtml.includes('答案：A；B'), 'student copy strips answers array');
 });

@@ -48,6 +48,19 @@ const CODE_LANGUAGES = [
   { key: 'diff', label: 'Diff' },
 ];
 
+// Imported course articles often carry `language-text` or `data-language="text"`,
+// which is not a lowlight language and leaves the block unhighlighted. Normalise
+// those placeholders to plain text and map common aliases to registered languages.
+const CODE_LANGUAGE_ALIASES = {
+  text: '', plaintext: '', plain: '', txt: '', none: '',
+  js: 'javascript', ts: 'typescript', py: 'python', sh: 'bash', shell: 'bash',
+  'c++': 'cpp', 'c#': 'csharp', htm: 'xml', yml: 'yaml', md: 'markdown',
+};
+const normalizeCodeLanguage = (value) => {
+  const key = String(value ?? '').trim().toLowerCase();
+  return CODE_LANGUAGE_ALIASES[key] ?? key;
+};
+
 // Fonts offered in the toolbar. Values are CSS font-family stacks.
 const FONT_FAMILIES = [
   { key: '', label: '默认字体' },
@@ -218,8 +231,8 @@ const codeBlockWithLanguage = () =>
             const code = element.querySelector('code');
             if (!code) return false;
             const fromClass = Array.from(code.classList ?? []).find((name) => name.startsWith('language-'));
-            const language = code.getAttribute('data-language') || (fromClass ? fromClass.slice(9) : null);
-            return { language };
+            const raw = code.getAttribute('data-language') || (fromClass ? fromClass.slice(9) : null);
+            return { language: normalizeCodeLanguage(raw) || null };
           },
         },
       ];
@@ -235,6 +248,7 @@ const codeBlockWithLanguage = () =>
     addNodeView() {
       return ({ node, editor, getPos }) => {
         let current = node;
+        let menuOpen = false;
         const wrap = document.createElement('div');
         wrap.className = 'lw-code-wrap';
         const bar = document.createElement('div');
@@ -242,50 +256,103 @@ const codeBlockWithLanguage = () =>
         bar.setAttribute('contenteditable', 'false');
         const tag = document.createElement('span');
         tag.className = 'lw-code-tag';
-        const select = document.createElement('select');
-        select.className = 'lw-code-lang';
-        select.title = '切换代码块语言';
-        for (const item of CODE_LANGUAGES) {
-          const option = document.createElement('option');
-          option.value = item.key;
-          option.textContent = item.label;
-          select.appendChild(option);
-        }
-        select.addEventListener('mousedown', (event) => event.stopPropagation());
-        select.addEventListener('change', () => {
+        const picker = document.createElement('div');
+        picker.className = 'lw-code-picker';
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'lw-code-lang';
+        trigger.title = '切换代码块语言';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        const menu = document.createElement('div');
+        menu.className = 'lw-code-lang-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+        const closeMenu = () => {
+          menuOpen = false;
+          menu.hidden = true;
+          menu.classList.remove('lw-code-lang-menu-up');
+          trigger.setAttribute('aria-expanded', 'false');
+        };
+        const setLanguage = (value) => {
           const pos = getPos();
           if (typeof pos !== 'number') return;
-          const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, language: select.value || null });
+          const language = normalizeCodeLanguage(value) || null;
+          const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, language });
           editor.view.dispatch(tr);
+        };
+        for (const item of CODE_LANGUAGES) {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'lw-code-lang-opt';
+          opt.setAttribute('role', 'option');
+          opt.dataset.value = item.key;
+          opt.textContent = item.label;
+          opt.addEventListener('mousedown', (event) => event.stopPropagation());
+          opt.addEventListener('click', (event) => {
+            event.stopPropagation();
+            setLanguage(item.key);
+            closeMenu();
+          });
+          menu.appendChild(opt);
+        }
+        const onDocDown = (event) => {
+          if (menuOpen && !picker.contains(event.target)) closeMenu();
+        };
+        document.addEventListener('mousedown', onDocDown);
+        trigger.addEventListener('mousedown', (event) => {
+          event.stopPropagation();
+          event.preventDefault();
         });
+        trigger.addEventListener('click', (event) => {
+          event.stopPropagation();
+          if (menuOpen) closeMenu();
+          else {
+            menuOpen = true;
+            menu.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            const rect = trigger.getBoundingClientRect();
+            menu.classList.toggle('lw-code-lang-menu-up', window.innerHeight - rect.bottom < 260 && rect.top > 260);
+          }
+        });
+        picker.appendChild(trigger);
+        picker.appendChild(menu);
         bar.appendChild(tag);
-        bar.appendChild(select);
+        bar.appendChild(picker);
         const pre = document.createElement('pre');
         const code = document.createElement('code');
         code.className = 'hljs';
         pre.appendChild(code);
         wrap.appendChild(bar);
         wrap.appendChild(pre);
+        const options = Array.from(menu.querySelectorAll('.lw-code-lang-opt'));
         const sync = (next) => {
           current = next;
-          const language = next.attrs.language || '';
-          select.value = language;
+          const language = normalizeCodeLanguage(next.attrs.language);
+          const matched = CODE_LANGUAGES.find((item) => item.key === language);
+          trigger.textContent = `${matched?.label || language || '纯文本'} ▾`;
           pre.setAttribute('data-language', language || 'text');
           code.setAttribute('data-language', language || 'text');
-          const matched = CODE_LANGUAGES.find((item) => item.key === language);
           tag.textContent = language
             ? (matched?.label || language).toUpperCase()
             : 'TEXT';
+          for (const opt of options) opt.classList.toggle('lw-code-lang-opt-on', opt.dataset.value === language);
         };
         sync(node);
         return {
           dom: wrap,
           contentDOM: code,
+          stopEvent(event) { return bar.contains(event.target); },
+          // ProseMirror's DOMObserver reverts DOM changes it does not know about;
+          // without this, toggling menu.hidden is immediately undone and the
+          // language picker never opens inside the editable article.
+          ignoreMutation(event) { return bar.contains(event.target); },
           update(updated) {
             if (updated.type.name !== current.type.name) return false;
             sync(updated);
             return true;
           },
+          destroy() { document.removeEventListener('mousedown', onDocDown); },
         };
       };
     },
@@ -597,7 +664,7 @@ export function createRichText(React) {
   const { useCallback, useEffect, useMemo, useRef, useState } = React;
   const h = React.createElement;
 
-  function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport, onFormula }) {
+  function RichText({ nodeId, html, plain, articlePreset, onSave, onUploadFile, resolveUrl, onImport, onUploadMedia, onAddMediaPath, onExport, onFormula, compactToolbar = false }) {
     const hostRef = useRef(null);
     const editorRef = useRef(null);
     const timer = useRef(null);
@@ -1004,8 +1071,15 @@ export function createRichText(React) {
       textDecoration: tool.underline ? 'underline' : undefined,
     });
 
+    const toolbarGroups = useMemo(
+      () => compactToolbar
+        ? GROUPS.map((group) => group.filter((tool) => tool.menu !== 'anim' && tool.key !== 'export')).filter((group) => group.length > 0)
+        : GROUPS,
+      [compactToolbar],
+    );
+
     let activeFlags = '';
-    for (const group of GROUPS) {
+    for (const group of toolbarGroups) {
       for (const tool of group) {
         if (tool.menu) {
           if (tool.colorTool) activeFlags += activeTextColor;
@@ -1015,7 +1089,7 @@ export function createRichText(React) {
       }
       activeFlags += '/';
     }
-    const toolbarKey = [activeFlags, canUndo ? 'u' : '', canRedo ? 'r' : '', openMenu ?? '', expanded ? 'e' : '', presetId, label].join('\u0001');
+    const toolbarKey = [activeFlags, canUndo ? 'u' : '', canRedo ? 'r' : '', openMenu ?? '', expanded ? 'e' : '', presetId, label, compactToolbar ? 'c' : ''].join('\u0001');
     const toolbarNode = useMemo(
       () => h(
         'div',
@@ -1023,7 +1097,7 @@ export function createRichText(React) {
         h(
           'div',
           { className: 'lw-rich-tools' },
-          GROUPS.map((group, groupIndex) =>
+          toolbarGroups.map((group, groupIndex) =>
             h(
               'span',
               { key: `g${groupIndex}`, className: 'lw-tool-group' },
@@ -1079,7 +1153,7 @@ export function createRichText(React) {
                       tool.label,
                     ),
               ),
-              groupIndex < GROUPS.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
+              groupIndex < toolbarGroups.length - 1 ? h('span', { className: 'lw-tool-sep' }) : null,
             ),
           ),
           h(
@@ -1171,7 +1245,7 @@ export function createRichText(React) {
                     }),
                   ),
                 )
-              : (GROUPS.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry, index) =>
+              : (toolbarGroups.flat().find((entry) => entry.menu === openMenu)?.entries ?? []).map((entry, index) =>
                   entry.heading
                     ? h('div', { key: `h${index}`, className: 'lw-menu-heading' }, entry.heading)
                     : h(

@@ -12,7 +12,7 @@ import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
 import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
 import { nodeHours } from '../lib/hours.js';
-import { renderMathHtml, renderMathInHtml, hasMath, MATH_PALETTE, MATH_TEMPLATES } from '../lib/math.js';
+import { renderMathHtml, renderMathInHtml, hasMath, escapeHtml, MATH_PALETTE, MATH_TEMPLATES } from '../lib/math.js';
 import { parseQuestionText } from '../lib/question-import.js';
 import { KATEX_CSS, katexCssFor } from '../lib/katex-style.js';
 import { mindmapLayout, mindmapTruncate, mindmapClassBadges, mindmapFitView, mindmapFocusView } from '../lib/mindmap.js';
@@ -103,54 +103,84 @@ export function factory(require) {
     const GUIDE_STEPS = [
       {
         title: '从一门课开始',
-        subtitle: '课程骨架是所有备课资料的目录。',
+        subtitle: '课程骨架是所有备课资料的目录，数据全在本机。',
         bullets: [
-          '点左侧「三尺讲台」进入工作台。',
-          '新建课程时选择本科理论课、高职项目化或实训实践课规范包。',
-          '建好后，章节、课时和四类产出会按规范自动长出来。'
+          '点左侧「三尺讲台」进入工作台，新建课程时选本科理论课、高职项目化或实训实践课规范包。',
+          '章／节／知识点、项目／任务／子任务、实训三级结构自动编号，也可粘贴教材目录生成骨架。',
+          '设好「开学日期」，学期与作业「第 N 周」截止日会自动换算。'
         ],
         tip: '已有课程会从本机数据目录自动读取，不需要登录或联网。'
       },
       {
-        title: '把教材和产出写进来',
-        subtitle: '左侧选节点，中间看正文，右侧写作业、教案等产出。',
+        title: '活教材与教学预览',
+        subtitle: '左边教材树、右边节点正文，一节一节把课上活。',
         bullets: [
-          '在节点正文里粘贴教材内容，支持标题、表格、图片、代码块。',
-          '可导入 Word/PPT/Markdown；正文可导出 Word、Markdown、HTML。',
-          '资料库放课件、图片和模板；节点可以引用资料，避免重复上传。'
+          '正文支持富文本、6 套排版模板、块级动画、重点★与学时；可导入 Word/PPT/Markdown/TXT/HTML，导出 Word/Markdown/HTML。',
+          '点「思维导图」按同一棵教材树展开知识结构，显示编号、学时、资料与各班进度色点，可导出 SVG/PNG/PDF/Markdown 大纲。',
+          '点「教学预览」全屏投屏：书页翻页切换、字号档位、荧光笔批注、动画重播，Esc 退出。'
         ],
-        tip: '每次写入前会留快照；误删可从回收站恢复。'
+        tip: '思维导图与教材树同源，不另存第二套目录；改名、增删、调序与学时实时同步。'
       },
       {
-        title: '布置作业与组织考试',
-        subtitle: '题库、组卷、考试安排都在同一门课里。',
+        title: '资料库、模板库与白板',
+        subtitle: '课件、教案、本校模板集中管理，引用不会断。',
         bullets: [
-          '作业库支持五种题型，可按班级布置并设置相对截止日。',
-          '试卷库可从正文快速组卷，支持题目和选项乱序。',
-          '学生版自动去掉答案与评分点；教师版保留完整答案。'
+          '资料库按分类管理文件，支持显示名重命名、批量移动复制与「另存为」；同名文件不允许重复上传。',
+          '节点可引用资料库文件，改一次到处是新的；资料库 .md/.txt 可「另存为 PDF」，无需安装 Markdown 软件。',
+          '跨课程「模板库」存放本校 Word 模板，可「用于本课」；内置白板板书可保存 PNG 进资料库。'
         ],
-        tip: '当前版本还没有作业回执跟踪，建议先用导出表 + 催交名单替代。'
+        tip: '资料重命名或移动只改元数据、不动磁盘文件，课程里的引用仍然有效。'
+      },
+      {
+        title: '多班进度、作业与试卷',
+        subtitle: '一个老师带多个班，进度、作业、试卷都能按班管理。',
+        bullets: [
+          '添加授课班级后，右键节点标记「讲到这里」，总览按学时统计已讲／总学时与下一站，树上显示各班色条。',
+          '作业库五种题型、多班布置与相对截止日，支持批量录题与 LaTeX 公式（Word 导出为原生可编辑公式）。',
+          '试卷库可从正文 AI 组卷、题目与选项乱序、安排考试；学生版与教师版分开预览与导出。'
+        ],
+        tip: '不做学生端与在线提交批改：作业和试卷以文件出口交付，成绩从学习通／雨课堂导回本地统计。'
+      },
+      {
+        title: '文件出口：PDF 与超星学习通',
+        subtitle: '备好的材料直接变成可打印、可导入的文件。',
+        bullets: [
+          '作业库／试卷库与资料库 Markdown 可「打印 / 另存 PDF」直接生成同名 PDF，公式与试卷装订线一并保留。',
+          '「超星导入」按学习通「智能导入」推荐格式生成 docx / txt 或复制导入文本，自动排题号、题型、答案、解析、知识点与分值。',
+          '正文还支持 Word / Markdown / HTML 导出；单次导入超星上限 1000 题，超出会提示分批。'
+        ],
+        tip: '不连接超星账号或接口，所有文件都在本机生成后手动上传。'
+      },
+      {
+        title: '成绩分析与期末学校材料',
+        subtitle: '把学习通／雨课堂导出的成绩表带回来，自动汇总成学校材料。',
+        bullets: [
+          '三步向导：导入各班 .xls/.xlsx/.csv 成绩表 → 核对统计（分数段、及格率、逐题难度与区分度、薄弱知识点）→ 生成报告。',
+          '由成绩生成三份学校材料：「课程考核试卷分析表」「课程综合测试试卷分析报告」「课程教学总结」，可导出 HTML/Word。',
+          '「AI 分析生成结论」给出 5 项结论，未配置模型自动回退本地；模板库「设计报告模板」可按本校字段定制并自动填充。'
+        ],
+        tip: '「设置」面板可切换主题/字体与安全、备份目录；安全设置支持打码、导出脱敏、发给 AI 前脱敏与成绩明细本机加密。'
       },
       {
         title: '用备课模式交给 Agent',
-        subtitle: '想让 Agent 基于本机资料备课，请在 DSH 左上角模式下拉中选择「备课模式」。',
+        subtitle: '想让 Agent 基于本机资料备课，在 DSH 左上角模式下拉选「备课模式」。',
         bullets: [
           '在对话里说：“拿《数据结构》最新数据，给我第 2 章《线性表》的教学实施方案草稿”。',
-          'Agent 会通过 lesson_workbench 读取本机课程数据，默认先给草稿。',
-          '确认后再写入；工具带 revision 冲突保护，不会盲目覆盖。'
+          'Agent 通过 lesson_workbench 与 /lesson 读取本机课程、教材、作业、试卷、资料与本校模板，离线、本地优先。',
+          '默认先给草稿，确认后再写入；带 baseRevision 冲突保护，写入前自动留快照。'
         ],
-        tip: '备课模式只挂载本机工具和技能，不联网找资料。'
+        tip: '备课模式专用 persona 与技能包不联网找资料，且不能修改安全设置与学校报告模板。'
       },
       {
         title: '备份、迁移与课程包',
-        subtitle: '教师自己的资料，要能带得走。',
+        subtitle: '教师自己的资料，要能带得走、发得出、收得回。',
         bullets: [
-          '加密备份是整机/单课迁移的主方式，导出时必须设置密码。',
-          '课程包用于同事之间交换，带 manifest、change log 和导入预览，同样必须设置密码并加密。',
-          '发给学生用「导出学生版课程包」：生成前彻底剥离题库答案/解析/评分点，学生只能看教材、做练习。',
-          '回收站保留 30 天，版本快照可在覆盖前手动留下。'
+          '「备份 / 恢复」支持整机或选定课程，必须设置密码加密为 .dshbak（AES-256-GCM）；备份目录可指向云盘客户端同步文件夹。',
+          '课程包用于同事间交换，含 manifest、changelog 与导入校验，同样必须加密；只读预览后一键采用并标明来源。',
+          '发给学生用「导出学生版课程包」：加密前递归剥离题库答案／解析／评分点／知识点，学生只能看教材、做练习。',
+          '版本快照可在覆盖前手动留存，删除的课程在回收站保留 30 天。'
         ],
-        tip: '整机备份与单课课程包都强制加密，恢复或导入时都需输入导出时设置的密码；学生版课程包在加密之外还会剥离答案。'
+        tip: '整机备份与课程包强制加密，恢复/导入时需输入同一密码；旧明文 zip 仅作历史兼容读取。'
       }
     ];
     function readPreferences() {
@@ -488,7 +518,7 @@ export function factory(require) {
               'div',
               null,
               h('h3', null, '三尺讲台 · 上手引导'),
-              h('div', { className: 'lw-note' }, '5 步了解工作台、备课模式与数据安全边界')
+              h('div', { className: 'lw-note' }, `${GUIDE_STEPS.length} 步了解工作台、文件出口、成绩分析与数据安全边界`)
             ),
             h('div', { className: 'lw-guide-step-count' }, `${step + 1} / ${GUIDE_STEPS.length}`),
             h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×')
@@ -702,8 +732,15 @@ export function factory(require) {
 .lw-rich-body .lw-code-wrap { position:relative; }
 .lw-rich-body .lw-code-langbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px 0; }
 .lw-rich-body .lw-code-tag { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--lw-muted); }
-.lw-rich-body .lw-code-lang { font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
-.lw-rich-body .lw-code-lang option { background:#fff; color:#1f2937; }
+.lw-rich-body .lw-code-lang { display:inline-flex; align-items:center; gap:3px; font:inherit; font-size:11px; padding:2px 6px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-surface); color:var(--lw-muted); cursor:pointer; }
+.lw-rich-body .lw-code-lang:hover { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-rich-body .lw-code-picker { position:relative; }
+.lw-rich-body .lw-code-lang-menu { position:absolute; right:0; top:calc(100% + 4px); z-index:60; min-width:140px; max-height:240px; overflow:auto; padding:5px; border:1px solid var(--lw-line); border-radius:8px; background:var(--lw-surface); box-shadow:0 10px 28px rgba(15,23,42,.14); display:flex; flex-direction:column; gap:2px; }
+.lw-rich-body .lw-code-lang-menu-up { top:auto; bottom:calc(100% + 4px); }
+.lw-rich-body .lw-code-lang-menu[hidden] { display:none; }
+.lw-rich-body .lw-code-lang-opt { text-align:left; border:0; background:transparent; color:var(--lw-text); font:inherit; font-size:12px; padding:5px 8px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.lw-rich-body .lw-code-lang-opt:hover { background:var(--lw-soft); }
+.lw-rich-body .lw-code-lang-opt-on { background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-weight:600; }
 .lw-rich-body .lw-code-wrap pre { margin:0; }
 .lw-rich-body .lw-code-wrap pre::before { display:none !important; }
 /* highlight.js token colours (lowlight) */
@@ -727,6 +764,7 @@ ${articleAnimCss()}
 .lw-bk-switch-sub { font-size:11px; color:var(--lw-muted); }
 .lw-filepick { display:flex; align-items:center; gap:12px; width:100%; min-height:74px; padding:13px 15px; border:1.5px dashed color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); border-radius:11px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease; }
 .lw-filepick:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 11%, var(--lw-surface)); }
+.lw-filepick-drop, .lw-filepick-drop:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 18%, var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 20%, transparent); }
 .lw-filepick:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
 .lw-filepick-icon { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 13%, transparent); color:var(--lw-accent); }
 .lw-filepick-has .lw-filepick-icon { background:color-mix(in srgb, var(--lw-accent) 18%, transparent); }
@@ -1138,7 +1176,12 @@ ${articleAnimCss()}
 .lw-qscore { width:64px; text-align:center; padding:2px 6px; }
 .lw-qopts { display:flex; flex-direction:column; gap:4px; }
 .lw-qopt { display:flex; align-items:center; gap:6px; }
-.lw-qopt-label { width:18px; font-size:11.5px; color:var(--lw-muted); }
+.lw-qopt-wrap { position:relative; }
+.lw-qopt-wrap .lw-qmedia-inline > .lw-qmedia-btn { position:absolute; right:36px; top:5px; }
+.lw-qmedia-inline { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.lw-qopt-label { width:20px; height:20px; flex:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--lw-line); border-radius:50%; background:var(--lw-soft); color:var(--lw-muted); font:inherit; font-size:11.5px; padding:0; cursor:pointer; }
+.lw-qopt-label:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); color:var(--lw-accent); }
+.lw-qopt-label-on { background:color-mix(in srgb, var(--lw-accent) 15%, var(--lw-surface)); border-color:var(--lw-accent); color:var(--lw-accent); font-weight:700; }
 .lw-qrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .lw-qselect { max-width:100%; width:100%; padding:4px 8px; font-size:12px; }
 .lw-hw-list { display:flex; flex-direction:column; gap:10px; }
@@ -1171,6 +1214,69 @@ ${articleAnimCss()}
 .lw-pv-answer { margin:10px 0 0 40px; padding:8px 10px; border-left:3px solid #22c55e; border-radius:4px; background:#e7f6ec; color:#166534; font-size:13px; line-height:1.75; }
 .lw-pv-explain { margin:8px 0 0 40px; padding:8px 10px; border-left:3px solid #3b82f6; border-radius:4px; background:#eaf2ff; color:#1e40af; font-size:13px; line-height:1.75; }
 .lw-pv-foot { margin-top:20px; text-align:right; color:#6b7280; font-size:12.5px; padding-top:10px; border-top:1px solid #e5e7eb; }
+.lw-paper-detail { display:flex; flex-direction:column; height:min(78vh,960px); min-height:460px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); overflow:hidden; }
+.lw-paper-detail-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--lw-line); }
+.lw-paper-detail-title { font-size:14px; font-weight:650; max-width:38%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-paper-detail-meta { font-size:12px; color:var(--lw-muted); white-space:nowrap; }
+.lw-paper-detail-check { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; }
+.lw-paper-detail-body { display:flex; flex:1; min-height:0; }
+.lw-paper-nav { width:248px; flex:none; overflow:auto; border-right:1px solid var(--lw-line); background:var(--lw-soft); padding:10px 8px; }
+.lw-paper-nav-group { margin:10px 4px 6px; font-size:12px; font-weight:700; color:var(--lw-muted); }
+.lw-paper-nav-item { display:flex; align-items:flex-start; gap:5px; width:100%; text-align:left; border:0; background:transparent; padding:6px 8px; border-radius:7px; font:inherit; font-size:12px; line-height:1.55; color:var(--lw-text); cursor:pointer; }
+.lw-paper-nav-item:hover { background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
+.lw-paper-nav-item-on { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); font-weight:600; }
+.lw-paper-nav-score { flex:none; margin-left:auto; color:var(--lw-muted); font-size:11px; }
+.lw-paper-main { flex:1; min-width:0; overflow:auto; padding:18px 24px 28px; }
+.lw-paper-detail .lw-pv-paper { width:100%; max-width:none; }
+.lw-paper-q-on { background:color-mix(in srgb, var(--lw-accent) 6%, transparent); border-radius:6px; }
+.lw-paper-short-head { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+.lw-paper-short-head .lw-pv-num { font-weight:700; }
+.lw-paper-stem { margin:0; font-size:14.5px; line-height:1.85; }
+.lw-paper-stem-html { margin:0; font-size:14.5px; line-height:1.85; }
+.lw-paper-stem-html img { max-width:100%; height:auto; border-radius:4px; }
+.lw-paper-stem-html pre { background:#f8fafc; border:1px solid #dbe1ea; border-radius:6px; padding:8px 12px; overflow-x:auto; font-family:Consolas,"Courier New",monospace; font-size:12.5px; }
+.lw-paper-stem-line { white-space:pre-wrap; overflow-wrap:anywhere; }
+.lw-paper-code-wrap { margin:10px 0; border:1px solid #dbe1ea; border-left:3px solid #94a3b8; border-radius:6px; background:#f8fafc; overflow:hidden; }
+.lw-paper-code-lang { padding:4px 12px 0; color:#64748b; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.lw-paper-code { margin:0; padding:8px 14px 12px; color:#1f2937; font-family:Consolas,"Courier New",monospace; font-size:12.5px; line-height:1.6; white-space:pre; overflow-x:auto; font-weight:400; }
+.lw-paper-short-answer { min-height:96px; margin:14px 0 0; padding:10px 14px; border:1px dashed #cbd5e1; border-radius:6px; background:#fcfdff; color:#6b7280; font-size:13.5px; line-height:1.9; white-space:pre-wrap; }
+.lw-paper-detail .lw-pv-answer, .lw-paper-detail .lw-pv-explain { margin-left:0; }
+.lw-paper-editor { display:flex; flex-direction:column; gap:10px; padding:8px 0 16px; }
+.lw-paper-editor-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-paper-editor-title { flex:1; min-width:180px; max-width:420px; font-weight:600; }
+.lw-paper-editor-field { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--lw-muted); white-space:nowrap; }
+.lw-paper-editor-num { width:76px; text-align:center; }
+.lw-paper-editor-body { display:flex; gap:12px; align-items:flex-start; min-height:560px; }
+.lw-paper-editor-nav { width:300px; flex:none; max-height:calc(78vh - 80px); overflow:auto; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-soft); padding:6px 8px; }
+.lw-paper-editor-nav .lw-paper-nav-group { margin:8px 4px 4px; }
+.lw-paper-editor-nav .lw-paper-nav-item { padding:5px 8px; }
+.lw-paper-editor-nav .lw-paper-nav-item[draggable="true"] { cursor:grab; }
+.lw-paper-editor-nav .lw-paper-nav-item-drag { opacity:.45; cursor:grabbing; }
+.lw-paper-editor-nav .lw-paper-nav-item-drop { box-shadow:inset 0 2px 0 var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
+.lw-paper-editor-nav .lw-paper-nav-item > span:first-child { flex:none; }
+.lw-paper-editor-stem { flex:1; min-width:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; line-height:1.55; overflow-wrap:anywhere; }
+.lw-paper-editor-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
+.lw-paper-editor-toolbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 12px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-paper-editor-toolbar .lw-chip { font-size:12px; padding:4px 10px; }
+.lw-qmedia-slot { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+.lw-qmedia-bar { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.lw-qmedia-label { font-size:11px; color:var(--lw-muted); margin-right:2px; }
+.lw-qmedia-btn { border:1px solid var(--lw-line); background:var(--lw-soft); color:var(--lw-muted); border-radius:999px; padding:2px 9px; font:inherit; font-size:11px; cursor:pointer; }
+.lw-qmedia-btn:hover { color:var(--lw-accent); border-color:color-mix(in srgb, var(--lw-accent) 40%, var(--lw-line)); }
+.lw-qmedia-picker { display:flex; flex-wrap:wrap; gap:5px; padding:8px; border:1px dashed var(--lw-line); border-radius:8px; background:var(--lw-soft); }
+.lw-qmedia-pick { border:1px solid var(--lw-line); background:var(--lw-surface); color:var(--lw-text); border-radius:6px; padding:3px 8px; font:inherit; font-size:11px; cursor:pointer; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-qmedia-list { display:flex; flex-wrap:wrap; gap:8px; }
+.lw-qmedia-edit-item { position:relative; }
+.lw-qmedia-item { position:relative; border:1px solid var(--lw-line); border-radius:8px; padding:6px; background:var(--lw-surface); max-width:320px; display:flex; flex-direction:column; gap:4px; }
+.lw-qmedia-img { max-width:280px; max-height:160px; display:block; border-radius:4px; }
+.lw-qmedia-audio, .lw-qmedia-video { max-width:280px; display:block; }
+.lw-qmedia-file { color:var(--lw-accent); font-size:12px; text-decoration:none; }
+.lw-qmedia-name { font-size:11px; color:var(--lw-muted); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-qmedia-del { position:absolute; top:2px; right:4px; border:0; background:transparent; color:var(--lw-muted); font-size:16px; line-height:1; cursor:pointer; }
+.lw-qmedia-loading { font-size:11px; color:var(--lw-muted); }
+.lw-qmedia-display { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 0 40px; }
+@media (max-width:720px) { .lw-paper-nav { width:180px; } .lw-paper-main { padding:12px; } }
+@media (max-width:900px) { .lw-paper-editor-body { flex-direction:column; } .lw-paper-editor-nav { width:100%; max-height:220px; } }
 .lw-chip-link { border:0; cursor:pointer; color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, transparent); }
 .lw-ctx-mask { position:fixed; top:max(env(titlebar-area-height, 0px), 42px); right:0; bottom:0; left:0; z-index:60; }
 .lw-ctx { position:fixed; z-index:61; min-width:176px; padding:6px; border-radius:10px; background:var(--lw-surface); border:1px solid var(--lw-line); box-shadow:0 12px 32px rgba(15,23,42,.16); display:flex; flex-direction:column; gap:2px; }
@@ -2270,18 +2376,39 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const onRenameAsset = useCallback((asset, name) => libraryAction('libraryrename', { path: asset.path, name }), [libraryAction]);
       const onMoveAssets = useCallback((paths, folderId) => libraryAction('librarymove', { paths, folderId }), [libraryAction]);
       const onCopyAssets = useCallback((paths, folderId) => libraryAction('librarycopy', { paths, folderId }), [libraryAction]);
-      const uploadAssets = useCallback(() => {
+      const splitUploadNames = (list, files) => {
+        const lower = (name) => String(name ?? '').trim().toLowerCase();
+        const label = (asset) => asset.label || String(asset.name ?? '').replace(/^[a-z0-9]+-/, '');
+        const seen = new Set((Array.isArray(list) ? list : []).map((item) => lower(label(item))));
+        const accepted = [];
+        const blocked = [];
+        for (const file of files) {
+          const key = lower(file.name);
+          if (seen.has(key)) blocked.push(file.name);
+          else {
+            seen.add(key);
+            accepted.push(file);
+          }
+        }
+        return { accepted, blocked };
+      };
+      const uploadAssets = useCallback((folderId = '') => {
         const input = document.createElement('input');
         input.type = 'file';
         input.multiple = true;
         input.onchange = async () => {
           const files = Array.from(input.files ?? []);
           if (files.length === 0) return;
+          const { accepted, blocked } = splitUploadNames(assets, files);
+          if (blocked.length > 0) {
+            setError(`同名文件已存在，不允许上传：${blocked.join('、')}。请改名后上传，或先在资料库里删除旧的。`);
+          }
+          if (accepted.length === 0) return;
           setBusy(true);
           try {
-            for (const file of files) {
+            for (const file of accepted) {
               const base64 = await fileToBase64(file);
-              const result = await call('mediaimport', { courseId: course?.id, fileName: file.name, base64 });
+              const result = await call('mediaimport', { courseId: course?.id, fileName: file.name, base64, folderId });
               if (!result.ok) setError(result.message ?? `上传失败：${file.name}`);
             }
             await loadAssets();
@@ -2293,7 +2420,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         };
         input.click();
-      }, [call, course, loadAssets, refreshCourses]);
+      }, [call, course, assets, loadAssets, refreshCourses]);
       const loadTemplates = useCallback(async () => {
         const result = await call('templates');
         if (result.ok) {
@@ -2321,7 +2448,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         },
         [call, loadTemplates]
       );
-      const uploadTemplates = useCallback(() => {
+      const uploadTemplates = useCallback((folderId = '') => {
         const input = document.createElement('input');
         input.type = 'file';
         input.multiple = true;
@@ -2329,11 +2456,16 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         input.onchange = async () => {
           const files = Array.from(input.files ?? []);
           if (files.length === 0) return;
+          const { accepted, blocked } = splitUploadNames(templates, files);
+          if (blocked.length > 0) {
+            setNotice({ text: `同名模板已存在，不允许上传：${blocked.join('、')}。请改名后上传，或先在模板库里删除旧的。` });
+          }
+          if (accepted.length === 0) return;
           setBusy(true);
           try {
-            for (const file of files) {
+            for (const file of accepted) {
               const base64 = await fileToBase64(file);
-              const result = await call('templateimport', { fileName: file.name, base64 });
+              const result = await call('templateimport', { fileName: file.name, base64, folderId });
               if (!result.ok) setNotice({ text: result.message ?? `上传失败：${file.name}` });
             }
             await loadTemplates();
@@ -2344,7 +2476,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           }
         };
         input.click();
-      }, [call, loadTemplates]);
+      }, [call, templates, loadTemplates]);
       const uploadDocFile = useCallback(
         (definition) => {
           if (importedInfo) {
@@ -3776,6 +3908,7 @@ a { color: #2563eb; }
                   setAssetsMode(false);
                   setTemplatesMode(false);
                   setHomeworkMode(false);
+                  setGradesMode(false);
                   setNodeId(null);
                   setArtifactId(null);
                   setExamMode(true);
@@ -4224,6 +4357,10 @@ a { color: #2563eb; }
             course,
             rows,
             mutate,
+            call,
+            assets,
+            uploadFile,
+            loadMedia,
             scope: 'homework',
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport,
@@ -4234,6 +4371,10 @@ a { color: #2563eb; }
             course,
             rows,
             mutate,
+            call,
+            assets,
+            uploadFile,
+            loadMedia,
             onNotice: (value) => setNotice(value),
             onExport: doHomeworkExport,
             onChaoxing: doChaoxingExport,
@@ -7465,6 +7606,86 @@ a { color: #2563eb; }
         )
       );
     }
+    /** Convert a legacy plain stem (with fenced code / LaTeX) into editable HTML. */
+    const htmlFromPlainStem = (text) => {
+      const src = String(text ?? '');
+      if (!src.trim()) return '<p></p>';
+      if (src.includes('```')) {
+        return src.split(/(```[^\n]*\r?\n[\s\S]*?```)/g).map((part) => {
+          const fence = part.match(/^```[^\n]*\r?\n([\s\S]*?)```$/);
+          if (fence) return `<pre><code>${escapeHtml(fence[1].replace(/\r?\n$/, ''))}</code></pre>`;
+          return part.trim() ? `<p>${escapeHtml(part).replace(/\n/g, '<br>')}</p>` : '';
+        }).join('') || '<p></p>';
+      }
+      return src.split('\n').map((line) => `<p>${escapeHtml(line) || '<br>'}</p>`).join('');
+    };
+    /** Derive the plain-text stem kept for search, navigation and legacy exports. */
+    const plainFromStemHtml = (html) => String(html ?? '')
+      .replace(/<(?:br|\/p|\/div|\/li|\/h[1-6]|\/pre|\/tr)[^>]*>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    /** Fill-in answers may live in `answers` (editor) or `answer` (imported papers). */
+    const blankAnswers = (question) => {
+      const source = Array.isArray(question?.answers) && question.answers.some((item) => String(item ?? '').trim())
+        ? question.answers
+        : question?.answer;
+      const list = Array.isArray(source) ? source : String(source ?? '').split(/[；;]/);
+      return list.map((item) => String(item ?? '').trim()).filter(Boolean);
+    };
+    /** Split a stem into prose and fenced code blocks, preserving line breaks. */
+    const parseStemBlocks = (text) => {
+      const src = String(text ?? '');
+      const blocks = [];
+      const fence = /```([^\n`]*)\n?([\s\S]*?)```/g;
+      let last = 0;
+      for (const match of src.matchAll(fence)) {
+        const prose = src.slice(last, match.index).trimEnd();
+        if (prose.trim()) blocks.push({ type: 'text', value: prose });
+        const code = match[2].replace(/\n$/, '');
+        if (code.trim()) blocks.push({ type: 'code', lang: (match[1] || '').trim(), value: code });
+        last = match.index + match[0].length;
+      }
+      const tail = src.slice(last).trimEnd();
+      if (tail.trim()) blocks.push({ type: 'text', value: tail });
+      return blocks.length ? blocks : [{ type: 'text', value: src }];
+    };
+    const renderStemBlocks = (text, mathHtml) => h(
+      'div',
+      { className: 'lw-paper-stem' },
+      parseStemBlocks(text).map((block, index) => block.type === 'code'
+        ? h(
+            'div',
+            { key: index, className: 'lw-paper-code-wrap' },
+            block.lang ? h('div', { className: 'lw-paper-code-lang' }, block.lang) : null,
+            h('pre', { className: 'lw-paper-code' }, h('code', { dangerouslySetInnerHTML: { __html: escapeHtml2(block.value) } }))
+          )
+        : String(block.value).split('\n').map((line, li) => h(
+            'div',
+            { key: `${index}-${li}`, className: 'lw-paper-stem-line', ...mathHtml(line || ' ') }
+          )))
+    );
+    function QuestionStemRich({ question, onChange, onUploadFile, resolveUrl, onFormula }) {
+      return h(RichText, {
+        key: `${question.id}:stem`,
+        nodeId: question.id,
+        html: question.stemHtml || htmlFromPlainStem(question.stem),
+        plain: '',
+        articlePreset: '',
+        compactToolbar: true,
+        onSave: (nextHtml) => {
+          const clean = sanitizeRichHtml(nextHtml);
+          onChange({ ...question, stemHtml: clean, stem: plainFromStemHtml(clean) });
+        },
+        onUploadFile,
+        resolveUrl,
+        onUploadMedia: () => onUploadFile,
+        onFormula
+      });
+    }
     function MathField({ value, onChange, placeholder, rows, multiline, style: style2 }) {
       const [open2, setOpen] = useState(false);
       const ref = useRef(null);
@@ -7654,7 +7875,7 @@ a { color: #2563eb; }
                     const answers = [];
                     if (q.kind === 'choice') answers.push(`答案：${q.answer || '—'}`);
                     if (q.kind === 'judge') answers.push(`答案：${q.answer === 'true' ? '正确' : '错误'}`);
-                    if (q.kind === 'blank') answers.push(`答案：${(q.answers ?? []).join('；') || '—'}`);
+                    if (q.kind === 'blank') answers.push(`答案：${blankAnswers(q).join('；') || '—'}`);
                     if (q.kind === 'short' && q.answer) answers.push(`参考答案：${q.answer}`);
                     if ((q.points ?? []).length > 0) answers.push(`评分点：${q.points.join('；')}`);
                     return h(
@@ -7715,8 +7936,174 @@ a { color: #2563eb; }
         )
       );
     }
-    function QuestionEditor({ question, index, onChange, onRemove, depth = 0 }) {
+    const MEDIA_ACCEPT = 'image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.zip';
+    const mediaUrlCache = new Map();
+    const mediaId = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    function RichStemView({ html, resolveUrl, className }) {
+      const [resolved, setResolved] = useState(() => renderMathInHtml(sanitizeRichHtml(html), 'html'));
+      useEffect(() => {
+        let alive = true;
+        const clean = sanitizeRichHtml(html);
+        if (!resolveUrl) {
+          setResolved(renderMathInHtml(clean, 'html'));
+          return () => { alive = false; };
+        }
+        const holder = document.createElement('div');
+        holder.innerHTML = clean;
+        const images = Array.from(holder.querySelectorAll('img[src]'))
+          .filter((img) => !/^(?:data:|blob:|https?:|\/)/i.test(img.getAttribute('src') || ''));
+        Promise.all(images.map(async (img) => {
+          const url = await resolveUrl(img.getAttribute('src'));
+          if (url) img.setAttribute('src', url);
+        })).then(() => {
+          if (alive) setResolved(renderMathInHtml(holder.innerHTML, 'html'));
+        }).catch(() => {});
+        return () => { alive = false; };
+      }, [html, resolveUrl]);
+      return h('div', { className, dangerouslySetInnerHTML: { __html: resolved } });
+    }
+    function MediaView({ item, call, resolveUrl }) {
+      const [url, setUrl] = useState(() => mediaUrlCache.get(item?.path) ?? '');
+      useEffect(() => {
+        const target = item?.path;
+        if (!target) return;
+        if (mediaUrlCache.has(target)) {
+          setUrl(mediaUrlCache.get(target));
+          return;
+        }
+        let alive = true;
+        Promise.resolve(resolveUrl?.(target)).then((blobUrl) => {
+          if (blobUrl) {
+            if (alive) setUrl(blobUrl);
+            return blobUrl;
+          }
+          return call?.('assetbinary', { path: target });
+        }).then((outcome) => {
+          if (!alive || !outcome) return;
+          if (typeof outcome === 'string') return;
+          if (!outcome?.ok) return;
+          const dataUrl = `data:${outcome.data?.mime || 'application/octet-stream'};base64,${outcome.data?.base64 || ''}`;
+          mediaUrlCache.set(target, dataUrl);
+          setUrl(dataUrl);
+        }).catch(() => {});
+        return () => { alive = false; };
+      }, [item?.path, call, resolveUrl]);
+      const kind = mediaKind(item?.name || item?.path || '');
+      const label = item?.name || String(item?.path ?? '').replace(/^[a-z0-9]+-/, '') || '附件';
+      return h(
+        'div',
+        { className: `lw-qmedia-item lw-qmedia-${kind}` },
+        kind === 'image' ? (url ? h('img', { src: url, alt: label, className: 'lw-qmedia-img' }) : h('span', { className: 'lw-qmedia-loading' }, '图片加载中…'))
+          : kind === 'audio' ? (url ? h('audio', { src: url, controls: true, className: 'lw-qmedia-audio' }) : h('span', { className: 'lw-qmedia-loading' }, '音频加载中…'))
+          : kind === 'video' ? (url ? h('video', { src: url, controls: true, className: 'lw-qmedia-video' }) : h('span', { className: 'lw-qmedia-loading' }, '视频加载中…'))
+          : h('a', {
+            className: 'lw-qmedia-file',
+            href: url || void 0,
+            download: label,
+            title: url ? label : '文件超过 8 MB，请在资料库中打开'
+          }, `📎 ${label}`),
+        h('span', { className: 'lw-qmedia-name', title: label }, label)
+      );
+    }
+    function MediaDisplay({ question, slot, call, resolveUrl }) {
+      const items = (question?.media ?? []).filter((item) => item.slot === slot);
+      return items.length ? h('div', { className: 'lw-qmedia-display' }, items.map((item) => h(MediaView, { key: item.id || item.path, item, call, resolveUrl }))) : null;
+    }
+    function MediaSlot({ question, slot, label, call, courseId, assets, onChange, onError, compact, inline, resolveUrl }) {
+      const items = (question.media ?? []).filter((item) => item.slot === slot);
+      const [busy2, setBusy2] = useState(false);
+      const [pickerOpen, setPickerOpen] = useState(false);
+      const upload = (accept) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        if (accept !== '*') input.accept = accept || MEDIA_ACCEPT;
+        input.onchange = async () => {
+          const files = Array.from(input.files ?? []);
+          if (files.length === 0) return;
+          setBusy2(true);
+          const added = [];
+          try {
+            for (const file of files) {
+              // Reuse the same file in this course's library instead of failing duplicate-name checks.
+              const existing = (assets ?? []).find((asset) => asset.label === file.name && asset.size === file.size);
+              let savedPath = existing?.path;
+              if (!savedPath) {
+                const base64 = await fileToBase64(file);
+                const result = await call('mediaimport', { courseId, fileName: file.name, base64 });
+                if (!result?.ok) {
+                  onError?.(result?.message ?? `上传失败：${file.name}`);
+                  continue;
+                }
+                savedPath = result.data.path;
+              }
+              added.push({ id: mediaId(), slot, kind: mediaKind(file.name), name: file.name, path: savedPath, mime: file.type || '', size: file.size });
+            }
+            if (added.length) onChange([...(question.media ?? []), ...added]);
+          } catch (failure) {
+            onError?.(`上传失败：${failure?.message ?? failure}`);
+          } finally {
+            setBusy2(false);
+          }
+        };
+        input.click();
+      };
+      const addExisting = (asset) => {
+        onChange([...(question.media ?? []), {
+          id: mediaId(), slot, kind: mediaKind(asset.label), name: asset.label, path: asset.path, size: asset.size
+        }]);
+        setPickerOpen(false);
+      };
+      const remove = (id) => onChange((question.media ?? []).filter((item) => item.id !== id));
+      const choices = (assets ?? []).filter((asset) => !items.some((item) => item.path === asset.path)).slice(0, 40);
+      const itemList = items.length ? h(
+        'div',
+        { className: 'lw-qmedia-list' },
+        items.map((item) => h(
+          'div',
+          { key: item.id || item.path, className: 'lw-qmedia-edit-item' },
+          h(MediaView, { item, call, resolveUrl }),
+          h('button', { type: 'button', className: 'lw-qmedia-del', title: '移除附件', onClick: () => remove(item.id) }, '×')
+        ))
+      ) : null;
+      if (inline) return h(
+        'div',
+        { className: 'lw-qmedia-inline' },
+        h('button', { type: 'button', className: 'lw-qmedia-btn', disabled: busy2, title: `${label || '添加附件'}`, onClick: () => upload('*') }, '📎'),
+        itemList
+      );
+      return h(
+        'div',
+        { className: 'lw-qmedia-slot' },
+        h(
+          'div',
+          { className: 'lw-qmedia-bar' },
+          ...(compact
+            ? [h('button', { key: 'add', type: 'button', className: 'lw-qmedia-btn', disabled: busy2, onClick: () => upload('*') }, `+ ${label || '附件'}`)]
+            : [
+              h('span', { key: 'label', className: 'lw-qmedia-label' }, `${label || '附件'}：`),
+              h('button', { key: 'img', type: 'button', className: 'lw-qmedia-btn', disabled: busy2, onClick: () => upload('image/*') }, '+ 图片'),
+              h('button', { key: 'audio', type: 'button', className: 'lw-qmedia-btn', disabled: busy2, onClick: () => upload('audio/*') }, '+ 音频'),
+              h('button', { key: 'video', type: 'button', className: 'lw-qmedia-btn', disabled: busy2, onClick: () => upload('video/*') }, '+ 视频'),
+              h('button', { key: 'file', type: 'button', className: 'lw-qmedia-btn', disabled: busy2, onClick: () => upload('*') }, '+ 文件')
+            ]),
+          assets?.length ? h('button', { key: 'lib', type: 'button', className: 'lw-qmedia-btn', onClick: () => setPickerOpen(!pickerOpen) }, '资料库') : null
+        ),
+        pickerOpen ? h(
+          'div',
+          { className: 'lw-qmedia-picker' },
+          h('span', { className: 'lw-count' }, '从课程资料库选择：'),
+          choices.map((asset) => h('button', { key: asset.path, type: 'button', className: 'lw-qmedia-pick', title: asset.label, onClick: () => addExisting(asset) }, asset.label))
+        ) : null,
+        itemList
+      );
+    }
+    function QuestionEditor({ question, index, onChange, onRemove, depth = 0, call, courseId, assets, onError, onUploadFile, resolveUrl, onFormula }) {
       const patch = (next) => onChange({ ...question, ...next });
+      const mediaProps = (slot, label) => ({
+        question, slot, label, call, courseId, assets, onError, resolveUrl,
+        onChange: (media) => patch({ media })
+      });
       const label = depth === 0 ? `${index + 1}.` : '';
       return h(
         'div',
@@ -7737,39 +8124,65 @@ a { color: #2563eb; }
           h('span', { className: 'lw-count' }, '分'),
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: onRemove }, '删除')
         ),
-        h(MathField, {
-          multiline: true,
-          rows: 2,
-          placeholder: '题干（可点 fx 插入物理/数学公式）',
-          value: question.stem ?? '',
-          onChange: (value) => patch({ stem: value })
+        h(QuestionStemRich, {
+          question, onChange, onUploadFile, resolveUrl, onFormula
         }),
+        h(MediaSlot, { ...mediaProps('stem', '题干附件（音频/视频/文件）'), compact: true }),
         question.kind === 'choice' ? h(
           'div',
           { className: 'lw-qopts' },
           (question.options ?? []).map(
-            (option, optionIndex) => h(
-              'div',
-              { key: optionIndex, className: 'lw-qopt' },
-              h('span', { className: 'lw-qopt-label' }, OPTION_LABELS[optionIndex] ?? optionIndex + 1),
-              h(MathField, {
-                placeholder: `选项 ${OPTION_LABELS[optionIndex] ?? optionIndex + 1}`,
-                value: option,
-                onChange: (value) => {
-                  const options = [...question.options ?? []];
-                  options[optionIndex] = value;
-                  patch({ options });
-                }
-              }),
-              h(
-                'button',
-                {
-                  className: 'lw-btn lw-btn-ghost',
-                  onClick: () => patch({ options: (question.options ?? []).filter((_, at2) => at2 !== optionIndex) })
-                },
-                '−'
-              )
-            )
+            (option, optionIndex) => {
+              const optionLabel = OPTION_LABELS[optionIndex] ?? String(optionIndex + 1);
+              const isAnswer = (question.answer ?? '') === optionLabel;
+              return h(
+                'div',
+                { key: optionIndex, className: 'lw-qopt-wrap' },
+                h(
+                  'div',
+                  { className: 'lw-qopt' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'lw-qopt-label' + (isAnswer ? ' lw-qopt-label-on' : ''),
+                      title: isAnswer ? '取消正确答案' : `将 ${optionLabel} 设为正确答案`,
+                      'aria-label': isAnswer ? `取消 ${optionLabel} 正确答案` : `将 ${optionLabel} 设为正确答案`,
+                      onMouseDown: (event) => event.preventDefault(),
+                      onClick: () => patch({ answer: isAnswer ? '' : optionLabel })
+                    },
+                    optionLabel
+                  ),
+                  h(MathField, {
+                    placeholder: `选项 ${optionLabel}`,
+                    value: option,
+                    onChange: (value) => {
+                      const options = [...question.options ?? []];
+                      options[optionIndex] = value;
+                      patch({ options });
+                    }
+                  }),
+                  h(
+                    'button',
+                    {
+                      className: 'lw-btn lw-btn-ghost',
+                      onClick: () => {
+                        const options = (question.options ?? []).filter((_, at2) => at2 !== optionIndex);
+                        let answer = question.answer ?? '';
+                        if (answer === optionLabel) answer = '';
+                        else if (OPTION_LABELS.includes(answer)) {
+                          const answerIndex = OPTION_LABELS.indexOf(answer);
+                          if (answerIndex > optionIndex) answer = OPTION_LABELS[answerIndex - 1];
+                        }
+                        patch({ options, answer });
+                      }
+                    },
+                    '−'
+                  )
+                ),
+                h(MediaSlot, { ...mediaProps(`option:${optionIndex}`, `${optionLabel} 选项附件`), inline: true })
+              );
+            }
           ),
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => patch({ options: [...question.options ?? [], ''] }) }, '+ 选项'),
           h(
@@ -7787,7 +8200,8 @@ a { color: #2563eb; }
                 (label2) => h('option', { key: label2 || 'empty', value: label2 }, label2 || '未选择')
               )
             )
-          )
+          ),
+          h(MediaSlot, mediaProps('answer', '答案附件（可传图片/文件）'))
         ) : null,
         question.kind === 'judge' ? h(
           'div',
@@ -7802,31 +8216,38 @@ a { color: #2563eb; }
             },
             h('option', { value: 'true' }, '正确'),
             h('option', { value: 'false' }, '错误')
-          )
+          ),
+          h(MediaSlot, mediaProps('answer', '答案附件（可传图片/文件）'))
         ) : null,
-        question.kind === 'blank' ? h(MathField, {
+      question.kind === 'blank' ? h(
+        'div',
+        null,
+        h(MathField, {
           placeholder: '各空答案，用中文分号分隔',
-          value: (question.answers ?? []).join('；'),
-          onChange: (value) => patch({ answers: value.split('；') })
-        }) : null,
-        question.kind === 'short' ? h(
-          'div',
-          null,
-          h(MathField, {
-            multiline: true,
-            rows: 3,
-            placeholder: '参考答案',
-            value: question.answer ?? '',
-            onChange: (value) => patch({ answer: value })
-          }),
-          h('textarea', {
-            className: 'lw-area',
-            rows: 2,
-            placeholder: '评分点，一行一条',
-            value: (question.points ?? []).join("\n"),
-            onChange: (event) => patch({ points: event.target.value.split("\n") })
-          })
-        ) : null,
+          value: blankAnswers(question).join('；'),
+          onChange: (value) => patch({ answers: value.split('；'), answer: '' })
+        }),
+        h(MediaSlot, mediaProps('answer', '答案附件（可传图片/文件）'))
+      ) : null,
+      question.kind === 'short' ? h(
+        'div',
+        null,
+        h(MathField, {
+          multiline: true,
+          rows: 3,
+          placeholder: '参考答案',
+          value: question.answer ?? '',
+          onChange: (value) => patch({ answer: value })
+        }),
+        h(MediaSlot, mediaProps('answer', '答案附件（可传图片/文件）')),
+        h('textarea', {
+          className: 'lw-area',
+          rows: 2,
+          placeholder: '评分点，一行一条',
+          value: (question.points ?? []).join("\n"),
+          onChange: (event) => patch({ points: event.target.value.split("\n") })
+        })
+      ) : null,
         question.kind === 'group' ? h(
           'div',
           null,
@@ -7836,6 +8257,13 @@ a { color: #2563eb; }
               question: child,
               index: childIndex,
               depth: depth + 1,
+              call,
+              courseId,
+              assets,
+              onError,
+              onUploadFile,
+              resolveUrl,
+              onFormula,
               onChange: (next) => {
                 const children = [...question.children ?? []];
                 children[childIndex] = next;
@@ -7884,11 +8312,14 @@ a { color: #2563eb; }
             value: question.explain ?? '',
             onChange: (value) => patch({ explain: value })
           })
-        )
+        ),
+        h(MediaSlot, mediaProps('explain', '解析附件'))
       );
     }
     const QuestionEditorMemo = React.memo(QuestionEditor, (prev, next) =>
       prev.question === next.question && prev.index === next.index && prev.depth === next.depth
+      && prev.assets === next.assets && prev.call === next.call
+      && prev.onUploadFile === next.onUploadFile && prev.resolveUrl === next.resolveUrl
     );
     function shuffleList(list) {
       const copy2 = [...list];
@@ -9273,7 +9704,7 @@ a { color: #2563eb; }
         )
       );
     }
-    function HomeworkPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice, scope = 'homework' }) {
+    function HomeworkPanel({ course, rows, mutate, call, assets, uploadFile, loadMedia, onExport, onChaoxing, onPrintPdf, onNotice, scope = 'homework' }) {
       const isExam = scope === 'exam';
       const library = useMemo(
         () => (course.assignmentLibrary ?? []).filter((item) => (item.kind ?? 'homework') === scope),
@@ -9282,7 +9713,11 @@ a { color: #2563eb; }
       const homework = course.homework ?? [];
       const exams = course.exams ?? [];
       const [openId, setOpenId] = useState(null);
+      const [detail, setDetail] = useState(false);
       const [draft, setDraft] = useState(null);
+      const [activeIndex, setActiveIndex] = useState(0);
+      const [dragQuestion, setDragQuestion] = useState(null);
+      const [dropQuestion, setDropQuestion] = useState(null);
       const [dialog, setDialog] = useState(null);
       const [saving, setSaving] = useState(false);
       const [preview, setPreview] = useState(null);
@@ -9292,6 +9727,7 @@ a { color: #2563eb; }
       const [page, setPage] = useState(0);
       const [expanded, setExpanded] = useState(null);
       const [rowMenu, setRowMenu] = useState(null);
+      const [formulaInsert, setFormulaInsert] = useState(null);
       const PAGE_SIZE = 20;
       const releases = isExam ? exams : homework;
       const scheduledPapers = new Set(releases.map((item) => item.libraryId)).size;
@@ -9313,6 +9749,7 @@ a { color: #2563eb; }
       useEffect(() => {
         if (openId === 'new') return;
         setDraft(current ? JSON.parse(JSON.stringify(current)) : null);
+        setActiveIndex(0);
       }, [openId, current?.updatedAt]);
       const save = async (nextDraft) => {
         setSaving(true);
@@ -9326,6 +9763,8 @@ a { color: #2563eb; }
               knowledge: nextDraft.knowledge,
               difficulty: nextDraft.difficulty,
               questions: nextDraft.questions,
+              durationMinutes: nextDraft.durationMinutes,
+              totalScore: nextDraft.totalScore,
               kind: scope
             }
           });
@@ -9333,7 +9772,10 @@ a { color: #2563eb; }
           if (!nextDraft.id) {
             const list = updated.assignmentLibrary ?? [];
             const created = list[list.length - 1];
-            if (created) setOpenId(created.id);
+            if (created) {
+              setOpenId(created.id);
+              setDetail(isExam);
+            }
           }
           onNotice?.({ text: `已保存「${nextDraft.title}」` });
         } finally {
@@ -9353,7 +9795,7 @@ a { color: #2563eb; }
           fields: [
             { key: 'date', label: '考试日期', value: '', type: 'date' },
             { key: 'time', label: '开始时间', value: '09:00', type: 'time' },
-            { key: 'minutes', label: '时长（分钟）', value: '90' },
+            { key: 'minutes', label: '时长（分钟）', value: String(assignment?.durationMinutes || 90) },
             { key: 'room', label: '考场', value: '' },
             { key: 'className', label: '班级（多个用逗号分隔）', value: '', wide: true }
           ],
@@ -9449,24 +9891,6 @@ a { color: #2563eb; }
             h('div', { className: 'lw-mid-title' }, isExam ? '试卷库' : '作业库'),
             h('div', { className: 'lw-count', style: { marginTop: 4 } }, isExam ? `${library.length} 份试卷 · 已安排 ${scheduledPapers} 场（${releases.length} 个班）` : `${library.length} 份作业 · 已布置 ${releases.length} 次`)
           ),
-          h(
-            'button',
-            {
-              className: 'lw-btn lw-btn-ghost',
-              title: '开学日期用于把「第 N 周」换算成具体截止日期',
-              onClick: () => setDialog({
-                title: '开学日期',
-                hint: '截止时间 = 开学日期 + 周次 + 星期 + 附加天数。换学期只改这里，所有布置的截止时间自动重排。',
-                columns: 1,
-                fields: [{ key: 'startDate', label: '开学日期', value: course.fields?.startDate ?? '', type: 'date' }],
-                confirm: '保存',
-                onSubmit: (values) => void mutate('update', {
-                  patch: { fields: { ...course.fields ?? {}, startDate: values.startDate } }
-                })
-              })
-            },
-            course.fields?.startDate ? `开学日期 ${course.fields.startDate}` : '设置开学日期'
-          ),
           h('div', { className: 'lw-grow' }),
           h(
             'button',
@@ -9547,8 +9971,14 @@ a { color: #2563eb; }
           current ? null : h('button', {
             className: 'lw-btn lw-btn-primary',
             onClick: () => {
-              const fresh = { id: '', title: isExam ? '未命名试卷' : '未命名作业', note: '', knowledge: '', difficulty: '易', questions: [], kind: scope };
+              const fresh = {
+                id: '', title: isExam ? '未命名试卷' : '未命名作业', note: '', knowledge: '', difficulty: '易',
+                durationMinutes: isExam ? 90 : '', totalScore: isExam ? 100 : '',
+                questions: [], kind: scope
+              };
               setDraft(fresh);
+              setActiveIndex(0);
+              setDetail(false);
               setOpenId('new');
             }
           }, isExam ? '+ 新建试卷' : '+ 新建作业')
@@ -9556,88 +9986,255 @@ a { color: #2563eb; }
         current || openId === 'new' ? h(
           'div',
           null,
-          draft ? h(
-            'div',
-            { className: 'lw-hw-editor' },
-            h(
+          current && detail ? h(PaperDetail, {
+            key: current.id,
+            course,
+            call,
+            resolveUrl: loadMedia,
+            assignment: current,
+            record: (isExam ? exams : homework).find((item) => item.libraryId === current.id) ?? null,
+            onBack: () => { setOpenId(null); setDetail(false); },
+            onEdit: () => setDetail(false),
+            onExport: (mode, format) => onExport(current, mode, format, null),
+            onPrintPdf: onPrintPdf ? () => onPrintPdf(current, 'student') : null
+          }) : draft ? (() => {
+            const list = draft.questions ?? [];
+            const index = Math.min(activeIndex, Math.max(0, list.length - 1));
+            const active = list[index];
+            const total = list.reduce((sum, q) => sum + scoreOf(q), 0);
+            const patchDraft = (next) => setDraft((prev) => prev ? { ...prev, ...next } : prev);
+            const addQuestion = (kind, at2) => {
+              setDraft((prev) => prev ? { ...prev, questions: [...prev.questions ?? [], newQuestion(kind, at2)] } : prev);
+              setActiveIndex(list.length);
+            };
+            const updateQuestion = (at2, next) => setDraft((prev) => {
+              if (!prev) return prev;
+              const questions = [...prev.questions ?? []];
+              questions[at2] = next;
+              return { ...prev, questions };
+            });
+            const removeQuestion = (at2) => {
+              setDraft((prev) => prev ? { ...prev, questions: (prev.questions ?? []).filter((_, at2_) => at2_ !== at2) } : prev);
+              setActiveIndex((prev) => Math.max(0, Math.min(prev, Math.max(0, list.length - 2))));
+            };
+            const moveQuestion = (from, to) => {
+              if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || from < 0 || to < 0) return;
+              const insertAt = from < to ? to - 1 : to;
+              setDraft((prev) => {
+                if (!prev) return prev;
+                const questions = [...(prev.questions ?? [])];
+                if (from >= questions.length || to >= questions.length) return prev;
+                const [moved] = questions.splice(from, 1);
+                questions.splice(insertAt, 0, moved);
+                return { ...prev, questions };
+              });
+              setActiveIndex(insertAt);
+            };
+            const countApplied = (questions, scope) => (questions ?? []).reduce((sum, q) => {
+              if (q.kind === 'group' && (q.children ?? []).length > 0) return sum + countApplied(q.children, scope);
+              return sum + (scope === 'all' || q.kind === scope ? 1 : 0);
+            }, 0);
+            const openBatchScore = () => {
+              if (list.length === 0) return;
+              const scopeChoices = [
+                { value: 'all', label: `全部题目（${countApplied(list, 'all')} 题）` },
+                ...QUESTION_TYPES.map((type) => ({ value: type.key, label: `${type.name}（${countApplied(list, type.key)} 题）` }))
+                  .filter((choice) => !choice.label.includes('（0 题）'))
+              ];
+              setDialog({
+                title: '批量设置分值',
+                hint: '按题型统一设置分值；复合题的总分由其子题累计，会一并设置。',
+                columns: 1,
+                fields: [
+                  { key: 'scope', label: '应用范围', value: 'all', choices: scopeChoices },
+                  { key: 'score', label: '每题分值', value: '2', type: 'number' }
+                ],
+                confirm: '应用',
+                onSubmit: (values) => {
+                  const score = Number(values.score);
+                  if (!Number.isFinite(score) || score < 0 || score > 1000) {
+                    onNotice?.({ text: '请输入 0–1000 之间的分值' });
+                    return;
+                  }
+                  const apply = (question) => {
+                    if (question.kind === 'group' && (question.children ?? []).length > 0) {
+                      return { ...question, score: 0, children: question.children.map(apply) };
+                    }
+                    return values.scope === 'all' || question.kind === values.scope ? { ...question, score } : question;
+                  };
+                  const count = countApplied(list, values.scope);
+                  setDraft((prev) => prev ? { ...prev, questions: (prev.questions ?? []).map(apply) } : prev);
+                  onNotice?.({ text: `已把 ${count} 道题的分值设为 ${score} 分` });
+                }
+              });
+            };
+            const editorStemBrief = (item) => {
+              const raw = item.stemHtml ? plainFromStemHtml(item.stemHtml) : String(item.stem ?? '');
+              return raw.replace(/```[^\n`]*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || '（未填写题干）';
+            };
+            return h(
               'div',
-              { className: 'lw-qrow' },
-              h('input', {
-                className: 'lw-input',
-                placeholder: '作业标题',
-                value: draft.title ?? '',
-                onChange: (event) => setDraft({ ...draft, title: event.target.value })
-              }),
-              h('input', {
-                className: 'lw-input',
-                placeholder: '知识点',
-                style: { maxWidth: 160 },
-                value: draft.knowledge ?? '',
-                onChange: (event) => setDraft({ ...draft, knowledge: event.target.value })
-              }),
+              { className: 'lw-paper-editor' },
               h(
-                'select',
-                {
-                  className: 'lw-input lw-qselect',
-                  value: draft.difficulty ?? '易',
-                  onChange: (event) => setDraft({ ...draft, difficulty: event.target.value })
-                },
-                ['易', '中', '难'].map((level) => h('option', { key: level, value: level }, level))
-              )
-            ),
-            h('textarea', {
-              className: 'lw-area',
-              rows: 2,
-              placeholder: '说明 / 要求',
-              value: draft.note ?? '',
-              onChange: (event) => setDraft({ ...draft, note: event.target.value })
-            }),
-            (draft.questions ?? []).map(
-              (question, index) => h(QuestionEditorMemo, {
-                key: question.id,
-                question,
-                index,
-                onChange: (next) => {
-                  setDraft((current) => {
-                    if (!current) return current;
-                    const questions = [...current.questions ?? []];
-                    questions[index] = next;
-                    return { ...current, questions };
-                  });
-                },
-                onRemove: () => setDraft((current) => current
-                  ? { ...current, questions: (current.questions ?? []).filter((_, at2) => at2 !== index) }
-                  : current
-                )
-              })
-            ),
-            h(
-              'div',
-              { className: 'lw-qrow' },
-              QUESTION_TYPES.map(
-                (type, at2) => h(
+                'div',
+                { className: 'lw-paper-editor-top' },
+                h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => { setOpenId(null); setDetail(false); } }, '← 返回列表'),
+                h('input', {
+                  className: 'lw-input lw-paper-editor-title',
+                  placeholder: isExam ? '试卷标题' : '作业标题',
+                  value: draft.title ?? '',
+                  onChange: (event) => patchDraft({ title: event.target.value })
+                }),
+                isExam ? h(
+                  'label',
+                  { className: 'lw-paper-editor-field' },
+                  '考试时长',
+                  h('input', {
+                    className: 'lw-input lw-paper-editor-num',
+                    type: 'number',
+                    min: 1,
+                    max: 600,
+                    placeholder: '90',
+                    value: draft.durationMinutes ?? '',
+                    onChange: (event) => patchDraft({ durationMinutes: event.target.value })
+                  }),
+                  '分钟'
+                ) : null,
+                isExam ? h(
+                  'label',
+                  { className: 'lw-paper-editor-field' },
+                  '总分',
+                  h('input', {
+                    className: 'lw-input lw-paper-editor-num',
+                    type: 'number',
+                    min: 0,
+                    max: 1000,
+                    placeholder: String(total || 100),
+                    value: draft.totalScore ?? '',
+                    onChange: (event) => patchDraft({ totalScore: event.target.value })
+                  }),
+                  '分'
+                ) : null,
+                h('span', { className: 'lw-grow' }),
+                h('span', { className: 'lw-count' }, `${list.length} 题 · ${isExam ? '题目合计' : '共'} ${total} 分`),
+                h(
                   'button',
-                  {
-                    key: type.key,
-                    className: 'lw-btn',
-                    onClick: () => setDraft({ ...draft, questions: [...draft.questions ?? [], newQuestion(type.key, at2)] })
-                  },
-                  `+ ${type.name}`
+                  { className: 'lw-btn lw-btn-primary', disabled: saving, onClick: () => void save(draft) },
+                  saving ? '保存中…' : isExam ? '保存试卷' : '保存作业'
+                )
+              ),
+              h(
+                'div',
+                { className: 'lw-paper-editor-body' },
+                h(
+                  'aside',
+                  { className: 'lw-paper-editor-nav' },
+                  h('div', { className: 'lw-paper-nav-group' }, `题量 ${list.length}，${isExam ? '题目合计' : '总分'} ${total} 分${list.length > 1 ? ' · 同题型内可拖拽排序' : ''}`),
+                  list.length === 0 ? h('div', { className: 'lw-empty-block' }, '点右侧「添加题目」开始录题') : (() => {
+                    const groups = [];
+                    list.forEach((question, at2) => {
+                      const kind = question.kind ?? 'short';
+                      let group = groups.find((entry) => entry.kind === kind);
+                      if (!group) {
+                        group = { kind, label: QUESTION_TYPES.find((type) => type.key === kind)?.name ?? kind, items: [] };
+                        groups.push(group);
+                      }
+                      group.items.push({ question, at2 });
+                    });
+                    return groups.map((group) => h(
+                      'div',
+                      { key: group.kind },
+                      h('div', { className: 'lw-paper-nav-group' }, `${group.label}（${group.items.length} 题）`),
+                      group.items.map(({ question, at2 }) => {
+                        const brief = editorStemBrief(question);
+                        const kind = question.kind ?? 'short';
+                        return h(
+                          'button',
+                          {
+                            key: question.id,
+                            draggable: true,
+                            className: 'lw-paper-nav-item'
+                              + (at2 === index ? ' lw-paper-nav-item-on' : '')
+                              + (dragQuestion?.from === at2 ? ' lw-paper-nav-item-drag' : '')
+                              + (dropQuestion === at2 ? ' lw-paper-nav-item-drop' : ''),
+                            title: `${brief} · 拖动可调整同题型顺序`,
+                            onClick: () => setActiveIndex(at2),
+                            onDragStart: (event) => {
+                              event.dataTransfer.setData('application/x-lw-question-move', String(at2));
+                              event.dataTransfer.effectAllowed = 'move';
+                              setDragQuestion({ from: at2, kind });
+                            },
+                            onDragOver: (event) => {
+                              if (!dragQuestion || dragQuestion.from === at2 || dragQuestion.kind !== kind) return;
+                              event.preventDefault();
+                              event.dataTransfer.dropEffect = 'move';
+                              if (dropQuestion !== at2) setDropQuestion(at2);
+                            },
+                            onDragLeave: () => setDropQuestion((prev) => prev === at2 ? null : prev),
+                            onDrop: (event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const raw = event.dataTransfer.getData('application/x-lw-question-move');
+                              const from = raw !== '' ? Number(raw) : dragQuestion?.from;
+                              setDragQuestion(null);
+                              setDropQuestion(null);
+                              if (!Number.isInteger(from) || from < 0 || from === at2 || from >= list.length) return;
+                              if ((list[from].kind ?? 'short') !== kind) return;
+                              moveQuestion(from, at2);
+                            },
+                            onDragEnd: () => { setDragQuestion(null); setDropQuestion(null); }
+                          },
+                          h('span', null, `${at2 + 1}.`),
+                          h('span', { className: 'lw-paper-editor-stem' }, brief),
+                          h('span', { className: 'lw-paper-nav-score' }, scoreOf(question) ? `(${scoreOf(question)}分)` : '')
+                        );
+                      })
+                    ));
+                  })()
+                ),
+                h(
+                  'div',
+                  { className: 'lw-paper-editor-main' },
+                  h(
+                    'div',
+                    { className: 'lw-paper-editor-toolbar' },
+                    h('span', { className: 'lw-count' }, '添加题目'),
+                    QUESTION_TYPES.map((type, at2) => h('button', {
+                      key: type.key, className: 'lw-chip', onClick: () => addQuestion(type.key, at2)
+                    }, type.name)),
+                    h('button', {
+                      key: 'batch-score', className: 'lw-btn lw-btn-ghost', disabled: list.length === 0,
+                      title: '按题型批量统一设置题目分值', onClick: openBatchScore
+                    }, '批量设分'),
+                    h('span', { className: 'lw-grow' }),
+                    active && index > 0 ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setActiveIndex(index - 1) }, '← 上一题') : null,
+                    active && index < list.length - 1 ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setActiveIndex(index + 1) }, '下一题 →') : null
+                  ),
+                  active ? h(QuestionEditorMemo, {
+                    key: active.id,
+                    question: active,
+                    index,
+                    call,
+                    courseId: course?.id,
+                    assets,
+                    onError: (message) => onNotice?.({ text: message }),
+                    onUploadFile: uploadFile,
+                    resolveUrl: loadMedia,
+                    onFormula: (insert, opts) => setFormulaInsert({ insert, initial: opts?.initial ?? '', display: opts?.display ?? false }),
+                    onChange: (next) => updateQuestion(index, next),
+                    onRemove: () => removeQuestion(index)
+                  }) : h('div', { className: 'lw-empty-block' }, '还没有题目，点上方「添加题目」开始录题。'),
+                  h('textarea', {
+                    className: 'lw-area',
+                    rows: 2,
+                    placeholder: '说明 / 要求（试卷说明）',
+                    value: draft.note ?? '',
+                    onChange: (event) => patchDraft({ note: event.target.value })
+                  })
                 )
               )
-            ),
-            h(
-              'div',
-              { className: 'lw-qrow' },
-              h('span', { className: 'lw-count' }, `${countQuestions(draft.questions)} 题 · 共 ${(draft.questions ?? []).reduce((sum, q) => sum + scoreOf(q), 0)} 分`),
-              h('span', { className: 'lw-grow' }),
-              h(
-                'button',
-                { className: 'lw-btn lw-btn-primary', disabled: saving, onClick: () => void save(draft) },
-                saving ? '保存中…' : '保存作业'
-              )
-            )
-          ) : null
+            );
+          })() : null
         ) : h(
           'div',
           { className: 'lw-hw-list' },
@@ -9750,7 +10347,10 @@ a { color: #2563eb; }
                       h(
                         'div',
                         { className: 'lw-row-actions' },
-                        h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => setOpenId(assignment.id) }, '打开'),
+                        h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => {
+                          setOpenId(assignment.id);
+                          setDetail(isExam);
+                        } }, '打开'),
                         h(
                           'button',
                           {
@@ -9818,7 +10418,7 @@ a { color: #2563eb; }
                               isExam ? h(
                                 'td',
                                 null,
-                                `${record.minutes || 90} 分钟${record.room ? ` · ${record.room}` : ''}`
+                                `${record.minutes || assignment.durationMinutes || 90} 分钟${record.room ? ` · ${record.room}` : ''}`
                               ) : h(
                                 'td',
                                 null,
@@ -9891,6 +10491,12 @@ a { color: #2563eb; }
               setRowMenu(null);
               openPreview(item, null);
             } }, '预览'),
+            h('button', { className: 'lw-ctx-item', onClick: () => {
+              const item = rowMenu.assignment;
+              setRowMenu(null);
+              setOpenId(item.id);
+              setDetail(false);
+            } }, '编辑'),
             h(
               'button',
               {
@@ -9957,15 +10563,31 @@ a { color: #2563eb; }
         dialog ? h(PromptDialog, { dialog, onClose: () => setDialog(null) }) : null,
         batchOpen ? h(BatchImportDialog, {
           onImport: (imported) => {
-            const base2 = draft && (openId === 'new' || current) ? draft : { id: '', title: isExam ? '未命名试卷' : '未命名作业', note: '', knowledge: '', difficulty: '易', questions: [], kind: scope };
+            const base2 = draft && (openId === 'new' || current)
+              ? draft
+              : {
+                  id: '', title: isExam ? '未命名试卷' : '未命名作业', note: '', knowledge: '', difficulty: '易',
+                  durationMinutes: isExam ? 90 : '', totalScore: isExam ? 100 : '',
+                  questions: [], kind: scope
+                };
             setDraft({ ...base2, questions: [...base2.questions ?? [], ...imported] });
+            setActiveIndex(Math.max(0, (base2.questions ?? []).length));
+            setDetail(false);
             setOpenId('new');
             onNotice?.({ text: `已导入 ${imported.length} 道题，可继续编辑或保存` });
           },
           onClose: () => setBatchOpen(false)
         }) : null,
+        formulaInsert ? h(MathDialog, {
+          initial: formulaInsert.initial,
+          initialDisplay: formulaInsert.display,
+          onApply: (latex) => formulaInsert.insert(latex),
+          onClose: () => setFormulaInsert(null)
+        }) : null,
         preview ? h(HomeworkPreview, {
           course,
+          call,
+          resolveUrl: loadMedia,
           assignment: preview.assignment,
           record: preview.record,
           teacher: preview.teacher,
@@ -9992,6 +10614,7 @@ a { color: #2563eb; }
       const [reading, setReading] = useState(false);
       const [localError, setLocalError] = useState(null);
       const [pwdAlert, setPwdAlert] = useState(null);
+      const [dragOverFile, setDragOverFile] = useState(false);
       const restorePwdRef = useRef(null);
       const list = Array.isArray(courses) ? courses : [];
       const loadDirBackups = useCallback(async () => {
@@ -10028,36 +10651,36 @@ a { color: #2563eb; }
         window.setTimeout(focus2, 60);
       };
       const toggle = (id) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+      const acceptRestoreFile = (chosen) => {
+        if (!chosen) return;
+        if (chosen.size > 100 * 1024 * 1024) {
+          setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限。`);
+          return;
+        }
+        setLocalError(null);
+        setPwdAlert(null);
+        setFile(chosen);
+        const focus2 = () => {
+          const el = restorePwdRef.current;
+          if (!el) return;
+          el.focus();
+          el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+          el.animate?.(
+            [
+              { boxShadow: '0 0 0 0 rgba(37,99,235,.42)' },
+              { boxShadow: '0 0 0 9px rgba(37,99,235,0)' }
+            ],
+            { duration: 650, easing: 'ease-out' }
+          );
+        };
+        focus2();
+        window.setTimeout(focus2, 60);
+      };
       const pickFile2 = () => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = '.dshbak';
-        input.onchange = () => {
-          const chosen = input.files && input.files[0];
-          if (!chosen) return;
-          if (chosen.size > 100 * 1024 * 1024) {
-            setLocalError(`这个文件有 ${(chosen.size / 1024 / 1024).toFixed(0)}MB，超过 100MB 上限。`);
-            return;
-          }
-          setLocalError(null);
-          setPwdAlert(null);
-          setFile(chosen);
-          const focus2 = () => {
-            const el = restorePwdRef.current;
-            if (!el) return;
-            el.focus();
-            el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-            el.animate?.(
-              [
-                { boxShadow: '0 0 0 0 rgba(37,99,235,.42)' },
-                { boxShadow: '0 0 0 9px rgba(37,99,235,0)' }
-              ],
-              { duration: 650, easing: 'ease-out' }
-            );
-          };
-          focus2();
-          window.setTimeout(focus2, 60);
-        };
+        input.onchange = () => acceptRestoreFile(input.files && input.files[0]);
         input.click();
       };
       const submit = async () => {
@@ -10312,16 +10935,44 @@ a { color: #2563eb; }
               h('div', { className: 'lw-label' }, '备份包文件'),
               h(
                 'button',
-                { className: `lw-filepick ${file ? 'lw-filepick-has' : ''}`, onClick: pickFile2, style: { marginBottom: 12 }, title: file ? file.name : '点击选择加密备份包或课程包' },
+                {
+                  className: `lw-filepick ${file ? 'lw-filepick-has' : ''} ${dragOverFile ? 'lw-filepick-drop' : ''}`,
+                  onClick: pickFile2,
+                  style: { marginBottom: 12 },
+                  title: file ? file.name : '点击选择，或直接把加密备份包拖到这里',
+                  onDragEnter: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setDragOverFile(true);
+                  },
+                  onDragOver: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.dataTransfer.dropEffect = 'copy';
+                    if (!dragOverFile) setDragOverFile(true);
+                  },
+                  onDragLeave: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (!event.currentTarget.contains(event.relatedTarget)) setDragOverFile(false);
+                  },
+                  onDrop: (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setDragOverFile(false);
+                    const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+                    if (dropped) acceptRestoreFile(dropped);
+                  }
+                },
                 h('span', { className: 'lw-filepick-icon' }, h(LibIcon, { name: file ? 'file' : 'folder', size: 22 })),
                 h(
                   'span',
                   { className: 'lw-filepick-main' },
-                  h('span', { className: 'lw-filepick-title' }, file ? file.name : '选择加密备份包（.dshbak）'),
+                  h('span', { className: 'lw-filepick-title' }, dragOverFile ? '松开即可使用此备份包' : file ? file.name : '选择加密备份包（.dshbak）'),
                   h(
                     'span',
                     { className: 'lw-filepick-sub' },
-                    file ? `${(file.size / 1024).toFixed(0)} KB · 点击可重新选择` : '点击选择 .dshbak 加密备份包'
+                    dragOverFile ? '支持 .dshbak 加密备份包，最大 100MB' : file ? `${(file.size / 1024).toFixed(0)} KB · 点击或拖入可重新选择` : '点击选择，或直接把 .dshbak 加密备份包拖到这里'
                   )
                 )
               ),
@@ -10389,11 +11040,11 @@ a { color: #2563eb; }
         )
       );
     }
-    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing, onPrintPdf }) {
+    function HomeworkPreview({ course, assignment, record, teacher: allowTeacher, onToggleTeacher, onClose, onExport, onChaoxing, onPrintPdf, call, resolveUrl }) {
       const teacher = Boolean(allowTeacher) && !course?.studentEdition;
       const total = (assignment.questions ?? []).reduce((sum, question2) => sum + scoreOf(question2), 0);
       const due = record ? dueDateOf(record, course) : '';
-      const examNote = record?.date ? `${record.date} ${record.time || ''}${record.minutes ? ` · ${record.minutes} 分钟` : ''}${record.room ? ` · ${record.room}` : ''}`.trim() : '';
+      const examNote = record?.date ? `${record.date} ${record.time || ''}${record.minutes || assignment.durationMinutes ? ` · ${record.minutes || assignment.durationMinutes} 分钟` : ''}${record.room ? ` · ${record.room}` : ''}`.trim() : '';
       const isExamPaper = assignment.kind === 'exam' || Boolean(record?.date);
       const paperLabel = isExamPaper ? '试卷' : '作业';
       const sectionLabels = { choice: '选择题', judge: '判断题', blank: '填空题', short: '简答题', group: '综合题' };
@@ -10410,14 +11061,26 @@ a { color: #2563eb; }
       const sectionNumber = (index) => ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'][index] ?? String(index + 1);
       const mathHtml = (text2) => ({ dangerouslySetInnerHTML: { __html: renderMathHtml(text2) } });
       const question = (item, number) => {
-        const head = h(
-          'div',
-          { className: 'lw-pv-q' },
-          h('span', { className: 'lw-pv-num' }, number),
-          h('span', mathHtml(item.stem || '（未填写题干）')),
-          h('span', { className: 'lw-pv-score' }, scoreOf(item) ? `${scoreOf(item)} 分` : '')
-        );
+        const stem = item.stem || '（未填写题干）';
+        const richStem = Boolean(item.stemHtml) || /```|\n/.test(stem);
+        const head = richStem
+          ? h(
+              'div',
+              { className: 'lw-paper-short-head' },
+              h('span', { className: 'lw-pv-num' }, number),
+              h('span', { className: 'lw-pv-score' }, scoreOf(item) ? `${scoreOf(item)} 分` : '')
+            )
+          : h(
+              'div',
+              { className: 'lw-pv-q' },
+              h('span', { className: 'lw-pv-num' }, number),
+              h('div', mathHtml(stem)),
+              h('span', { className: 'lw-pv-score' }, scoreOf(item) ? `${scoreOf(item)} 分` : '')
+            );
         const blocks = [head];
+        if (item.stemHtml) blocks.push(h(RichStemView, { html: item.stemHtml, resolveUrl }));
+        else if (richStem) blocks.push(renderStemBlocks(stem, mathHtml));
+        blocks.push(h(MediaDisplay, { question: item, slot: 'stem', call, resolveUrl }));
         if (item.kind === 'choice') {
           blocks.push(
             h(
@@ -10428,6 +11091,7 @@ a { color: #2563eb; }
               )
             )
           );
+          (item.options ?? []).forEach((_, index) => blocks.push(h(MediaDisplay, { question: item, slot: `option:${index}`, call, resolveUrl })));
         }
         if (item.kind === 'judge') blocks.push(h('div', { className: 'lw-pv-opts' }, '（　）正确　　（　）错误'));
         if (item.kind === 'blank') blocks.push(h('div', { className: 'lw-pv-opts' }, '答：____________________'));
@@ -10436,11 +11100,17 @@ a { color: #2563eb; }
           const answers = [];
           if (item.kind === 'choice') answers.push(`答案：${item.answer || '—'}`);
           if (item.kind === 'judge') answers.push(`答案：${item.answer === 'true' ? '正确' : '错误'}`);
-          if (item.kind === 'blank') answers.push(`答案：${(item.answers ?? []).join('；') || '—'}`);
+          if (item.kind === 'blank') answers.push(`答案：${blankAnswers(item).join('；') || '—'}`);
           if (item.kind === 'short' && item.answer) answers.push(`参考答案：${item.answer}`);
           if ((item.points ?? []).length > 0) answers.push(`评分点：${item.points.join('；')}`);
-          if (answers.length > 0) blocks.push(h('div', { className: 'lw-pv-answer', ...mathHtml(answers.join('　')) }));
-          if (item.explain) blocks.push(h('div', { className: 'lw-pv-explain', ...mathHtml(`解析：${item.explain}`) }));
+          if (answers.length > 0) {
+            blocks.push(h('div', { className: 'lw-pv-answer', ...mathHtml(answers.join('　')) }));
+            blocks.push(h(MediaDisplay, { question: item, slot: 'answer', call, resolveUrl }));
+          }
+          if (item.explain) {
+            blocks.push(h('div', { className: 'lw-pv-explain', ...mathHtml(`解析：${item.explain}`) }));
+            blocks.push(h(MediaDisplay, { question: item, slot: 'explain', call, resolveUrl }));
+          }
         }
         if (item.kind === 'group') {
           (item.children ?? []).forEach((child, index) => {
@@ -10560,11 +11230,224 @@ a { color: #2563eb; }
         )
       );
     }
-    function ExamPanel({ course, rows, mutate, onExport, onChaoxing, onPrintPdf, onNotice }) {
+    function PaperDetail({ course, assignment, record, onBack, onEdit, onExport, onPrintPdf, call, resolveUrl }) {
+      const [showAnswer, setShowAnswer] = useState(false);
+      const [activeKey, setActiveKey] = useState('');
+      const qRefs = useRef({});
+      const questions = assignment.questions ?? [];
+      const total = questions.reduce((sum, item) => sum + scoreOf(item), 0);
+      const declaredTotal = Number(assignment.totalScore) || 0;
+      const minutes = Number(assignment.durationMinutes) || Number(record?.minutes) || 0;
+      const examNote = record?.date ? `${record.date} ${record.time || ''}${record.minutes || assignment.durationMinutes ? ` · ${record.minutes || assignment.durationMinutes} 分钟` : ''}${record.room ? ` · ${record.room}` : ''}`.trim() : '';
+      const sectionLabels = { choice: '选择题', judge: '判断题', blank: '填空题', short: '简答题', group: '综合题' };
+      const sections = [];
+      questions.forEach((item, index) => {
+        const kind = item.kind ?? 'short';
+        let section = sections.find((entry) => entry.kind === kind);
+        if (!section) {
+          section = { kind, label: sectionLabels[kind] ?? '其他题目', items: [] };
+          sections.push(section);
+        }
+        section.items.push({ item, key: `q-${index}`, number: String(index + 1) });
+      });
+      const sectionNumber = (index) => ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'][index] ?? String(index + 1);
+      const mathHtml = (text2) => ({ dangerouslySetInnerHTML: { __html: renderMathHtml(text2) } });
+      /** Split a stem into prose and fenced code blocks, preserving line breaks. */
+      const parseStemBlocks = (text2) => {
+        const src = String(text2 ?? '');
+        const blocks = [];
+        const fence = /```([^\n`]*)\n?([\s\S]*?)```/g;
+        let last = 0;
+        for (const match of src.matchAll(fence)) {
+          const prose = src.slice(last, match.index).trimEnd();
+          if (prose.trim()) blocks.push({ type: 'text', value: prose });
+          const code = match[2].replace(/\n$/, '');
+          if (code.trim()) blocks.push({ type: 'code', lang: (match[1] || '').trim(), value: code });
+          last = match.index + match[0].length;
+        }
+        const tail = src.slice(last).trimEnd();
+        if (tail.trim()) blocks.push({ type: 'text', value: tail });
+        return blocks.length ? blocks : [{ type: 'text', value: src }];
+      };
+      const plainStem = (text2) => {
+        const raw = String(text2 ?? '').replace(/```[^\n]*/g, ' ');
+        const commentEnd = raw.indexOf('*/');
+        const head = commentEnd >= 0 && commentEnd < 600 ? raw.slice(0, commentEnd) : raw;
+        return head.split('\n')
+          .map((line) => line.trim().replace(/^\/\*+/, ''))
+          .filter((line) => line && !/^[-_*=\s]+$/.test(line))
+          .slice(0, commentEnd >= 0 && commentEnd < 600 ? 2 : 1)
+          .join(' ')
+          .replace(/[-_*=]{6,}/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      };
+      const renderStem = (text2) => h(
+        'div',
+        { className: 'lw-paper-stem' },
+        parseStemBlocks(text2).map((block, index) => block.type === 'code'
+          ? h(
+              'div',
+              { key: index, className: 'lw-paper-code-wrap' },
+              block.lang ? h('div', { className: 'lw-paper-code-lang' }, block.lang) : null,
+              h('pre', { className: 'lw-paper-code' }, h('code', { dangerouslySetInnerHTML: { __html: escapeHtml(block.value) } }))
+            )
+          : String(block.value).split('\n').map((line, li) => h(
+              'div',
+              { key: `${index}-${li}`, className: 'lw-paper-stem-line', ...mathHtml(line || ' ') }
+            )))
+      );
+      const jumpTo = (key) => {
+        setActiveKey(key);
+        qRefs.current[key]?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      };
+      const renderQuestion = (item, number, key, topLevel) => {
+        const stem = item.stem || '（未填写题干）';
+        const richStem = Boolean(item.stemHtml) || item.kind === 'short' || /```|\n/.test(stem);
+        const head = richStem
+          ? h(
+              'div',
+              { className: 'lw-paper-short-head' },
+              h('span', { className: 'lw-pv-num' }, number),
+              h('span', { className: 'lw-pv-score' }, scoreOf(item) ? `${scoreOf(item)} 分` : '')
+            )
+          : h(
+              'div',
+              { className: 'lw-pv-q' },
+              h('span', { className: 'lw-pv-num' }, number),
+              h('span', mathHtml(stem)),
+              h('span', { className: 'lw-pv-score' }, scoreOf(item) ? `${scoreOf(item)} 分` : '')
+            );
+        const stemBody = item.stemHtml
+          ? h(RichStemView, { html: item.stemHtml, resolveUrl, className: 'lw-paper-stem-html' })
+          : richStem ? renderStem(stem) : null;
+        const blocks = [head, stemBody, h(MediaDisplay, { question: item, slot: 'stem', call, resolveUrl })].filter(Boolean);
+        if (item.kind === 'choice') {
+          blocks.push(
+            h(
+              'div',
+              { className: 'lw-pv-opts' },
+              (item.options ?? []).map((option, index) => h('div', { key: index, ...mathHtml(`${'ABCDEFGH'[index] ?? index + 1}. ${option || '—'}`) }))
+            )
+          );
+          (item.options ?? []).forEach((_, index) => blocks.push(h(MediaDisplay, { question: item, slot: `option:${index}`, call, resolveUrl })));
+        }
+        if (item.kind === 'judge') blocks.push(h('div', { className: 'lw-pv-opts' }, '（　）正确　　（　）错误'));
+        if (item.kind === 'blank') blocks.push(h('div', { className: 'lw-pv-opts' }, '答：____________________'));
+        if (item.kind === 'short') blocks.push(h('div', { className: 'lw-paper-short-answer' }, '答：'));
+        if (showAnswer && !course?.studentEdition) {
+          const answers = [];
+          if (item.kind === 'choice') answers.push(`答案：${item.answer || '—'}`);
+          if (item.kind === 'judge') answers.push(`答案：${item.answer === 'true' ? '正确' : '错误'}`);
+          if (item.kind === 'blank') answers.push(`答案：${blankAnswers(item).join('；') || '—'}`);
+          if (item.kind === 'short' && item.answer) answers.push(`参考答案：${item.answer}`);
+          if ((item.points ?? []).length > 0) answers.push(`评分点：${item.points.join('；')}`);
+          if (answers.length > 0) {
+            blocks.push(h('div', { className: 'lw-pv-answer', ...mathHtml(answers.join('　')) }));
+            blocks.push(h(MediaDisplay, { question: item, slot: 'answer', call, resolveUrl }));
+          }
+          if (item.explain) {
+            blocks.push(h('div', { className: 'lw-pv-explain', ...mathHtml(`解析：${item.explain}`) }));
+            blocks.push(h(MediaDisplay, { question: item, slot: 'explain', call, resolveUrl }));
+          }
+        }
+        if (item.kind === 'group') {
+          (item.children ?? []).forEach((child, index) => blocks.push(renderQuestion(child, `${number}.${index + 1}`, `${key}.${index}`, false)));
+        }
+        return h(
+          'div',
+          {
+            key,
+            className: 'lw-paper-q' + (topLevel && activeKey === key ? ' lw-paper-q-on' : ''),
+            ...(topLevel ? { ref: (el) => { qRefs.current[key] = el; } } : {})
+          },
+          blocks
+        );
+      };
+      return h(
+        'div',
+        { className: 'lw-paper-detail' },
+        h(
+          'div',
+          { className: 'lw-paper-detail-bar' },
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onBack }, '← 返回列表'),
+          h('div', { className: 'lw-paper-detail-title', title: assignment.title }, assignment.title || '未命名试卷'),
+          h('span', { className: 'lw-paper-detail-meta' }, `总题量 ${countQuestions(questions)} · 总分 ${declaredTotal || total} 分${declaredTotal && declaredTotal !== total ? `（题目合计 ${total} 分）` : ''}${minutes ? ` · 时长 ${minutes} 分钟` : ''}`),
+          h('span', { className: 'lw-grow' }),
+          course?.studentEdition ? null : h(
+            'label',
+            { className: 'lw-paper-detail-check' },
+            h('input', { type: 'checkbox', checked: showAnswer, onChange: (event) => setShowAnswer(event.target.checked) }),
+            '显示答案'
+          ),
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onEdit }, '编辑'),
+          onPrintPdf ? h('button', { className: 'lw-btn lw-btn-ghost', onClick: onPrintPdf }, '导出 PDF') : null,
+          h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => onExport('student', 'docx') }, '导出学生版'),
+          course?.studentEdition ? null : h('button', { className: 'lw-btn lw-btn-solid', onClick: () => onExport('teacher', 'docx') }, '导出教师版')
+        ),
+        h(
+          'div',
+          { className: 'lw-paper-detail-body' },
+          h(
+            'div',
+            { className: 'lw-paper-nav' },
+            sections.map((section, sectionIndex) => {
+              const sectionScore = section.items.reduce((sum, entry) => sum + scoreOf(entry.item), 0);
+              return h(
+                'div',
+                { key: section.kind },
+                h('div', { className: 'lw-paper-nav-group' }, `${sectionNumber(sectionIndex)}、${section.label}（共 ${countQuestions(section.items.map((entry) => entry.item))} 题，${sectionScore} 分）`),
+                section.items.map((entry) => h(
+                  'button',
+                  {
+                    key: entry.key,
+                    className: 'lw-paper-nav-item' + (activeKey === entry.key ? ' lw-paper-nav-item-on' : ''),
+                    title: plainStem(entry.item.stem),
+                    onClick: () => jumpTo(entry.key)
+                  },
+                  h('span', null, `${entry.number}.`),
+                  h('span', null, plainStem(entry.item.stem).slice(0, 16) || '（未填写题干）'),
+                  h('span', { className: 'lw-paper-nav-score' }, scoreOf(entry.item) ? `(${scoreOf(entry.item)}分)` : '')
+                ))
+              );
+            })
+          ),
+          h(
+            'div',
+            { className: 'lw-paper-main' },
+            h(
+              'div',
+              { className: 'lw-pv-paper' },
+              h(
+                'div',
+                { className: 'lw-pv-paper-head' },
+                h('div', { className: 'lw-pv-paper-title' }, assignment.title || '未命名试卷'),
+                h('div', { className: 'lw-pv-paper-sub' }, [course.fields?.name, examNote, `总分：${declaredTotal || total} 分`, examNote.includes('分钟') ? null : minutes ? `考试时长：${minutes} 分钟` : null].filter(Boolean).join('　·　'))
+              ),
+              sections.length === 0 ? h('div', { className: 'lw-empty-block' }, '这份试卷还没有题目，点右上角「编辑」添加。') : sections.map((section, sectionIndex) => {
+                const sectionScore = section.items.reduce((sum, entry) => sum + scoreOf(entry.item), 0);
+                return h(
+                  'div',
+                  { key: section.kind },
+                  h('div', { className: 'lw-pv-section' }, `${sectionNumber(sectionIndex)}、${section.label}（共 ${countQuestions(section.items.map((entry) => entry.item))} 题，${sectionScore} 分）`),
+                  section.items.map((entry) => renderQuestion(entry.item, entry.number, entry.key, true))
+                );
+              }),
+              h('div', { className: 'lw-pv-foot' }, `共 ${countQuestions(questions)} 题 · 满分 ${total} 分`)
+            )
+          )
+        )
+      );
+    }
+    function ExamPanel({ course, rows, mutate, call, assets, uploadFile, loadMedia, onExport, onChaoxing, onPrintPdf, onNotice }) {
       return h(HomeworkPanel, {
         course,
         rows,
         mutate,
+        call,
+        assets,
+        uploadFile,
+        loadMedia,
         scope: 'exam',
         onExport,
         onChaoxing,
@@ -11075,7 +11958,7 @@ a { color: #2563eb; }
             h(
               'div',
               { className: 'lw-library-toolbar' },
-              readOnly ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: onUpload }, label.upload),
+              readOnly ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => onUpload?.(folderId || '') }, label.upload),
               templateMode && onDesignReport ? h('button', {
                 className: 'lw-btn',
                 title: '按本校表格设计学校报告模板，生成空白 Word 模板并用于成绩分析报告',
