@@ -430,7 +430,7 @@ test('gradebookConclusion uses the DSH-configured model and returns the five rev
       assert.equal(req.headers.authorization, 'Bearer test-key');
       const payload = JSON.parse(body);
       assert.equal(payload.model, 'test-model');
-      assert.match(payload.messages[1].content, /"软件2401"/);
+      assert.match(payload.messages[1].content, /"班级"/);
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({
         choices: [{

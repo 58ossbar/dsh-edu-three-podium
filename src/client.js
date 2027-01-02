@@ -333,21 +333,34 @@ export function factory(require) {
           setSecBusy(false);
         }
       };
-      const secRow = (title, key) => h(
-        'div',
-        { className: 'lw-sec-row' },
-        h('div', { className: 'lw-sec-main' }, h('div', { className: 'lw-sec-title' }, title)),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: `lw-sec-switch ${secInfo?.[key] ? 'lw-sec-switch-on' : ''}`,
-            disabled: secBusy || !secInfo,
-            onClick: () => void setSecOption({ [key]: !secInfo?.[key] })
-          },
-          secInfo?.[key] ? '开启' : '关闭'
-        )
-      );
+      const secRow = (title, key, icon, desc) => {
+        const on = !!secInfo?.[key];
+        return h(
+          'div',
+          { className: 'lw-sec-row' },
+          h('span', { className: 'lw-sec-ico', 'aria-hidden': 'true' }, h(LibIcon, { name: icon, size: 17, strokeWidth: 1.8 })),
+          h(
+            'div',
+            { className: 'lw-sec-main' },
+            h('div', { className: 'lw-sec-title' }, title),
+            desc ? h('span', { className: 'lw-sec-info', title: desc, 'aria-label': desc }, 'i') : null
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': on ? 'true' : 'false',
+              'aria-label': title,
+              title: on ? '已开启，点击关闭' : '已关闭，点击开启',
+              className: `lw-sec-switch ${on ? 'lw-sec-switch-on' : ''}`,
+              disabled: secBusy || !secInfo,
+              onClick: () => void setSecOption({ [key]: !on })
+            },
+            h('span', { className: 'lw-sec-knob', 'aria-hidden': 'true' })
+          )
+        );
+      };
       const activeTheme = THEMES.find((item) => item.key === prefs.theme) ?? THEMES[0];
       const themePreview = (item) => {
         const p = item.p;
@@ -585,19 +598,20 @@ export function factory(require) {
                 'div',
                 null,
                 secError ? h('div', { className: 'lw-modal-alert' }, secError) : null,
+                h('div', { className: 'lw-sec-heading' }, '总开关'),
                 h(
                   'div',
-                  { className: 'lw-settings-card' },
-                  secRow('屏幕上自动打码', 'maskDisplay'),
-                  secRow('导出文件自动脱敏', 'maskExport'),
-                  secRow('发给 AI 前脱敏', 'maskAi'),
-                  secRow('本机加密保存成绩明细', 'encryptGradeRows'),
-                  secRow('新导入只保留统计', 'statsOnly'),
-                ),
-                h(
-                  'div',
-                  { className: 'lw-settings-card', style: { marginTop: 10 } },
-                  secRow('允许 AI 分析成绩', 'aiNetwork'),
+                  { className: 'lw-settings-card lw-sec-card' },
+                  h(
+                    'div',
+                    { className: 'lw-sec-grid' },
+                    secRow('屏幕上自动打码', 'maskDisplay', 'eyeOff', '成绩表列表中学生姓名、学号、班级显示为掩码（如 张*明、******0101），只影响展示，不改落盘原始数据。'),
+                    secRow('导出文件自动脱敏', 'maskExport', 'file', '两份学校报告（HTML 与 Word）中的教师姓名、班级名、所属单位以及手机号、身份证号自动打码，课程名保留。'),
+                    secRow('发给 AI 前脱敏', 'maskAi', 'sparkles', '默认开启；发给 AI 的简报去掉教师姓名、课程名、学期、考核名称与各班级名，只发送汇总与逐题统计。'),
+                    secRow('本机加密保存成绩明细', 'encryptGradeRows', 'lock', '成绩明细以 AES-256-GCM 密文保存在本机，切换时自动加密或解密；密钥单独存放在数据目录 privacy.key，请随备份一并保存。'),
+                    secRow('新导入只保留统计', 'statsOnly', 'data', '新导入的成绩表不保存学生明细，只保留人数、分数段、及格率、逐题等统计；开启后无法重算明细，不删除历史已导入明细。'),
+                    secRow('允许 AI 分析成绩', 'aiNetwork', 'globe', '默认开启；关闭后「AI 分析生成结论」只走本地成绩结论、完全不出网。')
+                  )
                 ),
                 h('button', {
                   type: 'button',
@@ -1071,7 +1085,7 @@ ${articleAnimCss()}
 .lw-shared-intro { display:flex; align-items:flex-start; gap:14px; }
 .lw-shared-empty .lw-welcome-mark { margin:0; flex:none; width:46px; height:46px; border-radius:13px; }
 .lw-shared-intro-text { flex:1; min-width:0; }
-.lw-shared-empty .lw-welcome-title { font-size:18px; line-height:1.35; }
+.lw-shared-empty .lw-welcome-title { font-size:13.5px; line-height:1.45; }
 .lw-shared-empty .lw-welcome-sub { margin-top:6px; max-width:none; text-align:left; }
 .lw-shared-drop { display:flex; align-items:center; gap:12px; width:100%; margin-top:16px; padding:13px 14px; border:1.5px dashed color-mix(in srgb, var(--lw-accent) 42%, var(--lw-line)); border-radius:12px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease, box-shadow .14s ease; }
 .lw-shared-drop:hover:not(:disabled) { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); }
@@ -1736,12 +1750,22 @@ button.lw-bk-check:hover { border-color:color-mix(in srgb, var(--lw-accent) 28%,
 .lw-font-card-check { margin-left:auto; color:var(--lw-accent); font-size:12px; font-weight:800; }
 .lw-font-card-desc { margin-top:3px; font-size:10.5px; color:var(--lw-muted); line-height:1.45; }
 @media (max-width:760px) { .lw-theme-grid, .lw-font-grid { grid-template-columns:1fr; } }
-.lw-sec-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--lw-line); }
-.lw-sec-row:last-child { border-bottom:0; }
-.lw-sec-main { flex:1; min-width:0; }
-.lw-sec-title { font-size:12.5px; font-weight:600; }
-.lw-sec-switch { flex:none; border:1px solid var(--lw-line); background:transparent; color:var(--lw-muted); border-radius:999px; padding:3px 10px; font:inherit; font-size:11.5px; cursor:pointer; }
-.lw-sec-switch-on { border-color:var(--lw-accent); background:color-mix(in srgb,var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-weight:600; }
+.lw-sec-heading { font-size:13px; font-weight:650; color:var(--lw-text); margin:0 0 10px 2px; }
+.lw-sec-card { padding:16px 18px; }
+.lw-sec-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 22px; }
+.lw-sec-row { display:flex; align-items:center; gap:10px; min-width:0; }
+.lw-sec-ico { width:46px; height:38px; flex:none; display:grid; place-items:center; border-radius:9px; border:1px solid color-mix(in srgb, var(--lw-accent) 20%, var(--lw-line)); background:linear-gradient(160deg, color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)), color-mix(in srgb, var(--lw-accent) 5%, var(--lw-soft))); color:var(--lw-accent); }
+.lw-sec-main { flex:1; min-width:0; display:flex; align-items:center; gap:5px; }
+.lw-sec-title { font-size:12.5px; font-weight:600; line-height:1.4; }
+.lw-sec-info { flex:none; width:15px; height:15px; display:inline-grid; place-items:center; border-radius:50%; border:1px solid color-mix(in srgb, var(--lw-muted) 55%, transparent); color:var(--lw-muted); font:italic 700 10px/1 Georgia, serif; cursor:help; }
+.lw-sec-info:hover { border-color:var(--lw-accent); color:var(--lw-accent); }
+.lw-sec-switch { position:relative; flex:none; width:40px; height:22px; padding:0; border:0; border-radius:999px; background:color-mix(in srgb, var(--lw-muted) 36%, var(--lw-line)); cursor:pointer; transition:background .16s ease, box-shadow .16s ease; }
+.lw-sec-switch:focus-visible { outline:2px solid var(--lw-accent); outline-offset:2px; }
+.lw-sec-switch:disabled { opacity:.55; cursor:not-allowed; }
+.lw-sec-knob { position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(15,23,42,.3); transition:transform .16s ease, background .16s ease; }
+.lw-sec-switch-on { background:var(--lw-accent); }
+.lw-sec-switch-on .lw-sec-knob { transform:translateX(18px); background:var(--lw-accent-ink, #fff); }
+@media (max-width:700px) { .lw-sec-grid { grid-template-columns:1fr; } }
 .lw-sec-log { max-height:220px; overflow:auto; }
 .lw-pwd-meter { display:flex; gap:4px; margin-top:7px; }
 .lw-pwd-meter span { height:4px; flex:1; border-radius:2px; background:var(--lw-line); }
@@ -2139,7 +2163,11 @@ ${themeCss}
         shield: 'M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z',
         trash: 'M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6',
         help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2h.01',
-        chevronDown: 'M5.5 8.5 12 15l6.5-6.5'
+        chevronDown: 'M5.5 8.5 12 15l6.5-6.5',
+        eyeOff: 'M3 3l18 18M10.6 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.5 1.3-1.7 3-3.4 4.4M6.4 6.9C4.6 8.2 3.3 9.8 2.5 12c1 2.8 4.5 7 9.5 7 1.4 0 2.7-.3 3.9-.8M9.9 9.9a3 3 0 0 0 4.2 4.2',
+        lock: 'M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13A1.5 1.5 0 0 1 20 12v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-7a1.5 1.5 0 0 1 1.5-1.5zM12 14.5v3',
+        sparkles: 'M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM5.5 14.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z',
+        globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'
       };
       return h(
         'svg',
