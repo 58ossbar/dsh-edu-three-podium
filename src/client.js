@@ -11,7 +11,7 @@ import { passwordStrength } from '../lib/password-strength.js';
 import { marked } from 'marked';
 import { MAX_NUMBERED_DEPTH, nodeDepth, nodeNumbers, numberedLabel } from '../lib/numbering.js';
 import { CLASS_COLORS, classProgress, classProgressHours, sequenceMetrics } from '../lib/teaching-progress.js';
-import { nodeHours } from '../lib/hours.js';
+import { courseHours, nodeHours } from '../lib/hours.js';
 import { renderMathHtml, renderMathInHtml, hasMath, escapeHtml, MATH_PALETTE, MATH_TEMPLATES } from '../lib/math.js';
 import { parseQuestionText } from '../lib/question-import.js';
 import { KATEX_CSS, katexCssFor } from '../lib/katex-style.js';
@@ -20,7 +20,8 @@ import { mindmapLayout, mindmapTruncate, mindmapClassBadges, mindmapFitView, min
 export function factory(require) {
     const React = require('react');
     const h = React.createElement;
-    const { useCallback, useEffect, useMemo, useRef, useState } = React;
+    const { useCallback, useContext, useEffect, useMemo, useRef, useState } = React;
+    const ThemeContext = React.createContext('light');
     const RichText = createRichText(React);
     const PANEL_ID = 'lesson-workbench';
     const STATUS = {
@@ -76,30 +77,63 @@ export function factory(require) {
     };
     const SEC_RESULT_LABEL = { ok: '成功', failed: '失败', blocked: '已拦截', sent: '已发送' };
     const THEMES = [
-      { key: 'native', label: '原生清透 (Native)', swatch: '#2f6feb' },
-      { key: 'cream', label: '末日纸感 (Cream)', swatch: '#b45309' },
-      { key: 'claude', label: 'Claude 暖书卷 (Claude)', swatch: '#b4532a' },
-      { key: 'bit8', label: '8-Bit 掌机 (8-Bit)', swatch: '#4ade80' },
-      { key: 'mint', label: '晴空薄荷 (Mint)', swatch: '#0f9f7e' },
-      { key: 'glass', label: '晴空玻璃 (Glass)', swatch: '#4f6edb' },
-      { key: 'eink', label: '护眼墨水屏 (E-Ink)', swatch: '#111827' },
-      { key: 'blueprint', label: '工程晒图 (Blueprint)', swatch: '#38bdf8' },
-      { key: 'riso', label: '波普孔版 (Riso)', swatch: '#e11d48' },
-      { key: 'mica', label: '云母流光 (Mica)', swatch: '#7c5cd6' },
-      { key: 'song', label: '宋韵朱砂 (Song)', swatch: '#b23a2b' },
-      { key: 'aqua', label: '晴空水晶 (Aqua)', swatch: '#0284c7' },
-      { key: 'gazette', label: '铅字晨报 (Gazette)', swatch: '#8a5a00' }
+      {
+        key: 'light', label: '浅色 (Light)', dark: false,
+        desc: '干净通透的中性浅色，清爽百搭，日常备课首选',
+        p: { bg: '#f5f7fb', surface: '#ffffff', field: '#ffffff', soft: '#eef2f8', line: '#dfe5ef', text: '#16233a', muted: '#5b6b82', accent: '#2f6feb', accentInk: '#ffffff', scheme: 'light' }
+      },
+      {
+        key: 'dark', label: '深色 (Dark)', dark: true,
+        desc: '与 DeepSeek Harness 深色一致的黑灰配色，夜间或投屏更专注',
+        p: { bg: '#151517', surface: '#232324', field: '#2c2c2e', soft: '#353638', line: '#ffffff1f', text: '#f9fafb', muted: '#adb2b8', accent: '#f9fafb', accentInk: '#151517', scheme: 'dark' }
+      },
+      {
+        key: 'wechat', label: '微信绿 (WeChat)', dark: false,
+        desc: '清爽明快的微信绿，亲切自然，适合日常课件展示',
+        p: { bg: '#f2faf5', surface: '#fdfffe', field: '#ffffff', soft: '#e3f5ea', line: '#c9e8d6', text: '#163024', muted: '#4f7761', accent: '#0b8043', accentInk: '#ffffff', scheme: 'light' }
+      },
+      {
+        key: 'campus', label: '校园 (Campus)', dark: false,
+        desc: '暖纸配学院赭，温润克制，久读不累',
+        p: { bg: '#f5f1e8', surface: '#fffdf7', field: '#fffefa', soft: '#ebe3d3', line: '#d8cdb8', text: '#30291f', muted: '#6d6251', accent: '#8c5828', accentInk: '#ffffff', scheme: 'light' }
+      },
+      {
+        key: 'blue', label: '蓝色 (Blue)', dark: false,
+        desc: '清透雾蓝配钴蓝，理性清爽，通用备课首选',
+        p: { bg: '#edf2fb', surface: '#fbfdff', field: '#ffffff', soft: '#e3ecfa', line: '#cfddf2', text: '#182a46', muted: '#566c92', accent: '#2458c4', accentInk: '#ffffff', scheme: 'light' }
+      },
+      {
+        key: 'red', label: '红色 (Red)', dark: false,
+        desc: '宣纸底配朱砂红，庄重明快，适合专题教学',
+        p: { bg: '#fbf2f0', surface: '#fffbf9', field: '#ffffff', soft: '#f6e3df', line: '#eacdc7', text: '#3d2421', muted: '#875f59', accent: '#b52b2b', accentInk: '#ffffff', scheme: 'light' }
+      }
     ];
+    const LEGACY_THEME_MAP = {
+      native: 'light', sggreen: 'wechat', mint: 'wechat',
+      cream: 'campus', claude: 'campus', song: 'campus', gazette: 'campus', eink: 'campus',
+      glass: 'blue', aqua: 'blue', mica: 'blue', bit8: 'dark', blueprint: 'dark', riso: 'red'
+    };
+    const themeCss = THEMES.map((item) => {
+      const p = item.p;
+      return `.lw-root[data-lw-theme='${item.key}'] { --lw-bg:${p.bg}; --lw-surface:${p.surface}; --lw-field:${p.field}; --lw-soft:${p.soft}; --lw-line:${p.line}; --lw-text:${p.text}; --lw-muted:${p.muted}; --lw-accent:${p.accent}; --lw-accent-ink:${p.accentInk}; color-scheme:${p.scheme}; }`;
+    }).join('\n');
+    // 深色主题的班级色板对齐宿主暗色 token，避免总览出现固定亮蓝；其余主题保持原色板不变。
+    const DARK_CLASS_COLORS = ['#f9fafb', '#7aaaff', '#6ee7b7', '#fbbf24', '#c4b5fd', '#fb7185', '#67e8f9', '#bef264'];
+    const classColor = (theme, index) => {
+      const palette = theme === 'dark' ? DARK_CLASS_COLORS : CLASS_COLORS;
+      return palette[index % palette.length];
+    };
     const FONTS = [
-      { key: 'system', label: '跟随系统 / 风格 (Style Font)', stack: 'inherit' },
-      { key: 'youyuan', label: '幼圆等宽 (YouYuan)', stack: '"YouYuan", "STYouYuan", "Microsoft YaHei", sans-serif' },
-      { key: 'songkai', label: '中宋 + 楷书 (Song + Kai)', stack: '"Songti SC", STSong, SimSun, KaiTi, serif' },
-      { key: 'fangsong', label: '工程仿宋 (FangSong)', stack: 'FangSong, STFangsong, "FangSong_GB2312", serif' },
-      { key: 'poster', label: '重磅画报黑 (Poster)', stack: '"Arial Black", "Microsoft YaHei", "PingFang SC", sans-serif' },
-      { key: 'retro98', label: '千禧新宋 (Retro 98)', stack: '"MS Sans Serif", Tahoma, SimSun, sans-serif' },
-      { key: 'serif', label: '思源书宋 (Serif)', stack: '"Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", serif' },
-      { key: 'modern', label: '现代思源黑 (Modern)', stack: '"Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif' }
+      { key: 'yahei', label: '微软雅黑 (Microsoft YaHei)', stack: '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif', desc: '系统自带、清晰稳重，投屏与打印最稳妥' },
+      { key: 'sourcehan', label: '思源黑体 (Source Han Sans)', stack: '"Source Han Sans SC", "Source Han Sans CN", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif', desc: '开源专业黑体，字面匀称，长文阅读舒适' },
+      { key: 'harmony', label: '鸿蒙字体 (HarmonyOS Sans)', stack: '"HarmonyOS Sans SC", "HarmonyOS Sans", "MiSans", "Microsoft YaHei", sans-serif', desc: '现代轻盈，屏幕显示通透清爽' },
+      { key: 'alibaba', label: '阿里普惠体 (Alibaba PuHuiTi)', stack: '"Alibaba PuHuiTi 3.0", "Alibaba PuHuiTi", "Alibaba PuHuiTi 2.0", "Microsoft YaHei", sans-serif', desc: '圆润亲和，课堂氛围更轻松' }
     ];
+    const LEGACY_FONT_MAP = {
+      system: 'yahei', youyuan: 'yahei', poster: 'yahei', retro98: 'yahei',
+      songkai: 'sourcehan', fangsong: 'sourcehan', serif: 'sourcehan', modern: 'sourcehan'
+    };
+    const LEVEL_OPTIONS = ['小学', '初中', '高中', '本科', '高职', '中职', '研究生', '企业'];
     const GUIDE_STEPS = [
       {
         title: '从一门课开始',
@@ -176,7 +210,7 @@ export function factory(require) {
         subtitle: '教师自己的资料，要能带得走、发得出、收得回。',
         bullets: [
           '「备份 / 恢复」支持整机或选定课程，必须设置密码加密为 .dshbak（AES-256-GCM）；备份目录可指向云盘客户端同步文件夹。',
-          '课程包用于同事间交换，含 manifest、changelog 与导入校验，同样必须加密；只读预览后一键采用并标明来源。',
+          '课程包用于同事间交换，含 manifest、changelog 与导入校验，同样必须加密；导入后作为参考包查看，一键采用为「我的课程」即可自由编辑并标明来源。',
           '发给学生用「导出学生版课程包」：加密前递归剥离题库答案／解析／评分点／知识点，学生只能看教材、做练习。',
           '版本快照可在覆盖前手动留存，删除的课程在回收站保留 30 天。'
         ],
@@ -184,9 +218,16 @@ export function factory(require) {
       }
     ];
     function readPreferences() {
-      const fallback = { theme: 'native', font: 'system', guideSeen: false };
+      const fallback = { theme: 'light', font: 'yahei', guideSeen: false };
       try {
-        return { ...fallback, ...JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') };
+        const saved = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
+        const theme = THEMES.some((item) => item.key === saved.theme)
+          ? saved.theme
+          : LEGACY_THEME_MAP[saved.theme] ?? fallback.theme;
+        const font = FONTS.some((item) => item.key === saved.font)
+          ? saved.font
+          : LEGACY_FONT_MAP[saved.font] ?? fallback.font;
+        return { ...fallback, ...saved, theme, font };
       } catch {
         return fallback;
       }
@@ -307,18 +348,104 @@ export function factory(require) {
           secInfo?.[key] ? '开启' : '关闭'
         )
       );
-      const option = (key, label, active, onClick, swatch) => h(
-        'button',
-        {
-          key,
-          type: 'button',
-          className: `lw-settings-opt ${active ? 'lw-settings-opt-on' : ''}`,
-          onClick
-        },
-        h('span', { className: 'lw-settings-dot', style: { background: swatch } }),
-        h('span', { className: 'lw-settings-opt-name' }, label),
-        active ? h('span', { className: 'lw-settings-check' }, '✓') : null
-      );
+      const activeTheme = THEMES.find((item) => item.key === prefs.theme) ?? THEMES[0];
+      const themePreview = (item) => {
+        const p = item.p;
+        return h(
+          'div',
+          {
+            className: 'lw-theme-preview',
+            style: { background: p.bg, borderBottomColor: p.line }
+          },
+          h(
+            'div',
+            { className: 'lw-theme-pv-bar', style: { background: p.surface, borderBottomColor: p.line } },
+            h('span', { className: 'lw-theme-pv-dot', style: { background: p.accent } }),
+            h('span', { className: 'lw-theme-pv-dot', style: { background: p.line } }),
+            h('span', { className: 'lw-theme-pv-dot', style: { background: p.line } }),
+            h('span', { className: 'lw-theme-pv-search', style: { background: p.soft, borderColor: p.line } })
+          ),
+          h(
+            'div',
+            { className: 'lw-theme-pv-main' },
+            h(
+              'div',
+              { className: 'lw-theme-pv-side', style: { background: p.soft, borderRightColor: p.line } },
+              h('span', { style: { background: p.accent } }),
+              h('span', { style: { background: p.muted, opacity: .45 } }),
+              h('span', { style: { background: p.muted, opacity: .32 } }),
+              h('span', { style: { background: p.muted, opacity: .32 } })
+            ),
+            h(
+              'div',
+              { className: 'lw-theme-pv-body' },
+              h('div', { className: 'lw-theme-pv-line', style: { background: p.text, width: '58%' } }),
+              h('div', { className: 'lw-theme-pv-line', style: { background: p.muted, width: '86%', opacity: .45 } }),
+              h('div', { className: 'lw-theme-pv-line', style: { background: p.muted, width: '72%', opacity: .45 } }),
+              h(
+                'div',
+                { className: 'lw-theme-pv-cards' },
+                h('span', { style: { background: p.surface, borderColor: p.line } }),
+                h('span', { style: { background: p.surface, borderColor: p.line } })
+              ),
+              h('div', { className: 'lw-theme-pv-btn', style: { background: p.accent, color: p.accentInk } }, '备课')
+            )
+          )
+        );
+      };
+      const themeCard = (item) => {
+        const on = prefs.theme === item.key;
+        const match = String(item.label).match(/^(.*?)\s*\(([^)]+)\)$/);
+        return h(
+          'button',
+          {
+            key: item.key,
+            type: 'button',
+            className: `lw-theme-card ${on ? 'lw-theme-card-on' : ''}`,
+            'aria-pressed': on ? 'true' : 'false',
+            onClick: () => onPrefs({ theme: item.key })
+          },
+          themePreview(item),
+          h(
+            'div',
+            { className: 'lw-theme-card-meta' },
+            h(
+              'div',
+              { className: 'lw-theme-card-head' },
+              h('span', { className: 'lw-theme-card-name' }, match ? match[1] : item.label),
+              match ? h('span', { className: 'lw-theme-card-en' }, match[2].toUpperCase()) : null,
+              on ? h('span', { className: 'lw-theme-card-check' }, '✓') : null
+            ),
+            h('div', { className: 'lw-theme-card-desc' }, item.desc)
+          )
+        );
+      };
+      const fontCard = (item) => {
+        const on = prefs.font === item.key;
+        return h(
+          'button',
+          {
+            key: item.key,
+            type: 'button',
+            className: `lw-font-card ${on ? 'lw-font-card-on' : ''}`,
+            'aria-pressed': on ? 'true' : 'false',
+            onClick: () => onPrefs({ font: item.key })
+          },
+          h(
+            'div',
+            { className: 'lw-font-card-sample', style: { fontFamily: item.stack } },
+            h('span', { className: 'lw-font-card-aa' }, 'Aa'),
+            h('span', { className: 'lw-font-card-cn' }, '三尺讲台')
+          ),
+          h(
+            'div',
+            { className: 'lw-font-card-meta' },
+            h('span', { className: 'lw-font-card-name' }, item.label),
+            on ? h('span', { className: 'lw-font-card-check' }, '✓') : null
+          ),
+          h('div', { className: 'lw-font-card-desc' }, item.desc)
+        );
+      };
       return h(
         'div',
         { className: 'lw-mask', onMouseDown: onClose },
@@ -359,31 +486,38 @@ export function factory(require) {
                 null,
                 h(
                   'div',
-                  { className: 'lw-settings-card' },
-                  h('div', { className: 'lw-settings-card-title' }, '界面主题'),
-                  h('div', { className: 'lw-settings-card-sub' }, '选择「三尺讲台」的配色风格，不影响 DSH 宿主全局主题。'),
+                  { className: 'lw-theme-hero' },
                   h(
                     'div',
-                    { className: 'lw-settings-grid' },
-                    THEMES.map(
-                      (item) => option(item.key, item.label, prefs.theme === item.key, () => onPrefs({ theme: item.key }), item.swatch)
-                    )
-                  )
+                    { className: 'lw-theme-hero-mark', style: { background: activeTheme.p.accent, color: activeTheme.p.accentInk } },
+                    h(PodiumMark, { size: 18 })
+                  ),
+                  h(
+                    'div',
+                    { className: 'lw-theme-hero-copy' },
+                    h('div', { className: 'lw-theme-hero-title' }, `当前主题 · ${activeTheme.label}`),
+                    h('div', { className: 'lw-theme-hero-desc' }, activeTheme.desc)
+                  ),
+                  h('span', { className: 'lw-theme-hero-tag' }, activeTheme.dark ? '深色' : '浅色')
+                ),
+                h('div', { className: 'lw-theme-group-title', style: { marginTop: 2 } }, '界面主题'),
+                h(
+                  'div',
+                  { className: 'lw-theme-grid' },
+                  THEMES.map(themeCard)
                 ),
                 h(
                   'div',
-                  { className: 'lw-settings-card' },
+                  { className: 'lw-settings-card', style: { marginTop: 18 } },
                   h('div', { className: 'lw-settings-card-title' }, '界面字体'),
-                  h('div', { className: 'lw-settings-card-sub' }, '只改变工作台界面字体，导出的 Word/HTML 正文仍用文档自身字体。'),
+                  h('div', { className: 'lw-settings-card-sub' }, '只改变工作台界面字体，导出的 Word/HTML 正文仍用文档自身字体；若本机未安装所选字体，会自动回退到微软雅黑 / 系统默认字体。'),
                   h(
                     'div',
-                    { className: 'lw-settings-grid' },
-                    FONTS.map(
-                      (item) => option(item.key, item.label, prefs.font === item.key, () => onPrefs({ font: item.key }), 'transparent')
-                    )
+                    { className: 'lw-font-grid' },
+                    FONTS.map(fontCard)
                   )
                 ),
-                h('div', { className: 'lw-settings-note' }, '选择保存在本机，改完立即生效，下次打开保持。')
+                h('div', { className: 'lw-settings-note' }, '主题与字体保存在本机，改完立即生效，下次打开保持；不影响 DSH 宿主全局主题。')
               ) : current.key === 'backup' ? h(
                 'div',
                 null,
@@ -574,7 +708,7 @@ export function factory(require) {
       );
     }
     const css2 = `
-.lw-root { --lw-accent: var(--dsw-alias-accent, var(--brand, #2f6feb)); --lw-line: var(--dsw-alias-border-subtle, var(--line, rgba(15,23,42,.09))); --lw-soft: var(--dsw-alias-bg-secondary, var(--hover, rgba(15,23,42,.035))); --lw-muted: var(--dsw-alias-text-secondary, var(--ink-2, #64748b)); --lw-text: var(--dsw-alias-text-primary, var(--ink, #0f172a)); --lw-surface: var(--dsw-alias-bg-primary, var(--surface, #fff)); --lw-field: var(--dsw-alias-bg-primary, var(--field, var(--surface, #fff)));
+.lw-root { --lw-accent: var(--dsw-alias-accent, var(--brand, #2f6feb)); --lw-accent-ink: #fff; --lw-line: var(--dsw-alias-border-subtle, var(--line, rgba(15,23,42,.09))); --lw-soft: var(--dsw-alias-bg-secondary, var(--hover, rgba(15,23,42,.035))); --lw-muted: var(--dsw-alias-text-secondary, var(--ink-2, #64748b)); --lw-text: var(--dsw-alias-text-primary, var(--ink, #0f172a)); --lw-surface: var(--dsw-alias-bg-primary, var(--surface, #fff)); --lw-field: var(--dsw-alias-bg-primary, var(--field, var(--surface, #fff)));
   display:flex; flex-direction:column; height:100%; min-height:0; color:var(--lw-text); background:var(--lw-bg, var(--app-bg, var(--lw-surface))); -webkit-font-smoothing:antialiased; }
 .lw-root * { box-sizing:border-box; }
 .lw-guide-modal { width:720px; max-width:94vw; }
@@ -838,15 +972,17 @@ ${articleAnimCss()}
 .lw-cover-tag { position:relative; z-index:2; font-size:10.5px; font-weight:650; letter-spacing:.22em; text-indent:.22em; line-height:1; color:rgba(255,255,255,.9); text-shadow:0 1px 2px rgba(15,23,42,.16); white-space:nowrap; }
 .lw-course:hover .lw-cover-mark { transform:translateY(-1px) scale(1.03); box-shadow:0 11px 24px rgba(15,23,42,.22), inset 0 1px 0 rgba(255,255,255,.3); }
 @media (prefers-reduced-motion: reduce) { .lw-cover-mark { transition:none; } .lw-course:hover .lw-cover-mark { transform:none; } }
-.lw-cover-badge { position:absolute; top:0; right:0; width:44px; height:44px; background:linear-gradient(225deg, rgba(255,255,255,.96), rgba(255,255,255,.88)); clip-path:polygon(0 0, 100% 0, 100% 100%); z-index:3; }
-.lw-cover-badge > i { position:absolute; left:28px; top:15px; transform:translate(-50%,-50%) rotate(45deg); font-style:normal; white-space:nowrap; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:#1f2328; line-height:1; }
-.lw-cover-badge-adopted { background:linear-gradient(225deg, color-mix(in srgb, var(--lw-accent) 92%, white), color-mix(in srgb, var(--lw-accent) 78%, white)); }
-.lw-cover-badge-adopted > i { color:#fff; }
+.lw-cover-badge { position:absolute; top:0; right:0; z-index:3; display:inline-flex; align-items:center; justify-content:center; padding:4px 11px 5px 13px; border-radius:0 11px 0 11px; background:linear-gradient(135deg, color-mix(in srgb, var(--lw-accent) 78%, #ffffff) 0%, var(--lw-accent) 58%, color-mix(in srgb, var(--lw-accent) 82%, #000000) 100%); box-shadow:0 3px 9px color-mix(in srgb, var(--lw-accent) 32%, transparent), inset 0 1px 0 rgba(255,255,255,.38); }
+.lw-cover-badge > i { font-style:normal; white-space:nowrap; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--lw-accent-ink, #fff); line-height:1; text-shadow:0 1px 1px color-mix(in srgb, var(--lw-accent-ink, #000) 22%, transparent); }
+.lw-cover-badge-adopted { background:linear-gradient(135deg, #2dd4bf 0%, #14b8a6 52%, #0f766e 100%); box-shadow:0 3px 9px rgba(15,118,110,.32), inset 0 1px 0 rgba(255,255,255,.34); }
+.lw-cover-badge-adopted > i { color:#fff; text-shadow:0 1px 1px rgba(15,118,110,.32); }
 .lw-course-body { flex:1; display:flex; flex-direction:column; padding:13px 15px 15px; }
 .lw-course-name { font-size:13.5px; font-weight:620; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
 .lw-course-titlerow { display:flex; align-items:center; gap:6px; }
-.lw-more { flex:none; border:0; background:transparent; color:var(--lw-muted); font-size:15px; line-height:1; padding:3px 7px; border-radius:6px; cursor:pointer; }
-.lw-more:hover { background:var(--lw-soft); color:var(--lw-text); }
+.lw-more { flex:none; display:inline-flex; align-items:center; gap:3px; height:24px; padding:0 8px 0 10px; border:1px solid var(--lw-line); border-radius:999px; background:var(--lw-soft); color:var(--lw-text); font:inherit; font-size:11.5px; font-weight:600; line-height:1; cursor:pointer; transition:border-color .14s ease, background .14s ease, color .14s ease; }
+.lw-more:hover, .lw-more[aria-expanded="true"] { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); background:var(--lw-surface); color:var(--lw-accent); }
+.lw-more-caret { display:inline-flex; align-items:center; color:currentColor; transition:transform .14s ease; }
+.lw-more[aria-expanded="true"] .lw-more-caret { transform:rotate(180deg); }
 .lw-menu-wrap { position:relative; flex:none; }
 .lw-menu { position:absolute; right:0; top:calc(100% + 5px); z-index:30; min-width:158px; background:var(--lw-surface); border:1px solid var(--lw-line); border-radius:9px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:5px; display:flex; flex-direction:column; gap:2px; }
 .lw-menu-item { text-align:left; border:0; background:transparent; font:inherit; font-size:12px; color:inherit; padding:7px 9px; border-radius:6px; cursor:pointer; white-space:nowrap; }
@@ -872,6 +1008,47 @@ ${articleAnimCss()}
 .lw-tab-on::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2.5px; border-radius:2px; background:var(--lw-accent); }
 .lw-tab-hint { margin-left:auto; align-self:center; font-size:11.5px; color:var(--lw-muted); }
 .lw-home-body { flex:1; min-height:0; overflow:auto; }
+/* 课程列表：顶部栏 / 二级栏 / 卡片 / 占位引导（新增专属类，不改共享规则） */
+.lw-home-top { display:flex; align-items:center; gap:14px; padding:16px 26px 8px; }
+.lw-home-logo { display:flex; align-items:center; gap:10px; flex:none; min-width:0; }
+.lw-home-search { flex:1; min-width:140px; max-width:420px; margin:0 auto; }
+.lw-home-actions { display:flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
+.lw-btn-home-primary { border-color:var(--lw-accent); background:var(--lw-accent); color:var(--lw-accent-ink, #fff); font-weight:600; }
+.lw-btn-home-primary:hover { background:color-mix(in srgb, var(--lw-accent) 86%, #000); color:#fff; }
+.lw-home-icon-group { display:inline-flex; align-items:center; gap:5px; padding-left:8px; border-left:1px solid var(--lw-line); }
+.lw-home-iconbtn { width:32px; height:32px; display:grid; place-items:center; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--lw-muted); cursor:pointer; }
+.lw-home-iconbtn:hover { border-color:var(--lw-line); background:var(--lw-soft); color:var(--lw-accent); }
+.lw-home-sub { display:flex; align-items:center; gap:22px; padding:6px 26px 0; border-bottom:1px solid var(--lw-line); }
+.lw-home-subtabs { display:flex; align-items:center; gap:22px; }
+.lw-home-subhint { margin-left:auto; font-size:11.5px; color:var(--lw-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lw-home-subtools { display:flex; align-items:center; gap:7px; flex:none; }
+.lw-home-select { border:1px solid var(--lw-line); border-radius:7px; background:var(--lw-surface); color:var(--lw-text); font:inherit; font-size:11.5px; padding:4px 8px; cursor:pointer; }
+.lw-home-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(258px, 1fr)); gap:16px; width:100%; }
+.lw-home-cover-wrap { position:relative; }
+.lw-course .lw-cover-card { height:112px; aspect-ratio:auto; border-radius:11px 11px 0 0; }
+.lw-course .lw-cover-card .lw-cover-mark { width:40px; height:40px; border-radius:12px; }
+.lw-course .lw-cover-card .lw-cover-mark svg { width:22px; height:22px; }
+.lw-course-start { position:absolute; right:10px; bottom:10px; z-index:4; border:0; border-radius:7px; padding:5px 11px; background:var(--lw-accent); color:var(--lw-accent-ink, #fff); font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; opacity:0; transform:translateY(4px); transition:opacity .14s ease, transform .14s ease; box-shadow:0 6px 16px rgba(15,23,42,.2); }
+.lw-home-cover-wrap:hover .lw-course-start, .lw-course-start:focus-visible { opacity:1; transform:translateY(0); }
+.lw-course-opening { border-color:var(--lw-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--lw-accent) 22%, transparent); cursor:progress; }
+.lw-course-opening .lw-course-start { opacity:1; transform:none; pointer-events:none; }
+/* 管理菜单打开时不再浮出「开始备课」，避免和菜单抢注意力 */
+.lw-course.lw-course-menu-open .lw-course-start { opacity:0; transform:translateY(4px); pointer-events:none; }
+.lw-home-guide-link-opening { color:var(--lw-accent); font-weight:650; }
+.lw-course-status { display:inline-flex; align-items:center; flex:none; border-radius:999px; padding:1px 7px; font-size:10px; font-weight:600; background:var(--lw-soft); color:var(--lw-muted); }
+.lw-course-status-pinned { background:color-mix(in srgb, var(--lw-accent) 13%, transparent); color:var(--lw-accent); }
+.lw-course-status-adopted { background:color-mix(in srgb, #14b8a6 13%, transparent); color:#0f766e; }
+.lw-course-meta { display:flex; flex-wrap:wrap; gap:5px 10px; margin-top:9px; }
+.lw-course-meta-item { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--lw-muted); white-space:nowrap; }
+.lw-home-guide { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; margin:20px 26px 32px; }
+.lw-home-guide-card { border:1px solid var(--lw-line); border-radius:12px; padding:14px 16px; background:var(--lw-surface); min-width:0; }
+.lw-home-guide-head { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:650; }
+.lw-home-guide-list { display:flex; flex-direction:column; gap:5px; margin-top:10px; }
+.lw-home-guide-link { text-align:left; border:0; background:transparent; color:var(--lw-muted); font:inherit; font-size:11.5px; cursor:pointer; padding:3px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-home-guide-link:hover { color:var(--lw-accent); }
+.lw-home-guide-link:disabled { opacity:.45; cursor:default; }
+@media (max-width:900px) { .lw-home-top { flex-wrap:wrap; } .lw-home-search { order:3; max-width:none; flex-basis:100%; } .lw-home-sub { flex-wrap:wrap; gap:10px; } .lw-home-subhint { display:none; } }
+
 .lw-pack-progress { flex:1; min-width:160px; margin-right:8px; }
 .lw-pack-progress-text { font-size:11.5px; color:var(--lw-muted); margin-bottom:5px; }
 .lw-progress-track { height:4px; border-radius:99px; background:var(--lw-soft); overflow:hidden; }
@@ -889,6 +1066,166 @@ ${articleAnimCss()}
 .lw-pack-content { max-height:64vh; overflow:auto; padding:0 0 20px; }
 .lw-learn-empty { margin:40px auto; max-width:420px; text-align:center; }
 .lw-learn-empty .lw-welcome-mark { margin:0 auto 16px; }
+.lw-shared-empty { margin:30px auto 44px; max-width:580px; padding:24px 26px 22px; text-align:left; border:1px solid var(--lw-line); border-radius:16px; background:var(--lw-surface); box-shadow:0 10px 28px color-mix(in srgb, var(--lw-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--lw-text) 5%, transparent); transition:border-color .16s ease, box-shadow .16s ease, background .16s ease; }
+.lw-shared-empty-drop, .lw-shared-empty-drop:hover { border-color:var(--lw-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 16%, transparent), 0 12px 30px color-mix(in srgb, var(--lw-text) 8%, transparent); }
+.lw-shared-intro { display:flex; align-items:flex-start; gap:14px; }
+.lw-shared-empty .lw-welcome-mark { margin:0; flex:none; width:46px; height:46px; border-radius:13px; }
+.lw-shared-intro-text { flex:1; min-width:0; }
+.lw-shared-empty .lw-welcome-title { font-size:18px; line-height:1.35; }
+.lw-shared-empty .lw-welcome-sub { margin-top:6px; max-width:none; text-align:left; }
+.lw-shared-drop { display:flex; align-items:center; gap:12px; width:100%; margin-top:16px; padding:13px 14px; border:1.5px dashed color-mix(in srgb, var(--lw-accent) 42%, var(--lw-line)); border-radius:12px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease, box-shadow .14s ease; }
+.lw-shared-drop:hover:not(:disabled) { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); }
+.lw-shared-drop:focus-visible { outline:2px solid var(--lw-accent); outline-offset:1px; }
+.lw-shared-drop:disabled { opacity:.72; cursor:progress; }
+.lw-shared-drop-on, .lw-shared-drop-on:hover:not(:disabled) { border-color:var(--lw-accent); border-style:solid; background:color-mix(in srgb, var(--lw-accent) 14%, var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb, var(--lw-accent) 18%, transparent); }
+.lw-shared-drop-icon { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 13%, transparent); color:var(--lw-accent); }
+.lw-shared-drop-main { display:flex; flex-direction:column; gap:3px; flex:1; min-width:0; }
+.lw-shared-drop-title { font-size:12.5px; font-weight:680; line-height:1.45; }
+.lw-shared-drop-sub { font-size:11px; color:var(--lw-muted); line-height:1.5; }
+.lw-shared-drop-cta { flex:none; padding:6px 12px; border:1px solid color-mix(in srgb, var(--lw-accent) 38%, var(--lw-line)); border-radius:8px; background:var(--lw-surface); color:var(--lw-accent); font-size:11.5px; font-weight:650; transition:background .14s ease, color .14s ease, border-color .14s ease; }
+.lw-shared-drop:hover:not(:disabled) .lw-shared-drop-cta, .lw-shared-drop-on .lw-shared-drop-cta { background:var(--lw-accent); border-color:var(--lw-accent); color:var(--lw-accent-ink, #fff); }
+.lw-shared-empty .lw-import-pwd-box { width:auto; margin:12px 0 0; }
+.lw-shared-steps { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:13px; font-size:11px; line-height:1.5; color:var(--lw-muted); }
+.lw-shared-step { display:inline-flex; align-items:center; gap:6px; }
+.lw-shared-step b { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:999px; background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); font-size:10px; font-weight:700; }
+.lw-shared-step-sep { color:var(--lw-line); }
+.lw-shared-drop-banner { position:sticky; top:0; z-index:2; margin:0 0 12px; padding:10px 14px; border:1.5px dashed var(--lw-accent); border-radius:10px; background:color-mix(in srgb, var(--lw-accent) 12%, var(--lw-surface)); color:var(--lw-accent); font-size:12px; font-weight:650; text-align:center; }
+.lw-modal.lw-bk-modal { width:880px; max-width:94vw; height:700px; max-height:92vh; border-radius:18px; box-shadow:0 28px 72px rgba(15,23,42,.26); }
+.lw-bk-modal .lw-modal-head { padding:16px 22px 13px; align-items:center; gap:13px; }
+.lw-bk-head-mark { width:42px; height:42px; flex:none; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb, var(--lw-accent) 12%, transparent); color:var(--lw-accent); }
+.lw-bk-modal .lw-modal-head h3 { font-size:18px; font-weight:700; }
+.lw-bk-modal .lw-modal-sub { margin:2px 0 0; line-height:1.5; font-size:12px; }
+.lw-bk-modal .lw-modal-body { padding:14px 22px 16px; }
+.lw-bk-modal .lw-modal-foot { padding:12px 22px; }
+.lw-bk-modal .lw-bk-switch { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px; padding:4px; margin-bottom:10px; border-radius:14px; background:color-mix(in srgb, var(--lw-line) 34%, var(--lw-surface)); }
+.lw-bk-modal .lw-bk-switch-item { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:11px; min-height:56px; padding:8px 14px; border:0; border-radius:11px; background:transparent; color:var(--lw-muted); text-align:left; transition:background .16s ease, color .16s ease, box-shadow .16s ease; }
+.lw-bk-modal .lw-bk-switch-item:hover:not(.lw-bk-switch-on) { color:var(--lw-text); background:color-mix(in srgb, var(--lw-surface) 62%, transparent); }
+.lw-bk-modal .lw-bk-switch-item > svg { box-sizing:border-box; width:38px; height:38px; flex:none; padding:8px; border-radius:10px; background:color-mix(in srgb, var(--lw-line) 22%, transparent); color:var(--lw-muted); transition:background .16s ease, color .16s ease; }
+.lw-bk-modal .lw-bk-switch-text { display:flex; flex-direction:column; min-width:0; }
+.lw-bk-modal .lw-bk-switch-title { font-size:15px; font-weight:700; line-height:1.3; }
+.lw-bk-modal .lw-bk-switch-sub { font-size:11.5px; line-height:1.4; }
+.lw-bk-modal .lw-bk-switch-on { background:var(--lw-accent); color:var(--lw-accent-ink, #fff); box-shadow:0 6px 16px color-mix(in srgb, var(--lw-accent) 30%, transparent); }
+.lw-bk-modal .lw-bk-switch-on > svg { background:color-mix(in srgb, var(--lw-accent-ink, #fff) 18%, transparent); color:var(--lw-accent-ink, #fff); }
+.lw-bk-modal .lw-bk-switch-on .lw-bk-switch-title { color:var(--lw-accent-ink, #fff); }
+.lw-bk-modal .lw-bk-switch-on .lw-bk-switch-sub { color:color-mix(in srgb, var(--lw-accent-ink, #fff) 84%, transparent); }
+.lw-bk-pane { display:flex; flex-direction:column; gap:6px; }
+.lw-bk-stepper { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+.lw-bk-step-tab { display:flex; align-items:center; gap:10px; min-height:54px; padding:8px 14px; border:1px solid var(--lw-line); border-radius:12px; background:color-mix(in srgb, var(--lw-line) 9%, var(--lw-surface)); color:var(--lw-muted); font:inherit; text-align:left; cursor:pointer; transition:border-color .14s ease, background .14s ease, color .14s ease; }
+.lw-bk-step-tab:hover:not(:disabled) { border-color:color-mix(in srgb, var(--lw-accent) 28%, var(--lw-line)); color:var(--lw-text); }
+.lw-bk-step-tab:disabled { cursor:default; opacity:.72; }
+.lw-bk-step-tab-no { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; flex:none; border-radius:999px; background:color-mix(in srgb, var(--lw-line) 20%, transparent); color:var(--lw-muted); font-size:12.5px; font-weight:700; }
+.lw-bk-step-tab-main { display:flex; flex-direction:column; min-width:0; }
+.lw-bk-step-tab-title { font-size:13.5px; font-weight:680; line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-bk-step-tab-sub { font-size:11.5px; line-height:1.4; color:var(--lw-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lw-bk-step-tab-on { background:var(--lw-surface); border-color:color-mix(in srgb, var(--lw-accent) 30%, var(--lw-line)); color:var(--lw-text); box-shadow:0 2px 8px rgba(15,23,42,.08); }
+.lw-bk-step-tab-on .lw-bk-step-tab-no { background:var(--lw-accent); color:var(--lw-accent-ink, #fff); }
+.lw-bk-step-tab-on .lw-bk-step-tab-title { color:var(--lw-accent); }
+.lw-bk-step-tab-done .lw-bk-step-tab-no { background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); }
+.lw-bk-step-tab-done .lw-bk-step-tab-title { color:var(--lw-text); }
+.lw-bk-section { padding:14px 18px 15px; border:1px solid var(--lw-line); border-radius:14px; background:color-mix(in srgb, var(--lw-accent) 2.5%, var(--lw-surface)); }
+.lw-bk-modal .lw-modal-alert { margin:0 0 10px; padding:8px 12px; border-radius:10px; font-size:12.5px; line-height:1.5; color:color-mix(in srgb, #dc2626 68%, var(--lw-text)); }
+.lw-bk-modal .lw-pwd-alert { color:color-mix(in srgb, #dc2626 68%, var(--lw-text)); }
+.lw-bk-sec-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; margin-bottom:12px; }
+.lw-bk-sec-no { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; flex:none; border-radius:999px; background:color-mix(in srgb, var(--lw-accent) 14%, transparent); color:var(--lw-accent); font-size:12px; font-weight:700; }
+.lw-bk-sec-title { font-size:14.5px; font-weight:700; color:var(--lw-text); }
+.lw-bk-sec-hint { font-size:12px; color:var(--lw-muted); }
+.lw-bk-sublabel { margin:6px 0 5px; font-size:12.5px; font-weight:600; color:var(--lw-muted); }
+.lw-bk-choices-row { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.lw-bk-choices-col { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+.lw-bk-modal .lw-choice { border-color:var(--lw-line); background:var(--lw-surface); border-radius:11px; padding:10px 13px; gap:9px; align-items:flex-start; }
+.lw-bk-choices-row .lw-choice { align-items:center; }
+.lw-bk-modal .lw-choice-dot { width:16px; font-size:13px; line-height:1.25; }
+.lw-bk-choices-row .lw-choice-dot { margin-top:0; }
+.lw-bk-choices-col .lw-choice-dot { margin-top:2px; }
+.lw-bk-modal .lw-choice-title { font-size:13.5px; line-height:1.4; }
+.lw-bk-modal .lw-choice-sub { font-size:12px; line-height:1.5; margin-top:2px; }
+.lw-bk-modal .lw-choice-on { border-color:color-mix(in srgb, var(--lw-accent) 34%, var(--lw-line)); background:color-mix(in srgb, var(--lw-accent) 4%, var(--lw-surface)); box-shadow:none; }
+.lw-bk-modal .lw-choice-on .lw-choice-title { color:var(--lw-accent); }
+.lw-bk-modal .lw-picklist { margin-top:0; border:1px solid var(--lw-line); border-radius:12px; padding:6px; background:var(--lw-surface); max-height:100px; overflow:auto; }
+.lw-bk-modal .lw-pickrow { padding:4px 10px; font-size:13px; border-radius:8px; }
+.lw-bk-modal .lw-picker-check { width:18px; font-size:14px; }
+.lw-bk-modal .lw-pickrow .lw-count { font-size:11.5px; }
+.lw-bk-modal .lw-filepick { min-height:76px; padding:13px 16px; gap:13px; border-radius:13px; }
+.lw-bk-modal .lw-filepick-icon { width:44px; height:44px; border-radius:11px; }
+.lw-bk-modal .lw-filepick-title { font-size:14px; }
+.lw-bk-modal .lw-filepick-sub { font-size:12px; }
+.lw-bk-pwd { padding:12px 14px; border:1px solid color-mix(in srgb, var(--lw-accent) 24%, var(--lw-line)); border-radius:12px; background:var(--lw-surface); transition:border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.lw-bk-pwd-alert { border-color:color-mix(in srgb,#dc2626 48%, var(--lw-line)); background:color-mix(in srgb,#dc2626 5%, var(--lw-surface)); box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 12%, transparent); }
+.lw-bk-pwd .lw-input { background:var(--lw-surface); height:42px; line-height:40px; font-size:13.5px; }
+.lw-bk-pwd-alert .lw-input { background:transparent; }
+.lw-bk-pwd-row { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+.lw-bk-pwd-meta { margin-top:8px; }
+.lw-bk-pwd-meta .lw-count { font-size:12px; }
+.lw-bk-dirrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.lw-bk-dir { display:flex; align-items:center; gap:10px; min-width:200px; flex:1; padding:9px 12px; border:1px solid var(--lw-line); border-radius:10px; background:var(--lw-surface); }
+.lw-bk-dir-label { flex:none; font-size:12px; font-weight:650; color:var(--lw-muted); }
+.lw-bk-dir-path { flex:1; min-width:0; font-size:12.5px; color:var(--lw-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lw-bk-dirrow .lw-btn { padding:8px 14px; font-size:12.5px; border-radius:9px; }
+.lw-bk-modal .lw-bk-note { margin-top:9px; font-size:12px; line-height:1.6; }
+.lw-bk-pickhead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 3px; }
+.lw-bk-pickhead .lw-bk-sublabel { margin:0; }
+.lw-bk-pick-actions { display:inline-flex; align-items:center; gap:4px; }
+.lw-bk-linkbtn { padding:3px 8px; border:0; border-radius:7px; background:transparent; color:var(--lw-accent); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.lw-bk-linkbtn:hover:not(:disabled) { background:color-mix(in srgb, var(--lw-accent) 9%, transparent); }
+.lw-bk-linkbtn:disabled { color:var(--lw-muted); cursor:default; }
+.lw-bk-checks { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.lw-bk-check { display:grid; grid-template-columns:18px minmax(0,1fr); align-items:start; gap:10px; width:100%; padding:9px 12px; border:1px solid var(--lw-line); border-radius:11px; background:var(--lw-surface); color:inherit; font:inherit; text-align:left; cursor:pointer; transition:border-color .12s ease, background .12s ease; }
+.lw-bk-check-wide { grid-column:1 / -1; }
+button.lw-bk-check:hover { border-color:color-mix(in srgb, var(--lw-accent) 28%, var(--lw-line)); }
+.lw-bk-check-on { border-color:color-mix(in srgb, var(--lw-accent) 30%, var(--lw-line)); background:color-mix(in srgb, var(--lw-accent) 3%, var(--lw-surface)); }
+.lw-bk-check-box { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; margin-top:1px; border:1.5px solid color-mix(in srgb, var(--lw-line) 60%, var(--lw-muted)); border-radius:5px; background:var(--lw-surface); color:transparent; font-size:12px; font-weight:700; line-height:1; }
+.lw-bk-check-on .lw-bk-check-box { border-color:var(--lw-accent); background:var(--lw-accent); color:var(--lw-accent-ink, #fff); }
+.lw-bk-check-locked { cursor:default; }
+.lw-bk-check-title { display:flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:13px; font-weight:650; line-height:1.4; color:var(--lw-text); }
+.lw-bk-check-tag { padding:2px 7px; border-radius:999px; background:color-mix(in srgb, var(--lw-line) 16%, transparent); color:var(--lw-muted); font-size:10.5px; font-weight:600; }
+.lw-bk-check-sub { display:block; margin-top:3px; font-size:12px; line-height:1.5; color:var(--lw-muted); }
+.lw-bk-foot-sum { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12.5px; }
+.lw-bk-modal .lw-bk-foot-sum-err { color:color-mix(in srgb, #dc2626 68%, var(--lw-text)); font-weight:600; }
+.lw-bk-modal .lw-btn-lg { padding:9px 22px; font-size:13.5px; border-radius:10px; }
+@media (max-height: 790px) {
+  .lw-modal.lw-bk-modal { height:590px; }
+  .lw-bk-modal .lw-modal-head { padding:10px 20px 9px; gap:11px; }
+  .lw-bk-head-mark { width:36px; height:36px; border-radius:10px; }
+  .lw-bk-modal .lw-modal-head h3 { font-size:16px; }
+  .lw-bk-modal .lw-modal-sub { font-size:11.5px; }
+  .lw-bk-modal .lw-modal-body { padding:10px 20px 10px; }
+  .lw-bk-modal .lw-modal-foot { padding:8px 20px; }
+  .lw-bk-modal .lw-bk-switch { margin-bottom:8px; padding:3px; border-radius:12px; }
+  .lw-bk-modal .lw-bk-switch-item { min-height:46px; padding:5px 12px; gap:9px; border-radius:9px; }
+  .lw-bk-modal .lw-bk-switch-item > svg { width:32px; height:32px; padding:6px; border-radius:9px; }
+  .lw-bk-modal .lw-bk-switch-title { font-size:14px; }
+  .lw-bk-modal .lw-bk-switch-sub { font-size:11px; }
+  .lw-bk-stepper { gap:8px; margin-bottom:8px; }
+  .lw-bk-step-tab { min-height:44px; padding:6px 12px; gap:8px; border-radius:10px; }
+  .lw-bk-step-tab-no { width:24px; height:24px; font-size:12px; }
+  .lw-bk-step-tab-title { font-size:12.5px; }
+  .lw-bk-step-tab-sub { font-size:11px; }
+  .lw-bk-section { padding:11px 15px 12px; border-radius:12px; }
+  .lw-bk-sec-head { margin-bottom:8px; gap:5px 8px; }
+  .lw-bk-sec-no { width:20px; height:20px; font-size:11.5px; }
+  .lw-bk-sec-title { font-size:13.5px; }
+  .lw-bk-sec-hint { font-size:11.5px; }
+  .lw-bk-sublabel { margin:4px 0 4px; font-size:12px; }
+  .lw-bk-choices-row, .lw-bk-choices-col { gap:8px; }
+  .lw-bk-modal .lw-choice { padding:8px 11px; }
+  .lw-bk-modal .lw-choice-title { font-size:13px; }
+  .lw-bk-modal .lw-choice-sub { font-size:11.5px; }
+  .lw-bk-pickhead { margin:7px 0 4px; }
+  .lw-bk-modal .lw-picklist { max-height:56px; padding:4px; }
+  .lw-bk-modal .lw-pickrow { padding:5px 9px; font-size:12.5px; }
+  .lw-bk-checks { gap:8px; }
+  .lw-bk-check { padding:8px 11px; gap:9px; }
+  .lw-bk-check-title { font-size:12.5px; }
+  .lw-bk-check-sub { font-size:11.5px; margin-top:2px; }
+  .lw-bk-modal .lw-filepick { min-height:62px; padding:9px 13px; gap:11px; }
+  .lw-bk-modal .lw-filepick-icon { width:38px; height:38px; }
+  .lw-bk-modal .lw-filepick-title { font-size:13.5px; }
+  .lw-bk-modal .lw-bk-note { margin-top:6px; font-size:11.5px; }
+  .lw-bk-pwd { padding:9px 12px; }
+  .lw-bk-pwd-meta { margin-top:6px; }
+  .lw-bk-modal .lw-modal-alert { margin:0 0 8px; padding:6px 11px; font-size:12px; }
+  .lw-bk-modal .lw-btn-lg { padding:8px 18px; font-size:13px; }
+}
 .lw-modal-wide { width:760px; }
 .lw-form { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:10px; }
 .lw-form-item { display:flex; flex-direction:column; gap:3px; min-width:0; }
@@ -903,8 +1240,8 @@ ${articleAnimCss()}
 .lw-cover-sm .lw-cover-mark { width:32px; height:32px; border-radius:10px; }
 .lw-cover-sm .lw-cover-mark svg { width:18px; height:18px; }
 .lw-cover-sm .lw-cover-tag { font-size:7px; letter-spacing:.16em; text-indent:.16em; }
-.lw-cover-sm .lw-cover-badge { width:32px; height:32px; }
-.lw-cover-sm .lw-cover-badge > i { left:20px; top:11px; font-size:8.5px; letter-spacing:.03em; }
+.lw-cover-sm .lw-cover-badge { padding:2px 7px 3px 8px; border-radius:0 7px 0 7px; box-shadow:0 2px 5px color-mix(in srgb, var(--lw-accent) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.32); }
+.lw-cover-sm .lw-cover-badge > i { font-size:8.5px; letter-spacing:.04em; }
 .lw-search { width:100%; font:inherit; font-size:11.5px; color:inherit; background:transparent; border:1px solid var(--lw-line); border-radius:6px; padding:5px 8px; }
 .lw-search:focus { outline:none; border-color:var(--lw-accent); }
 .lw-toolbar { display:flex; align-items:center; gap:6px; padding:0 12px 8px; }
@@ -1094,7 +1431,7 @@ ${articleAnimCss()}
 .lw-libcard-icon { width:34px; height:34px; flex:none; display:grid; place-items:center; border-radius:9px; background:var(--lw-soft); color:var(--lw-accent); }
 .lw-libcard-icon-btn { position:relative; border:1px solid transparent; cursor:pointer; padding:0; transition:border-color .12s ease, background .12s ease; }
 .lw-libcard-icon-btn:hover { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 16%, var(--lw-surface)); }
-.lw-libcard-icon-btn::after { content:'✎'; position:absolute; right:-4px; bottom:-4px; width:14px; height:14px; display:grid; place-items:center; border-radius:50%; background:var(--lw-accent); color:var(--lw-surface); font-size:9px; opacity:0; transition:opacity .12s ease; }
+.lw-libcard-icon-btn::after { content:'✎'; position:absolute; right:-4px; bottom:-4px; width:14px; height:14px; display:grid; place-items:center; border-radius:50%; background:var(--lw-accent); color:var(--lw-accent-ink, #fff); font-size:9px; opacity:0; transition:opacity .12s ease; }
 .lw-libcard-icon-btn:hover::after { opacity:1; }
 .lw-libcard-open { flex:1; border:0; background:transparent; padding:0; text-align:left; cursor:pointer; font:inherit; color:inherit; min-width:0; }
 .lw-libcard-open:hover .lw-libcard-name { color:var(--lw-accent); }
@@ -1342,7 +1679,7 @@ ${articleAnimCss()}
 .lw-modal-close:hover { background:var(--lw-soft); color:var(--lw-text); }
 .lw-modal-body { flex:1; min-height:0; overflow:auto; padding:12px 18px 12px; }
 .lw-modal-foot { display:flex; align-items:center; gap:10px; padding:10px 18px; border-top:1px solid var(--lw-line); }
-.lw-settings { width:760px; max-width:94vw; height:min(580px, 86vh); display:flex; flex-direction:column; border-radius:14px; background:linear-gradient(var(--lw-surface), var(--lw-surface)), var(--lw-bg, #fff); border:1px solid var(--lw-line); box-shadow:0 24px 70px rgba(15,23,42,.32); overflow:hidden; }
+.lw-settings { width:820px; max-width:94vw; height:min(680px, 88vh); display:flex; flex-direction:column; border-radius:14px; background:linear-gradient(var(--lw-surface), var(--lw-surface)), var(--lw-bg, #fff); border:1px solid var(--lw-line); box-shadow:0 24px 70px rgba(15,23,42,.32); overflow:hidden; }
 .lw-settings-head { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--lw-line); }
 .lw-settings-title { font-size:15px; font-weight:650; }
 .lw-settings-body { flex:1; min-height:0; display:flex; }
@@ -1350,20 +1687,55 @@ ${articleAnimCss()}
 .lw-settings-navcell { display:flex; align-items:center; gap:9px; width:100%; text-align:left; border:0; background:transparent; color:var(--lw-text); font:inherit; font-size:12.5px; padding:9px 11px; border-radius:8px; cursor:pointer; }
 .lw-settings-navcell:hover { background:var(--lw-soft); }
 .lw-settings-navcell-on { background:color-mix(in srgb, var(--lw-accent) 10%, var(--lw-surface)); color:var(--lw-accent); font-weight:600; }
-.lw-settings-content { flex:1; min-width:0; padding:18px 22px 24px; overflow:auto; }
+.lw-settings-content { flex:1; min-width:0; padding:20px 24px 28px; overflow:auto; }
 .lw-settings-card { border:1px solid var(--lw-line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
 .lw-settings-card-title { font-size:13px; font-weight:650; margin-bottom:3px; }
 .lw-settings-card-sub { font-size:11.5px; color:var(--lw-muted); margin-bottom:12px; line-height:1.5; }
-.lw-settings-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
-.lw-settings-opt { display:flex; align-items:center; gap:9px; width:100%; text-align:left; border:1px solid var(--lw-line); border-radius:8px; background:transparent; color:var(--lw-text); font:inherit; font-size:12.5px; padding:8px 10px; cursor:pointer; transition:border-color .12s ease, background .12s ease; }
-.lw-settings-opt:hover { border-color:color-mix(in srgb, var(--lw-accent) 45%, var(--lw-line)); }
-.lw-settings-opt-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 8%, transparent); }
-.lw-settings-dot { width:12px; height:12px; flex:none; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.14); }
-.lw-settings-opt-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lw-settings-opt-on .lw-settings-opt-name { font-weight:600; }
-.lw-settings-check { color:var(--lw-accent); font-size:12px; font-weight:700; flex:none; }
 .lw-settings-empty { padding:36px 12px; text-align:center; color:var(--lw-muted); font-size:12.5px; line-height:1.7; }
 .lw-settings-note { font-size:11.5px; color:var(--lw-muted); line-height:1.6; }
+/* Theme gallery: miniature live previews */
+.lw-theme-hero { display:flex; align-items:center; gap:12px; border:1px solid var(--lw-line); border-radius:12px; padding:12px 14px; margin-bottom:20px; background:color-mix(in srgb, var(--lw-accent) 5%, var(--lw-surface)); }
+.lw-theme-hero-mark { width:36px; height:36px; flex:none; border-radius:10px; display:grid; place-items:center; }
+.lw-theme-hero-copy { flex:1; min-width:0; }
+.lw-theme-hero-title { font-size:13.5px; font-weight:680; color:var(--lw-text); line-height:1.35; }
+.lw-theme-hero-desc { margin-top:3px; font-size:11.5px; color:var(--lw-muted); line-height:1.5; }
+.lw-theme-hero-tag { flex:none; padding:3px 10px; border:1px solid var(--lw-line); border-radius:99px; font-size:10.5px; color:var(--lw-muted); }
+.lw-theme-group-title { display:flex; align-items:center; gap:10px; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--lw-muted); margin:0 0 10px; }
+.lw-theme-group-title::after { content:''; height:1px; flex:1; background:var(--lw-line); }
+.lw-theme-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+.lw-theme-card { display:flex; flex-direction:column; padding:0; border:1px solid var(--lw-line); border-radius:12px; overflow:hidden; background:var(--lw-surface); color:var(--lw-text); font:inherit; text-align:left; cursor:pointer; transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.lw-theme-card:hover { border-color:color-mix(in srgb, var(--lw-accent) 55%, var(--lw-line)); transform:translateY(-1px); box-shadow:0 8px 20px rgba(15,23,42,.08); }
+.lw-theme-card-on { border-color:var(--lw-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--lw-accent) 22%, transparent), 0 10px 24px rgba(15,23,42,.10); }
+.lw-theme-preview { height:118px; border-bottom:1px solid; overflow:hidden; display:flex; flex-direction:column; }
+.lw-theme-pv-bar { height:22px; flex:none; display:flex; align-items:center; gap:4px; padding:0 8px; border-bottom:1px solid; }
+.lw-theme-pv-dot { width:5px; height:5px; border-radius:50%; }
+.lw-theme-pv-search { height:9px; width:54px; margin-left:auto; border:1px solid; border-radius:5px; }
+.lw-theme-pv-main { flex:1; min-height:0; display:flex; }
+.lw-theme-pv-side { width:42px; flex:none; display:flex; flex-direction:column; gap:6px; padding:9px 7px; border-right:1px solid; }
+.lw-theme-pv-side span { height:5px; border-radius:3px; display:block; }
+.lw-theme-pv-body { flex:1; min-width:0; padding:9px 10px; display:flex; flex-direction:column; gap:5px; }
+.lw-theme-pv-line { height:5px; border-radius:3px; display:block; }
+.lw-theme-pv-cards { display:flex; gap:6px; margin-top:2px; }
+.lw-theme-pv-cards span { flex:1; height:22px; border:1px solid; border-radius:4px; }
+.lw-theme-pv-btn { align-self:flex-start; margin-top:2px; padding:2px 8px; border-radius:4px; font-size:8px; font-weight:700; letter-spacing:.02em; }
+.lw-theme-card-meta { padding:10px 12px 11px; }
+.lw-theme-card-head { display:flex; align-items:center; gap:7px; }
+.lw-theme-card-name { font-size:13px; font-weight:660; letter-spacing:.01em; }
+.lw-theme-card-en { font-size:9px; font-weight:700; letter-spacing:.08em; color:var(--lw-muted); opacity:.78; }
+.lw-theme-card-check { margin-left:auto; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; background:var(--lw-accent); color:var(--lw-accent-ink, #fff); font-size:10px; font-weight:800; }
+.lw-theme-card-desc { margin-top:4px; font-size:11px; line-height:1.5; color:var(--lw-muted); }
+.lw-font-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+.lw-font-card { text-align:left; border:1px solid var(--lw-line); border-radius:10px; padding:10px 12px; background:var(--lw-surface); color:var(--lw-text); font:inherit; cursor:pointer; transition:border-color .14s ease, background .14s ease; }
+.lw-font-card:hover { border-color:color-mix(in srgb, var(--lw-accent) 50%, var(--lw-line)); }
+.lw-font-card-on { border-color:var(--lw-accent); background:color-mix(in srgb, var(--lw-accent) 7%, var(--lw-surface)); box-shadow:0 0 0 1px color-mix(in srgb, var(--lw-accent) 18%, transparent); }
+.lw-font-card-sample { display:flex; align-items:baseline; gap:9px; color:var(--lw-text); }
+.lw-font-card-aa { font-size:22px; font-weight:700; line-height:1.1; color:var(--lw-accent); }
+.lw-font-card-cn { font-size:14px; line-height:1.2; }
+.lw-font-card-meta { display:flex; align-items:center; gap:6px; margin-top:8px; }
+.lw-font-card-name { font-size:12px; font-weight:620; }
+.lw-font-card-check { margin-left:auto; color:var(--lw-accent); font-size:12px; font-weight:800; }
+.lw-font-card-desc { margin-top:3px; font-size:10.5px; color:var(--lw-muted); line-height:1.45; }
+@media (max-width:760px) { .lw-theme-grid, .lw-font-grid { grid-template-columns:1fr; } }
 .lw-sec-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--lw-line); }
 .lw-sec-row:last-child { border-bottom:0; }
 .lw-sec-main { flex:1; min-width:0; }
@@ -1407,7 +1779,7 @@ ${articleAnimCss()}
 .lw-board-tip { font-size:11px; color:var(--lw-muted); }
 @media (max-width: 760px) { .lw-board-sub, .lw-board-tip { display:none; } }
 .lw-btn-lg { padding:7px 18px; font-size:12.5px; border-radius:8px; }
-.lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:#fff; font-weight:600; }
+.lw-btn-solid { background:var(--lw-accent); border-color:var(--lw-accent); color:var(--lw-accent-ink, #fff); font-weight:600; }
 .lw-btn-solid:hover { background:color-mix(in srgb, var(--lw-accent) 88%, #000); border-color:color-mix(in srgb, var(--lw-accent) 88%, #000); }
 .lw-btn-solid:disabled { opacity:.55; }
 .lw-modal h3 { margin:0 0 4px; font-size:14px; }
@@ -1430,20 +1802,8 @@ html[data-theme='dark'] .lw-root .lw-class-goto { color:color-mix(in srgb, var(-
 html[data-theme='dark'] .lw-root .lw-node-no { opacity:.9; }
 html[data-theme='dark'] .lw-root .lw-stat-hint,
 html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
-/* Workbench-only themes. They override host aliases inside the injected panel. */
-.lw-root[data-lw-theme='cream'] { --lw-bg:#f4efe6; --lw-accent:#a4531c; --lw-line:#dfd2bd; --lw-soft:#eee3d2; --lw-muted:#7b6b57; --lw-text:#3a3026; --lw-surface:#fbf6ec; --lw-field:#fffaf1; color-scheme:light; }
-.lw-root[data-lw-theme='claude'] { --lw-bg:#f6f1e8; --lw-accent:#b4532a; --lw-line:#e4d6c4; --lw-soft:#eee2d2; --lw-muted:#806b5b; --lw-text:#3e312a; --lw-surface:#fffaf2; --lw-field:#fffdf8; color-scheme:light; }
-.lw-root[data-lw-theme='bit8'] { --lw-bg:#0b1220; --lw-accent:#45e08a; --lw-line:#26364f; --lw-soft:#152338; --lw-muted:#8fb2c9; --lw-text:#d7fbe9; --lw-surface:#0f1b2d; --lw-field:#0c1728; color-scheme:dark; }
-.lw-root[data-lw-theme='mint'] { --lw-bg:#eef8f4; --lw-accent:#0f8f70; --lw-line:#cfe5da; --lw-soft:#e2f2ea; --lw-muted:#52796c; --lw-text:#173b31; --lw-surface:#fbfffd; --lw-field:#ffffff; color-scheme:light; }
-.lw-root[data-lw-theme='glass'] { --lw-bg:#eef3fb; --lw-accent:#4f6edb; --lw-line:#d7e0f2; --lw-soft:#e7edfa; --lw-muted:#647293; --lw-text:#1f2b45; --lw-surface:rgba(255,255,255,.86); --lw-field:rgba(255,255,255,.92); color-scheme:light; }
-.lw-root[data-lw-theme='eink'] { --lw-bg:#e8e9e5; --lw-accent:#1f2937; --lw-line:#c9ccc4; --lw-soft:#ddded9; --lw-muted:#5f665f; --lw-text:#1c211d; --lw-surface:#f7f8f4; --lw-field:#fffefa; color-scheme:light; }
-.lw-root[data-lw-theme='blueprint'] { --lw-bg:#0b2545; --lw-accent:#67d4ff; --lw-line:#245584; --lw-soft:#123762; --lw-muted:#9bc5e8; --lw-text:#e2f3ff; --lw-surface:#0f2d52; --lw-field:#0b2441; color-scheme:dark; }
-.lw-root[data-lw-theme='riso'] { --lw-bg:#fff4f1; --lw-accent:#d62f52; --lw-line:#efc9cd; --lw-soft:#ffe3e4; --lw-muted:#905766; --lw-text:#4d2632; --lw-surface:#fffaf8; --lw-field:#fffdfc; color-scheme:light; }
-.lw-root[data-lw-theme='mica'] { --lw-bg:#f5f2fb; --lw-accent:#7158c7; --lw-line:#ddd5ef; --lw-soft:#ece6f8; --lw-muted:#6f648c; --lw-text:#30284a; --lw-surface:#fdfbff; --lw-field:#ffffff; color-scheme:light; }
-.lw-root[data-lw-theme='song'] { --lw-bg:#fff7f2; --lw-accent:#b23a2b; --lw-line:#ead4c8; --lw-soft:#f8e8dd; --lw-muted:#8a6a5f; --lw-text:#4a2f28; --lw-surface:#fffdf9; --lw-field:#fffefa; color-scheme:light; }
-.lw-root[data-lw-theme='aqua'] { --lw-bg:#ebf9fc; --lw-accent:#0284b9; --lw-line:#c8e7ef; --lw-soft:#ddf2f7; --lw-muted:#517c88; --lw-text:#16424d; --lw-surface:#fbfeff; --lw-field:#ffffff; color-scheme:light; }
-.lw-root[data-lw-theme='gazette'] { --lw-bg:#f1efe8; --lw-accent:#8a5a00; --lw-line:#d2cdbf; --lw-soft:#e7e3d8; --lw-muted:#6f6a5e; --lw-text:#26241f; --lw-surface:#fbfaf5; --lw-field:#fffefa; color-scheme:light; }
-.lw-root[data-lw-theme='bit8'] *, .lw-root[data-lw-theme='blueprint'] * { text-shadow:none; }
+/* Workbench-only themes. Generated from THEMES so cards preview the exact palette. */
+${themeCss}
 /* Formula editor & batch question import */
 .lw-math-btn { padding:2px 8px; border:1px solid var(--lw-line); border-radius:6px; background:var(--lw-soft); color:var(--lw-accent); font-size:12px; font-weight:650; cursor:pointer; }
 .lw-math-btn:hover { border-color:var(--lw-accent); }
@@ -1534,7 +1894,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
 .lw-grade-status-run { color:var(--lw-accent); font-size:11px; }
 .lw-grade-form-card { border:1px solid var(--lw-line); border-left:3px solid var(--lw-accent); border-radius:8px; padding:11px 13px; background:var(--lw-field); margin-bottom:10px; }
 .lw-grade-form-title { font-weight:650; font-size:12.5px; display:flex; align-items:center; gap:8px; }
-.lw-grade-form-num { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; background:var(--lw-accent); color:#fff; font-size:11px; flex:none; }
+.lw-grade-form-num { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; background:var(--lw-accent); color:var(--lw-accent-ink, #fff); font-size:11px; flex:none; }
 .lw-grade-form-card .lw-grade-actions { margin-top:8px; }
 /* School report template designer — dedicated classes, titlebar-safe mask, theme-driven */
 .lw-tpl-mask { top:max(env(titlebar-area-height, 0px), 42px); z-index:2147482998; }
@@ -1777,7 +2137,9 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         tag: 'M3.5 11.5V4.5A1 1 0 0 1 4.5 3.5h7l9 9-8 8zM8 8h.01',
         settings: 'M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM19.4 14.5a1.6 1.6 0 0 0 .32 1.77l.06.06a1.9 1.9 0 1 1-2.69 2.69l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V21a1.9 1.9 0 1 1-3.8 0v-.11a1.6 1.6 0 0 0-.97-1.47 1.6 1.6 0 0 0-1.77.32l-.06.06a1.9 1.9 0 1 1-2.69-2.69l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-.97H3a1.9 1.9 0 1 1 0-3.8h.11a1.6 1.6 0 0 0 1.47-.97 1.6 1.6 0 0 0-.32-1.77l-.06-.06a1.9 1.9 0 1 1 2.69-2.69l.06.06a1.6 1.6 0 0 0 1.77.32H9a1.6 1.6 0 0 0 .97-1.47V3a1.9 1.9 0 1 1 3.8 0v.11a1.6 1.6 0 0 0 .97 1.47 1.6 1.6 0 0 0 1.77-.32l.06-.06a1.9 1.9 0 1 1 2.69 2.69l-.06.06a1.6 1.6 0 0 0-.32 1.77V9a1.6 1.6 0 0 0 1.47.97H21a1.9 1.9 0 1 1 0 3.8h-.11a1.6 1.6 0 0 0-1.47.97z',
         shield: 'M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z',
-        help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2h.01'
+        trash: 'M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6',
+        help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2h.01',
+        chevronDown: 'M5.5 8.5 12 15l6.5-6.5'
       };
       return h(
         'svg',
@@ -1900,6 +2262,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         clearTimeout(watchdog);
       }
     };
+    // Actions that never change a course document. Any other action invalidates
+    // the client-side course read cache so a following open re-reads from disk.
+    const COURSE_READ_ACTIONS = new Set([
+      'paths', 'list', 'get', 'packs', 'pack', 'assets', 'library', 'assetread', 'assetbinary',
+      'templates', 'progress', 'importedlist', 'importedget', 'importedassets', 'trash', 'versions',
+      'gradebooklist', 'gradebookreport', 'gradebookconclusion', 'reporttemplates',
+      'homeworkexport', 'chaoxingexport', 'export', 'templateexport', 'pdfsave', 'reveal',
+      'assetsaveas', 'backup', 'backupdir', 'backupcourse',
+    ]);
     function Workbench({ ctx }) {
       useStyles();
       const [prefs, setPrefs] = useState(readPreferences);
@@ -1912,6 +2283,15 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const [courses, setCourses] = useState([]);
       const [course, setCourse] = useState(null);
       const courseRef = useRef(null);
+      const coursesRef = useRef([]);
+      const packRef = useRef(null);
+      const courseCacheRef = useRef(new Map());
+      const assetsCacheRef = useRef(new Map());
+      const [openingId, setOpeningId] = useState(null);
+      const openingRef = useRef(null);
+      const deferredLoadFor = useRef(null);
+      const templatesLoaded = useRef(false);
+      const lastHomeRefreshRef = useRef(0);
       const writeQueue = useRef(Promise.resolve());
       const [pack, setPack] = useState(null);
       const [progress, setProgress] = useState(null);
@@ -2005,6 +2385,48 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           if (typeof unsubscribe === 'function') unsubscribe();
         };
       }, [ctx]);
+      useEffect(() => {
+        coursesRef.current = courses;
+      }, [courses]);
+      useEffect(() => {
+        packRef.current = pack;
+      }, [pack]);
+      const rememberCourseRead = useCallback((data) => {
+        const course = data?.course;
+        if (!course?.id || !course?.revision) return;
+        const cache = courseCacheRef.current;
+        cache.set(course.id, { revision: course.revision, data });
+        while (cache.size > 4) cache.delete(cache.keys().next().value);
+      }, []);
+      const seedCourseCache = useCallback((course, totalHours) => {
+        if (!course?.id || !course?.revision) return;
+        const cache = courseCacheRef.current;
+        const previous = cache.get(course.id)?.data;
+        cache.set(course.id, {
+          revision: course.revision,
+          data: {
+            course,
+            pack: packRef.current ?? previous?.pack ?? null,
+            totalHours: totalHours ?? previous?.totalHours ?? 0,
+            missingFileIds: previous?.missingFileIds ?? [],
+          },
+        });
+        while (cache.size > 4) cache.delete(cache.keys().next().value);
+      }, []);
+      const applyCourseEnvelope = useCallback((data) => {
+        const next = data.course;
+        setImportedInfo(null);
+        courseRef.current = next;
+        packRef.current = data.pack ?? null;
+        setCourse(next);
+        setPack(data.pack ?? null);
+        setActiveClassId((current) => current && (next.teachingClasses ?? []).some((item) => item.id === current) ? current : null);
+        setNodeId((current) => current && findNode(next.nodes ?? [], current) ? current : null);
+        setArtifactId((current) => current && (next.artifacts ?? []).some((item) => item.id === current) ? current : null);
+        setMissingFileIds(data.missingFileIds ?? []);
+        // getCourse 已带回 totalHours，无需再发 progress / list 命令。
+        setProgress({ totalHours: data.totalHours ?? 0 });
+      }, []);
       const call = useCallback(
         async (action, payload) => {
           let commands = null;
@@ -2020,55 +2442,78 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
             const execution = await commands.execute(sessionId, `/lesson ${action} ${JSON.stringify(payload ?? {})}`, []);
             const enveloped = execution?.value ?? execution;
             const result = enveloped?.result ?? enveloped;
+            let parsed;
             if (result && typeof result.text === 'string') {
               try {
-                return JSON.parse(result.text);
+                parsed = JSON.parse(result.text);
               } catch {
-                return { ok: result.kind !== 'error', data: result.text, message: result.text };
+                parsed = { ok: result.kind !== 'error', data: result.text, message: result.text };
+              }
+            } else if (result && typeof result === 'object' && 'ok' in result) {
+              parsed = result;
+            } else {
+              parsed = {
+                ok: false,
+                code: 'bad-result',
+                message: `后台返回了无法识别的结果：${String(JSON.stringify(execution)).slice(0, 300)}`
+              };
+            }
+            // 宿主会把整条命令结果文本记入会话日志，重复 get 大课程会让日志越积越大、
+            // 后续切课越来越慢。读结果进缓存、写操作使缓存失效，避免无谓的重复 get。
+            if (action === 'get' && parsed.ok) rememberCourseRead(parsed.data);
+            else if (action === 'library' && parsed.ok) assetsCacheRef.current.set(payload?.courseId ?? '', parsed.data);
+            else if (!COURSE_READ_ACTIONS.has(action)) {
+              const courseId = payload?.courseId;
+              if (courseId) {
+                courseCacheRef.current.delete(courseId);
+                assetsCacheRef.current.delete(courseId);
+              } else {
+                courseCacheRef.current.clear();
+                assetsCacheRef.current.clear();
               }
             }
-            if (result && typeof result === 'object' && 'ok' in result) return result;
-            return {
-              ok: false,
-              code: 'bad-result',
-              message: `后台返回了无法识别的结果：${String(JSON.stringify(execution)).slice(0, 300)}`
-            };
+            return parsed;
           } catch (failure) {
             return { ok: false, code: 'transport-failed', message: `调用后台失败：${failure?.message ?? String(failure)}` };
           }
         },
-        [ctx, sessionId]
+        [ctx, sessionId, rememberCourseRead]
       );
       const openCourse = useCallback(
-        async (courseId) => {
-          // Kick off all three independent reads together so the command bridge
-          // only pays one round trip instead of two sequential ones.
-          const getP = call('get', { courseId });
-          const progressP = call('progress', { courseId });
-          const listP = call('list', {});
-          const result = await getP;
-          if (!result.ok) {
-            setError(result.message ?? '读取课程失败');
+        async (courseId, { force = false } = {}) => {
+          if (!courseId || openingRef.current === courseId) return;
+          const known = coursesRef.current.find((item) => item.id === courseId);
+          const cached = force ? null : courseCacheRef.current.get(courseId);
+          // 列表修订号一致时直接同步切换，零命令等待；修订号由后台刷新维护，
+          // 不会因为逐次点击而发 list/get 命令阻塞界面。
+          if (cached && known && known.revision === cached.revision) {
+            applyCourseEnvelope(cached.data);
             return;
           }
-          const next = result.data.course;
-          setImportedInfo(null);
-          courseRef.current = next;
-          setCourse(next);
-          setPack(result.data.pack);
-          setActiveClassId(
-            (current) => current && (next.teachingClasses ?? []).some((item) => item.id === current) ? current : null
-          );
-          setNodeId((current) => current && findNode(next.nodes ?? [], current) ? current : null);
-          setArtifactId(
-            (current) => current && (next.artifacts ?? []).some((item) => item.id === current) ? current : null
-          );
-          setMissingFileIds(result.data.missingFileIds ?? []);
-          const [done, listed] = await Promise.all([progressP, listP]);
-          setProgress(done.ok ? done.data : null);
-          if (listed.ok && Array.isArray(listed.data)) setCourses(listed.data);
+          // 先给可见反馈并阻止同一门课的重复点击堆积命令；只等待 get 就把视图切进课程。
+          openingRef.current = courseId;
+          setOpeningId(courseId);
+          try {
+            const result = await call('get', { courseId });
+            if (!result.ok) {
+              setError(result.message ?? '读取课程失败');
+              return;
+            }
+            const course = result.data.course;
+            if (course?.revision) {
+              const nextList = coursesRef.current.map((item) =>
+                item.id === course.id ? { ...item, revision: course.revision } : item
+              );
+              coursesRef.current = nextList;
+              setCourses(nextList);
+            }
+            applyCourseEnvelope(result.data);
+          } finally {
+            if (openingRef.current === courseId) openingRef.current = null;
+            setOpeningId((current) => current === courseId ? null : current);
+          }
         },
-        [call]
+        [applyCourseEnvelope, call]
       );
       const openPackage = useCallback(
         async (item) => {
@@ -2141,13 +2586,25 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               if (!result.ok) {
                 if (result.code === 'revision-conflict') {
                   setError('这份内容刚在别处被改动过，已重新载入最新版本。');
-                  await openCourse(current.id);
+                  await openCourse(current.id, { force: true });
                 } else {
                   setError(result.message ?? '操作没有成功');
                 }
                 return null;
               }
-              courseRef.current = result.data ?? current;
+              const updated = result.data ?? current;
+              courseRef.current = updated;
+              // 写操作已经返回最新课程文档，播种缓存并同步列表修订号，
+              // 让紧随其后的 openCourse 直接命中缓存，不再发一次整课 get。
+              const hours = packRef.current
+                ? courseHours(packRef.current, updated)
+                : coursesRef.current.find((item) => item.id === updated.id)?.hours;
+              seedCourseCache(updated, hours);
+              const nextList = coursesRef.current.map((item) =>
+                item.id === updated.id ? { ...item, revision: updated.revision, name: updated.fields?.name ?? item.name } : item
+              );
+              coursesRef.current = nextList;
+              setCourses(nextList);
               await openCourse(current.id);
               return result.data;
             } finally {
@@ -2158,12 +2615,12 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
           writeQueue.current = queued.catch(() => null);
           return queued;
         },
-        [call, openCourse]
+        [call, openCourse, seedCourseCache]
       );
       const mutate = useCallback(
         async (action, payload) => {
           if (!importedInfo) return mutateRaw(action, payload);
-          setNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
+          setNotice({ text: '这是同事分享的参考包，不会改动原包；点右上角「采用为我的课」后即可编辑。' });
           return null;
         },
         [importedInfo, mutateRaw]
@@ -2317,17 +2774,27 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         }
         setError(`读取规范包失败：${result.message ?? result.code ?? '未知原因'}`);
       }, [call, packs]);
-      const loadAssets = useCallback(async () => {
+      const loadAssets = useCallback(async (force = false) => {
         if (!course) return;
+        const cached = force ? null : assetsCacheRef.current.get(course.id);
+        if (cached) {
+          setAssets(Array.isArray(cached.files) ? cached.files : []);
+          setLibraryFolders(Array.isArray(cached.folders) ? cached.folders : []);
+          return;
+        }
         const result = await call('library', { courseId: course.id });
         if (result.ok) {
+          assetsCacheRef.current.set(course.id, result.data);
           setAssets(Array.isArray(result.data?.files) ? result.data.files : []);
           setLibraryFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
         }
       }, [call, course]);
       const refreshCourses = useCallback(async () => {
         const result = await call('list', {});
-        if (result.ok && Array.isArray(result.data)) setCourses(result.data);
+        if (result.ok && Array.isArray(result.data)) {
+          coursesRef.current = result.data;
+          setCourses(result.data);
+        }
       }, [call]);
       const promptText = useCallback((title, hint, initial, onSubmit) => {
         setDialog({
@@ -2424,6 +2891,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const loadTemplates = useCallback(async () => {
         const result = await call('templates');
         if (result.ok) {
+          templatesLoaded.current = true;
           setTemplates(Array.isArray(result.data?.files) ? result.data.files : []);
           setTemplateFolders(Array.isArray(result.data?.folders) ? result.data.folders : []);
         }
@@ -2480,7 +2948,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const uploadDocFile = useCallback(
         (definition) => {
           if (importedInfo) {
-            setNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
+            setNotice({ text: '这是同事分享的参考包，不会改动原包；点右上角「采用为我的课」后即可编辑。' });
             return;
           }
           const input = document.createElement('input');
@@ -2521,9 +2989,6 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
         },
         [call, course, loadAssets, openCourse]
       );
-      useEffect(() => {
-        if (course?.id) void loadAssets();
-      }, [course?.id]);
       const saveOutlineDraft = useCallback(
         async (text2) => {
           if (!course) return;
@@ -2664,7 +3129,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
               { key: 'teacher', label: '课程教师', value: entry.teacher ?? '' },
               { key: 'school', label: '所属单位', value: entry.school ?? '' },
               { key: 'department', label: '所属院系', value: entry.department ?? '' },
-              { key: 'level', label: '面向层次', value: entry.level ?? '', options: ['', '本科', '高职', '中职', '研究生', '企业'] },
+              { key: 'level', label: '面向层次', value: entry.level ?? '', options: ['', ...LEVEL_OPTIONS] },
               { key: 'term', label: '选择学期', value: entry.term ?? '', options: semesterOptions() },
               { key: 'credits', label: '学分', value: entry.credits ?? '' }
             ],
@@ -2788,7 +3253,7 @@ html[data-theme='dark'] .lw-root .lw-count { opacity:.9; }
       const backupOneCourse = useCallback(
         (entry, studentEdition = false) => {
           setDialog({
-            title: studentEdition ? '导出学生版课程包' : '导出课程包',
+            title: studentEdition ? '导出学生版课程包' : '导出教师版课程包',
             hint: studentEdition ? `「${entry.name}」会导出成加密的学生版 .dshbak 课程包：保留教材结构、正文、附件与练习题，但会彻底剥离题库的答案、解析、评分点与知识点，也不含班级进度、作业布置与考试安排。学生导入后只能看教材、做练习，无法查看教师版答案；恢复或导入时需输入同一密码。` : `「${entry.name}」会导出成加密的 .dshbak 课程包（含教材结构、正文、附件与变更日志；不含班级进度、作业布置与考试安排），恢复或导入时需输入同一密码。`,
             fields: [
               { key: 'password', label: '加密密码', type: 'password', placeholder: '必须设置密码（建议至少 8 位，混合字母与数字）' },
@@ -3268,10 +3733,10 @@ a { color: #2563eb; }
       const classStates = useMemo(
         () => teachingClasses.map((cls, index) => ({
           cls,
-          color: CLASS_COLORS[index % CLASS_COLORS.length],
+          color: classColor(prefs.theme, index),
           progress: classProgress(course?.nodes ?? [], cls.currentNodeId, progressMetrics)
         })),
-        [teachingClasses, progressMetrics, course?.nodes]
+        [teachingClasses, progressMetrics, course?.nodes, prefs.theme]
       );
       const nodeLabels = useMemo(
         () => new Map(rows.map(({ node: item, number }) => [item.id, numberedLabel(item.title, number)])),
@@ -3543,10 +4008,14 @@ a { color: #2563eb; }
         if (!showTextbook) setMindMapOpen(false);
       }, [course?.id, showPortal, showTextbook]);
       React.useEffect(() => {
-        if (showPortal && course) {
+        if (!showPortal || !course || deferredLoadFor.current === course.id) return;
+        // 进入课程只等 get；资料库目录按课延后加载，模板库跨课共享只拉一次。
+        const timer = setTimeout(() => {
+          deferredLoadFor.current = course.id;
           void loadAssets();
-          void loadTemplates();
-        }
+          if (!templatesLoaded.current) void loadTemplates();
+        }, 180);
+        return () => clearTimeout(timer);
       }, [showPortal, course?.id]);
       const openAddNode = (parent = node) => {
         if (!pack) return;
@@ -3763,13 +4232,13 @@ a { color: #2563eb; }
         )
       );
       const currentFont = FONTS.find((item) => item.key === prefs.font) ?? FONTS[0];
-      return h(
+      return h(ThemeContext.Provider, { value: prefs.theme }, h(
         'div',
         {
           className: 'lw-root',
           'data-lw-theme': prefs.theme,
           'data-lw-font': prefs.font,
-          style: { fontFamily: currentFont.stack === 'inherit' ? void 0 : currentFont.stack }
+          style: { fontFamily: currentFont.stack }
         },
         h(
           'div',
@@ -3786,7 +4255,12 @@ a { color: #2563eb; }
                 setNodeId(null);
                 setArtifactId(null);
                 setProgress(null);
-                void refreshCourses();
+                // 低频率后台刷新列表修订号，用来发现 Agent 在外部的改动；不阻塞退回首页。
+                const now = Date.now();
+                if (now - lastHomeRefreshRef.current > 30000) {
+                  lastHomeRefreshRef.current = now;
+                  void refreshCourses();
+                }
               }
             },
             h('span', { className: 'lw-back-mark' }, h(LibIcon, { name: 'left', size: 15, strokeWidth: 2 })),
@@ -3808,13 +4282,13 @@ a { color: #2563eb; }
               'div',
               { style: { display: 'flex', alignItems: 'center', gap: 8 } },
               h('div', { className: 'lw-head-title' }, course?.fields?.name || '活教材'),
-              importedInfo ? h('span', { className: 'lw-badge-readonly', title: '这是别人共享的课程包' }, '只读') : null
+              importedInfo ? h('span', { className: 'lw-badge-readonly', title: '同事分享的参考课程包，点「采用为我的课」后复制一份到「我的课程」即可编辑' }, '参考包') : null
             ),
             h(
               'div',
               { className: 'lw-head-sub' },
               course ? [
-                importedInfo ? '原创作者：' + (importedInfo.teacher || '未署名') + ' · 只读课程包' : null,
+                importedInfo ? '原创作者：' + (importedInfo.teacher || '未署名') + ' · 参考包（采用后进入「我的课程」可编辑）' : null,
                 pack?.name,
                 course.fields?.term,
                 `${progress?.totalHours ?? 0} 学时`
@@ -3953,6 +4427,11 @@ a { color: #2563eb; }
               '模板库'
             )
           ) : null,
+          importedInfo ? h('button', {
+            className: 'lw-btn lw-btn-primary',
+            title: '复制一份到「我的课程」，之后可以自由编辑、布置作业、安排考试',
+            onClick: () => void adoptPackage(importedInfo)
+          }, '采用为我的课') : null,
           h('button', { className: 'lw-btn lw-btn-ghost', onClick: () => void bootstrap(), disabled: busy }, TEXT.refresh),
           course ? null : h('button', { className: 'lw-btn lw-btn-primary', onClick: () => void openCreate() }, TEXT.newCourse)
         ),
@@ -4016,6 +4495,7 @@ a { color: #2563eb; }
           onPurgeAll: () => void purgeAllTrash()
         }) : h(Home, {
           call,
+          openingId,
           onNotice: (value) => setNotice(value),
           onOpenPackage: (item) => void openPackage(item),
           onAdoptPackage: (item) => void adoptPackage(item),
@@ -4750,7 +5230,7 @@ a { color: #2563eb; }
           onClose: () => setPreviewOpen(false),
           loadMedia
         }) : null
-      );
+      ));
     }
     function Whiteboard({ courseId, call, onClose, onNotice, onSaved }) {
       const canvasRef = useRef(null);
@@ -5208,7 +5688,7 @@ a { color: #2563eb; }
                 style: dialog.columns === 2 ? { marginTop: 0 } : void 0
               },
               (dialog.fields ?? []).map(
-                (field) => h(
+                (field, fieldIndex) => h(
                   'div',
                   {
                     key: field.key,
@@ -5263,7 +5743,7 @@ a { color: #2563eb; }
                   ) : h('input', {
                     className: 'lw-input',
                     type: field.type ?? 'text',
-                    autoFocus: true,
+                    autoFocus: fieldIndex === 0 && field.autoFocus !== false,
                     value: values[field.key] ?? '',
                     placeholder: field.placeholder ?? '',
                     onChange: (event) => setValues((current) => ({ ...current, [field.key]: event.target.value })),
@@ -5696,7 +6176,7 @@ a { color: #2563eb; }
           { key: 'teacher', name: '课程教师', type: 'text' },
           { key: 'school', name: '所属单位', type: 'text' },
           { key: 'department', name: '所属院系', type: 'text' },
-          { key: 'level', name: '面向层次', type: 'select', options: ['本科', '高职', '中职', '研究生', '企业'] },
+          { key: 'level', name: '面向层次', type: 'select', options: LEVEL_OPTIONS },
           { key: 'term', name: '选择学期', type: 'text', required: true },
           { key: 'credits', name: '学分', type: 'text' }
         ],
@@ -5710,10 +6190,11 @@ a { color: #2563eb; }
         ]
       };
     };
-    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) {
+    const HOME_PAGE_SIZE = 10;
+    function Gallery({ courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse, openingId }) {
       const [menu, setMenu] = useState(null);
       const [page, setPage] = useState(0);
-      const pageSize = 10;
+      const pageSize = HOME_PAGE_SIZE;
       const totalPages = Math.max(1, Math.ceil(courses.length / pageSize));
       const current = Math.min(page, totalPages - 1);
       const visible = courses.slice(current * pageSize, (current + 1) * pageSize);
@@ -5749,35 +6230,55 @@ a { color: #2563eb; }
             row(entry.pinned ? '取消置顶' : '置顶到最前', () => onPin?.(entry)),
             row('编辑信息', () => onEdit?.(entry)),
             row('版本历史', () => onVersions?.(entry)),
-            row('导出课程包', () => onBackupCourse?.(entry)),
+            row('导出教师版课程包', () => onBackupCourse?.(entry)),
             row('导出学生版课程包', () => onBackupCourse?.(entry, true)),
             row('删除课程', () => onDelete?.(entry), true)
           );
         })() : null,
         h(
           'div',
-          { className: 'lw-gallery-grid' },
+          { className: 'lw-home-grid' },
           (() => {
             const coverHues = coverHuesFor(visible.map((entry) => entry.name));
             return visible.map((entry) => {
+            const status = entry.pinned ? { text: '置顶', cls: 'lw-course-status-pinned' } : entry.origin ? { text: '采用', cls: 'lw-course-status-adopted' } : null;
+            const meta = [
+              { icon: 'calendar', text: entry.term || '未定学期', title: '学期' },
+              { icon: 'grid', text: `${entry.units ?? 0} 单元`, title: '单元数' },
+              { icon: 'task', text: `${entry.hours ?? entry.lessons ?? 0} 课时`, title: '课程总学时' },
+              { icon: 'file', text: `${entry.materials ?? 0} 份资料`, title: '资料库文件数' }
+            ];
             return h(
               'div',
-              { key: entry.id, className: `lw-course ${menu?.id === entry.id ? 'lw-course-menu-open' : ''}` },
-              h(CourseCover, {
-                name: entry.name,
-                hue: coverHues.get(entry.name),
-                badge: entry.origin ? '采用' : '原创',
-                badgeClassName: entry.origin ? 'lw-cover-badge-adopted' : '',
-                badgeTitle: entry.origin ? `采用自：${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ''}` : entry.pinned ? '原创 · 置顶' : '自建原创',
+              {
+                key: entry.id,
+                className: `lw-course ${menu?.id === entry.id ? 'lw-course-menu-open' : ''} ${openingId === entry.id ? 'lw-course-opening' : ''}`,
                 onClick: () => onOpen(entry.id)
-              }),
+              },
               h(
                 'div',
-                { className: 'lw-course-body', onClick: () => onOpen(entry.id) },
+                { className: 'lw-home-cover-wrap' },
+                h(CourseCover, {
+                  name: entry.name,
+                  hue: coverHues.get(entry.name),
+                  className: 'lw-cover lw-cover-card',
+                  badge: entry.origin ? '采用' : '原创',
+                  badgeClassName: entry.origin ? 'lw-cover-badge-adopted' : '',
+                  badgeTitle: entry.origin ? `采用自：${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? `（${entry.origin.teacher}）` : ''}` : entry.pinned ? '原创 · 置顶' : '自建原创'
+                }),
+                h('button', {
+                  className: 'lw-course-start',
+                  type: 'button'
+                }, openingId === entry.id ? '正在打开…' : '开始备课')
+              ),
+              h(
+                'div',
+                { className: 'lw-course-body' },
                 h(
                   'div',
                   { className: 'lw-course-titlerow' },
                   h('div', { className: 'lw-course-name' }, entry.name || entry.id),
+                  status ? h('span', { className: `lw-course-status ${status.cls}` }, status.text) : null,
                   h(
                     'div',
                     { className: 'lw-menu-wrap', onClick: (event) => event.stopPropagation() },
@@ -5785,8 +6286,10 @@ a { color: #2563eb; }
                       'button',
                       {
                         className: 'lw-more',
-                        title: '更多操作',
+                        title: '更多操作：置顶、编辑信息、版本历史、导出、删除',
                         'aria-label': '更多操作',
+                        'aria-haspopup': 'menu',
+                        'aria-expanded': menu?.id === entry.id ? 'true' : 'false',
                         onClick: (event) => {
                           const rect = event.currentTarget.getBoundingClientRect();
                           setMenu(
@@ -5794,23 +6297,27 @@ a { color: #2563eb; }
                           );
                         }
                       },
-                      '⋯'
+                      '管理',
+                      h('span', { className: 'lw-more-caret', 'aria-hidden': 'true' }, h(LibIcon, { name: 'chevronDown', size: 12, strokeWidth: 2.4 }))
                     )
                   )
                 ),
                 h(
                   'div',
-                  { className: 'lw-course-chips' },
-                  h('span', { className: 'lw-chip' }, entry.term || '未定学期'),
-                  h('span', { className: 'lw-chip' }, `${entry.units ?? 0} 单元`),
-                  h('span', { className: 'lw-chip', title: '课程总学时' }, `${entry.hours ?? entry.lessons ?? 0} 课时`),
-                  h('span', { className: 'lw-chip', title: '资料库文件数' }, `${entry.materials ?? 0} 份资料`),
+                  { className: 'lw-course-meta' },
+                  meta.map((item) => h(
+                    'span',
+                    { key: item.icon, className: 'lw-course-meta-item', title: item.title },
+                    h(LibIcon, { name: item.icon, size: 12 }),
+                    item.text
+                  )),
                   entry.origin ? h(
                     'span',
                     {
-                      className: 'lw-chip lw-chip-origin',
+                      className: 'lw-course-meta-item lw-chip-origin',
                       title: `采用自 ${entry.origin.name || entry.origin.from || '共享课程'}${entry.origin.teacher ? ` · ${entry.origin.teacher}` : ''}${entry.origin.adoptedAt ? ` · ${String(entry.origin.adoptedAt).slice(0, 10)}` : ''}`
                     },
+                    h(LibIcon, { name: 'tag', size: 12 }),
                     `采用·${entry.origin.name || entry.origin.teacher || '共享'}`
                   ) : null
                 )
@@ -5834,100 +6341,192 @@ a { color: #2563eb; }
         ) : null
       );
     }
-    function Home({ call, onNotice, onOpenPackage, onAdoptPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, onPin, onEdit, onDelete, onVersions, onBackupCourse, onOpenSettings, onOpenGuide }) {
+    function Home({ call, onNotice, onOpenPackage, onAdoptPackage, courses, query, onQuery, onOpen, onNew, onTrash, onBackup, canNew, connecting, onPin, onEdit, onDelete, onVersions, onBackupCourse, onOpenSettings, onOpenGuide, openingId }) {
       const [tab, setTab] = useState('teach');
+      const [sortBy, setSortBy] = useState('updated');
+      const [filterBy, setFilterBy] = useState('all');
+      const shown = useMemo(() => {
+        let list = (Array.isArray(courses) ? courses : []).filter((entry) =>
+          filterBy === 'original' ? !entry.origin
+            : filterBy === 'adopted' ? Boolean(entry.origin)
+            : filterBy === 'pinned' ? Boolean(entry.pinned)
+            : true
+        );
+        if (sortBy === 'name') list = [...list].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'));
+        else if (sortBy === 'hours') list = [...list].sort((a, b) => (b.hours ?? b.lessons ?? 0) - (a.hours ?? a.lessons ?? 0));
+        else if (sortBy === 'materials') list = [...list].sort((a, b) => (b.materials ?? 0) - (a.materials ?? 0));
+        return list;
+      }, [courses, sortBy, filterBy]);
+      const guide = h(
+        'div',
+        { className: 'lw-home-guide' },
+        h(
+          'div',
+          { className: 'lw-home-guide-card' },
+          h('div', { className: 'lw-home-guide-head' }, h(LibIcon, { name: 'task', size: 14 }), '最近动态'),
+          h(
+            'div',
+            { className: 'lw-home-guide-list' },
+            (courses ?? []).slice(0, 3).map((entry) => h(
+              'button',
+              {
+                key: entry.id,
+                className: `lw-home-guide-link ${openingId === entry.id ? 'lw-home-guide-link-opening' : ''}`,
+                title: `${entry.name || entry.id} · ${entry.term || '未定学期'} · ${entry.units ?? 0} 单元`,
+                onClick: () => onOpen(entry.id)
+              },
+              `${entry.name || entry.id} · ${entry.units ?? 0} 单元 · ${entry.hours ?? entry.lessons ?? 0} 课时`
+            )),
+            (courses ?? []).length === 0 ? h('div', { className: 'lw-count' }, '还没有课程动态，先建一门课吧。') : null
+          )
+        ),
+        h(
+          'div',
+          { className: 'lw-home-guide-card' },
+          h('div', { className: 'lw-home-guide-head' }, h(LibIcon, { name: 'help', size: 14 }), '快速上手'),
+          h(
+            'div',
+            { className: 'lw-home-guide-list' },
+            h('button', { className: 'lw-home-guide-link', onClick: onOpenGuide }, '打开 8 步上手引导'),
+            h('button', { className: 'lw-home-guide-link', onClick: onNew, disabled: !canNew }, '新建一门课程'),
+            h('button', { className: 'lw-home-guide-link', onClick: onBackup }, '备份 / 恢复与迁移')
+          )
+        ),
+        h(
+          'div',
+          { className: 'lw-home-guide-card' },
+          h('div', { className: 'lw-home-guide-head' }, h(LibIcon, { name: 'backup', size: 14 }), '导入课程'),
+          h(
+            'div',
+            { className: 'lw-home-guide-list' },
+            h('button', { className: 'lw-home-guide-link', onClick: () => setTab('learn') }, '导入同事的共享课程包'),
+            h('button', { className: 'lw-home-guide-link', onClick: onBackup }, '从加密备份包恢复课程')
+          )
+        )
+      );
       return h(
         'div',
         { className: 'lw-home' },
         h(
           'div',
-          { className: 'lw-brand' },
-          h('span', { className: 'lw-brand-mark' }, h(PodiumMark, { size: 21 })),
+          { className: 'lw-home-top' },
           h(
             'div',
-            null,
-            h('div', { className: 'lw-brand-name' }, '三尺讲台'),
-            h('div', { className: 'lw-brand-sub' }, '教师的本地备课工作台')
+            { className: 'lw-home-logo' },
+            h('span', { className: 'lw-brand-mark' }, h(PodiumMark, { size: 21 })),
+            h(
+              'div',
+              null,
+              h('div', { className: 'lw-brand-name' }, '三尺讲台'),
+              h('div', { className: 'lw-brand-sub' }, '教师的本地备课工作台')
+            )
           ),
-          h('div', { className: 'lw-grow' }),
           h('input', {
-            className: 'lw-search lw-gallery-search',
+            className: 'lw-search lw-home-search',
             placeholder: '搜索课程…',
             value: query,
             onChange: (event) => onQuery(event.target.value)
           }),
-          h('button', { className: 'lw-btn lw-btn-backup', onClick: onBackup, title: '把工作台打包备份，或从备份文件恢复课程' }, h(LibIcon, { name: 'backup', size: 13 }), '备份 / 恢复'),
-          h('button', { className: 'lw-btn lw-btn-ghost', onClick: onTrash, title: '回收站：删除的课程保留 30 天' }, '回收站'),
-          h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程'),
           h(
             'div',
-            { className: 'lw-brand-tools' },
+            { className: 'lw-home-actions' },
+            h('button', { className: 'lw-btn lw-btn-home-primary', onClick: onNew, disabled: !canNew }, h(LibIcon, { name: 'plus', size: 13 }), '新建课程'),
+            h('button', { className: 'lw-btn lw-btn-backup', onClick: onBackup, title: '把工作台打包备份，或从备份文件恢复课程' }, h(LibIcon, { name: 'backup', size: 13 }), '备份 / 恢复'),
             h(
-              'button',
-              {
-                className: 'lw-settings-toggle',
-                title: '打开三尺讲台上手引导',
-                onClick: onOpenGuide
-              },
-              h('span', { className: 'lw-settings-entry' }, h(LibIcon, { name: 'help', size: 13 }), '引导')
-            ),
-            h(
-              'button',
-              {
-                className: 'lw-settings-toggle',
-                title: '设置：主题、安全、备份等偏好',
-                onClick: onOpenSettings
-              },
-              h('span', { className: 'lw-settings-entry' }, h(LibIcon, { name: 'settings', size: 13 }), '设置')
+              'div',
+              { className: 'lw-home-icon-group' },
+              h('button', { className: 'lw-home-iconbtn', onClick: onTrash, title: '回收站：删除的课程保留 30 天', 'aria-label': '回收站' }, h(LibIcon, { name: 'trash', size: 15 })),
+              h('button', { className: 'lw-home-iconbtn', onClick: onOpenGuide, title: '打开三尺讲台上手引导', 'aria-label': '上手引导' }, h(LibIcon, { name: 'help', size: 15 })),
+              h('button', { className: 'lw-home-iconbtn', onClick: onOpenSettings, title: '设置：主题、安全、备份等偏好', 'aria-label': '设置' }, h(LibIcon, { name: 'settings', size: 15 }))
             )
           )
         ),
         h(
           'div',
-          { className: 'lw-tabs' },
-          [
-            ['teach', '我的课程', '自己编的 + 采用同事的，都是我的课，可直接编辑上课'],
-            ['learn', '共享课程', '教研组同事教过、还没采用的课程包，只读预览']
-          ].map(
-            ([key, label, hint]) => h(
-              'button',
-              { key, title: hint, className: `lw-tab ${tab === key ? 'lw-tab-on' : ''}`, onClick: () => setTab(key) },
-              label
+          { className: 'lw-home-sub' },
+          h(
+            'div',
+            { className: 'lw-home-subtabs' },
+            [
+              ['teach', '我的课程', '自己编的 + 采用同事的，都是我的课，可直接编辑上课'],
+              ['learn', '共享课程', '同事分享、还没采用的参考课程包，采用后成为我的课']
+            ].map(
+              ([key, label, hint]) => h(
+                'button',
+                { key, title: hint, className: `lw-tab ${tab === key ? 'lw-tab-on' : ''}`, onClick: () => setTab(key) },
+                label
+              )
             )
           ),
-          h('span', { className: 'lw-tab-hint' }, tab === 'teach' ? '自己编的 + 采用同事的，都能直接上课' : '同事发来、还没采用的课程包，先预览再采用'),
-          tab === 'learn' ? h(
-            'button',
-            {
-              className: 'lw-btn lw-btn-primary lw-btn-compact',
-              style: { alignSelf: 'center' },
-              onClick: () => document.getElementById('lw-import-file')?.click()
-            },
-            '导入课程包'
-          ) : null
+          h('span', { className: 'lw-home-subhint' }, tab === 'teach' ? '自己编的 + 采用同事的，都能直接上课' : '同事发来、还没采用的参考课程包，点「采用」成为我的课'),
+          h(
+            'div',
+            { className: 'lw-home-subtools' },
+            tab === 'teach' ? h(
+              'select',
+              {
+                className: 'lw-home-select',
+                'aria-label': '筛选课程',
+                title: '按来源筛选课程',
+                value: filterBy,
+                onChange: (event) => setFilterBy(event.target.value)
+              },
+              h('option', { value: 'all' }, '全部课程'),
+              h('option', { value: 'original' }, '原创'),
+              h('option', { value: 'adopted' }, '采用'),
+              h('option', { value: 'pinned' }, '置顶')
+            ) : null,
+            tab === 'teach' ? h(
+              'select',
+              {
+                className: 'lw-home-select',
+                'aria-label': '排序课程',
+                title: '课程排序方式',
+                value: sortBy,
+                onChange: (event) => setSortBy(event.target.value)
+              },
+              h('option', { value: 'updated' }, '最近更新'),
+              h('option', { value: 'name' }, '按名称'),
+              h('option', { value: 'hours' }, '按课时'),
+              h('option', { value: 'materials' }, '按资料数')
+            ) : null,
+            tab === 'learn' ? h(
+              'button',
+              {
+                className: 'lw-btn lw-btn-primary lw-btn-compact',
+                onClick: () => document.getElementById('lw-import-file')?.click()
+              },
+              '导入课程包'
+            ) : null
+          )
         ),
         h(
           'div',
           { className: 'lw-home-body' },
-          tab === 'teach' ? courses.length > 0 ? h(Gallery, { courses, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse }) : h(
+          tab === 'teach' ? h(
             'div',
-            { className: 'lw-gallery' },
-            h(
+            null,
+            shown.length > 0 ? h(Gallery, { courses: shown, onOpen, onPin, onEdit, onDelete, onVersions, onBackupCourse, openingId }) : h(
               'div',
-              { className: 'lw-learn-empty' },
-              h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
-              h('div', { className: 'lw-welcome-title' }, '还没有课程'),
+              { className: 'lw-gallery' },
               h(
                 'div',
-                { className: 'lw-welcome-sub' },
-                '选一个规范包建课：章节、课时与四类材料都会按它的形状长出来。'
-              ),
-              h(
-                'div',
-                { style: { marginTop: 18 } },
-                h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程')
+                { className: 'lw-learn-empty' },
+                h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
+                h('div', { className: 'lw-welcome-title' }, courses.length > 0 ? '没有符合筛选条件的课程' : '还没有课程'),
+                h(
+                  'div',
+                  { className: 'lw-welcome-sub' },
+                  courses.length > 0 ? '换一个筛选条件，或清空搜索关键词再看。' : '选一个规范包建课：章节、课时与四类材料都会按它的形状长出来。'
+                ),
+                h(
+                  'div',
+                  { style: { marginTop: 18 } },
+                  h('button', { className: 'lw-btn lw-btn-primary', onClick: onNew, disabled: !canNew }, '新建课程')
+                )
               )
-            )
+            ),
+            shown.length <= HOME_PAGE_SIZE ? guide : null
           ) : h(ImportedPackages, { call, onNotice: onNotice ?? (() => {
           }), onOpenPackage: onOpenPackage ?? null, onAdopt: onAdoptPackage ?? null }),
           connecting ? h('div', { className: 'lw-pick-hint', style: { textAlign: 'center', marginTop: 8 } }, '（正在连接当前会话…）') : null
@@ -5944,6 +6543,7 @@ a { color: #2563eb; }
       const [nodeId, setNodeId] = useState(null);
       const [password, setPassword] = useState('');
       const [needPassword, setNeedPassword] = useState('');
+      const [dragOverShared, setDragOverShared] = useState(false);
       const inputRef = useRef(null);
       const pwdInputRef = useRef(null);
       const pulseSharedPassword = ({ error = false, select = false } = {}) => {
@@ -6028,6 +6628,39 @@ a { color: #2563eb; }
         const file = pendingRef.current;
         if (!file || !password) return;
         void importFile(file, password);
+      };
+      const dragHasFiles = (event) => {
+        const types = event.dataTransfer?.types;
+        if (!types) return true;
+        return Array.from(types).includes('Files');
+      };
+      const sharedDragEnter = (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) setDragOverShared(true);
+      };
+      const sharedDragOver = (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        if (!busy && !dragOverShared) setDragOverShared(true);
+      };
+      const sharedDragLeave = (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.currentTarget.contains(event.relatedTarget)) setDragOverShared(false);
+      };
+      const sharedDrop = (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setDragOverShared(false);
+        if (busy) return;
+        const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        if (dropped) upload(dropped);
       };
       const open2 = async (item) => {
         if (onOpenPackage) {
@@ -6125,7 +6758,7 @@ a { color: #2563eb; }
         };
         walk(detail.nodes, 0);
         const active = flat.find((entry) => entry.node.id === nodeId)?.node ?? null;
-        const readOnly = () => onNotice({ text: '这是别人共享的课程包，只能查看，不能修改' });
+        const readOnly = () => onNotice({ text: '这是同事分享的参考包，打开只是查看；点「采用」复制成「我的课程」后即可编辑。' });
         const readonlyMutate = async () => {
           readOnly();
           return null;
@@ -6245,7 +6878,7 @@ a { color: #2563eb; }
               'div',
               null,
               h('div', { className: 'lw-mid-title' }, detail.fields?.name ?? '课程包'),
-              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? '第 ' + detail.packageMeta.version + ' 版' : null, detail.packageMeta?.exportedAt ? '导出于 ' + String(detail.packageMeta.exportedAt).replace('T', ' ').slice(0, 16) : null, '只读'].filter(Boolean).join(' · '))
+              h('div', { className: 'lw-count' }, [detail.fields?.teacher, detail.fields?.term, detail.packageMeta?.version ? '第 ' + detail.packageMeta.version + ' 版' : null, detail.packageMeta?.exportedAt ? '导出于 ' + String(detail.packageMeta.exportedAt).replace('T', ' ').slice(0, 16) : null, '参考包 · 采用后可编辑'].filter(Boolean).join(' · '))
             ),
             h(
               'div',
@@ -6267,6 +6900,15 @@ a { color: #2563eb; }
             h('div', { className: 'lw-grow' }),
             h(
               'button',
+              {
+                className: 'lw-btn lw-btn-primary lw-btn-compact',
+                title: '复制一份到「我的课程」，之后可以自由编辑、布置作业、安排考试',
+                onClick: () => onAdopt ? onAdopt({ id: detail.id }) : onNotice({ text: '采用功能未连接' })
+              },
+              '采用为我的课'
+            ),
+            h(
+              'button',
               { className: 'lw-btn lw-btn-back', onClick: () => setDetail(null), title: '返回课程包列表' },
               h('span', { className: 'lw-back-mark' }, h(LibIcon, { name: 'left', size: 15, strokeWidth: 2 })),
               '返回课程包'
@@ -6282,30 +6924,65 @@ a { color: #2563eb; }
       const visible = list.slice(current * pageSize, (current + 1) * pageSize);
       return h(
         'div',
-        { className: 'lw-gallery' },
+        {
+          className: `lw-gallery lw-shared-gallery ${dragOverShared ? 'lw-shared-gallery-drop' : ''}`,
+          onDragEnter: sharedDragEnter,
+          onDragOver: sharedDragOver,
+          onDragLeave: sharedDragLeave,
+          onDrop: sharedDrop
+        },
         fileInput,
+        dragOverShared && list.length > 0 ? h('div', { className: 'lw-shared-drop-banner' }, '松开即可导入加密课程包（.dshbak）') : null,
         list.length === 0 ? h(
           'div',
-          { className: 'lw-learn-empty' },
-          h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
-          h('div', { className: 'lw-welcome-title' }, '还没有共享课程'),
+          { className: `lw-learn-empty lw-shared-empty ${dragOverShared ? 'lw-shared-empty-drop' : ''}` },
           h(
             'div',
-            { className: 'lw-welcome-sub' },
-            '同事把教过的课打包成加密备份包（.dshbak）发给你，导入后就能只读浏览；点「采用」就复制成自己的课，拿来直接用。备份包必须输入导出时设置的密码。'
+            { className: 'lw-shared-intro' },
+            h('div', { className: 'lw-welcome-mark' }, h(PodiumMark, { size: 26 })),
+            h(
+              'div',
+              { className: 'lw-shared-intro-text' },
+              h('div', { className: 'lw-welcome-title' }, '还没有共享课程'),
+              h(
+                'div',
+                { className: 'lw-welcome-sub' },
+                '同事把教过的课打包成加密备份包（.dshbak）发给你，导入后作为参考包查看；点「采用」就复制一份到「我的课程」，之后可以自由编辑、上课、布置作业和考试。备份包必须输入导出时设置的密码。'
+              )
+            )
           ),
           h(
             'button',
             {
-              className: 'lw-btn lw-btn-primary',
-              style: { marginTop: 14 },
+              type: 'button',
+              className: `lw-shared-drop ${dragOverShared ? 'lw-shared-drop-on' : ''}`,
               disabled: busy,
               onClick: pick,
-              title: '导入加密备份包（.dshbak）'
+              title: '点击选择，或把 .dshbak 加密课程包拖到这里'
             },
-            busy ? '导入中…' : '导入加密备份包（.dshbak）'
+            h('span', { className: 'lw-shared-drop-icon' }, h(LibIcon, { name: 'backup', size: 21 })),
+            h(
+              'span',
+              { className: 'lw-shared-drop-main' },
+              h('span', { className: 'lw-shared-drop-title' }, dragOverShared ? '松开即可导入加密课程包' : busy ? '正在导入课程包…' : '把加密课程包拖到这里，或点击选择'),
+              h(
+                'span',
+                { className: 'lw-shared-drop-sub' },
+                dragOverShared ? '松开即可导入；加密包需输入导出时设置的密码' : '支持 .dshbak 加密课程包 · 点击选择或直接拖入'
+              )
+            ),
+            h('span', { className: 'lw-shared-drop-cta' }, busy ? '导入中…' : '选择文件')
           ),
-          passwordField
+          passwordField,
+          h(
+            'div',
+            { className: 'lw-shared-steps', 'aria-hidden': true },
+            h('span', { className: 'lw-shared-step' }, h('b', null, '1'), '拖入或选择 .dshbak'),
+            h('span', { className: 'lw-shared-step-sep' }, '→'),
+            h('span', { className: 'lw-shared-step' }, h('b', null, '2'), '输入导出时设置的密码'),
+            h('span', { className: 'lw-shared-step-sep' }, '→'),
+            h('span', { className: 'lw-shared-step' }, h('b', null, '3'), '查看参考包 / 采用为我的课')
+          )
         ) : h(
           'div',
           null,
@@ -6321,7 +6998,8 @@ a { color: #2563eb; }
                 h(CourseCover, {
                   name: item.name,
                   hue: coverHues.get(item.name),
-                  badge: '共享',
+                  badge: '参考包',
+                  badgeTitle: '同事分享、尚未采用的参考课程包；点「采用」复制为「我的课程」后可编辑',
                   onClick: () => void open2(item)
                 }),
                 h(
@@ -6352,7 +7030,7 @@ a { color: #2563eb; }
                       {
                         className: 'lw-btn lw-btn-ghost lw-btn-compact',
                         onClick: () => onAdopt ? onAdopt(item) : onNotice({ text: '采用功能未连接' }),
-                        title: '复制成我自己的课，可以布置作业、安排考试'
+                        title: '复制一份到「我的课程」，之后可以自由编辑、布置作业、安排考试'
                       },
                       '采用'
                     ),
@@ -10601,8 +11279,10 @@ a { color: #2563eb; }
     }
     function ImportDialog({ busy, hint, call, courses, onClose, onImport, onBackup, onQuickBackup }) {
       const [tab, setTab] = useState('backup');
+      const [backupStep, setBackupStep] = useState(1);
+      const [restoreStep, setRestoreStep] = useState(1);
+      const [dest, setDest] = useState('file');
       const [dirInfo, setDirInfo] = useState(null);
-      const [dirFiles, setDirFiles] = useState([]);
       const [file, setFile] = useState(null);
       const [mode, setMode] = useState('copy');
       const [scope, setScope] = useState('all');
@@ -10615,16 +11295,13 @@ a { color: #2563eb; }
       const [localError, setLocalError] = useState(null);
       const [pwdAlert, setPwdAlert] = useState(null);
       const [dragOverFile, setDragOverFile] = useState(false);
+      const backupPwdRef = useRef(null);
       const restorePwdRef = useRef(null);
       const list = Array.isArray(courses) ? courses : [];
       const loadDirBackups = useCallback(async () => {
         try {
-          const [info, files] = await Promise.all([
-            call('backupdir', { op: 'get' }),
-            call('backupdir', { op: 'list' })
-          ]);
+          const info = await call('backupdir', { op: 'get' });
           if (info?.ok) setDirInfo(info.data);
-          if (files?.ok) setDirFiles(files.data.files ?? []);
         } catch {
           // Keep the dialog usable even when the folder is temporarily unavailable.
         }
@@ -10632,6 +11309,15 @@ a { color: #2563eb; }
       useEffect(() => {
         if (!busy) void loadDirBackups();
       }, [busy, loadDirBackups, tab]);
+      useEffect(() => {
+        const target = tab === 'backup'
+          ? (backupStep === 2 ? backupPwdRef.current : null)
+          : (restoreStep === 3 ? restorePwdRef.current : null);
+        if (!target) return;
+        target.focus();
+        const timer = window.setTimeout(() => target.focus(), 60);
+        return () => window.clearTimeout(timer);
+      }, [tab, backupStep, restoreStep]);
       const focusRestorePassword = () => {
         const focus2 = () => {
           const input = restorePwdRef.current;
@@ -10650,7 +11336,10 @@ a { color: #2563eb; }
         focus2();
         window.setTimeout(focus2, 60);
       };
-      const toggle = (id) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+      const toggle = (id) => {
+        setLocalError(null);
+        setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+      };
       const acceptRestoreFile = (chosen) => {
         if (!chosen) return;
         if (chosen.size > 100 * 1024 * 1024) {
@@ -10660,21 +11349,7 @@ a { color: #2563eb; }
         setLocalError(null);
         setPwdAlert(null);
         setFile(chosen);
-        const focus2 = () => {
-          const el = restorePwdRef.current;
-          if (!el) return;
-          el.focus();
-          el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-          el.animate?.(
-            [
-              { boxShadow: '0 0 0 0 rgba(37,99,235,.42)' },
-              { boxShadow: '0 0 0 9px rgba(37,99,235,0)' }
-            ],
-            { duration: 650, easing: 'ease-out' }
-          );
-        };
-        focus2();
-        window.setTimeout(focus2, 60);
+        setRestoreStep(2);
       };
       const pickFile2 = () => {
         const input = document.createElement('input');
@@ -10737,6 +11412,55 @@ a { color: #2563eb; }
           setLocalError(`打包失败：${failure?.message ?? failure}`);
         }
       };
+      const startQuickBackup = async () => {
+        setLocalError(null);
+        setPwdAlert(null);
+        try {
+          const outcome = await onQuickBackup({
+            includeMedia: media,
+            courseIds: scope === 'part' ? picked : void 0,
+            password: backupPassword
+          });
+          if (outcome && outcome.ok === false) setLocalError(outcome.message ?? '备份失败');
+        } catch (failure) {
+          setLocalError(`备份失败：${failure?.message ?? failure}`);
+        }
+      };
+      const backupStepReady = (next) => {
+        if (next > 1 && scope === 'part' && picked.length === 0) {
+          setLocalError('请至少勾选一门要备份的课程');
+          setBackupStep(1);
+          return false;
+        }
+        if (next > 2) {
+          if (!backupPassword.trim()) {
+            setLocalError('请设置加密密码（必填）');
+            setBackupStep(2);
+            return false;
+          }
+          if (backupPassword !== backupPassword2) {
+            setLocalError('两次输入的密码不一致，请重新确认');
+            setBackupStep(2);
+            return false;
+          }
+        }
+        return true;
+      };
+      const goBackupStep = (next) => {
+        setLocalError(null);
+        setPwdAlert(null);
+        if (!backupStepReady(next)) return;
+        setBackupStep(next);
+      };
+      const goRestoreStep = (next) => {
+        setLocalError(null);
+        if (next > 1 && !file) {
+          setLocalError('请先选择要导入的加密备份包（.dshbak）');
+          setRestoreStep(1);
+          return;
+        }
+        setRestoreStep(next);
+      };
       const choice = (active, label, onClick, sub2) => h(
         'button',
         {
@@ -10752,15 +11476,392 @@ a { color: #2563eb; }
           sub2 ? h('span', { className: 'lw-choice-sub' }, sub2) : null
         )
       );
+      const secHead = (no, title, hint) => h(
+        'div',
+        { className: 'lw-bk-sec-head' },
+        h('span', { className: 'lw-bk-sec-no' }, String(no)),
+        h('span', { className: 'lw-bk-sec-title' }, title),
+        hint ? h('span', { className: 'lw-bk-sec-hint' }, hint) : null
+      );
+      const stepper = (items, current, onJump) => h(
+        'div',
+        { className: 'lw-bk-stepper', role: 'tablist', 'aria-label': '操作步骤' },
+        items.map((item, index) => {
+          const no = index + 1;
+          const state2 = no === current ? ' lw-bk-step-tab-on' : no < current ? ' lw-bk-step-tab-done' : '';
+          return h(
+            'button',
+            {
+              key: no,
+              type: 'button',
+              role: 'tab',
+              'aria-selected': no === current ? 'true' : 'false',
+              className: `lw-bk-step-tab${state2}`,
+              disabled: busy,
+              onClick: () => onJump(no)
+            },
+            h('span', { className: 'lw-bk-step-tab-no' }, no < current ? '✓' : String(no)),
+            h(
+              'span',
+              { className: 'lw-bk-step-tab-main' },
+              h('span', { className: 'lw-bk-step-tab-title' }, item.title),
+              h('span', { className: 'lw-bk-step-tab-sub' }, item.sub)
+            )
+          );
+        })
+      );
+      const contentCheck = (active, label, sub2, onClick, tag, locked, wide) => {
+        const inner = [
+          h('span', { key: 'box', className: 'lw-bk-check-box' }, '✓'),
+          h(
+            'span',
+            { key: 'main' },
+            h('span', { className: 'lw-bk-check-title' }, label, tag ? h('span', { className: 'lw-bk-check-tag' }, tag) : null),
+            h('span', { className: 'lw-bk-check-sub' }, sub2)
+          )
+        ];
+        const className = `lw-bk-check ${active ? 'lw-bk-check-on' : ''} ${locked ? 'lw-bk-check-locked' : ''} ${wide ? 'lw-bk-check-wide' : ''}`;
+        if (locked) return h('div', { className }, inner);
+        return h('button', {
+          type: 'button',
+          className,
+          'aria-pressed': active ? 'true' : 'false',
+          onClick
+        }, inner);
+      };
+      const step = tab === 'backup' ? backupStep : restoreStep;
+      const stepItems = tab === 'backup'
+        ? [{ title: '选择备份内容', sub: '范围与要带的内容' }, { title: '设置加密密码', sub: '必填 · 二次确认' }, { title: '保存备份', sub: '另存为文件或存入目录' }]
+        : [{ title: '选择备份包', sub: '.dshbak 加密备份包' }, { title: '选择导入方式', sub: '新建 / 覆盖 / 附件' }, { title: '输入密码并导入', sub: '解密并恢复课程' }];
+      const stepJump = tab === 'backup' ? goBackupStep : goRestoreStep;
+      const footSummary = tab === 'backup'
+        ? backupStep === 1
+          ? scope === 'part'
+            ? picked.length > 0 ? `已选 ${picked.length} / ${list.length} 门课程 · ${media ? '含资料文件' : '不含资料文件'}` : '请至少勾选一门课程'
+            : `整机备份 · 全部 ${list.length} 门课程 · ${media ? '含资料文件' : '不含资料文件'}`
+          : backupStep === 2
+            ? '密码必填，恢复时需要输入同一密码'
+            : dest === 'dir' ? '加密打包后直接写入备份目录' : '加密打包后另存为 .dshbak 文件'
+        : restoreStep === 1
+          ? file ? `已选择：${file.name}` : '请先选择备份包文件'
+          : restoreStep === 2
+            ? mode === 'copy' ? '导入后将新建课程，不覆盖现有课程' : mode === 'replace' ? '同名课程会被覆盖，导入前自动存快照' : '只合并资料库附件，不改动课程结构'
+            : '输入导出时设置的密码后开始导入';
+      const goPrev = () => {
+        setLocalError(null);
+        setPwdAlert(null);
+        if (tab === 'backup') setBackupStep((current) => Math.max(1, current - 1));
+        else setRestoreStep((current) => Math.max(1, current - 1));
+      };
+      const goNext = () => {
+        if (tab === 'backup') goBackupStep(Math.min(3, backupStep + 1));
+        else goRestoreStep(Math.min(3, restoreStep + 1));
+      };
+      const backupPanel = backupStep === 1 ? h(
+        'div',
+        { className: 'lw-bk-pane' },
+        h(
+          'section',
+          { className: 'lw-bk-section' },
+          secHead(1, '选择备份范围与内容', '勾选要打包的课程与内容，未选的不进入备份'),
+          h(
+            'div',
+            { className: 'lw-bk-choices-row' },
+            choice(
+              scope === 'all',
+              '全部工作台',
+              () => {
+                setScope('all');
+                setLocalError(null);
+              },
+              `当前 ${list.length} 门课程，连同模板库、共享课程包一起打包`
+            ),
+            choice(
+              scope === 'part',
+              '仅选定的课程',
+              () => {
+                setScope('part');
+                setLocalError(null);
+              },
+              '只打包勾选的课程及其资料，适合迁移或发给同事'
+            )
+          ),
+          scope === 'part' ? h(
+            React.Fragment,
+            null,
+            h(
+              'div',
+              { className: 'lw-bk-pickhead' },
+              h('span', { className: 'lw-bk-sublabel' }, `选择课程（已选 ${picked.length} / ${list.length}）`),
+              h(
+                'span',
+                { className: 'lw-bk-pick-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'lw-bk-linkbtn',
+                  disabled: list.length === 0 || picked.length === list.length,
+                  onClick: () => {
+                    setLocalError(null);
+                    setPicked(list.map((entry) => entry.id));
+                  }
+                }, '全选'),
+                h('button', {
+                  type: 'button',
+                  className: 'lw-bk-linkbtn',
+                  disabled: picked.length === 0,
+                  onClick: () => {
+                    setLocalError(null);
+                    setPicked([]);
+                  }
+                }, '清空')
+              )
+            ),
+            h(
+              'div',
+              { className: 'lw-picklist' },
+              list.length === 0 ? h('div', { className: 'lw-count' }, '还没有课程。') : list.map(
+                (entry) => h(
+                  'button',
+                  {
+                    key: entry.id,
+                    type: 'button',
+                    className: `lw-pickrow ${picked.includes(entry.id) ? 'lw-pickrow-on' : ''}`,
+                    onClick: () => toggle(entry.id)
+                  },
+                  h('span', { className: 'lw-picker-check' }, picked.includes(entry.id) ? '☑' : '☐'),
+                  h('span', { className: 'lw-resname' }, entry.name || entry.id),
+                  h('span', { className: 'lw-grow' }),
+                  h('span', { className: 'lw-count' }, `${entry.units ?? 0} 章 · ${entry.lessons ?? 0} 节`)
+                )
+              )
+            )
+          ) : null,
+          h('div', { className: 'lw-bk-sublabel', style: { marginTop: 8 } }, '备份内容'),
+          h(
+            'div',
+            { className: 'lw-bk-checks' },
+            contentCheck(true, '课程与教学数据', '课程结构、活教材、作业与试卷、成绩、班级进度', null, '必需', true),
+            contentCheck(media, '资料库文件', '课件、讲义、图片、音视频与题目附件（体积较大）', () => {
+              setLocalError(null);
+              setMedia((current) => !current);
+            }),
+            scope === 'all'
+              ? contentCheck(true, '模板库与共享课程包', '本校模板、同事分享的参考课程包及随包附件', null, '随整机打包', true, true)
+              : null
+          )
+        )
+      ) : backupStep === 2 ? h(
+        'div',
+        { className: 'lw-bk-pane' },
+        h(
+          'section',
+          { className: 'lw-bk-section' },
+          secHead(2, '设置加密密码', '必填 · 恢复时必须输入同一密码'),
+          h(
+            'div',
+            { className: 'lw-bk-pwd' },
+            h(
+              'div',
+              { className: 'lw-bk-pwd-row' },
+              h('input', {
+                ref: backupPwdRef,
+                type: 'password',
+                className: 'lw-input lw-input-lit',
+                placeholder: '设置加密密码（必填）',
+                value: backupPassword,
+                autoFocus: true,
+                onChange: (event) => {
+                  setBackupPassword(event.target.value);
+                  setLocalError(null);
+                }
+              }),
+              h('input', {
+                type: 'password',
+                className: `lw-input ${pwdMismatch ? 'lw-input-pwd-alert' : ''}`,
+                placeholder: '再次输入确认密码',
+                value: backupPassword2,
+                onChange: (event) => {
+                  setBackupPassword2(event.target.value);
+                  setLocalError(null);
+                }
+              })
+            ),
+            backupPassword ? h(
+              'div',
+              { className: 'lw-bk-pwd-meta' },
+              h('div', { className: 'lw-pwd-meter' }, [0, 1, 2].map((i) => h('span', { key: i, className: i < pwdStrength.score ? (pwdStrength.score < 2 ? 'lw-pwd-meter-weak' : 'lw-pwd-meter-on') : '' }))),
+              h('div', { className: 'lw-count', style: { marginTop: 5 } }, `密码强度：${pwdStrength.label} · ${pwdStrength.hint}`),
+              pwdMismatch ? h('div', { className: 'lw-count', style: { marginTop: 4, color: '#b91c1c' } }, '两次输入的密码不一致') : null
+            ) : null
+          ),
+          h('div', { className: 'lw-note lw-bk-note' }, '备份包会用这个密码做 AES-256-GCM 加密；密码不保存、忘记无法找回，请妥善保管。')
+        )
+      ) : h(
+        'div',
+        { className: 'lw-bk-pane' },
+        h(
+          'section',
+          { className: 'lw-bk-section' },
+          secHead(3, '保存到哪里', '可另存为文件，或直接写入备份目录'),
+          h(
+            'div',
+            { className: 'lw-bk-choices-row' },
+            choice(
+              dest === 'file',
+              '另存为文件',
+              () => {
+                setDest('file');
+                setLocalError(null);
+              },
+              '打包后选择保存位置，适合发给同事或拷到 U 盘'
+            ),
+            choice(
+              dest === 'dir',
+              '存入备份目录',
+              () => {
+                setDest('dir');
+                setLocalError(null);
+              },
+              '直接写入本地备份目录，可设为云盘同步文件夹'
+            )
+          ),
+          dest === 'dir' ? h(
+            React.Fragment,
+            null,
+            h(
+              'div',
+              { className: 'lw-bk-dirrow', style: { marginTop: 8 } },
+              h(
+                'div',
+                { className: 'lw-bk-dir' },
+                h('span', { className: 'lw-bk-dir-label' }, '备份目录'),
+                h('span', { className: 'lw-bk-dir-path', title: dirInfo?.dir ?? '' }, dirInfo?.dir ?? '读取中…')
+              ),
+              h('button', {
+                className: 'lw-btn lw-btn-ghost',
+                disabled: busy,
+                onClick: () => void call('backupdir', { op: 'open' })
+              }, '打开目录')
+            ),
+            h('div', { className: 'lw-note lw-bk-note' }, '写入备份目录后，设为云盘同步文件夹即可自动上云；保留份数与目录可在「设置 → 备份设置」修改。')
+          ) : h('div', { className: 'lw-note lw-bk-note' }, '加密打包后另存为 .dshbak 文件，可用来迁移到新电脑或发给同事。')
+        )
+      );
+      const restorePanel = restoreStep === 1 ? h(
+        'div',
+        { className: 'lw-bk-pane' },
+        h(
+          'section',
+          { className: 'lw-bk-section' },
+          secHead(1, '选择加密备份包', '点击选择，或把 .dshbak 直接拖到这里'),
+          h(
+            'button',
+            {
+              className: `lw-filepick ${file ? 'lw-filepick-has' : ''} ${dragOverFile ? 'lw-filepick-drop' : ''}`,
+              onClick: pickFile2,
+              title: file ? file.name : '点击选择，或直接把加密备份包拖到这里',
+              onDragEnter: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setDragOverFile(true);
+              },
+              onDragOver: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                event.dataTransfer.dropEffect = 'copy';
+                if (!dragOverFile) setDragOverFile(true);
+              },
+              onDragLeave: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!event.currentTarget.contains(event.relatedTarget)) setDragOverFile(false);
+              },
+              onDrop: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setDragOverFile(false);
+                const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+                if (dropped) acceptRestoreFile(dropped);
+              }
+            },
+            h('span', { className: 'lw-filepick-icon' }, h(LibIcon, { name: file ? 'file' : 'folder', size: 22 })),
+            h(
+              'span',
+              { className: 'lw-filepick-main' },
+              h('span', { className: 'lw-filepick-title' }, dragOverFile ? '松开即可使用此备份包' : file ? file.name : '选择加密备份包（.dshbak）'),
+              h(
+                'span',
+                { className: 'lw-filepick-sub' },
+                dragOverFile ? '支持 .dshbak 加密备份包，最大 100MB' : file ? `${(file.size / 1024).toFixed(0)} KB · 点击或拖入可重新选择` : '点击选择，或直接把 .dshbak 加密备份包拖到这里'
+              )
+            )
+          ),
+          h('div', { className: 'lw-note lw-bk-note' }, '选好文件会自动进入下一步：「选择导入方式」。')
+        )
+      ) : restoreStep === 2 ? h(
+        'div',
+        { className: 'lw-bk-pane' },
+        h(
+          'section',
+          { className: 'lw-bk-section' },
+          secHead(2, '选择导入方式', '不确定时保持「新建课程」即可'),
+          h(
+            'div',
+            { className: 'lw-bk-choices-col' },
+            choice(mode === 'copy', '新建课程', () => setMode('copy'), '冲突时自动改名，不覆盖现有'),
+            choice(mode === 'replace', '覆盖同名课程', () => setMode('replace'), '按课程名覆盖，导入前存快照'),
+            choice(mode === 'assets', '只合并资料库附件', () => setMode('assets'), '只合并附件，不动课程结构')
+          ),
+          h('div', { className: 'lw-note lw-bk-note' }, '覆盖同名课程会先自动保存一份快照，误覆盖可以在版本历史里找回。')
+        )
+      ) : h(
+        'div',
+        { className: 'lw-bk-pane' },
+        h(
+          'section',
+          { className: 'lw-bk-section' },
+          secHead(3, '输入解密密码', pwdAlert ? '密码不正确，请重新输入导出时设置的密码' : '输入导出时设置的密码，必填'),
+          h(
+            'div',
+            { className: `lw-bk-pwd ${pwdAlert ? 'lw-bk-pwd-alert' : ''}` },
+            h('input', {
+              ref: restorePwdRef,
+              type: 'password',
+              className: `lw-input ${pwdAlert ? 'lw-input-pwd-alert' : 'lw-input-lit'}`,
+              placeholder: '请输入导出时设置的密码',
+              value: restorePassword,
+              autoFocus: true,
+              'aria-invalid': pwdAlert ? 'true' : void 0,
+              onChange: (event) => {
+                setRestorePassword(event.target.value);
+                if (localError) setLocalError(null);
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' && file && !reading) void submit();
+              }
+            }),
+            pwdAlert ? h(
+              'div',
+              { className: 'lw-pwd-alert', role: 'alert' },
+              h('span', { className: 'lw-pwd-alert-dot' }, '!'),
+              h('span', null, pwdAlert.message)
+            ) : null
+          ),
+          h('div', { className: 'lw-note lw-bk-note' }, '密码与导出备份时设置的一致；旧的不加密 zip 备份可以直接导入。')
+        )
+      );
+      const footWarn = Boolean(localError) && tab === 'backup' && backupStep === 1 && scope === 'part' && picked.length === 0;
+      const bodyAlert = localError && !footWarn ? localError : null;
       return h(
         'div',
         { className: 'lw-mask' },
         h(
           'div',
-          { className: 'lw-modal lw-modal-backup', onClick: (event) => event.stopPropagation() },
+          { className: 'lw-modal lw-modal-backup lw-bk-modal', onClick: (event) => event.stopPropagation() },
           h(
             'div',
-            { className: 'lw-modal-head' },
+            { className: 'lw-modal-head lw-bk-head' },
+            h('div', { className: 'lw-bk-head-mark' }, h(LibIcon, { name: tab === 'backup' ? 'backup' : 'folder', size: 20 })),
             h(
               'div',
               { style: { flex: 1, minWidth: 0 } },
@@ -10768,21 +11869,24 @@ a { color: #2563eb; }
               h(
                 'div',
                 { className: 'lw-modal-sub' },
-                tab === 'backup' ? '把工作台加密打包成 .dshbak；打完后由你选择存到哪里。' : '选择加密备份包（.dshbak），输入导出时设置的密码后导入课程。'
+                tab === 'backup'
+                  ? '把工作台加密打包成 .dshbak，可另存为文件或直接存入备份目录；恢复时需输入同一密码。'
+                  : '选择或拖入加密备份包（.dshbak），输入导出时设置的密码后导入课程。'
               )
             ),
             h('button', { className: 'lw-modal-close', title: '关闭', onClick: onClose }, '×')
           ),
           h(
             'div',
-            { className: 'lw-modal-body' },
-            localError ? h('div', { className: 'lw-modal-alert' }, localError) : null,
+            { className: 'lw-modal-body lw-bk-body' },
+            bodyAlert ? h('div', { className: 'lw-modal-alert' }, bodyAlert) : null,
             h(
               'div',
-              { className: 'lw-bk-switch', style: { marginBottom: 16 } },
+              { className: 'lw-bk-switch' },
               h(
                 'button',
                 {
+                  type: 'button',
                   className: `lw-bk-switch-item ${tab === 'backup' ? 'lw-bk-switch-on' : ''}`,
                   onClick: () => {
                     setTab('backup');
@@ -10791,12 +11895,17 @@ a { color: #2563eb; }
                   }
                 },
                 h(LibIcon, { name: 'backup', size: 20 }),
-                h('span', { className: 'lw-bk-switch-title' }, '打包备份'),
-                h('span', { className: 'lw-bk-switch-sub' }, '加密打包并导出')
+                h(
+                  'span',
+                  { className: 'lw-bk-switch-text' },
+                  h('span', { className: 'lw-bk-switch-title' }, '打包备份'),
+                  h('span', { className: 'lw-bk-switch-sub' }, '把工作台加密打包并导出')
+                )
               ),
               h(
                 'button',
                 {
+                  type: 'button',
                   className: `lw-bk-switch-item ${tab === 'restore' ? 'lw-bk-switch-on' : ''}`,
                   onClick: () => {
                     setTab('restore');
@@ -10805,236 +11914,45 @@ a { color: #2563eb; }
                   }
                 },
                 h(LibIcon, { name: 'folder', size: 20 }),
-                h('span', { className: 'lw-bk-switch-title' }, '恢复课程'),
-                h('span', { className: 'lw-bk-switch-sub' }, '从备份包导入课程')
-              )
-            ),
-            tab === 'backup' ? h(
-              'div',
-              null,
-              h('div', { className: 'lw-label' }, '备份范围'),
-              h(
-                'div',
-                { className: 'lw-choices' },
-                choice(
-                  scope === 'all',
-                  '全部工作台',
-                  () => setScope('all'),
-                  `当前 ${list.length} 门课程，一次打包全部`
-                ),
-                choice(
-                  scope === 'part',
-                  '仅选定的课程',
-                  () => setScope('part'),
-                  '只打包勾选的课程，适合把某一门发给同事'
-                )
-              ),
-              scope === 'part' ? h(
-                'div',
-                { className: 'lw-picklist' },
-                list.length === 0 ? h('div', { className: 'lw-count' }, '还没有课程。') : list.map(
-                  (entry) => h(
-                    'button',
-                    {
-                      key: entry.id,
-                      className: `lw-pickrow ${picked.includes(entry.id) ? 'lw-pickrow-on' : ''}`,
-                      onClick: () => toggle(entry.id)
-                    },
-                    h('span', { className: 'lw-picker-check' }, picked.includes(entry.id) ? '☑' : '☐'),
-                    h('span', { className: 'lw-resname' }, entry.name || entry.id),
-                    h('span', { className: 'lw-grow' }),
-                    h('span', { className: 'lw-count' }, `${entry.units ?? 0} 章 · ${entry.lessons ?? 0} 节`)
-                  )
-                )
-              ) : null,
-              h('div', { className: 'lw-label', style: { marginTop: 14 } }, '是否带资料库文件'),
-              h(
-                'div',
-                { className: 'lw-choices' },
-                choice(media, '带上资料', () => setMedia(true), '课件、讲义、视频一起打包，体积较大'),
-                choice(!media, '只打包结构与文档', () => setMedia(false), '体积小，适合先迁结构')
-              ),
-              h(
-                'div',
-                { className: 'lw-label', style: { marginTop: 14 } },
-                '加密密码',
-                h('span', { className: 'lw-req' }, '*'),
-                '（必填）'
-              ),
-              h('input', {
-                type: 'password',
-                className: 'lw-input lw-input-lit',
-                placeholder: '必须设置密码（备份包会加密，恢复时需输入同一密码）',
-                value: backupPassword,
-                autoFocus: true,
-                onChange: (event) => setBackupPassword(event.target.value)
-              }),
-              h('input', {
-                type: 'password',
-                className: `lw-input ${pwdMismatch ? 'lw-input-pwd-alert' : ''}`,
-                style: { marginTop: 8 },
-                placeholder: '再次输入加密密码（二次确认）',
-                value: backupPassword2,
-                onChange: (event) => setBackupPassword2(event.target.value)
-              }),
-              backupPassword ? h(
-                'div',
-                null,
-                h('div', { className: 'lw-pwd-meter' }, [0, 1, 2].map((i) => h('span', { key: i, className: i < pwdStrength.score ? (pwdStrength.score < 2 ? 'lw-pwd-meter-weak' : 'lw-pwd-meter-on') : '' }))),
-                h('div', { className: 'lw-count', style: { marginTop: 5 } }, `密码强度：${pwdStrength.label} · ${pwdStrength.hint}`),
-                pwdMismatch ? h('div', { className: 'lw-count', style: { marginTop: 4, color: '#b91c1c' } }, '两次输入的密码不一致') : null
-              ) : null,
-              h('div', { className: 'lw-label', style: { marginTop: 14 } }, '备份目录'),
-              h('div', { className: 'lw-count', style: { lineHeight: 1.6 } }, dirInfo?.dir ?? '读取中…'),
-              h(
-                'div',
-                { className: 'lw-qrow', style: { marginTop: 8 } },
-                h('button', {
-                  className: 'lw-btn lw-btn-ghost',
-                  disabled: busy || !canBackup,
-                  onClick: () => void (async () => {
-                    const result = await onQuickBackup({
-                      includeMedia: media,
-                      courseIds: scope === 'part' ? picked : void 0,
-                      password: backupPassword
-                    });
-                    if (result && result.ok === false) setLocalError(result.message ?? '备份失败');
-                  })()
-                }, '一键备份到目录'),
-                h('button', {
-                  className: 'lw-btn lw-btn-ghost',
-                  disabled: busy,
-                  onClick: () => void call('backupdir', { op: 'open' })
-                }, '打开目录')
-              ),
-              h('div', { className: 'lw-note', style: { fontSize: 11, marginTop: 6 } }, `直接生成加密备份包，无需另存为；把该目录设为云盘同步文件夹即可自动上云，最多保留 ${dirInfo?.keep ?? 10} 份。目录与份数可在「设置 → 备份设置」修改。`)
-            ) : h(
-              'div',
-              null,
-              h('div', { className: 'lw-label' }, '备份目录里的文件'),
-              dirFiles.length === 0 ? h('div', { className: 'lw-count' }, '目录里还没有备份包。') : h(
-                'div',
-                { className: 'lw-picklist', style: { maxHeight: 140, overflow: 'auto', marginBottom: 12 } },
-                dirFiles.slice(0, 12).map((item) => h(
-                  'button',
-                  {
-                    key: item.path,
-                    className: `lw-pickrow ${file?.path === item.path ? 'lw-pickrow-on' : ''}`,
-                    onClick: () => {
-                      setLocalError(null);
-                      setPwdAlert(null);
-                      setFile({ name: item.name, size: item.size, path: item.path });
-                      focusRestorePassword();
-                    }
-                  },
-                  h('span', { className: 'lw-resname' }, item.name),
-                  h('span', { className: 'lw-grow' }),
-                  h('span', { className: 'lw-count' }, `${(item.size / 1024).toFixed(0)} KB`)
-                ))
-              ),
-              h('div', { className: 'lw-label' }, '备份包文件'),
-              h(
-                'button',
-                {
-                  className: `lw-filepick ${file ? 'lw-filepick-has' : ''} ${dragOverFile ? 'lw-filepick-drop' : ''}`,
-                  onClick: pickFile2,
-                  style: { marginBottom: 12 },
-                  title: file ? file.name : '点击选择，或直接把加密备份包拖到这里',
-                  onDragEnter: (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setDragOverFile(true);
-                  },
-                  onDragOver: (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    event.dataTransfer.dropEffect = 'copy';
-                    if (!dragOverFile) setDragOverFile(true);
-                  },
-                  onDragLeave: (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (!event.currentTarget.contains(event.relatedTarget)) setDragOverFile(false);
-                  },
-                  onDrop: (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setDragOverFile(false);
-                    const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-                    if (dropped) acceptRestoreFile(dropped);
-                  }
-                },
-                h('span', { className: 'lw-filepick-icon' }, h(LibIcon, { name: file ? 'file' : 'folder', size: 22 })),
                 h(
                   'span',
-                  { className: 'lw-filepick-main' },
-                  h('span', { className: 'lw-filepick-title' }, dragOverFile ? '松开即可使用此备份包' : file ? file.name : '选择加密备份包（.dshbak）'),
-                  h(
-                    'span',
-                    { className: 'lw-filepick-sub' },
-                    dragOverFile ? '支持 .dshbak 加密备份包，最大 100MB' : file ? `${(file.size / 1024).toFixed(0)} KB · 点击或拖入可重新选择` : '点击选择，或直接把 .dshbak 加密备份包拖到这里'
-                  )
+                  { className: 'lw-bk-switch-text' },
+                  h('span', { className: 'lw-bk-switch-title' }, '恢复课程'),
+                  h('span', { className: 'lw-bk-switch-sub' }, '从加密备份包导入课程')
                 )
-              ),
-              h('div', { className: 'lw-label' }, '导入方式'),
-              h(
-                'div',
-                { className: 'lw-choices' },
-                choice(mode === 'copy', '新建课程', () => setMode('copy'), '冲突时自动改名，不覆盖现有课程'),
-                choice(mode === 'replace', '覆盖同名课程', () => setMode('replace'), '按课程名匹配并覆盖，导入前自动存快照可回滚'),
-                choice(mode === 'assets', '只合并资料库附件', () => setMode('assets'), '不动课程结构，只把附件并进来')
-              ),
-              h(
-                'div',
-                { className: 'lw-label', style: { marginTop: 14 } },
-                '解密密码',
-                h('span', { className: 'lw-req' }, '*'),
-                pwdAlert ? '（请输入正确的导出密码）' : '（备份包必填）'
-              ),
-              h('input', {
-                ref: restorePwdRef,
-                type: 'password',
-                className: `lw-input ${pwdAlert ? 'lw-input-pwd-alert' : 'lw-input-lit'}`,
-                placeholder: '请输入导出时设置的密码',
-                value: restorePassword,
-                autoFocus: true,
-                'aria-invalid': pwdAlert ? 'true' : void 0,
-                onChange: (event) => setRestorePassword(event.target.value),
-                onKeyDown: (event) => {
-                  if (event.key === 'Enter' && file && !reading) void submit();
-                }
-              }),
-              pwdAlert ? h(
-                'div',
-                { className: 'lw-pwd-alert', role: 'alert' },
-                h('span', { className: 'lw-pwd-alert-dot' }, '!'),
-                h('span', null, pwdAlert.message)
-              ) : null
-            )
+              )
+            ),
+            stepper(stepItems, step, stepJump),
+            tab === 'backup' ? backupPanel : restorePanel
           ),
           h(
             'div',
             { className: 'lw-modal-foot' },
-            h(
-              'span',
-              { className: 'lw-count', style: { flex: 1 } },
-              tab === 'backup' ? scope === 'part' ? picked.length > 0 ? `将打包 ${picked.length} 门课程` : '请至少勾选一门课程' : `将打包全部 ${list.length} 门课程` : file ? '准备导入所选备份包' : '请先选择备份包文件'
-            ),
+            h('span', { className: `lw-count lw-bk-foot-sum${footWarn ? ' lw-bk-foot-sum-err' : ''}`, title: footSummary }, footSummary),
             busy ? h(
               'div',
               { className: 'lw-pack-progress' },
               h('div', { className: 'lw-pack-progress-text' }, hint || '正在处理…'),
               h('div', { className: 'lw-progress-track' }, h('div', { className: 'lw-progress-bar' }))
             ) : null,
+            step > 1 ? h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', disabled: busy, onClick: goPrev }, '上一步') : null,
             h('button', { className: 'lw-btn lw-btn-ghost lw-btn-lg', onClick: onClose }, '取消'),
-            tab === 'restore' ? h(
+            step < 3 ? h(
+              'button',
+              { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: busy, onClick: goNext },
+              '下一步'
+            ) : tab === 'restore' ? h(
               'button',
               { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: !file || reading, onClick: () => void submit() },
               reading ? '导入中…' : '开始导入'
             ) : h(
               'button',
-              { className: 'lw-btn lw-btn-solid lw-btn-lg', disabled: busy || !canBackup, onClick: startBackup },
-              busy ? '打包中…' : '开始打包'
+              {
+                className: 'lw-btn lw-btn-solid lw-btn-lg',
+                disabled: busy || !canBackup,
+                onClick: () => void (dest === 'dir' ? startQuickBackup() : startBackup())
+              },
+              busy ? (dest === 'dir' ? '备份中…' : '打包中…') : (dest === 'dir' ? '加密备份到目录' : '开始打包')
             )
           )
         )
@@ -12129,6 +13047,7 @@ a { color: #2563eb; }
       const gradeBooks = course.gradeBooks ?? [];
       const lastGrade = gradeBooks[gradeBooks.length - 1] ?? null;
       const headerTotalHours = progress?.totalHours ?? 0;
+      const themeKey = useContext(ThemeContext);
       const derived = useMemo(() => {
         const ordinals2 = nodeNumbers(nodes);
         const classMetrics2 = sequenceMetrics(nodes);
@@ -12139,7 +13058,7 @@ a { color: #2563eb; }
           const covered = hours.covered;
           return {
             cls,
-            color: CLASS_COLORS[index % CLASS_COLORS.length],
+            color: classColor(themeKey, index),
             progress: {
               ...state,
               coveredCount: covered,
@@ -12149,7 +13068,7 @@ a { color: #2563eb; }
           };
         });
         return { ordinals: ordinals2, classStates: classStates2, classMetrics: classMetrics2 };
-      }, [nodes, classList, pack, headerTotalHours]);
+      }, [nodes, classList, pack, headerTotalHours, themeKey]);
       const ordinals = derived.ordinals;
       const classStates = derived.classStates;
       const classMetrics = derived.classMetrics;
@@ -12729,7 +13648,7 @@ a { color: #2563eb; }
         { key: 'teacher', name: '课程教师', type: 'text' },
         { key: 'school', name: '所属单位', type: 'text' },
         { key: 'department', name: '所属院系', type: 'text' },
-        { key: 'level', name: '面向层次', type: 'select', options: ['本科', '高职', '中职', '研究生', '企业'] },
+        { key: 'level', name: '面向层次', type: 'select', options: LEVEL_OPTIONS },
         { key: 'term', name: '选择学期', type: 'text', required: true },
         { key: 'credits', name: '学分', type: 'text' }
       ] : pack?.courseFields ?? [];
